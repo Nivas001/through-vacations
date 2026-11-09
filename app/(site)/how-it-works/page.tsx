@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PageIntro } from "@/components/layout/page-intro";
+import { ArtSignpost } from "@/components/illustrations";
 import { LinkButton } from "@/components/brand/link-button";
 
 export const metadata: Metadata = { title: "How it works" };
@@ -26,7 +27,7 @@ const faqs = [
 export default function HowItWorksPage() {
   return (
     <>
-      <PageIntro eyebrow="How it works" title="Simple from the first message" />
+      <PageIntro art={<ArtSignpost />} eyebrow="How it works" title="Simple from the first message" />
       <ol className="mx-auto grid max-w-7xl gap-5 px-4 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
         {steps.map(([t, b], i) => (
           <li key={t} className="rounded-2xl border bg-card p-6">

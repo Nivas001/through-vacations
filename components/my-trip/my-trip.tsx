@@ -1,9 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, Check, CircleAlert, Clock, KeyRound, LogOut, MapPin, MessageCircle, Phone, Plane, Users, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, Clock, KeyRound, LogOut, MapPin, MessageCircle, Phone, Plane, Ticket, Users, Wallet } from "lucide-react";
+import { TripTicket } from "@/components/shaper/trip-ticket";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { findTrip, useDb, useHydrated } from "@/lib/data/store";
@@ -16,8 +17,85 @@ import { cn } from "@/lib/utils";
 const KEY = "tv-my-trip";
 const long = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
 
-/** Customer sign-in with booking reference + phone or email, then a personal trip page. */
+type Tab = "upcoming" | "past" | "find";
+
+/** Tickets from the Trip Shaper on this device, plus finding any trip by reference. */
 export function MyTrip() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const db = useDb();
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const tickets = db.bookings.filter((b) => b.pass);
+  const isUpcoming = (b: Booking) => b.startDate >= today && b.status !== "cancelled" && b.status !== "completed";
+  const upcoming = tickets.filter(isUpcoming).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const past = tickets.filter((b) => !isUpcoming(b));
+  const open = params.get("ticket") ? tickets.find((b) => b.reference === params.get("ticket")) : null;
+  const active: Tab = tab ?? (params.get("ref") ? "find" : "upcoming");
+
+  if (!hydrated) return <div className="min-h-[30rem]" aria-busy="true" />;
+
+  if (open?.pass) {
+    return (
+      <div className="space-y-6">
+        <Link href="/my-trip" className="inline-flex items-center gap-2 text-sm font-bold hover:underline"><ArrowLeft className="size-4" /> All my tickets</Link>
+        <div className="mx-auto max-w-md"><TripTicket b={open} pass={open.pass} /></div>
+        <p className="mx-auto max-w-md text-center text-xs text-muted-foreground">This is your trip request, not an airline ticket. Your planner confirms flights, seats, dates and price before anything is booked.</p>
+        <BookingView b={open} onSignOut={() => router.push("/my-trip")} leaveLabel="Back to my tickets" />
+      </div>
+    );
+  }
+
+  const tabs: { id: Tab; label: string; count?: number }[] = [
+    { id: "upcoming", label: "Upcoming", count: upcoming.length },
+    { id: "past", label: "Past", count: past.length },
+    { id: "find", label: "Find a trip" },
+  ];
+  const list = active === "upcoming" ? upcoming : past;
+
+  return (
+    <div>
+      <div role="tablist" aria-label="My trips" className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full bg-muted p-1 sm:w-fit">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={active === t.id} onClick={() => setTab(t.id)} className={cn("flex h-10 shrink-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap transition sm:flex-none sm:px-5", active === t.id ? "bg-card shadow" : "text-muted-foreground hover:text-foreground")}>
+            {t.label}{!!t.count && <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.65rem] text-primary-foreground">{t.count}</span>}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">
+        {active === "find" ? <FindTrip /> : list.length ? (
+          <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {list.map((b) => {
+              const days = Math.ceil((new Date(b.startDate).getTime() - new Date(today).getTime()) / 864e5);
+              return (
+                <li key={b.id} className="min-w-0">
+                  <Link href={`/my-trip?ticket=${b.reference}`} aria-label={`Open ticket ${b.reference}, ${b.packageTitle}`} className="group block transition hover:-translate-y-1">
+                    {b.pass && <TripTicket b={b} pass={b.pass} />}
+                    <span className="mt-3 flex items-center justify-between gap-3 px-1 text-sm font-bold">{active === "upcoming" ? (days > 0 ? `${days} day${days > 1 ? "s" : ""} to go` : "Today") : "Past trip"}<span className="inline-flex items-center gap-1 text-brand">Full details <ArrowRight className="size-4 transition group-hover:translate-x-1" /></span></span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="rounded-[1.75rem] border bg-card p-8 text-center sm:p-14">
+            <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-secondary text-brand"><Ticket className="size-7" /></span>
+            <h2 className="mt-5 text-3xl font-extrabold">{active === "upcoming" ? "No upcoming tickets yet" : "No past trips yet"}</h2>
+            <p className="mx-auto mt-2 max-w-md text-muted-foreground">Tickets you collect in the Trip Shaper show up here on this device. Booked with us another way? Use Find a trip.</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href="/trip-shaper" className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-bold text-primary-foreground transition hover:bg-sun hover:text-sun-foreground">Shape a trip <ArrowRight className="size-4" /></Link>
+              <button type="button" onClick={() => setTab("find")} className="h-12 rounded-full border-2 border-foreground px-6 font-bold transition hover:bg-muted">Find a trip</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Customer sign-in with booking reference + phone or email, then a personal trip page. */
+function FindTrip() {
   const params = useSearchParams();
   const hydrated = useHydrated();
   useDb(); // re-render when records change, e.g. the team marks a payment
@@ -102,7 +180,7 @@ function stepOf(b: Booking, today: string) {
   return 0;
 }
 
-function BookingView({ b, onSignOut }: { b: Booking; onSignOut: () => void }) {
+function BookingView({ b, onSignOut, leaveLabel = "Sign out of this trip" }: { b: Booking; onSignOut: () => void; leaveLabel?: string }) {
   const db = useDb();
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const pkg = (db.packages ?? catalogue).find((p) => p.slug === b.packageSlug) ?? catalogue.find((p) => p.slug === b.packageSlug);
@@ -153,6 +231,8 @@ function BookingView({ b, onSignOut }: { b: Booking; onSignOut: () => void }) {
               <Row icon={Clock} k="Length" v={pkg?.durationLabel ?? "As quoted"} />
               <Row icon={Users} k="Travellers" v={`${b.adults} adult${b.adults > 1 ? "s" : ""}${b.children ? `, ${b.children} child${b.children > 1 ? "ren" : ""}` : ""} · ${b.rooms} room${b.rooms > 1 ? "s" : ""}`} />
               <Row icon={MapPin} k="Looked after by" v={`${office.name} office`} />
+              {b.pass && <Row icon={Plane} k="Boarding from" v={`${b.pass.fromCity} (${b.pass.fromCode})`} />}
+              {b.pass && <Row icon={Ticket} k="Cabin and seats (preference)" v={`${b.pass.cabin}, ${b.pass.seats.join(", ")}`} />}
             </dl>
             {pkg && <Link href={`/packages/${pkg.slug}`} className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">See the day-by-day plan <ArrowRight className="size-4" /></Link>}
           </section>
@@ -200,7 +280,7 @@ function BookingView({ b, onSignOut }: { b: Booking; onSignOut: () => void }) {
             </div>
           </section>
 
-          <button type="button" onClick={onSignOut} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><LogOut className="size-4" /> Sign out of this trip</button>
+          <button type="button" onClick={onSignOut} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><LogOut className="size-4" /> {leaveLabel}</button>
         </div>
       </div>
     </div>

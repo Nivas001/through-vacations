@@ -6,6 +6,7 @@ import { getDestinations } from "@/lib/data/packages";
 import { ideaDestinations } from "@/lib/mock/packages";
 import { monthName } from "@/lib/site";
 import { PageIntro } from "@/components/layout/page-intro";
+import { ArtGlobe } from "@/components/illustrations";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { DepartureBoard, type BoardRow } from "@/components/destinations/departure-board";
 import { Reveal } from "@/components/fx/reveal";
@@ -32,7 +33,7 @@ export default async function DestinationsPage() {
   const span = ["sm:col-span-2 sm:row-span-2", "", "", "", "sm:col-span-2", "", ""];
   return (
     <>
-      <PageIntro eyebrow="Destinations" title="Places we plan, and places we *could*">
+      <PageIntro art={<ArtGlobe />} eyebrow="Destinations" title="Places we plan, and places we *could*">
         Pick a row to see where it leads. Every place here has a published route; anywhere else, just ask.
       </PageIntro>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">

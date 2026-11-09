@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MessageCircle, PhoneCall } from "lucide-react";
 import { PageIntro } from "@/components/layout/page-intro";
+import { ArtQuestions } from "@/components/illustrations";
 import { FaqBrowser, type Faq } from "@/components/faq/faq-browser";
 import { CallbackButton } from "@/components/contact/callback-dialog";
 import { whatsappLink } from "@/lib/site";
@@ -37,7 +38,7 @@ export default function FaqPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <PageIntro eyebrow="FAQs" title="Questions, *answered*">Everything people usually ask before booking. Can&apos;t find yours? We reply quickly on WhatsApp.</PageIntro>
+      <PageIntro art={<ArtQuestions />} eyebrow="FAQs" title="Questions, *answered*">Everything people usually ask before booking. Can&apos;t find yours? We reply quickly on WhatsApp.</PageIntro>
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <FaqBrowser faqs={faqs} topics={topics} />
         <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">

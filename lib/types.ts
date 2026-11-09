@@ -126,7 +126,21 @@ export type PaymentMethod = "upi" | "cash" | "card" | "bank";
 export type Payment = { id: string; amount: number; method: PaymentMethod; note: string; at: string };
 
 /** Site-wide offer banner, switched on from the travel desk. */
-export type Announcement = { enabled: boolean; text: string; href: string; cta: string };
+/** One line on the departures ticker above the navbar: a trip leaving soon, an offer, a reminder. */
+export type Notice = {
+  id: string;
+  active: boolean;
+  /** ISO date (yyyy-mm-dd) shown as "08 NOV"; the notice hides itself once the day has passed. Empty: no date. */
+  date: string;
+  /** e.g. "Yelagiri weekend with fellow travellers" */
+  title: string;
+  /** Short status, e.g. "6 seats left". */
+  detail: string;
+  cta: string;
+  href: string;
+};
+/** The ticker. Notices rotate in order. */
+export type Announcement = { enabled: boolean; notices: Notice[] };
 
 /** A promotion shown on the Offers page, managed from the travel desk. */
 export type Offer = {
@@ -147,6 +161,20 @@ export type Offer = {
 
 /** One line in a record's timeline: status changes, notes, assignments. */
 export type Activity = { at: string; text: string };
+
+/** What the customer chose in the Trip Shaper. Cabin and seats are preferences until a planner confirms them. */
+export type TripPass = {
+  fromCode: string;
+  fromCity: string;
+  toCode: string;
+  toCity: string;
+  cabin: "Premium" | "Economy";
+  seats: string[];
+  /** Straight-line estimate; null when we have no location for the holiday. */
+  distanceKm: number | null;
+  days: number;
+  pace: string;
+};
 
 export type Booking = {
   id: string;
@@ -170,6 +198,8 @@ export type Booking = {
   payments?: Payment[];
   /** ISO date to get back to the customer. */
   followUp?: string;
+  /** Present when the request came through the Trip Shaper ticket flow. */
+  pass?: TripPass;
 };
 
 export type EnquiryStatus = "new" | "contacted" | "quoted" | "won" | "closed";

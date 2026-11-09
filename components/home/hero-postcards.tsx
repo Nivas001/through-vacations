@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart, MessageCircle } from "lucide-react";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
-import { Wave } from "@/components/brand/wave";
 import { HeroSky } from "./hero-sky";
 import { HeroSearch } from "@/components/home/hero-search";
 import { whatsappLink } from "@/lib/site";
@@ -67,26 +66,38 @@ export function HeroPostcards({ slides, destinations }: { slides: PostcardSlide[
 
   const s = slides[i];
   return (
-    <section className="grain relative mx-2 overflow-hidden rounded-[1.75rem] bg-primary text-white sm:mx-4" aria-label="Through Vacations">
-      <Wave className="opacity-[0.07] dark:opacity-[0.05]" />
+    <section className="grain relative mx-2 -mt-[76px] overflow-hidden rounded-[1.75rem] bg-primary text-white sm:mx-4 lg:-mt-[88px]" aria-label="Through Vacations">
       <HeroSky />
-      <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 px-5 pt-28 pb-10 sm:px-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+      {/* The hero slides up behind the glass navbar, so the top padding clears the bar as well. */}
+      <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 px-5 pt-[10.75rem] pb-10 sm:px-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:pt-[9.5rem] lg:pb-14">
         <div className="lg:self-end">
-          <p className="fade-up inline-flex items-center gap-2 text-xs font-bold tracking-[0.28em] uppercase">
-            <span className="h-px w-8 bg-sun" /> Pondicherry <ArrowRight className="size-3.5 text-sun" /> the world
+          {/* The destination flips along with the postcard on top of the stack. */}
+          <p className="glass-chip fade-up inline-flex max-w-full items-center gap-2.5 rounded-full py-1.5 pr-4 pl-3 text-[0.68rem] font-bold tracking-[0.16em] uppercase sm:text-xs">
+            <span className="sr-only">Pondicherry to the world</span>
+            <span aria-hidden className="relative size-2 shrink-0 rounded-full bg-sun"><span className="absolute inset-0 animate-ping rounded-full bg-sun/70" /></span>
+            <span aria-hidden className="shrink-0">Pondicherry</span>
+            <ArrowRight aria-hidden className="size-3.5 shrink-0 text-sun" />
+            <span aria-hidden key={s.place} className="truncate text-sun">
+              {[...s.place].map((c, k) => <span key={k} className="flip-char" style={{ animationDelay: `${k * 24}ms` }}>{c === " " ? " " : c}</span>)}
+            </span>
           </p>
-          <h1 className="fade-up mt-5 font-display text-[2.6rem] leading-[0.95] font-extrabold sm:text-6xl lg:text-7xl" style={{ animationDelay: "80ms" }}>
-            A world worth
-            <span className="mt-1 block text-[3rem] leading-[0.92] tracking-[-0.032em] text-sun sm:text-[5.4rem] lg:text-[5.6rem] xl:text-[6.2rem]">going through.</span>
+          <h1 className="mt-5 font-display text-[2.6rem] leading-[0.95] font-extrabold sm:text-6xl lg:text-7xl">
+            {["A", "world", "worth"].map((w, k) => <span key={w}><span className="word-rise" style={{ animationDelay: `${60 + k * 70}ms` }}>{w}</span>{k < 2 && " "}</span>)}
+            <span className="relative mt-1 block w-fit pb-[0.12em] text-[3rem] leading-[0.92] tracking-[-0.032em] sm:text-[5.4rem] lg:text-[5.6rem] xl:text-[6.2rem]">
+              {["going", "through."].map((w, k) => <span key={w}><span className="word-rise word-sun" style={{ animationDelay: `${270 + k * 90}ms, ${2200 + k * 260}ms` }}>{w}</span>{k < 1 && " "}</span>)}
+              <svg aria-hidden viewBox="0 0 400 14" preserveAspectRatio="none" className="hero-swash absolute inset-x-0 bottom-0 h-[0.13em] w-full">
+                <path d="M4 10 C 90 3 240 1 396 6" pathLength={1} fill="none" stroke="#fff" strokeOpacity=".85" strokeWidth="5" strokeLinecap="round" />
+              </svg>
+            </span>
           </h1>
-          <p className="fade-up mt-6 max-w-md text-base text-white/80 sm:text-lg" style={{ animationDelay: "140ms" }}>
+          <p className="fade-up mt-6 max-w-md text-base font-medium text-white/95 sm:text-lg" style={{ animationDelay: "420ms" }}>
             Curated holidays across India and beyond, planned by people in Pondicherry. Pick a postcard, or tell us where you want to go.
           </p>
         </div>
 
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
           <div
-            className="relative mx-auto grid w-full max-w-[34rem] grid-cols-[minmax(0,1fr)] pt-12 outline-none"
+            className="relative mx-auto grid w-full max-w-[34rem] grid-cols-[minmax(0,1fr)] pt-12 outline-none lg:max-w-[31rem] lg:pt-10"
             role="group"
             aria-roledescription="carousel"
             aria-label="Destination postcards"
@@ -149,12 +160,12 @@ export function HeroPostcards({ slides, destinations }: { slides: PostcardSlide[
                     </div>
                     <Postmark className="absolute top-6 right-[4.6rem] h-14 w-32 text-white/90 drop-shadow-[0_1px_2px_rgb(0_0_0/.35)] sm:right-20 sm:h-16 sm:w-36" />
                   </div>
-                  <div className="flex items-end justify-between gap-3 px-1.5 pt-3 pb-0.5 text-[#070b24]">
+                  <div className="flex items-end justify-between gap-3 px-1.5 pt-3 pb-0.5 [text-shadow:0_1px_8px_rgb(4_5_28/.55)]">
                     <div className="min-w-0">
                       <p className="truncate font-display text-2xl leading-none font-extrabold sm:text-3xl">{x.place}</p>
-                      <p className="mt-1.5 truncate font-mono text-[0.68rem] text-[#4a5075] sm:text-xs">MAA ✈ {x.code} · {x.nights} nights · Best {x.months}</p>
+                      <p className="mt-1.5 truncate font-mono text-[0.68rem] text-white/90 sm:text-xs">MAA ✈ {x.code} · {x.nights} nights · Best {x.months}</p>
                     </div>
-                    <Link href={`/packages/${x.slug}`} draggable={false} className="arrow-link inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1e4be6] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#070b24]">
+                    <Link href={`/packages/${x.slug}`} draggable={false} className="arrow-link inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#070b24] transition [text-shadow:none] hover:bg-sun">
                       View trip <ArrowUpRight className="size-3.5" />
                     </Link>
                   </div>
@@ -163,8 +174,8 @@ export function HeroPostcards({ slides, destinations }: { slides: PostcardSlide[
             })}
           </div>
 
-          <div className="mx-auto mt-6 flex max-w-[34rem] items-center gap-3">
-            <button type="button" onClick={() => go(-1)} aria-label="Previous postcard" className="grid size-10 shrink-0 place-items-center rounded-full border border-white/50 transition hover:bg-white hover:text-ink"><ArrowLeft className="size-4" /></button>
+          <div className="mx-auto mt-6 flex max-w-[34rem] items-center gap-3 lg:max-w-[31rem]">
+            <button type="button" onClick={() => go(-1)} aria-label="Previous postcard" className="glass-btn grid size-10 shrink-0 place-items-center rounded-full"><ArrowLeft className="size-4" /></button>
             <div className="flex flex-1 gap-1.5" role="tablist" aria-label="Choose destination">
               {slides.map((x, k) => (
                 <button key={x.slug} type="button" role="tab" aria-selected={k === i} aria-label={x.place} onClick={() => setI(k)} className="h-6 flex-1">
@@ -174,21 +185,21 @@ export function HeroPostcards({ slides, destinations }: { slides: PostcardSlide[
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => next(-1)} aria-label="Next postcard" className="grid size-10 shrink-0 place-items-center rounded-full border border-white/50 transition hover:bg-white hover:text-ink"><ArrowRight className="size-4" /></button>
+            <button type="button" onClick={() => next(-1)} aria-label="Next postcard" className="glass-btn grid size-10 shrink-0 place-items-center rounded-full"><ArrowRight className="size-4" /></button>
           </div>
-          <p className="mt-2 text-center text-xs text-white/60" aria-live="polite">
+          <p className="mt-2 text-center text-xs text-white/85" aria-live="polite">
             <span className="hidden sm:inline">Drag a postcard aside or tap it to open.</span><span className="sm:hidden">Swipe a postcard or tap it to open.</span> <span className="sr-only">Showing {s.place}.</span>
           </p>
         </div>
 
-        <div className="fade-up lg:col-start-1 lg:self-start" style={{ animationDelay: "200ms" }}>
+        <div className="fade-up lg:col-start-1 lg:self-start" style={{ animationDelay: "500ms" }}>
           <div className="flex flex-wrap gap-3">
             <LinkButton href="/plan" variant="sun" size="lg" className="cta-glow h-12 px-7 text-base">Plan a trip <ArrowUpRight /></LinkButton>
-            <ExternalButton href={whatsappLink()} variant="outline" size="lg" className="h-12 border-2 border-white bg-transparent px-6 text-base text-white hover:bg-white hover:text-ink">
+            <ExternalButton href={whatsappLink()} variant="ghost" size="lg" className="glass-btn h-12 px-6 text-base text-white hover:text-white">
               <MessageCircle /> WhatsApp us
             </ExternalButton>
           </div>
-          <Link href="/couples#quiz" className="arrow-link mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white/85 hover:text-white">
+          <Link href="/couples#quiz" className="arrow-link mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white [text-shadow:0_1px_10px_rgb(4_5_28/.55)] hover:text-sun">
             <span className="grid size-7 place-items-center rounded-full bg-rose-500"><Heart className="size-3.5 fill-current" /></span>
             Planning a honeymoon? Find your match <ArrowUpRight className="size-4" />
           </Link>

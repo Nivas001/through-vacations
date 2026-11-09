@@ -3,7 +3,7 @@
 // Every export maps 1:1 to a future table call (insert / select / update / delete).
 import { useSyncExternalStore } from "react";
 import type {
-  Activity, Announcement, Booking, Offer, BookingStatus, Branch, BranchId, ContactMessage, Enquiry, EnquiryStatus, LeadSource,
+  Activity, Announcement, Notice, Booking, Offer, BookingStatus, Branch, BranchId, ContactMessage, Enquiry, EnquiryStatus, LeadSource,
   MessageStatus, Payment, PaymentMethod, SiteSettings, Subscriber, TravelPackage,
 } from "../types";
 import { seedBookings, seedEnquiries, seedMessages, seedSubscribers } from "../mock/seed";
@@ -30,7 +30,28 @@ const defaultOffers: Offer[] = [
   { id: "offer-bangkok", title: "Bangkok & Pattaya getaway", packageSlug: "bangkok-pattaya", price: 18999, was: null, badge: "Instagram offer", description: "City tour, Alcazar show and Coral Island. Published price per person on twin sharing.", validUntil: null, active: true },
 ];
 
-const defaultAnnouncement: Announcement = { enabled: false, text: "Plan your December holidays early. Limited dates for Kashmir, Maldives and Thailand.", href: "/plan", cta: "Get a quote" };
+const defaultAnnouncement: Announcement = {
+  enabled: true,
+  notices: [{ id: "n-december", active: true, date: "", title: "Plan your December holidays early", detail: "Kashmir · Maldives · Thailand", cta: "Get a quote", href: "/plan" }],
+};
+
+/** The single banner of earlier versions becomes the first notice. */
+function migrateAnnouncement(a: unknown): Announcement {
+  const x = a as Partial<Announcement> & { text?: string; href?: string; cta?: string };
+  if (x && Array.isArray(x.notices)) return { enabled: !!x.enabled, notices: x.notices };
+  if (x && typeof x.text === "string") {
+    const n: Notice = { id: "n-legacy", active: true, date: "", title: x.text, detail: "", cta: x.cta ?? "", href: x.href ?? "" };
+    return { enabled: !!x.enabled, notices: x.text.trim() ? [n] : [] };
+  }
+  return defaultAnnouncement;
+}
+
+/** Notices visitors should see today, in order. */
+export function liveNotices(a: Announcement, today = new Date()): Notice[] {
+  if (!a.enabled) return [];
+  const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return a.notices.filter((n) => n.active && n.title.trim() && (!n.date || n.date >= iso));
+}
 
 let cache: Db | null = null;
 const listeners = new Set<() => void>();
@@ -50,6 +71,7 @@ function read(): Db {
     const raw = localStorage.getItem(KEY);
     // Spread over a fresh seed so rows saved by an older version gain any new collections.
     cache = raw ? { ...seed(), ...(JSON.parse(raw) as Partial<Db>) } : seed();
+    cache.announcement = migrateAnnouncement(cache.announcement);
   } catch {
     cache = seed();
   }

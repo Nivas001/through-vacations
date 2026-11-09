@@ -1,47 +1,114 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, Megaphone, X } from "lucide-react";
-import { useDb } from "@/lib/data/store";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, PlaneTakeoff, X } from "lucide-react";
+import { liveNotices, useDb } from "@/lib/data/store";
+import type { Notice } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-const DISMISS = "tv-banner-dismissed";
+const DISMISS = "tv-ticker-dismissed";
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
-/** Offer banner switched on from the travel desk. Publishes its height as --banner-h for the header spacer. */
-export function AnnouncementBar() {
-  const { announcement: a } = useDb();
+/** "2026-11-08" -> ["08", "NOV"] */
+export function flapDate(iso: string): [string, string] | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? [m[3], MONTHS[Number(m[2]) - 1] ?? ""] : null;
+}
+
+function Flaps({ text, className }: { text: string; className?: string }) {
+  return (
+    <span className={cn("flex gap-[2px]", className)} aria-hidden>
+      {text.split("").map((c, i) => <span key={i} className="rounded-[4px] bg-[#1a2042] px-[5px] py-[3px] leading-none">{c}</span>)}
+    </span>
+  );
+}
+
+/**
+ * Departures ticker above the navbar. Shows the notices switched on from the travel desk
+ * (Settings > Departures ticker), one at a time, flipping to the next every few seconds.
+ * Publishes its height as --banner-h so the header spacer and scroll offsets stay right.
+ */
+export function DeparturesTicker() {
+  const { announcement } = useDb();
+  const notices = useMemo(() => liveNotices(announcement), [announcement]);
+  const signature = notices.map((n) => n.id + n.title).join("|");
   const ref = useRef<HTMLDivElement>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     try {
-      // Reading the dismissed banner text from sessionStorage on mount syncs with the browser.
+      // Reading the dismissed state from sessionStorage on mount syncs with the browser.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDismissed(sessionStorage.getItem(DISMISS));
     } catch {}
   }, []);
 
-  const show = a.enabled && !!a.text.trim() && dismissed !== a.text;
+  const show = notices.length > 0 && dismissed !== signature;
+
+  useEffect(() => {
+    if (!show || paused || notices.length < 2) return;
+    const id = window.setInterval(() => setI((x) => (x + 1) % notices.length), 6000);
+    return () => window.clearInterval(id);
+  }, [show, paused, notices.length]);
 
   useIsoLayoutEffect(() => {
     const root = document.documentElement;
-    const h = show ? ref.current?.offsetHeight ?? 0 : 0;
-    root.style.setProperty("--banner-h", `${h}px`);
+    root.style.setProperty("--banner-h", `${show ? ref.current?.offsetHeight ?? 0 : 0}px`);
     return () => root.style.setProperty("--banner-h", "0px");
-  }, [show, a.text]);
+  }, [show, signature]);
 
   if (!show) return null;
+  const n: Notice = notices[i % notices.length];
+  const date = flapDate(n.date);
+  const external = /^https?:/.test(n.href);
+
   return (
-    <div ref={ref} role="region" aria-label="Offer" className="pointer-events-auto bg-ink text-white dark:bg-sun dark:text-sun-foreground">
-      <div className="mx-auto flex min-h-10 max-w-7xl items-center gap-3 px-4 py-2 text-sm sm:px-6">
-        <Megaphone className="size-4 shrink-0 text-sun dark:text-sun-foreground" />
-        <p className="min-w-0 flex-1 leading-snug">{a.text}</p>
-        {a.href && (
-          <Link href={a.href} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sun px-3 py-1 text-xs font-bold text-sun-foreground transition hover:bg-white dark:bg-ink dark:text-white">
-            {a.cta || "Learn more"} <ArrowRight className="size-3.5" />
-          </Link>
+    <div
+      ref={ref}
+      role="region"
+      aria-label="Trips and offers"
+      aria-live="polite"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className="pointer-events-auto bg-[#0b0f22] font-mono text-[0.72rem] font-extrabold tracking-[0.06em] text-sun uppercase sm:text-[0.8rem]"
+    >
+      <div className="mx-auto flex h-11 max-w-7xl items-center gap-2.5 px-3 sm:gap-3 sm:px-6">
+        <span className="hidden items-center gap-1.5 text-[0.68rem] text-[#9aa3c7] md:inline-flex"><PlaneTakeoff className="size-4" />Departures</span>
+        <div key={n.id + i} className="board-row flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+          {date && (
+            <span className="flex shrink-0 gap-1.5">
+              <span className="sr-only">{`${date[0]} ${date[1]}`}</span>
+              <Flaps text={date[0]} />
+              <Flaps text={date[1]} className="hidden sm:flex" />
+              <span aria-hidden className="rounded-[4px] bg-[#1a2042] px-[5px] py-[3px] leading-none sm:hidden">{date[1]}</span>
+            </span>
+          )}
+          <span className="truncate text-white">{n.title}</span>
+          {n.detail && <span className="hidden shrink-0 rounded-[4px] bg-[#1a2042] px-2 py-[3px] leading-none text-[#7ee2a8] sm:inline">{n.detail}</span>}
+        </div>
+        {notices.length > 1 && (
+          <button type="button" onClick={() => setI((x) => (x + 1) % notices.length)} className="hidden shrink-0 text-[0.68rem] text-[#9aa3c7] hover:text-white sm:block" aria-label={`Next notice (${(i % notices.length) + 1} of ${notices.length})`}>
+            {(i % notices.length) + 1}/{notices.length}
+          </button>
         )}
-        <button type="button" aria-label="Dismiss offer" onClick={() => { setDismissed(a.text); try { sessionStorage.setItem(DISMISS, a.text); } catch {} }} className="grid size-7 shrink-0 place-items-center rounded-full opacity-70 transition hover:bg-white/10 hover:opacity-100">
+        {n.href && (
+          external ? (
+            <a href={n.href} target="_blank" rel="noreferrer" className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-sun px-2.5 text-[0.68rem] text-sun-foreground transition hover:bg-white sm:h-8 sm:px-3 sm:text-[0.72rem]">{n.cta || "Book now"} <ArrowRight className="size-3.5" /></a>
+          ) : (
+            <Link href={n.href} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-sun px-2.5 text-[0.68rem] text-sun-foreground transition hover:bg-white sm:h-8 sm:px-3 sm:text-[0.72rem]">{n.cta || "Book now"} <ArrowRight className="size-3.5" /></Link>
+          )
+        )}
+        <button
+          type="button"
+          aria-label="Hide these notices"
+          onClick={() => { setDismissed(signature); try { sessionStorage.setItem(DISMISS, signature); } catch {} }}
+          className="grid size-7 shrink-0 place-items-center rounded-full text-[#9aa3c7] transition hover:bg-white/10 hover:text-white"
+        >
           <X className="size-4" />
         </button>
       </div>

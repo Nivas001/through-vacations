@@ -4,7 +4,7 @@ import { ArrowUpRight, Heart, BedDouble, Briefcase, GraduationCap, Plane, Route,
 import { getPackage, getPackages } from "@/lib/data/packages";
 import { branches, IG, monthName, siteDefaults, siteUrl } from "@/lib/site";
 import { stories } from "@/lib/mock/stories";
-import { HeroPostcards, type PostcardSlide } from "@/components/home/hero-postcards";
+import { HeroShowcase, type HeroSlide } from "@/components/home/hero-showcase";
 import { EscapeFinder } from "@/components/home/escape-finder";
 import { PackageCard } from "@/components/packages/package-card";
 import { SectionHeading } from "@/components/brand/section-heading";
@@ -20,6 +20,10 @@ import { geo } from "@/lib/mock/geo";
 import { Offices } from "@/components/contact/offices";
 import { RecentlyViewed } from "@/components/packages/recently-viewed";
 import { OffersStrip } from "@/components/offers/offers";
+import { ArtSuitcase } from "@/components/illustrations";
+import { ScrollWords } from "@/components/home/scroll-words";
+import { DestinationRail, type RailTrip } from "@/components/home/destination-rail";
+import { MarkerText, Mark } from "@/components/kokonutui/marker-text";
 
 const services = [
   { icon: Route, label: "Itinerary planning" },
@@ -58,7 +62,7 @@ export default async function HomePage() {
     { value: 2, label: "Offices, Pondicherry and Chennai" },
   ];
 
-  const slides: PostcardSlide[] = (
+  const slides: HeroSlide[] = (
     await Promise.all(
       gate.map(async (g) => {
         const p = await getPackage(g.slug);
@@ -73,10 +77,12 @@ export default async function HomePage() {
           nights: p.nights,
           flight: p.facts.fromChennai,
           months: p.bestMonths.slice(0, 3).map((m) => monthName(m).slice(0, 3)).join(", "),
-        } satisfies PostcardSlide;
+        } satisfies HeroSlide;
       }),
     )
-  ).filter((x): x is PostcardSlide => x !== null);
+  ).filter((x): x is HeroSlide => x !== null);
+
+  const rail: RailTrip[] = all.map((p) => ({ slug: p.slug, title: p.title, destination: p.destination, region: p.region, image: p.image, nights: p.nights, months: p.bestMonths.slice(0, 3).map((m) => monthName(m).slice(0, 3)).join(", ") }));
 
   // Structured data with only facts we can state: name, contact, and the two office cities.
   const jsonLd = {
@@ -100,7 +106,15 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <HeroPostcards slides={slides} destinations={destinations} />
+      <HeroShowcase slides={slides} destinations={destinations} />
+
+      <ScrollWords
+        className="pt-28 sm:pt-36"
+        eyebrow="Through Vacations"
+        text="Every trip starts as a conversation in *Pondicherry.* We listen, shape the days around you, sort the flights, stays and visas, and stay on *WhatsApp* until you are home."
+      />
+
+      <DestinationRail trips={rail} />
 
       {/* Couples hook */}
       <section className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
@@ -118,7 +132,7 @@ export default async function HomePage() {
             <div className="grid min-h-[320px] grid-cols-3 gap-2 p-2 sm:min-h-[440px]">
               {[["/media/maldives.webp", "Maldives"], ["/media/kashmir.webp", "Kashmir"], ["/media/bali.webp", "Bali"]].map(([src, name], i) => (
                 <Link key={name} href="/couples" className={`group relative overflow-hidden rounded-[1.25rem] ${i === 1 ? "mt-8" : ""}`}>
-                  <Image src={src} alt="" fill sizes="(min-width:1024px) 20vw, 33vw" quality={85} className="object-cover transition duration-700 group-hover:scale-110" />
+                  <Image src={src} alt="" fill sizes="(min-width:1024px) 20vw, 33vw" quality={85} className="parallax object-cover transition duration-700 group-hover:scale-110" />
                   <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                   <span className="absolute inset-x-2 bottom-3 font-display text-base leading-none font-extrabold text-white min-[400px]:inset-x-3 min-[400px]:text-lg sm:text-2xl">{name}</span>
                 </Link>
@@ -158,7 +172,7 @@ export default async function HomePage() {
             <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
               <div>
                 <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-sun px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-sun-foreground uppercase">New · Trip Shaper</p>
-                <h2 className="text-4xl leading-[1] font-extrabold sm:text-6xl">How much trip is <span className="accent-word text-sun">too much</span> trip?</h2>
+                <MarkerText as="h2" className="text-4xl leading-[1] font-extrabold sm:text-6xl">How much trip is <Mark type="circle" color="#ffd23f" strokeWidth={4}>too much</Mark> trip?</MarkerText>
                 <p className="mt-5 max-w-lg text-white/80">Pick a place, a month and how many days you have. We show the effort the plan asks of you, whether the season is kind and what to sort before you go. No prices, just honest planning.</p>
                 <LinkButton href="/trip-shaper" variant="sun" size="lg" className="mt-8 h-12 px-7 text-base">Shape my trip <ArrowUpRight /></LinkButton>
               </div>
@@ -187,7 +201,10 @@ export default async function HomePage() {
 
       {/* Services */}
       <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
-        <SectionHeading eyebrow="What we arrange" title="Everything around the trip, *handled*" />
+        <div className="flex items-end justify-between gap-6">
+          <SectionHeading eyebrow="What we arrange" title="Everything around the trip, *handled*" />
+          <ArtSuitcase className="-mb-6 hidden w-56 shrink-0 md:block lg:w-64" />
+        </div>
         <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {services.map(({ icon: Icon, label }) => (
             <li key={label} className="group card-lift flex flex-col items-start gap-4 rounded-2xl border bg-card p-5 transition hover:-translate-y-1 hover:border-primary hover:bg-primary hover:text-white">

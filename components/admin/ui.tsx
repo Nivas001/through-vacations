@@ -77,10 +77,10 @@ export function ContactActions({ name, phone, email, message }: { name: string; 
   const items = [
     { icon: MessageCircle, label: "WhatsApp", href: `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(`Hi ${first}, ${message}`)}`, cls: "bg-[#25D366] text-white hover:bg-[#1ebe5a]" },
     { icon: Phone, label: "Call", href: `tel:${phone.replace(/\s/g, "")}`, cls: "bg-secondary text-secondary-foreground hover:bg-secondary/70" },
-    { icon: Mail, label: "Email", href: `mailto:${email}?subject=${encodeURIComponent("Your Through Vacations trip")}&body=${encodeURIComponent(`Hi ${first},\n\n${message}\n\nThrough Vacations`)}`, cls: "bg-secondary text-secondary-foreground hover:bg-secondary/70" },
+    ...(email ? [{ icon: Mail, label: "Email", href: `mailto:${email}?subject=${encodeURIComponent("Your Through Vacations trip")}&body=${encodeURIComponent(`Hi ${first},\n\n${message}\n\nThrough Vacations`)}`, cls: "bg-secondary text-secondary-foreground hover:bg-secondary/70" }] : []),
   ];
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className={cn("grid gap-2", items.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
       {items.map(({ icon: Icon, label, href, cls }) => (
         <a key={label} href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={cn("flex h-10 items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition", cls)}>
           <Icon className="size-4" /> {label}

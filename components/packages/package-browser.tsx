@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { CalendarDays, ChevronDown, LayoutGrid, List, Search, SlidersHorizontal, Sparkles, Timer, X } from "lucide-react";
+import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -79,20 +80,21 @@ export function PackageBrowser({ packages, initial }: { packages: TravelPackage[
 
   return (
     <div>
-      <div className="sticky top-[84px] z-30 -mx-1 rounded-[1.25rem] border bg-card/80 p-2.5 backdrop-blur-xl card-lift">
+      <div className="sticky top-[84px] z-30 -mx-1">
+      <LiquidGlass radius={20} bezel={12} strength={30} frost={12} className="lg-light p-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 flex-1 basis-52">
-            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-foreground/70" />
             <input
               value={s.q}
               onChange={(e) => set("q", e.target.value)}
               placeholder="Search places, activities…"
               aria-label="Search holidays"
-              className="h-11 w-full rounded-full bg-muted pr-4 pl-10 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="glass-well h-11 w-full rounded-full pr-4 pl-10 text-sm outline-none placeholder:text-foreground/70 focus-visible:ring-2 focus-visible:ring-primary"
             />
           </div>
 
-          <div className="relative hidden grid-cols-3 rounded-full bg-muted p-1 sm:grid" role="tablist" aria-label="Region">
+          <div className="glass-well relative hidden grid-cols-3 rounded-full p-1 sm:grid" role="tablist" aria-label="Region">
             <span aria-hidden className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-primary transition-transform duration-300" style={{ transform: `translateX(${regions.findIndex((r) => r.v === s.region) * 100}%)` }} />
             {regions.map((r) => (
               <button key={r.label} role="tab" aria-selected={s.region === r.v} type="button" onClick={() => set("region", r.v)} className={cn("relative z-10 h-9 rounded-full px-4 text-sm font-bold transition-colors", s.region === r.v ? "text-primary-foreground" : "text-foreground/70")}>{r.label}</button>
@@ -121,13 +123,13 @@ export function PackageBrowser({ packages, initial }: { packages: TravelPackage[
             </SheetContent>
           </Sheet>
 
-          <select aria-label="Sort" value={s.sort} onChange={(e) => set("sort", e.target.value as State["sort"])} className="h-11 rounded-full bg-muted px-4 text-sm font-medium">
+          <select aria-label="Sort" value={s.sort} onChange={(e) => set("sort", e.target.value as State["sort"])} className="glass-well h-11 rounded-full px-4 text-sm font-medium">
             <option value="featured">Featured first</option>
             <option value="price-asc">Price: low to high</option>
             <option value="price-desc">Price: high to low</option>
             <option value="duration">Shortest first</option>
           </select>
-          <div className="hidden gap-1 rounded-full bg-muted p-1 sm:flex">
+          <div className="glass-well hidden gap-1 rounded-full p-1 sm:flex">
             <Button size="icon-sm" variant={view === "grid" ? "default" : "ghost"} aria-label="Grid view" onClick={() => setView("grid")}><LayoutGrid /></Button>
             <Button size="icon-sm" variant={view === "list" ? "default" : "ghost"} aria-label="List view" onClick={() => setView("list")}><List /></Button>
           </div>
@@ -137,8 +139,9 @@ export function PackageBrowser({ packages, initial }: { packages: TravelPackage[
           {chips.map((c) => (
             <button key={c.key} type="button" onClick={() => clearChip(c.key)} className="inline-flex items-center gap-1 rounded-full bg-sun px-3 py-1 text-xs font-bold text-sun-foreground">{c.label}<X className="size-3" /></button>
           ))}
-          {(chips.length > 0 || s.region || s.q) && <button type="button" onClick={reset} className="text-xs text-muted-foreground underline underline-offset-4">Clear all</button>}
+          {(chips.length > 0 || s.region || s.q) && <button type="button" onClick={reset} className="text-xs text-foreground/75 underline underline-offset-4">Clear all</button>}
         </div>
+      </LiquidGlass>
       </div>
 
       {results.length ? (
@@ -162,7 +165,7 @@ export function PackageBrowser({ packages, initial }: { packages: TravelPackage[
 function Pop({ icon, label, value, children }: { icon: React.ReactNode; label: string; value: string; children: React.ReactNode }) {
   return (
     <Popover>
-      <PopoverTrigger className={cn("inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold transition", value ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-secondary")}>
+      <PopoverTrigger className={cn("inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold transition", value ? "bg-primary text-primary-foreground" : "glass-well hover:bg-secondary")}>
         {icon}{value || label}<ChevronDown className="size-3.5 opacity-70" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto rounded-2xl p-4">{children}</PopoverContent>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AtSign, Mail, MessageCircle, Phone, PhoneCall } from "lucide-react";
 import { siteDefaults, tel, whatsappLink } from "@/lib/site";
 import { PageIntro } from "@/components/layout/page-intro";
+import { ArtMail } from "@/components/illustrations";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { ContactForm } from "@/components/contact/contact-form";
 import { Offices } from "@/components/contact/offices";
@@ -21,7 +22,7 @@ export default function ContactPage() {
   ];
   return (
     <>
-      <PageIntro eyebrow="Contact" title="Say *hello*">
+      <PageIntro art={<ArtMail />} eyebrow="Contact" title="Say *hello*">
         Two offices, one team. Message us, call, or drop by Pondicherry or Chennai.
       </PageIntro>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">

@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { getPackage } from "@/lib/data/packages";
 import { QuoteForm } from "@/components/plan/quote-form";
 import { PageIntro } from "@/components/layout/page-intro";
+import { ArtMap } from "@/components/illustrations";
 
 /** Reads the URL, so navigation may wait on the server; opt out of instant-navigation validation. */
 export const instant = false;
@@ -24,7 +25,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
   const travellers = (Number(one("adults")) || 0) + (Number(one("kids")) || 0) || undefined;
   return (
     <>
-      <PageIntro eyebrow="Tailor-made" title="Tell us the trip you have in *mind*">
+      <PageIntro art={<ArtMap />} eyebrow="Tailor-made" title="Tell us the trip you have in *mind*">
         Three short steps. A planner replies with a personal itinerary and price. International enquiries are welcome.
       </PageIntro>
       <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_340px]">

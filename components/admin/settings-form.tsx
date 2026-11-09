@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, CircleDashed, Database, Download, ExternalLink, Mail, Megaphone, RotateCcw, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, CircleDashed, Database, Download, ExternalLink, Mail, Megaphone, Plus, RotateCcw, ShieldCheck, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,8 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { demoAccounts, useSession } from "@/lib/admin-auth";
-import { exportBackup, resetDemo, saveAnnouncement, saveSettings, useDb, useHydrated } from "@/lib/data/store";
-import type { Announcement, SiteSettings } from "@/lib/types";
+import { exportBackup, liveNotices, resetDemo, saveAnnouncement, saveSettings, useDb, useHydrated } from "@/lib/data/store";
+import { flapDate } from "@/components/layout/announcement-bar";
+import type { Announcement, Notice, SiteSettings } from "@/lib/types";
 import { PageHeader } from "./ui";
 
 const labels: Record<keyof SiteSettings, string> = { headline: "Homepage headline", intro: "Intro text", email: "Public email", phone: "Phone", whatsapp: "WhatsApp number (digits, with country code)", instagram: "Instagram URL", location: "Head office location" };
@@ -25,8 +26,8 @@ export function SettingsForm() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border bg-card p-5">
-          <h2 className="flex items-center gap-2 font-sans text-sm font-extrabold"><Megaphone className="size-4 text-brand" /> Offer banner</h2>
-          <p className="mb-5 text-xs text-muted-foreground">A strip across the top of every page for offers and news. Visitors can dismiss it.</p>
+          <h2 className="flex items-center gap-2 font-sans text-sm font-extrabold"><Megaphone className="size-4 text-brand" /> Departures ticker</h2>
+          <p className="mb-5 text-xs text-muted-foreground">The strip above the navbar on every page: trips leaving soon, offers and news. Visitors can hide it.</p>
           {hydrated ? <BannerEditor key={JSON.stringify(announcement)} initial={announcement} /> : <Skeleton className="h-48" />}
         </section>
         <section className="rounded-2xl border bg-card p-5">
@@ -97,27 +98,62 @@ function Details({ initial }: { initial: SiteSettings }) {
   );
 }
 
+const blankNotice = (): Notice => ({ id: `n-${Date.now().toString(36)}`, active: true, date: "", title: "", detail: "", cta: "Book now", href: "/plan" });
+
+/** Notices for the departures ticker above the navbar: trips leaving soon, offers, reminders. */
 function BannerEditor({ initial }: { initial: Announcement }) {
   const [a, setA] = useState(initial);
   const dirty = JSON.stringify(a) !== JSON.stringify(initial);
-  const set = <K extends keyof Announcement>(k: K, v: Announcement[K]) => setA((x) => ({ ...x, [k]: v }));
+  const setNotice = (i: number, patch: Partial<Notice>) => setA((x) => ({ ...x, notices: x.notices.map((n, j) => (j === i ? { ...n, ...patch } : n)) }));
+  const move = (i: number, d: -1 | 1) => setA((x) => {
+    const list = [...x.notices];
+    const j = i + d;
+    if (j < 0 || j >= list.length) return x;
+    [list[i], list[j]] = [list[j], list[i]];
+    return { ...x, notices: list };
+  });
+  const live = liveNotices(a);
   return (
-    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); saveAnnouncement(a); toast.success(a.enabled ? "Banner is live on the website" : "Banner saved (hidden)"); }}>
-      <label className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2.5 text-sm font-medium">Show on the website <Switch checked={a.enabled} onCheckedChange={(v) => set("enabled", v)} /></label>
-      <label className="block space-y-1.5"><span className="text-sm font-medium">Message</span><Textarea rows={2} maxLength={140} value={a.text} onChange={(e) => set("text", e.target.value)} /><span className="block text-right text-xs text-muted-foreground">{a.text.length}/140</span></label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block space-y-1.5"><span className="text-sm font-medium">Button text</span><Input value={a.cta} onChange={(e) => set("cta", e.target.value)} placeholder="Get a quote" /></label>
-        <label className="block space-y-1.5"><span className="text-sm font-medium">Button link</span><Input value={a.href} onChange={(e) => set("href", e.target.value)} placeholder="/plan or /packages/kashmir" /></label>
-      </div>
+    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); saveAnnouncement(a); toast.success(a.enabled && live.length ? `Ticker is live with ${live.length} notice${live.length > 1 ? "s" : ""}` : "Ticker saved (hidden)"); }}>
+      <label className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2.5 text-sm font-medium">Show the ticker on the website <Switch checked={a.enabled} onCheckedChange={(v) => setA((x) => ({ ...x, enabled: v }))} /></label>
+      <ol className="grid gap-3">
+        {a.notices.map((n, i) => (
+          <li key={n.id} className="grid gap-3 rounded-xl border p-3">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-bold text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+              <label className="flex items-center gap-2 text-sm font-medium"><Switch checked={n.active} onCheckedChange={(v) => setNotice(i, { active: v })} /> Show</label>
+              <span className="ml-auto flex gap-1">
+                <Button type="button" size="icon-sm" variant="ghost" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>
+                <Button type="button" size="icon-sm" variant="ghost" aria-label="Move down" disabled={i === a.notices.length - 1} onClick={() => move(i, 1)}><ArrowDown /></Button>
+                <Button type="button" size="icon-sm" variant="ghost" aria-label="Remove notice" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => setA((x) => ({ ...x, notices: x.notices.filter((_, j) => j !== i) }))}><Trash2 /></Button>
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+              <label className="block space-y-1.5"><span className="text-sm font-medium">Headline</span><Input maxLength={70} value={n.title} onChange={(e) => setNotice(i, { title: e.target.value })} placeholder="Yelagiri weekend with fellow travellers" /></label>
+              <label className="block space-y-1.5"><span className="text-sm font-medium">Trip date</span><Input type="date" value={n.date} onChange={(e) => setNotice(i, { date: e.target.value })} /></label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="block space-y-1.5"><span className="text-sm font-medium">Status</span><Input maxLength={30} value={n.detail} onChange={(e) => setNotice(i, { detail: e.target.value })} placeholder="6 seats left" /></label>
+              <label className="block space-y-1.5"><span className="text-sm font-medium">Button text</span><Input maxLength={20} value={n.cta} onChange={(e) => setNotice(i, { cta: e.target.value })} placeholder="Book now" /></label>
+              <label className="block space-y-1.5"><span className="text-sm font-medium">Button link</span><Input value={n.href} onChange={(e) => setNotice(i, { href: e.target.value })} placeholder="/plan or a WhatsApp link" /></label>
+            </div>
+            {n.date && !live.some((l) => l.id === n.id) && n.active && n.title && <p className="text-xs text-muted-foreground">This date has passed, so the notice is hidden.</p>}
+          </li>
+        ))}
+      </ol>
+      <Button type="button" variant="outline" className="justify-self-start" onClick={() => setA((x) => ({ ...x, notices: [...x.notices, blankNotice()] }))}><Plus /> Add notice</Button>
+      <p className="text-xs text-muted-foreground">Notices flip every few seconds in this order. A notice with a trip date hides itself after that day.</p>
       <div>
         <p className="mb-1.5 text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">Preview</p>
-        <div className={"flex items-center gap-3 rounded-xl bg-ink px-4 py-2.5 text-sm text-white " + (a.enabled ? "" : "opacity-50")}>
-          <Megaphone className="size-4 shrink-0 text-sun" /><span className="min-w-0 flex-1">{a.text || "Your message"}</span>
-          {a.href && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sun px-3 py-1 text-xs font-bold text-sun-foreground">{a.cta || "Learn more"} <ArrowRight className="size-3.5" /></span>}
+        <div className={"flex items-center gap-3 rounded-xl bg-[#0b0f22] px-4 py-2.5 font-mono text-xs font-extrabold tracking-[0.06em] text-sun uppercase " + (a.enabled && live.length ? "" : "opacity-50")}>
+          {live[0]?.date && <span className="rounded bg-[#1a2042] px-1.5 py-0.5">{flapDate(live[0].date)?.join(" ")}</span>}
+          <span className="min-w-0 flex-1 truncate text-white">{live[0]?.title || "Your headline"}</span>
+          {live[0]?.detail && <span className="rounded bg-[#1a2042] px-1.5 py-0.5 text-[#7ee2a8]">{live[0].detail}</span>}
+          {live[0]?.href && <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-sun px-2.5 py-1 text-sun-foreground">{live[0].cta || "Book now"} <ArrowRight className="size-3.5" /></span>}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={!dirty}>Save banner</Button>
+        <Button type="submit" disabled={!dirty}>Save ticker</Button>
         <a href="/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">View website <ExternalLink className="size-3.5" /></a>
       </div>
     </form>

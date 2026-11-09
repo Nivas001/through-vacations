@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ContactFab } from "@/components/brand/whatsapp-fab";
 import { BackToTop } from "@/components/fx/back-to-top";
+import { ScrollFX } from "@/components/fx/scroll-fx";
 import { SavedProvider } from "@/components/saved/saved-provider";
 import { SavedSheet } from "@/components/saved/saved-sheet";
 import { SiteSearch, type SearchItem } from "@/components/search/site-search";
@@ -33,6 +34,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>{children}</Suspense>
       </main>
       <Footer />
+      <ScrollFX />
+      <div className="scroll-progress" aria-hidden />
       <ContactFab />
       <BackToTop />
       <SavedSheet />

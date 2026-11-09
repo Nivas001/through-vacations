@@ -1,19 +1,29 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowUpRight, CalendarDays, Compass, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { Select as SelectPrimitive } from "@base-ui/react/select";
+import { ArrowUpRight, CalendarDays, Check, Compass, Sparkles } from "lucide-react";
+import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { monthName } from "@/lib/site";
 
 const styles = ["Couples", "Honeymoon", "Family", "Friends", "Beach", "Nature", "City", "Culture"];
-const field =
-  "h-11 w-full rounded-lg border-0 bg-transparent px-0 text-sm font-medium text-foreground outline-none focus-visible:ring-0";
+
+type Item = { value: string; label: string };
 
 export function HeroSearch({ destinations }: { destinations: string[] }) {
   const router = useRouter();
   const [dest, setDest] = useState("");
   const [month, setMonth] = useState("");
   const [style, setStyle] = useState("");
+  const [hot, setHot] = useState(0);
+  const [lit, setLit] = useState(false);
+
+  const destItems = useMemo<Item[]>(() => [{ value: "", label: "I'm open to inspiration" }, ...destinations.map((d) => ({ value: d, label: d }))], [destinations]);
+  const monthItems = useMemo<Item[]>(() => [{ value: "", label: "Any month" }, ...Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: monthName(i + 1) }))], []);
+  const styleItems = useMemo<Item[]>(() => [{ value: "", label: "Any style" }, ...styles.map((s) => ({ value: s, label: s }))], []);
 
   function go(e: React.FormEvent) {
     e.preventDefault();
@@ -24,49 +34,46 @@ export function HeroSearch({ destinations }: { destinations: string[] }) {
     router.push(`/packages${p.size ? `?${p}` : ""}`);
   }
 
+  const fields = [
+    { icon: <Compass className="size-4" />, label: "Where to?", value: dest, onChange: setDest, items: destItems },
+    { icon: <CalendarDays className="size-4" />, label: "When?", value: month, onChange: setMonth, items: monthItems },
+    { icon: <Sparkles className="size-4" />, label: "Kind of holiday", value: style, onChange: setStyle, items: styleItems },
+  ];
+
   return (
-    <form
-      onSubmit={go}
-      className="grid gap-2 rounded-[1.5rem] border border-white/40 bg-card/85 p-3 text-card-foreground shadow-2xl shadow-black/25 backdrop-blur-xl sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center sm:p-2.5"
-    >
-      <Field icon={<Compass className="size-4" />} label="Where to?">
-        <select className={field} value={dest} onChange={(e) => setDest(e.target.value)} aria-label="Where to?">
-          <option value="">I&apos;m open to inspiration</option>
-          {destinations.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </select>
-      </Field>
-      <Field icon={<CalendarDays className="size-4" />} label="When?">
-        <select className={field} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="When?">
-          <option value="">Any month</option>
-          {Array.from({ length: 12 }, (_, i) => (
-            <option key={i} value={i + 1}>{monthName(i + 1)}</option>
-          ))}
-        </select>
-      </Field>
-      <Field icon={<Sparkles className="size-4" />} label="Kind of holiday">
-        <select className={field} value={style} onChange={(e) => setStyle(e.target.value)} aria-label="Kind of holiday">
-          <option value="">Any style</option>
-          {styles.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </Field>
-      <Button type="submit" size="lg" className="h-12 px-7 text-base sm:h-14">
-        Find trips <ArrowUpRight />
-      </Button>
-    </form>
+    <LiquidGlass className="glass-rise">
+      <form onSubmit={go} data-lit={lit} onPointerLeave={() => setLit(false)} className="grid gap-2 p-2.5 sm:grid-cols-3 lg:grid-cols-[1.15fr_1fr_1fr_auto]">
+        {fields.map((f, k) => (
+          <Field key={f.label} {...f} hot={hot === k} onHot={() => { setHot(k); setLit(true); }} />
+        ))}
+        <Button type="submit" variant="sun" size="lg" className="glass-go h-14 rounded-[18px] px-8 text-base font-bold sm:col-span-3 lg:col-span-1 lg:h-auto">
+          Find trips <ArrowUpRight />
+        </Button>
+      </form>
+    </LiquidGlass>
   );
 }
 
-function Field({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+function Field({ icon, label, value, onChange, items, hot, onHot }: { icon: React.ReactNode; label: string; value: string; onChange: (v: string) => void; items: Item[]; hot: boolean; onHot: () => void }) {
+  const reduced = useReducedMotion();
   return (
-    <label className="flex flex-col gap-0.5 rounded-xl px-4 py-1.5 hover:bg-muted sm:border-r sm:last:border-r-0">
-      <span className="flex items-center gap-1.5 text-[0.65rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-        {icon} {label}
-      </span>
-      {children}
-    </label>
+    <Select value={value} onValueChange={(v) => onChange(v ?? "")} items={items} modal={false}>
+      <SelectTrigger aria-label={label} onPointerEnter={onHot} onFocus={onHot} className="glass-field group">
+        {hot && <motion.span layoutId="hero-lens" aria-hidden className="glass-lens" transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 30, mass: 0.9 }} />}
+        <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-sun ring-1 ring-white/30 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 group-data-[popup-open]:scale-110">{icon}</span>
+        <span className="relative flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+          <span className="text-[0.66rem] font-bold tracking-[0.16em] text-white/85 uppercase">{label}</span>
+          <SelectValue className="block truncate text-[0.95rem] leading-tight font-semibold text-white" />
+        </span>
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false} align="start" sideOffset={10} data-lenis-prevent className="glass-pop w-auto min-w-(--anchor-width) p-1.5">
+        {items.map((it, i) => (
+          <SelectPrimitive.Item key={it.value} value={it.value} style={{ ["--i" as string]: Math.min(i, 10) }} className="glass-option flex cursor-pointer items-center justify-between gap-6 rounded-xl px-3 py-2.5 text-sm font-medium text-white outline-none select-none data-[highlighted]:bg-white/18 data-[selected]:font-bold">
+            <SelectPrimitive.ItemText>{it.label}</SelectPrimitive.ItemText>
+            <SelectPrimitive.ItemIndicator><Check className="size-4 text-sun" /></SelectPrimitive.ItemIndicator>
+          </SelectPrimitive.Item>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

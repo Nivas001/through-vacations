@@ -12,7 +12,7 @@ import { Carousel } from "@/components/fx/carousel";
 import { Wave } from "@/components/brand/wave";
 import { JourneyStepper } from "@/components/about/journey-stepper";
 import { Offices } from "@/components/contact/offices";
-import { Flythrough } from "@/components/about/flythrough";
+import { JourneyScroll } from "@/components/about/journey-scroll";
 import { DestinationRing } from "@/components/about/destination-ring";
 import { SmoothScroll } from "@/components/fx/smooth-scroll";
 import { BrandFilm } from "@/components/about/brand-film";
@@ -56,9 +56,9 @@ export default async function AboutPage() {
   const pondySlides = [pondy?.image ?? "/media/pondicherry.webp", ...(pondy?.gallery ?? [])].map((src) => ({ src }));
   const hasStory = about.founder || about.founderStory;
   const all = await getPackages();
-  // Two photos per holiday, interleaved so neighbours in the fly-through differ.
-  const photos = [0, 1].flatMap((k) => all.map((p) => ({ src: k ? p.gallery[0] : p.image, title: p.title, slug: p.slug }))).filter((x) => !!x.src).slice(0, 18);
-  const countries = new Set(all.filter((p) => p.region === "International").map((p) => (p.destination === "Thailand" ? "Thailand" : p.destination))).size + 1;
+  // The journey follows Munnar & Alleppey; the other holidays fill the "website" screen.
+  const order = ["munnar-alleppey", "andaman", "kashmir", "bali", "goa", "maldives"];
+  const trips = order.map((slug) => all.find((p) => p.slug === slug)).filter((p) => !!p).map((p) => ({ slug: p.slug, title: p.title, image: p.image, durationLabel: p.durationLabel }));
   const ring = all.slice(0, 12).map((p) => ({ slug: p.slug, title: p.title, image: p.image, sub: `${p.durationLabel} · ${p.region}` }));
 
   return (
@@ -90,7 +90,7 @@ export default async function AboutPage() {
       </section>
 
       <SmoothScroll />
-      <Flythrough photos={photos} holidays={all.length} countries={countries} />
+      <JourneyScroll trips={trips} />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <BrandFilm />
@@ -162,7 +162,7 @@ export default async function AboutPage() {
               <li key={t} className="list-none">
                 <Reveal delay={i * 60} className="h-full">
                   <a href={href} className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-[1.5rem] text-white">
-                    <Image src={img} alt="" fill sizes="(min-width:1024px) 20vw, 50vw" quality={85} className="object-cover transition duration-700 group-hover:scale-110" />
+                    <Image src={img} alt="" fill sizes="(min-width:1024px) 20vw, 50vw" quality={85} className="parallax object-cover transition duration-700 group-hover:scale-110" />
                     <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
                     <span className="relative p-4">
                       <span className="grid size-9 place-items-center rounded-full bg-sun text-sun-foreground"><Icon className="size-4" /></span>

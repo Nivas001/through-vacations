@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/layout/page-intro";
+import { ArtPassport } from "@/components/illustrations";
 
 export const metadata: Metadata = { title: "Travel information" };
 
@@ -14,7 +15,7 @@ const items = [
 export default function TravelInfoPage() {
   return (
     <>
-      <PageIntro eyebrow="Good to know" title="Travel information" />
+      <PageIntro art={<ArtPassport />} eyebrow="Good to know" title="Travel information" />
       <div className="mx-auto max-w-3xl space-y-8 px-4 sm:px-6">
         {items.map(([t, b]) => (
           <section key={t}><h2 className="text-3xl font-extrabold">{t}</h2><p className="mt-2 text-muted-foreground">{b}</p></section>

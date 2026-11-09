@@ -39,7 +39,7 @@ export function JournalList({ stories }: { stories: Story[] }) {
           <Link key={s.slug} href={`/journal/${s.slug}`} className="group card-lift block rounded-[1.5rem] border bg-card p-2 transition hover:-translate-y-1 hover:border-primary/60">
             <div className="relative aspect-[5/4] overflow-hidden rounded-[1.1rem] bg-secondary">
               <Image src={s.image} alt="" fill sizes="(min-width:1024px) 33vw, 50vw" quality={85} className="object-cover transition duration-700 group-hover:scale-105" />
-              <span className="absolute top-3 left-3 rounded-full bg-sun px-3 py-1 text-[0.65rem] font-bold tracking-wider text-sun-foreground uppercase">{s.category}</span>
+              <span className="glass-tag absolute top-3 left-3 rounded-full px-3 py-1 text-[0.65rem] font-bold tracking-wider uppercase">{s.category}</span>
             </div>
             <div className="p-4">
               <p className="text-xs font-bold tracking-[0.2em] text-brand uppercase">{s.kicker} · {s.read}</p>

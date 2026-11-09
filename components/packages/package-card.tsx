@@ -29,10 +29,10 @@ export function PackageCard({ pkg, className, priority }: { pkg: TravelPackage; 
           quality={85}
           className="object-cover transition duration-700 group-hover:scale-105"
         />
-        <span className="absolute top-3 left-3 rounded-full bg-sun px-3 py-1 text-[0.7rem] font-bold tracking-wider text-sun-foreground uppercase">
+        <span className="glass-tag absolute top-3 left-3 rounded-full px-3 py-1 text-[0.7rem] font-bold tracking-wider uppercase">
           {pkg.region}
         </span>
-        <span className="absolute right-3 bottom-3 grid size-10 place-items-center rounded-full bg-primary text-primary-foreground opacity-0 transition group-hover:opacity-100">
+        <span className="glass-tag absolute right-3 bottom-3 grid size-10 place-items-center rounded-full opacity-0 transition group-hover:opacity-100">
           <ArrowUpRight className="size-5" />
         </span>
       </div>

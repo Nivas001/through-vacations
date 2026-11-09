@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, BadgeCheck, Heart, MessageCircle, Users } from "lucide-react";
 import { PageIntro } from "@/components/layout/page-intro";
+import { ArtTag } from "@/components/illustrations";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { OffersGrid, SeasonalPicks } from "@/components/offers/offers";
 import { whatsappLink } from "@/lib/site";
@@ -22,7 +23,7 @@ const collections = [
 export default function OffersPage() {
   return (
     <>
-      <PageIntro eyebrow="Offers" title="Good trips, *better* timing">
+      <PageIntro art={<ArtTag />} eyebrow="Offers" title="Good trips, *better* timing">
         Current promotions and the places at their best right now. Every price is reconfirmed for your dates in your personal quote.
       </PageIntro>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">

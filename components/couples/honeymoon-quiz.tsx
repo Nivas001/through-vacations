@@ -76,7 +76,7 @@ export function HoneymoonQuiz({ trips }: { trips: QuizTrip[] }) {
             <ol className="mt-8 grid gap-4 lg:grid-cols-3">
               {results.map(({ t, why }, k) => (
                 <li key={t.slug} className={cn("overflow-hidden rounded-[1.5rem] bg-card text-card-foreground card-lift", k === 0 && "ring-4 ring-sun")}>
-                  <div className="relative aspect-[4/3]"><Image src={t.image} alt="" fill sizes="(min-width:1024px) 30vw, 100vw" className="object-cover" />{k === 0 && <span className="absolute top-3 left-3 rounded-full bg-sun px-3 py-1 text-[0.65rem] font-bold tracking-wider text-sun-foreground uppercase">Best match</span>}</div>
+                  <div className="relative aspect-[4/3]"><Image src={t.image} alt="" fill sizes="(min-width:1024px) 30vw, 100vw" className="object-cover" />{k === 0 && <span className="glass-tag absolute top-3 left-3 rounded-full px-3 py-1 text-[0.65rem] font-bold tracking-wider uppercase">Best match</span>}</div>
                   <div className="p-5">
                     <p className="font-display text-2xl leading-none font-extrabold">{t.title}</p>
                     <p className="serif-i mt-1 text-muted-foreground">{t.tagline}</p>

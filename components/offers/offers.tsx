@@ -36,7 +36,7 @@ export function OfferCard({ o, p, compact }: { o: Offer; p: TravelPackage; compa
       <Link href={`/packages/${p.slug}`} className={cn("relative block overflow-hidden", compact ? "aspect-[16/9]" : "aspect-[4/3]")}>
         <Image src={p.image} alt={p.imageAlt} fill sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />
         <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-        <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-sun px-3 py-1 text-[0.7rem] font-bold tracking-wide text-sun-foreground uppercase"><Tag className="size-3.5" />{o.badge || "Offer"}</span>
+        <span className="glass-tag absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.7rem] font-bold tracking-wide uppercase"><Tag className="size-3.5 text-sun" />{o.badge || "Offer"}</span>
         {left !== null && left <= 14 && <span className="absolute top-3 right-3 rounded-full bg-rose-500 px-2.5 py-1 text-[0.7rem] font-bold text-white">{left <= 1 ? "Last day" : `${left} days left`}</span>}
         <span className="absolute bottom-3 left-4 text-sm font-semibold text-white">{p.durationLabel} · {p.destination}</span>
       </Link>

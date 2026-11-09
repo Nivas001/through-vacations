@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import Script from "next/script";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { siteUrl } from "@/lib/site";
+import { paletteScript } from "@/components/layout/appearance";
 import "./globals.css";
 
 // Headings: Bricolage Grotesque. Body: Plus Jakarta Sans. Archivo italic is kept only for the wordmark, which echoes the slanted logo.
@@ -30,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${sans.variable} ${mono.variable} ${logo.variable} h-full antialiased`}>
       <body className="min-h-full">
+        <Script id="palette" strategy="beforeInteractive">{paletteScript}</Script>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
           {children}
           <Toaster richColors position="top-center" />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageIntro } from "@/components/layout/page-intro";
+import { ArtSuitcase } from "@/components/illustrations";
 import { MyTrip } from "@/components/my-trip/my-trip";
 
 export const metadata: Metadata = {
@@ -12,8 +13,8 @@ export const metadata: Metadata = {
 export default function MyTripPage() {
   return (
     <>
-      <PageIntro eyebrow="My trip" title="Your trip, *in one place*">
-        Check your booking status, travel dates and payments, and reach your office in one tap.
+      <PageIntro art={<ArtSuitcase />} eyebrow="My trip" title="Your trips, *in one place*">
+        See your trip tickets, check your booking status and payments, and reach your office in one tap.
       </PageIntro>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <Suspense fallback={<div className="min-h-[30rem]" />}>
