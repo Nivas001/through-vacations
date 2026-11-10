@@ -254,3 +254,30 @@ export type SiteSettings = {
   instagram: string;
   location: string;
 };
+
+/** A fixed-date group trip: "Kashmir, leaving 14 Dec, 6 seats left". Shown on the homepage, the Upcoming page and the holiday page. */
+export type DepartureStatus = "open" | "filling" | "full" | "closed";
+
+export type Departure = {
+  id: string;
+  /** Holiday it runs; its photo, title and duration are reused. */
+  packageSlug: string;
+  /** Optional name, e.g. "Christmas group to Kashmir"; the holiday title is used when empty. */
+  title: string;
+  /** ISO date (yyyy-mm-dd). The trip hides itself once this day has passed. */
+  startDate: string;
+  /** ISO date; worked out from the holiday length when empty. */
+  endDate: string;
+  /** Leaving from, e.g. "Chennai". */
+  from: string;
+  seatsTotal: number;
+  seatsBooked: number;
+  /** Per-person price for this date; null = quote on request. */
+  price: number | null;
+  status: DepartureStatus;
+  note: string;
+  published: boolean;
+};
+
+/** A question on the FAQ page. */
+export type FaqItem = { id: string; topic: string; q: string; a: string; published: boolean };

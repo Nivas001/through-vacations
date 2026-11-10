@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, CalendarCheck, CalendarDays, Globe, Inbox, LayoutDashboard, MessageSquareText, Package, Settings, Tag, Users } from "lucide-react";
+import { BookOpen, Building2, CalendarCheck, CalendarDays, CalendarRange, Globe, HelpCircle, Inbox, LayoutDashboard, MessageSquareText, Package, Settings, Tag, Users } from "lucide-react";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { Logo } from "@/components/brand/logo";
 import { useDb } from "@/lib/data/store";
@@ -27,12 +27,20 @@ export function AdminSidebar() {
       ],
     },
     {
-      label: "Business",
+      label: "Website",
       items: [
         { href: "/admin/packages", label: "Holidays", icon: Package },
+        { href: "/admin/departures", label: "Upcoming trips", icon: CalendarRange },
         { href: "/admin/offers", label: "Offers", icon: Tag },
+        { href: "/admin/journal", label: "Journal", icon: BookOpen },
+        { href: "/admin/faqs", label: "FAQs", icon: HelpCircle },
+      ],
+    },
+    {
+      label: "Business",
+      items: [
         { href: "/admin/branches", label: "Offices", icon: Building2 },
-        { href: "/admin/settings", label: "Settings", icon: Settings },
+        { href: "/admin/settings", label: "Site settings", icon: Settings },
       ],
     },
   ];

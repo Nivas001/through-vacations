@@ -1,4 +1,5 @@
 "use client";
+import { useDb } from "@/lib/data/store";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,8 +16,17 @@ const icons = { Holiday: Luggage, Destination: MapPin, Story: BookOpen, Page: Fi
 const suggestions = ["Honeymoon", "Beach", "Kashmir", "Visa", "Family"];
 
 /** Command-palette search. Opens with Ctrl/Cmd+K, "/" or the header button. */
-export function SiteSearch({ items }: { items: SearchItem[] }) {
+export function SiteSearch({ items: published }: { items: SearchItem[] }) {
   const router = useRouter();
+  const db = useDb();
+  // Holidays and stories follow the travel desk once it has edited them.
+  const items = useMemo(() => {
+    if (!db.packages && !db.stories) return published;
+    const keep = published.filter((i) => (db.packages ? i.kind !== "Holiday" : true) && (db.stories ? i.kind !== "Story" : true));
+    const holidays: SearchItem[] = (db.packages ?? []).filter((p) => p.published).map((p) => ({ kind: "Holiday", title: p.title, sub: `${p.durationLabel} · ${p.region}`, href: `/packages/${p.slug}`, image: p.image, keywords: `${p.destination} ${p.tagline} ${p.styles.join(" ")} ${p.highlights.join(" ")}` }));
+    const stories: SearchItem[] = (db.stories ?? []).map((s) => ({ kind: "Story", title: s.title, sub: `${s.kicker} · ${s.read}`, href: `/journal/${s.slug}`, image: s.image, keywords: s.category }));
+    return [...holidays, ...keep, ...stories];
+  }, [published, db.packages, db.stories]);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);

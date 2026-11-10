@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 import { filterPackages, type PackageFilters } from "@/lib/data/packages";
+import { useLivePackages } from "@/lib/data/live";
 import { monthName } from "@/lib/site";
 import type { Region, TravelPackage, TravelStyle } from "@/lib/types";
 import { PackageCard } from "./package-card";
@@ -20,7 +21,8 @@ const MAX_NIGHTS = 10;
 type State = { q: string; region: Region | ""; style: TravelStyle | ""; maxNights: number; maxPrice: number; month: number; sort: NonNullable<PackageFilters["sort"]> };
 const empty: State = { q: "", region: "", style: "", maxNights: 0, maxPrice: 0, month: 0, sort: "featured" };
 
-export function PackageBrowser({ packages, initial }: { packages: TravelPackage[]; initial: Partial<State> }) {
+export function PackageBrowser({ packages: published, initial }: { packages: TravelPackage[]; initial: Partial<State> }) {
+  const packages = useLivePackages(published);
   const [s, setS] = useState<State>({ ...empty, ...initial });
   const [view, setView] = useState<"grid" | "list">("grid");
 

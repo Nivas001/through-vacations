@@ -3,10 +3,8 @@ import Link from "next/link";
 import { ArrowUpRight, Heart, BedDouble, Briefcase, GraduationCap, Plane, Route, Stamp, Gauge, CloudSun, FileCheck2 } from "lucide-react";
 import { getPackage, getPackages } from "@/lib/data/packages";
 import { branches, IG, monthName, siteDefaults, siteUrl } from "@/lib/site";
-import { stories } from "@/lib/mock/stories";
 import { HeroShowcase, type HeroSlide } from "@/components/home/hero-showcase";
 import { EscapeFinder } from "@/components/home/escape-finder";
-import { PackageCard } from "@/components/packages/package-card";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { Wave } from "@/components/brand/wave";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
@@ -22,7 +20,8 @@ import { RecentlyViewed } from "@/components/packages/recently-viewed";
 import { OffersStrip } from "@/components/offers/offers";
 import { ArtSuitcase } from "@/components/illustrations";
 import { ScrollWords } from "@/components/home/scroll-words";
-import { DestinationRail, type RailTrip } from "@/components/home/destination-rail";
+import { FeaturedHolidays, JournalTeaser, LiveDestinationRail } from "@/components/home/live-sections";
+import { UpcomingStrip } from "@/components/departures/departures";
 import { MarkerText, Mark } from "@/components/kokonutui/marker-text";
 
 const services = [
@@ -44,8 +43,6 @@ const gate: { slug: string; place: string; image: string; alt: string }[] = [
   { slug: "udaipur-jaipur", place: "Udaipur", image: "/media/udaipur-jaipur.webp", alt: "City Palace and Lake Pichola in Udaipur" },
   { slug: "maldives", place: "Maldives", image: "/media/maldives.webp", alt: "Water villas along a jetty in the Maldives" },
 ];
-
-const featuredOrder = ["kashmir", "phuket-krabi", "maldives", "andaman", "munnar-alleppey", "bali"];
 
 export default async function HomePage() {
   const all = await getPackages();
@@ -82,8 +79,6 @@ export default async function HomePage() {
     )
   ).filter((x): x is HeroSlide => x !== null);
 
-  const rail: RailTrip[] = all.map((p) => ({ slug: p.slug, title: p.title, destination: p.destination, region: p.region, image: p.image, nights: p.nights, months: p.bestMonths.slice(0, 3).map((m) => monthName(m).slice(0, 3)).join(", ") }));
-
   // Structured data with only facts we can state: name, contact, and the two office cities.
   const jsonLd = {
     "@context": "https://schema.org",
@@ -114,7 +109,7 @@ export default async function HomePage() {
         text="Every trip starts as a conversation in *Pondicherry.* We listen, shape the days around you, sort the flights, stays and visas, and stay on *WhatsApp* until you are home."
       />
 
-      <DestinationRail trips={rail} />
+      <LiveDestinationRail />
 
       {/* Couples hook */}
       <section className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
@@ -142,6 +137,8 @@ export default async function HomePage() {
         </Reveal>
       </section>
 
+      <UpcomingStrip />
+
       <OffersStrip />
 
       <PhotoMarquee packages={all} />
@@ -157,11 +154,7 @@ export default async function HomePage() {
           <SectionHeading eyebrow="Featured holidays" title="Journeys we *love* planning" />
           <LinkButton href="/packages" variant="outline" className="h-11 border-2 border-foreground px-6">View all holidays <ArrowUpRight /></LinkButton>
         </div>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredOrder.map((s) => all.find((p) => p.slug === s)).filter((p): p is NonNullable<typeof p> => !!p).map((p, i) => (
-            <Reveal key={p.id} delay={(i % 3) * 90}><PackageCard pkg={p} priority={i < 3} /></Reveal>
-          ))}
-        </div>
+        <FeaturedHolidays />
       </section>
 
       {/* Trip Shaper teaser */}
@@ -222,19 +215,7 @@ export default async function HomePage() {
           <SectionHeading eyebrow="Journal" title="The journey starts *before* you go" />
           <ExternalButton href={IG} variant="outline" className="h-11 border-2 border-foreground px-6">Follow @throughvacations <ArrowUpRight /></ExternalButton>
         </div>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {stories.slice(0, 3).map((j) => (
-            <Link key={j.slug} href={`/journal/${j.slug}`} className="group card-lift block rounded-[1.5rem] border bg-card p-2">
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[1.1rem] bg-secondary">
-                <Image src={j.image} alt="" fill sizes="(min-width:768px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />
-              </div>
-              <div className="p-4">
-                <p className="text-xs font-bold tracking-[0.2em] text-brand uppercase">{j.kicker}</p>
-                <p className="mt-1 flex items-start justify-between gap-2 font-display text-2xl leading-tight font-extrabold">{j.title}<ArrowUpRight className="mt-1 size-5 shrink-0 text-brand" /></p>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <JournalTeaser />
       </section>
 
       {/* Offices */}

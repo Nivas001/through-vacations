@@ -38,7 +38,7 @@ function usePalette() {
 }
 
 /** Light or dark, and the colour theme. Lives in the footer and the phone menu, out of the navbar. */
-export function Appearance({ className, onDark = true }: { className?: string; onDark?: boolean }) {
+export function Appearance({ className, onDark = true, compact }: { className?: string; onDark?: boolean; compact?: boolean }) {
   const [palette, choose] = usePalette();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -48,19 +48,19 @@ export function Appearance({ className, onDark = true }: { className?: string; o
   const dark = mounted && resolvedTheme === "dark";
   const ring = onDark ? "ring-white" : "ring-foreground";
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-3", className)}>
-      <span className="text-xs font-bold tracking-[0.2em] uppercase opacity-80">Appearance</span>
+    <div className={cn("flex flex-wrap items-center", compact ? "gap-2" : "gap-x-4 gap-y-3", className)}>
+      {!compact && <span className="text-xs font-bold tracking-[0.2em] uppercase opacity-80">Appearance</span>}
       <div role="group" aria-label="Light or dark" className={cn("flex rounded-full p-1", onDark ? "bg-white/10" : "bg-muted")}>
         {[{ id: "light", icon: Sun, label: "Light" }, { id: "dark", icon: Moon, label: "Dark" }].map(({ id, icon: Icon, label }) => {
           const on = mounted && (id === "dark") === dark;
           return (
-            <button key={id} type="button" aria-pressed={on} onClick={() => setTheme(id)} className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition", on ? (onDark ? "bg-white text-ink" : "bg-card text-foreground shadow") : "opacity-75 hover:opacity-100")}>
-              <Icon className="size-3.5" />{label}
+            <button key={id} type="button" aria-pressed={on} onClick={() => setTheme(id)} aria-label={compact ? label : undefined} title={compact ? label : undefined} className={cn("inline-flex items-center gap-1.5 rounded-full text-xs font-bold transition", compact ? "size-7 justify-center" : "h-8 px-3", on ? (onDark ? "bg-white text-ink" : "bg-card text-foreground shadow") : "opacity-75 hover:opacity-100")}>
+              <Icon className="size-3.5" />{!compact && label}
             </button>
           );
         })}
       </div>
-      <div role="group" aria-label="Colour theme" className="flex items-center gap-2">
+      <div role="group" aria-label="Colour theme" className={cn("flex items-center", compact ? "gap-1.5" : "gap-2")}>
         {PALETTES.map((p) => (
           <button
             key={p.id}
@@ -69,11 +69,11 @@ export function Appearance({ className, onDark = true }: { className?: string; o
             aria-label={`${p.name} colours`}
             aria-pressed={palette === p.id}
             onClick={() => choose(p.id)}
-            className={cn("relative size-8 overflow-hidden rounded-full transition hover:scale-110", palette === p.id ? `ring-2 ring-offset-2 ring-offset-transparent ${ring}` : "ring-1 ring-white/30")}
+            className={cn("relative overflow-hidden rounded-full transition hover:scale-110", compact ? "size-5" : "size-8", palette === p.id ? `ring-2 ring-offset-2 ring-offset-transparent ${ring}` : "ring-1 ring-white/30")}
             style={{ background: p.brand }}
           >
-            <span className="absolute -right-1 -bottom-1 size-4 rounded-full" style={{ background: p.sun }} />
-            {palette === p.id && <Check className="absolute inset-0 m-auto size-3.5 text-white" />}
+            <span className={cn("absolute -right-1 -bottom-1 rounded-full", compact ? "size-2.5" : "size-4")} style={{ background: p.sun }} />
+            {palette === p.id && <Check className={cn("absolute inset-0 m-auto text-white", compact ? "size-2.5" : "size-3.5")} />}
           </button>
         ))}
       </div>

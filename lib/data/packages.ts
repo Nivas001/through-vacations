@@ -1,6 +1,7 @@
 // Repository layer. Swap these bodies for Supabase queries later; signatures stay the same.
 import { packages } from "../mock/packages";
 import type { Region, TravelPackage, TravelStyle } from "../types";
+import { monthName } from "../site";
 
 export type PackageFilters = {
   q?: string;
@@ -24,18 +25,17 @@ export async function getFeaturedPackages(): Promise<TravelPackage[]> {
   return packages.filter((p) => p.published && p.featured);
 }
 
-export async function getDestinations() {
+export type Destination = { name: string; slug: string; region: Region; image: string; packages: TravelPackage[] };
+
+export async function getDestinations(): Promise<Destination[]> {
+  return groupDestinations(packages.filter((x) => x.published));
+}
+
+/** Pure grouping of published holidays by destination, so client views can reuse it on edited data. */
+export function groupDestinations(list: TravelPackage[]): Destination[] {
   const map = new Map<string, TravelPackage[]>();
-  for (const p of packages.filter((x) => x.published)) {
-    map.set(p.destination, [...(map.get(p.destination) ?? []), p]);
-  }
-  return [...map.entries()].map(([name, list]) => ({
-    name,
-    slug: slugify(name),
-    region: list[0].region,
-    image: list[0].image,
-    packages: list,
-  }));
+  for (const p of list) map.set(p.destination, [...(map.get(p.destination) ?? []), p]);
+  return [...map.entries()].map(([name, group]) => ({ name, slug: slugify(name), region: group[0].region, image: group[0].image, packages: group }));
 }
 
 export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -71,4 +71,26 @@ export function filterPackages(list: TravelPackage[], f: PackageFilters): Travel
 /** Pass `today` (ISO date) to enforce validUntil; omitted during prerender so pages stay static. */
 export function shownPrice(p: TravelPackage, today?: string): number | null {
   return p.price && (!today || !p.validUntil || p.validUntil >= today) ? p.price : null;
+}
+
+/** One line of the destinations departure board. */
+export type BoardRow = {
+  slug: string;
+  name: string;
+  region: "India" | "International";
+  code: string;
+  months: string;
+  flight: string;
+  trips: number;
+  image: string;
+  tagline: string;
+};
+
+export function boardRow(d: Destination): BoardRow {
+  const p = d.packages[0];
+  return {
+    slug: d.slug, name: d.name, region: d.region, code: p.facts?.code ?? d.name.slice(0, 3).toUpperCase(),
+    months: p.bestMonths.slice(0, 4).map((m) => monthName(m).slice(0, 3)).join(" "), flight: p.facts?.fromChennai ?? "Confirmed in your quote",
+    trips: d.packages.length, image: p.image, tagline: p.tagline,
+  };
 }

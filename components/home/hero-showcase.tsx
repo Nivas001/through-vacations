@@ -6,7 +6,7 @@ import { motion, useReducedMotion, useScroll, useTransform } from "motion/react"
 import { ArrowLeft, ArrowRight, ArrowUpRight, Clock, Heart, MessageCircle, Moon, Sun } from "lucide-react";
 import SplitFlapText from "@/components/kokonutui/split-flap-text";
 import { HeroSearch } from "@/components/home/hero-search";
-import { whatsappLink } from "@/lib/site";
+import { useContactLinks } from "@/lib/data/live";
 import { cn } from "@/lib/utils";
 
 export type HeroSlide = {
@@ -29,6 +29,11 @@ const DWELL = 7000;
  */
 export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; destinations: string[] }) {
   const n = slides.length;
+  const { settings, whatsapp } = useContactLinks();
+  // The headline comes from Site settings; its last two words carry the gradient.
+  const words = settings.headline.trim().split(/\s+/);
+  const lead = words.slice(0, Math.max(0, words.length - 2));
+  const tail = words.slice(-2).join(" ");
   // The previous photo stays up underneath while the new one fades in over it.
   const [[i, prev], setPair] = useState([0, -1]);
   const [paused, setPaused] = useState(false);
@@ -55,11 +60,14 @@ export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; de
     <section ref={ref} className="relative isolate mx-2 -mt-[76px] overflow-hidden rounded-[1.75rem] bg-[#030a2c] text-white sm:mx-4 lg:-mt-[88px]" aria-label="Through Vacations">
       {/* Photos: the active one fades up and drifts slowly; the scroll pushes the whole stack in. */}
       <motion.div aria-hidden className="absolute inset-0 -z-10" style={{ scale: zoom }}>
-        {slides.map((x, k) => (
-          <div key={x.slug} className={cn("absolute inset-0", k === i ? "z-[1] opacity-100 transition-opacity duration-[1400ms] ease-out" : k === prev ? "opacity-100" : "opacity-0")}>
-            <Image src={x.image} alt="" fill priority={k === 0} sizes="100vw" quality={85} className={cn("object-cover", k === i && "hero-drift")} />
-          </div>
-        ))}
+        {/* Isolated so the incoming photo's z-index stays below the grade layers. */}
+        <div className="absolute inset-0 isolate">
+          {slides.map((x, k) => (
+            <div key={x.slug} className={cn("absolute inset-0", k === i ? "z-[1] opacity-100 transition-opacity duration-[1400ms] ease-out" : k === prev ? "opacity-100" : "opacity-0")}>
+              <Image src={x.image} alt="" fill priority={k === 0} sizes="100vw" quality={85} className={cn("object-cover", k === i && "hero-drift")} />
+            </div>
+          ))}
+        </div>
         {/* Blue hour grade: pull every photo toward the brand blue, then deepen the reading side. */}
         <div className="absolute inset-0 bg-[#1e4be6] mix-blend-color opacity-45" />
         <div className="absolute inset-0 bg-[linear-gradient(100deg,#030a2c_0%,rgb(5_16_80/.9)_30%,rgb(14_44_170/.45)_58%,rgb(30_75_230/.05)_85%)]" />
@@ -87,21 +95,23 @@ export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; de
           </div>
 
           <h1 className="mt-6 font-display text-[3rem] leading-[0.92] font-extrabold tracking-[-0.04em] sm:text-7xl lg:text-[6.6rem]">
-            <span className="block">
-              {["A", "world", "worth"].map((w, k) => <span key={w}><span className="word-rise" style={{ animationDelay: `${60 + k * 80}ms` }}>{w}</span>{k < 2 && " "}</span>)}
-            </span>
+            {lead.length > 0 && (
+              <span className="block">
+                {lead.map((w, k) => <span key={k}><span className="word-rise" style={{ animationDelay: `${60 + k * 80}ms` }}>{w}</span>{k < lead.length - 1 && " "}</span>)}
+              </span>
+            )}
             {/* One gradient across the whole line, so it rises as one piece. */}
-            <span className="word-rise hero-gradient-text" style={{ animationDelay: "300ms" }}>going through.</span>
+            <span className="word-rise hero-gradient-text" style={{ animationDelay: `${60 + lead.length * 80}ms` }}>{tail}</span>
           </h1>
           <p className="fade-up mt-6 max-w-lg text-lg leading-relaxed font-medium text-white/85 sm:text-xl" style={{ animationDelay: "480ms" }}>
-            Curated holidays across India and beyond, planned by people in Pondicherry and Chennai.
+            {settings.intro}
           </p>
 
           <div className="fade-up mt-9 flex flex-wrap items-center gap-3" style={{ animationDelay: "580ms" }}>
             <Link href="/plan" className="hero-pill group inline-flex h-13 items-center gap-2 rounded-full bg-white px-7 text-base font-semibold text-[#030a2c]">
               Plan a trip <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
-            <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="glass-btn inline-flex h-13 items-center gap-2 rounded-full px-6 text-base font-semibold">
+            <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className="glass-btn inline-flex h-13 items-center gap-2 rounded-full px-6 text-base font-semibold">
               <MessageCircle className="size-4" /> WhatsApp us
             </a>
             <Link href="/couples#quiz" className="group ml-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white">

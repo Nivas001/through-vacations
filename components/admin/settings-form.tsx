@@ -14,7 +14,7 @@ import { flapDate } from "@/components/layout/announcement-bar";
 import type { Announcement, Notice, SiteSettings } from "@/lib/types";
 import { PageHeader } from "./ui";
 
-const labels: Record<keyof SiteSettings, string> = { headline: "Homepage headline", intro: "Intro text", email: "Public email", phone: "Phone", whatsapp: "WhatsApp number (digits, with country code)", instagram: "Instagram URL", location: "Head office location" };
+const labels: Record<keyof SiteSettings, string> = { headline: "Homepage headline (the last two words are coloured)", intro: "Homepage intro", email: "Public email", phone: "Phone", whatsapp: "WhatsApp number (digits, with country code)", instagram: "Instagram URL", location: "Head office location" };
 
 export function SettingsForm() {
   const { settings, announcement } = useDb();
@@ -22,7 +22,7 @@ export function SettingsForm() {
   const session = useSession();
   return (
     <div>
-      <PageHeader title="Settings" sub="Business details, data and the team." />
+      <PageHeader title="Site settings" sub="Homepage text, contact details, the departures ticker, data and the team." />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border bg-card p-5">
@@ -32,7 +32,7 @@ export function SettingsForm() {
         </section>
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="font-sans text-sm font-extrabold">Business details</h2>
-          <p className="mb-5 text-xs text-muted-foreground">Used across the website once the database is connected.</p>
+          <p className="mb-5 text-xs text-muted-foreground">Shown across the website: homepage hero, header, footer, contact page and WhatsApp buttons.</p>
           {hydrated ? <Details key={JSON.stringify(settings)} initial={settings} /> : <Skeleton className="h-96" />}
         </section>
         </div>

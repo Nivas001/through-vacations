@@ -1,26 +1,22 @@
 "use client";
+import type { BoardRow } from "@/lib/data/packages";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDb } from "@/lib/data/store";
+import { boardRow, groupDestinations } from "@/lib/data/packages";
 
-export type BoardRow = {
-  slug: string;
-  name: string;
-  region: "India" | "International";
-  code: string;
-  months: string;
-  flight: string;
-  trips: number;
-  image: string;
-  tagline: string;
-};
+export type { BoardRow } from "@/lib/data/packages";
 
 const tabs = ["All", "India", "International"] as const;
 
+
 /** Departure-board list: mono codes, flip-in rows, and a sticky photo that follows hover or focus. */
-export function DepartureBoard({ rows }: { rows: BoardRow[] }) {
+export function DepartureBoard({ rows: published }: { rows: BoardRow[] }) {
+  const edited = useDb().packages;
+  const rows = edited ? groupDestinations(edited.filter((p) => p.published)).map(boardRow) : published;
   const [tab, setTab] = useState<(typeof tabs)[number]>("All");
   const list = rows.filter((r) => tab === "All" || r.region === tab);
   const [active, setActive] = useState(0);

@@ -170,10 +170,9 @@ function FindTrip() {
 
 const steps = ["Requested", "Confirmed", "Paid", "Travelling", "Home"] as const;
 
-function stepOf(b: Booking, today: string) {
+function stepOf(b: Booking, today: string, nights: number) {
   if (b.status === "completed") return 4;
-  const pkg = catalogue.find((p) => p.slug === b.packageSlug);
-  const end = new Date(new Date(b.startDate).getTime() + (pkg?.nights ?? 0) * 864e5).toISOString().slice(0, 10);
+  const end = new Date(new Date(b.startDate).getTime() + nights * 864e5).toISOString().slice(0, 10);
   if (b.startDate <= today && today <= end && ["confirmed", "paid"].includes(b.status)) return 3;
   if (b.status === "paid") return 2;
   if (b.status === "confirmed") return 1;
@@ -188,7 +187,7 @@ function BookingView({ b, onSignOut, leaveLabel = "Sign out of this trip" }: { b
   const paid = (b.payments ?? []).reduce((n, p) => n + p.amount, 0);
   const due = Math.max(0, (b.estimate ?? 0) - paid);
   const days = Math.ceil((new Date(b.startDate).getTime() - new Date(today).getTime()) / 864e5);
-  const step = stepOf(b, today);
+  const step = stepOf(b, today, pkg?.nights ?? 0);
   const cancelled = b.status === "cancelled";
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const list = pkg ? [...paperwork(pkg), ...packing(pkg, new Date(b.startDate).getMonth() + 1)].slice(0, 8) : [];

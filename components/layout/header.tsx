@@ -13,7 +13,8 @@ import { LinkButton } from "@/components/brand/link-button";
 import { Appearance } from "./appearance";
 import { DeparturesTicker } from "./announcement-bar";
 import { useSaved } from "@/components/saved/saved-provider";
-import { nav, siteDefaults, tel, whatsappLink } from "@/lib/site";
+import { nav } from "@/lib/site";
+import { useContactLinks } from "@/lib/data/live";
 import { cn } from "@/lib/utils";
 
 const icons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -42,6 +43,7 @@ function Perf({ className, over }: { className?: string; over: boolean }) {
 }
 
 export function Header() {
+  const contact = useContactLinks();
   const path = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
@@ -146,8 +148,8 @@ export function Header() {
                   </nav>
                   <div className="mt-4 flex flex-wrap gap-3">
                     <LinkButton href="/plan" variant="sun" size="lg" className="h-12">Plan a trip <ArrowUpRight /></LinkButton>
-                    <a href={whatsappLink()} className="inline-flex h-12 items-center rounded-full border-2 border-white px-5 text-sm font-bold">WhatsApp</a>
-                    <a href={tel()} className="inline-flex h-12 items-center gap-2 px-2 text-sm text-white/80"><Phone className="size-4" />{siteDefaults.phone}</a>
+                    <a href={contact.whatsapp()} className="inline-flex h-12 items-center rounded-full border-2 border-white px-5 text-sm font-bold">WhatsApp</a>
+                    <a href={contact.tel} className="inline-flex h-12 items-center gap-2 px-2 text-sm text-white/80"><Phone className="size-4" />{contact.settings.phone}</a>
                   </div>
                   <Appearance className="mt-6 border-t border-white/20 pt-5" />
                 </SheetContent>

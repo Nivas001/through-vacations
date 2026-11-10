@@ -2,11 +2,13 @@
 // Mock persistence until Supabase is connected. Everything lives in this browser's localStorage.
 // Every export maps 1:1 to a future table call (insert / select / update / delete).
 import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
 import type {
-  Activity, Announcement, Notice, Booking, Offer, BookingStatus, Branch, BranchId, ContactMessage, Enquiry, EnquiryStatus, LeadSource,
+  Activity, Announcement, Notice, Booking, Offer, BookingStatus, Branch, BranchId, ContactMessage, Departure, Enquiry, EnquiryStatus, FaqItem, LeadSource,
   MessageStatus, Payment, PaymentMethod, SiteSettings, Subscriber, TravelPackage,
 } from "../types";
-import { seedBookings, seedEnquiries, seedMessages, seedSubscribers } from "../mock/seed";
+import type { Story } from "../mock/stories";
+import { seedBookings, seedDepartures, seedEnquiries, seedMessages, seedSubscribers } from "../mock/seed";
 import { branchForCity, branches as defaultBranches, siteDefaults } from "../site";
 
 const KEY = "tv-mock-db-v3";
@@ -22,6 +24,12 @@ export type Db = {
   branches: Branch[];
   announcement: Announcement;
   offers: Offer[];
+  /** Fixed-date group trips ("upcoming travels"). */
+  departures: Departure[];
+  /** null until the admin edits the journal; the published stories are used until then. */
+  stories: Story[] | null;
+  /** null until the admin edits the FAQs; the published list is used until then. */
+  faqs: FaqItem[] | null;
 };
 
 /** The two promotions published on Instagram. Prices reconfirmed in every quote. */
@@ -55,13 +63,14 @@ export function liveNotices(a: Announcement, today = new Date()): Notice[] {
 
 let cache: Db | null = null;
 const listeners = new Set<() => void>();
-const EMPTY: Db = { bookings: [], enquiries: [], messages: [], subscribers: [], packages: null, settings: siteDefaults, branches: defaultBranches, announcement: defaultAnnouncement, offers: defaultOffers };
+const EMPTY: Db = { bookings: [], enquiries: [], messages: [], subscribers: [], packages: null, settings: siteDefaults, branches: defaultBranches, announcement: defaultAnnouncement, offers: defaultOffers, departures: [], stories: null, faqs: null };
 
 function seed(): Db {
   const now = Date.now();
   return {
     bookings: seedBookings(now), enquiries: seedEnquiries(now), messages: seedMessages(now), subscribers: seedSubscribers(now),
     packages: null, settings: siteDefaults, branches: defaultBranches, announcement: defaultAnnouncement, offers: defaultOffers,
+    departures: seedDepartures(now), stories: null, faqs: null,
   };
 }
 
@@ -72,6 +81,8 @@ function read(): Db {
     // Spread over a fresh seed so rows saved by an older version gain any new collections.
     cache = raw ? { ...seed(), ...(JSON.parse(raw) as Partial<Db>) } : seed();
     cache.announcement = migrateAnnouncement(cache.announcement);
+    // The first intro text was replaced before anyone edited it; upgrade untouched copies.
+    if (cache.settings.intro.startsWith("Thoughtfully planned holidays across India and beyond.")) cache.settings = { ...cache.settings, intro: siteDefaults.intro };
   } catch {
     cache = seed();
   }
@@ -83,7 +94,8 @@ function write(next: Db) {
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    /* private mode: keep in-memory only */
+    // Private mode or the browser's storage is full (usually from uploaded photos). Keep the change in memory for this tab.
+    toast.error("Couldn't save in this browser", { id: "tv-storage", description: "Storage is full. Remove some uploaded photos, or use the photo library instead." });
   }
   listeners.forEach((l) => l());
 }
@@ -259,6 +271,18 @@ export function saveOffers(offers: Offer[]) {
   write({ ...read(), offers });
 }
 
+export function saveDepartures(departures: Departure[]) {
+  write({ ...read(), departures });
+}
+
+export function saveStories(stories: Story[]) {
+  write({ ...read(), stories });
+}
+
+export function saveFaqs(faqs: FaqItem[]) {
+  write({ ...read(), faqs });
+}
+
 /** Look up a booking or quote request the way a customer would: reference plus the phone or email they gave. */
 export function findTrip(reference: string, contact: string): { kind: "booking"; row: Booking } | { kind: "enquiry"; row: Enquiry } | null {
   const ref = reference.trim().toUpperCase();
@@ -284,4 +308,5 @@ export const enquiryStatuses: EnquiryStatus[] = ["new", "contacted", "quoted", "
 export const messageStatuses: MessageStatus[] = ["new", "replied", "archived"];
 export const leadSources: LeadSource[] = ["website", "walk-in", "phone", "whatsapp", "instagram", "referral"];
 export const branchIds: BranchId[] = ["pondicherry", "chennai"];
+export const departureStatuses: Departure["status"][] = ["open", "filling", "full", "closed"];
 export const paymentMethods: PaymentMethod[] = ["upi", "cash", "bank", "card"];

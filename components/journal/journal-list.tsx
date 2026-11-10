@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { Story, StoryCategory } from "@/lib/mock/stories";
+import { useLiveStories } from "@/lib/data/live";
 import { cn } from "@/lib/utils";
 
 const cats: (StoryCategory | "All")[] = ["All", "Islands & beaches", "Mountains & hills", "Cities & culture"];
 
-export function JournalList({ stories }: { stories: Story[] }) {
+export function JournalList({ stories: published }: { stories: Story[] }) {
+  const stories = useLiveStories(published);
   const [cat, setCat] = useState<(typeof cats)[number]>("All");
   const list = stories.filter((s) => cat === "All" || s.category === cat);
   const [lead, ...rest] = list;

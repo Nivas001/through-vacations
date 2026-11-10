@@ -3,11 +3,15 @@ import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
+import { useLiveFaqs } from "@/lib/data/live";
 
 export type Faq = { q: string; a: string; topic: string };
 
 /** Searchable, topic-filtered FAQ list. */
-export function FaqBrowser({ faqs, topics }: { faqs: Faq[]; topics: string[] }) {
+export function FaqBrowser({ topics: preferred }: { topics: string[] }) {
+  const faqs: Faq[] = useLiveFaqs();
+  // Published topics first, in their usual order, then any the travel desk added.
+  const topics = [...preferred, ...new Set(faqs.map((f) => f.topic))].filter((t, i, a) => a.indexOf(t) === i && faqs.some((f) => f.topic === t));
   const [q, setQ] = useState("");
   const [topic, setTopic] = useState("All");
   const rows = useMemo(() => {

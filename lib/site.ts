@@ -4,8 +4,7 @@ export const IG = "https://www.instagram.com/throughvacations/";
 
 export const siteDefaults: SiteSettings = {
   headline: "A world worth going through.",
-  intro:
-    "Thoughtfully planned holidays across India and beyond. Your kind of journey, with every detail considered.",
+  intro: "Curated holidays across India and beyond, planned by people in Pondicherry and Chennai.",
   email: "throughvacations@gmail.com",
   phone: "+91 80159 50987",
   whatsapp: "918015950987",
@@ -68,6 +67,7 @@ export const nav = [
 ] as const;
 
 export const footerLinks = [
+  { href: "/upcoming", label: "Upcoming trips" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/plan", label: "Custom quote" },
   { href: "/groups", label: "Group & corporate trips" },

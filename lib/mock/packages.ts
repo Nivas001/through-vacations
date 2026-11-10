@@ -87,7 +87,7 @@ const basePackages: TravelPackage[] = [
     ],
     itinerary: [],
     sourceUrl: IG,
-    featured: true,
+    featured: false,
   },
   {
     ...base,
@@ -149,6 +149,7 @@ const basePackages: TravelPackage[] = [
   },
   {
     ...base,
+    featured: false,
     id: "pkg-malaysia",
     slug: "malaysia",
     title: "Malaysia",
@@ -195,10 +196,11 @@ const basePackages: TravelPackage[] = [
     inclusions: ["Accommodation", "Daily breakfast", "Pickup and drop", "Sightseeing transport"],
     itinerary: [],
     sourceUrl: IG + "p/DSrTdahEw22/",
-    featured: true,
+    featured: false,
   },
   {
     ...base,
+    featured: false,
     id: "pkg-pondicherry",
     slug: "pondicherry",
     title: "Pondicherry",
@@ -251,10 +253,11 @@ const basePackages: TravelPackage[] = [
     ],
     itinerary: [],
     sourceUrl: IG + "reel/DV6C_onkyVW/",
-    featured: true,
+    featured: false,
   },
   {
     ...base,
+    featured: false,
     id: "pkg-shimla-manali-amritsar",
     slug: "shimla-manali-amritsar",
     title: "Shimla, Manali & Amritsar",
@@ -302,6 +305,7 @@ const basePackages: TravelPackage[] = [
   },
   {
     ...base,
+    featured: true,
     id: "pkg-munnar-alleppey",
     slug: "munnar-alleppey",
     title: "Munnar & Alleppey",
@@ -325,6 +329,7 @@ const basePackages: TravelPackage[] = [
   },
   {
     ...base,
+    featured: false,
     id: "pkg-ladakh",
     slug: "ladakh",
     title: "Ladakh",
@@ -348,6 +353,7 @@ const basePackages: TravelPackage[] = [
   },
   {
     ...base,
+    featured: false,
     id: "pkg-goa",
     slug: "goa",
     title: "Goa",
@@ -371,6 +377,7 @@ const basePackages: TravelPackage[] = [
   },
   {
     ...base,
+    featured: false,
     id: "pkg-udaipur-jaipur",
     slug: "udaipur-jaipur",
     title: "Udaipur & Jaipur",
@@ -418,6 +425,7 @@ const basePackages: TravelPackage[] = [
   },
   {
     ...base,
+    featured: false,
     id: "pkg-singapore",
     slug: "singapore",
     title: "Singapore",
@@ -441,6 +449,7 @@ const basePackages: TravelPackage[] = [
   },
   {
     ...base,
+    featured: false,
     id: "pkg-sri-lanka",
     slug: "sri-lanka",
     title: "Sri Lanka",

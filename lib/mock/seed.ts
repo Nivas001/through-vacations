@@ -1,4 +1,4 @@
-import type { Booking, BranchId, ContactMessage, Enquiry, LeadSource, Payment, Subscriber } from "../types";
+import type { Booking, BranchId, ContactMessage, Departure, Enquiry, LeadSource, Payment, Subscriber } from "../types";
 
 // Synthetic demo rows so the travel desk is not empty. Dates are relative to the first load,
 // so charts always show recent activity. Removed once Supabase is live.
@@ -121,4 +121,16 @@ export function seedSubscribers(now: number): Subscriber[] {
   return ["anitha.r", "prakash.v", "joel.d", "keerthana.m", "suresh.b", "aparna.n", "farhan.k"].map((u, i) => ({
     id: `seed-s${i + 1}`, email: `${u}@example.com`, createdAt: ago(now, i * 4 + 1, 8 + i),
   }));
+}
+
+/** Sample group departures so the "Upcoming trips" sections have something to show. Edit or delete them from the travel desk. */
+export function seedDepartures(now: number): Departure[] {
+  const row = (id: string, packageSlug: string, title: string, inDays: number, nights: number, from: string, seatsTotal: number, seatsBooked: number, price: number | null, status: Departure["status"], note: string): Departure => ({
+    id, packageSlug, title, startDate: ahead(now, inDays), endDate: ahead(now, inDays + nights), from, seatsTotal, seatsBooked, price, status, note, published: true,
+  });
+  return [
+    row("dep-andaman", "andaman", "Andaman island group", 24, 4, "Chennai", 16, 11, 24999, "filling", "Flights from Chennai quoted separately."),
+    row("dep-kashmir", "kashmir", "Kashmir in the snow", 38, 4, "Chennai", 14, 6, null, "open", "Gulmarg gondola day included."),
+    row("dep-bangkok", "bangkok-pattaya", "Bangkok & Pattaya friends trip", 52, 3, "Chennai", 20, 8, 18999, "open", "Twin sharing. Visa on arrival guidance included."),
+  ];
 }

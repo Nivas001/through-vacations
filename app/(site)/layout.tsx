@@ -8,6 +8,7 @@ import { SavedProvider } from "@/components/saved/saved-provider";
 import { SavedSheet } from "@/components/saved/saved-sheet";
 import { SiteSearch, type SearchItem } from "@/components/search/site-search";
 import { CallbackDialog } from "@/components/contact/callback-dialog";
+import { ContactSync } from "@/components/layout/contact-sync";
 import { getDestinations, getPackages } from "@/lib/data/packages";
 import { stories } from "@/lib/mock/stories";
 import { footerLinks, legalLinks, nav } from "@/lib/site";
@@ -41,6 +42,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <SavedSheet />
       <SiteSearch items={searchItems} />
       <CallbackDialog />
+      <ContactSync />
     </SavedProvider>
   );
 }

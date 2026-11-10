@@ -2,33 +2,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { getDestinations } from "@/lib/data/packages";
+import { boardRow, getDestinations } from "@/lib/data/packages";
 import { ideaDestinations } from "@/lib/mock/packages";
-import { monthName } from "@/lib/site";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtGlobe } from "@/components/illustrations";
 import { SectionHeading } from "@/components/brand/section-heading";
-import { DepartureBoard, type BoardRow } from "@/components/destinations/departure-board";
+import { DepartureBoard } from "@/components/destinations/departure-board";
 import { Reveal } from "@/components/fx/reveal";
 
 export const metadata: Metadata = { title: "Destinations" };
 
 export default async function DestinationsPage() {
   const dests = await getDestinations();
-  const rows: BoardRow[] = dests.map((d) => {
-    const p = d.packages[0];
-    return {
-      slug: d.slug,
-      name: d.name,
-      region: d.region,
-      code: p.facts?.code ?? d.name.slice(0, 3).toUpperCase(),
-      months: p.bestMonths.slice(0, 4).map((m) => monthName(m).slice(0, 3)).join(" "),
-      flight: p.facts?.fromChennai ?? "Confirmed in your quote",
-      trips: d.packages.length,
-      image: p.image,
-      tagline: p.tagline,
-    };
-  });
+  const rows = dests.map(boardRow);
   const bento = dests.slice(0, 7);
   const span = ["sm:col-span-2 sm:row-span-2", "", "", "", "sm:col-span-2", "", ""];
   return (
