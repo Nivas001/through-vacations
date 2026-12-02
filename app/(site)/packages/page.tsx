@@ -6,9 +6,6 @@ import { PackageBrowser } from "@/components/packages/package-browser";
 import { RecentlyViewed } from "@/components/packages/recently-viewed";
 import { PageIntro } from "@/components/layout/page-intro";
 
-/** Reads the URL, so navigation may wait on the server; opt out of instant-navigation validation. */
-export const instant = false;
-
 export const metadata: Metadata = { title: "Holidays" };
 
 const moods = [

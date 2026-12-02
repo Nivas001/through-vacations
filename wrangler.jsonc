@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "through-vacations-preview",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-02",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "images": {
+    "binding": "IMAGES"
+  },
+  "env": {
+    "production": {
+      "name": "through-vacations",
+      "account_id": "9bfa699a5ae8cc06e60b39e6151b25cd",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [
+        { "pattern": "throughvacations.com", "custom_domain": true }
+      ],
+      "assets": {
+        "directory": ".open-next/assets",
+        "binding": "ASSETS"
+      },
+      "images": {
+        "binding": "IMAGES"
+      }
+    }
+  }
+}

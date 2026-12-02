@@ -3,9 +3,6 @@ import { getPackages } from "@/lib/data/packages";
 import { TripShaper } from "@/components/shaper/trip-shaper";
 import { PageIntro } from "@/components/layout/page-intro";
 
-/** Reads the URL, so navigation may wait on the server; opt out of instant-navigation validation. */
-export const instant = false;
-
 export const metadata: Metadata = { title: "Trip Shaper", description: "Pick where you board, choose your seats, shape your holiday and collect your trip ticket." };
 
 export default async function TripShaperPage({ searchParams }: PageProps<"/trip-shaper">) {

@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { ArrowUpRight, CalendarDays, ChartSpline, Check, Ellipsis, House, Moon, PhoneCall, Plus, RotateCcw, Search, Share, Sun, SunMoon, ToggleRight, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChartSpline, Check, ChevronLeft, ChevronRight, Ellipsis, House, Moon, PhoneCall, Plus, RotateCcw, Search, Share, Sun, SunMoon, ToggleRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import TimezonePlanner, { type PlannerPerson } from "@/components/kokonutui/timezone-planner";
 import { cities, defaultCityIds, instantAt, monthNames, offsetMinutes, relativeLabel, shiftLabel, zoneTime, type City } from "@/lib/time-zones";
 import { cn } from "@/lib/utils";
 
@@ -219,7 +220,7 @@ function ClockApp({ now }: { now: number }) {
       <Aside selected={selected} home={home} t={t} h24={prefs.h24} from={from} to={to} />
 
       <AddDialog open={dialog === "add"} onOpenChange={(o) => setDialog(o ? "add" : null)} have={prefs.ids} onAdd={(id) => { set({ ids: [...prefs.ids, id], selected: id }); setDialog(null); toast.success(`${byId(id).name} added`); }} />
-      <DateDialog open={dialog === "date"} onOpenChange={(o) => setDialog(o ? "date" : null)} home={home} t={t} onPick={(at) => { setShift(Math.round((at - Date.now()) / 60000)); setDialog(null); }} />
+      <DateDialog open={dialog === "date"} onOpenChange={(o) => setDialog(o ? "date" : null)} home={home} selected={selected} ids={prefs.ids} t={t} onPick={(at) => { setShift(Math.round((at - Date.now()) / 60000)); setDialog(null); }} />
       <SettingsDialog open={dialog === "settings"} onOpenChange={(o) => setDialog(o ? "settings" : null)} prefs={prefs} set={set} onReset={() => { set({ ids: defaults.ids, home: defaults.home, selected: defaults.selected }); setShift(0); toast.success("Cities reset"); }} />
     </div>
   );
@@ -355,28 +356,58 @@ function AddDialog({ open, onOpenChange, have, onAdd }: { open: boolean; onOpenC
   );
 }
 
-function DateDialog({ open, onOpenChange, home, t, onPick }: { open: boolean; onOpenChange: (o: boolean) => void; home: City; t: number; onPick: (at: number) => void }) {
-  const z = zoneTime(home.zone, t);
-  const pad = (n: number) => String(n).padStart(2, "0");
+/** Most rings the dial can show before they get too thin to read. */
+const MAX_RINGS = 8;
+
+function DateDialog({ open, onOpenChange, home, selected, ids, t, onPick }: { open: boolean; onOpenChange: (o: boolean) => void; home: City; selected: City; ids: string[]; t: number; onPick: (at: number) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        {open && <DateForm home={home} initialDate={`${z.year}-${pad(z.month)}-${pad(z.day)}`} initialTime={`${pad(z.hour)}:${pad(z.minute)}`} onPick={onPick} />}
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl" data-lenis-prevent>
+        {open && <PlannerForm home={home} selected={selected} ids={ids} t={t} onPick={onPick} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function DateForm({ home, initialDate, initialTime, onPick }: { home: City; initialDate: string; initialTime: string; onPick: (at: number) => void }) {
-  const [date, setDate] = useState(initialDate);
-  const [time, setTime] = useState(initialTime);
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Home first (the dial runs on its clock), then the selected city, then the rest. */
+function PlannerForm({ home, selected, ids, t, onPick }: { home: City; selected: City; ids: string[]; t: number; onPick: (at: number) => void }) {
+  const people = useMemo<PlannerPerson[]>(() => {
+    const order = [home.id, selected.id, ...ids].filter((id, i, all) => ids.includes(id) && all.indexOf(id) === i);
+    return order.slice(0, MAX_RINGS).map((id, i) => { const c = byId(id); return { id: c.id, name: i === 0 ? "You" : c.country, city: c.name, timeZone: c.zone }; });
+  }, [home, selected, ids]);
+
+  const z = zoneTime(home.zone, t);
+  const [day, setDay] = useState({ y: z.year, m: z.month, d: z.day });
+  const [mins, setMins] = useState(() => Math.round((z.hour * 60 + z.minute) / 15) * 15 % 1440);
+  const noon = new Date(Date.UTC(day.y, day.m - 1, day.d, 12));
+  const step = (by: number) => setDay(({ y, m, d }) => { const n = new Date(Date.UTC(y, m - 1, d + by)); return { y: n.getUTCFullYear(), m: n.getUTCMonth() + 1, d: n.getUTCDate() }; });
+  const at = instantAt(home.zone, day.y, day.m, day.d, Math.floor(mins / 60), mins % 60);
+  const hidden = ids.length - people.length;
+
   return (
-    <form onSubmit={(e) => { e.preventDefault(); const [y, m, d] = date.split("-").map(Number); const [h, mi] = time.split(":").map(Number); if (y && m && d) onPick(instantAt(home.zone, y, m, d, h || 0, mi || 0)); }} className="grid gap-4">
-      <DialogHeader><DialogTitle className="font-display text-2xl font-extrabold">Pick a moment</DialogTitle><DialogDescription>In {home.name} time. Every city follows.</DialogDescription></DialogHeader>
-      <label className="grid gap-1.5 text-sm font-medium">Date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="h-11 rounded-xl border bg-background px-3" required /></label>
-      <label className="grid gap-1.5 text-sm font-medium">Time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-11 rounded-xl border bg-background px-3" required /></label>
-      <button type="submit" className="h-11 rounded-full bg-primary text-sm font-bold text-primary-foreground transition hover:bg-sun hover:text-sun-foreground">Show this time</button>
-    </form>
+    <div className="grid gap-4">
+      <DialogHeader>
+        <DialogTitle className="font-display text-2xl font-extrabold">Pick a moment</DialogTitle>
+        <DialogDescription>Drag the shaded slot round the dial. Each ring is one city&apos;s day, and every clock follows.</DialogDescription>
+      </DialogHeader>
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" onClick={() => step(-1)} aria-label="Previous day" className="grid size-9 place-items-center rounded-full border transition hover:bg-secondary"><ChevronLeft className="size-4" /></button>
+        <input type="date" aria-label="Day" value={`${day.y}-${pad2(day.m)}-${pad2(day.d)}`} onChange={(e) => { const [y, m, d] = e.target.value.split("-").map(Number); if (y && m && d) setDay({ y, m, d }); }} className="h-9 rounded-full border bg-background px-4 text-sm font-semibold" />
+        <button type="button" onClick={() => step(1)} aria-label="Next day" className="grid size-9 place-items-center rounded-full border transition hover:bg-secondary"><ChevronRight className="size-4" /></button>
+      </div>
+      <TimezonePlanner
+        key={`${day.y}-${day.m}-${day.d}`}
+        people={people}
+        date={noon}
+        defaultStart={mins}
+        onChange={(slot) => { const f = zoneTime(home.zone, slot.start.getTime()); setMins(f.hour * 60 + f.minute); }}
+        className="max-w-none bg-transparent p-0 shadow-none ring-0 dark:bg-transparent dark:ring-0"
+      />
+      {hidden > 0 && <p className="-mt-2 text-xs text-muted-foreground">Showing {people.length} of {ids.length} cities, home and the one you tapped first.</p>}
+      <button type="button" onClick={() => onPick(at)} className="h-11 rounded-full bg-primary text-sm font-bold text-primary-foreground transition hover:bg-sun hover:text-sun-foreground">Show this time on the clocks</button>
+    </div>
   );
 }
 

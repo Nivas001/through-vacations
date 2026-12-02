@@ -1,11 +1,13 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+const cloudflareBuild = process.env.CLOUDFLARE_BUILD === "1";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
+  // OpenNext's Cache Components support is incomplete.
+  cacheComponents: !cloudflareBuild,
   images: { qualities: [75, 85, 90], formats: ["image/avif", "image/webp"] },
-  partialPrefetching: true,
+  partialPrefetching: !cloudflareBuild,
   async redirects() {
     return [
       { source: "/packages/north-india", destination: "/packages/shimla-manali-amritsar", permanent: true },

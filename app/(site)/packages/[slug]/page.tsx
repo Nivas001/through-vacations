@@ -2,9 +2,6 @@ import type { Metadata } from "next";
 import { getPackage, getPackages } from "@/lib/data/packages";
 import { PackageView } from "@/components/packages/package-view";
 
-/** Reads the URL, so navigation may wait on the server; opt out of instant-navigation validation. */
-export const instant = false;
-
 export async function generateStaticParams() {
   return (await getPackages()).map((p) => ({ slug: p.slug }));
 }

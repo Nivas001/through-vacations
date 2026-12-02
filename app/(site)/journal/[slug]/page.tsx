@@ -2,9 +2,6 @@ import type { Metadata } from "next";
 import { getStory, stories } from "@/lib/mock/stories";
 import { StoryView } from "@/components/journal/story-view";
 
-/** Reads the URL, so navigation may wait on the server; opt out of instant-navigation validation. */
-export const instant = false;
-
 export function generateStaticParams() {
   return stories.map((s) => ({ slug: s.slug }));
 }
