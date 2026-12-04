@@ -1,7 +1,24 @@
-// Repository layer. Swap these bodies for Supabase queries later; signatures stay the same.
-import { packages } from "../mock/packages";
+// Repository layer: reads live Cloudflare D1 travel_site_store ('packages') at runtime, with instant static fallback during prerender.
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { packages as staticPackages } from "../mock/packages";
+import { getStoredPackages, type TravelDb } from "../travel/db";
 import type { Region, TravelPackage, TravelStyle } from "../types";
 import { monthName } from "../site";
+
+async function loadCatalog(): Promise<TravelPackage[]> {
+  if (process.env.NEXT_PHASE === "phase-production-build") return staticPackages;
+  try {
+    const { env } = getCloudflareContext();
+    const db = (env as CloudflareEnv & { TRAVEL_DB?: TravelDb }).TRAVEL_DB;
+    if (db) {
+      const stored = await getStoredPackages(db);
+      if (stored && stored.length > 0) return stored;
+    }
+  } catch {
+    // Expected during static prerender when Cloudflare runtime bindings are absent.
+  }
+  return staticPackages;
+}
 
 export type PackageFilters = {
   q?: string;
@@ -14,21 +31,25 @@ export type PackageFilters = {
 };
 
 export async function getPackages(f: PackageFilters = {}): Promise<TravelPackage[]> {
-  return filterPackages(packages.filter((p) => p.published), f);
+  const list = await loadCatalog();
+  return filterPackages(list.filter((p) => p.published), f);
 }
 
 export async function getPackage(slug: string): Promise<TravelPackage | null> {
-  return packages.find((p) => p.slug === slug && p.published) ?? null;
+  const list = await loadCatalog();
+  return list.find((p) => p.slug === slug && p.published) ?? null;
 }
 
 export async function getFeaturedPackages(): Promise<TravelPackage[]> {
-  return packages.filter((p) => p.published && p.featured);
+  const list = await loadCatalog();
+  return list.filter((p) => p.published && p.featured);
 }
 
 export type Destination = { name: string; slug: string; region: Region; image: string; packages: TravelPackage[] };
 
 export async function getDestinations(): Promise<Destination[]> {
-  return groupDestinations(packages.filter((x) => x.published));
+  const list = await loadCatalog();
+  return groupDestinations(list.filter((x) => x.published));
 }
 
 /** Pure grouping of published holidays by destination, so client views can reuse it on edited data. */

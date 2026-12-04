@@ -1,0 +1,171 @@
+@font-face {
+  font-family: "Inter Reviews";
+  src: url("/fonts/inter-testimonials.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.tv-testimonials-hero {
+  background:
+    radial-gradient(ellipse at 49% 63%, #213e72 0%, transparent 62%),
+    radial-gradient(ellipse at 78% 8%, #28478780 0%, transparent 64%),
+    #101d37;
+  color: white;
+}
+
+.tv-testimonials-intro {
+  padding: 36px 18px 5px;
+}
+
+.tv-testimonials-title {
+  margin-top: 10px;
+  font-size: clamp(2.8rem, 6.6vw, 5.7rem);
+  line-height: .98;
+  letter-spacing: -.045em;
+}
+
+.tv-testimonials-title span {
+  color: #bad1ff;
+}
+
+.tv-carousel-frame {
+  position: relative;
+  height: 337px;
+}
+
+.tv-carousel-frame .flex-carousel:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--sun);
+}
+
+.tv-carousel-stills {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: safe center;
+  gap: 13px;
+  overflow: auto hidden;
+  padding: 14px 24px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.tv-carousel-stills button {
+  width: clamp(128px, 14vw, 196px);
+  height: min(245px, 100%);
+  flex: 0 0 auto;
+  overflow: hidden;
+  scroll-snap-align: center;
+}
+
+.tv-carousel-rail {
+  display: grid;
+  width: min(1220px, calc(100% - 48px));
+  min-height: 65px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-inline: auto;
+  padding-block: 10px 16px;
+}
+
+.tv-carousel-jump {
+  justify-self: end;
+}
+
+.tv-carousel-step:hover {
+  border-color: var(--sun);
+  background: var(--sun);
+  color: var(--sun-foreground);
+}
+
+.tv-compact-review {
+  width: min(860px, calc(100% - 32px));
+  margin: 19px auto 0;
+  padding: 19px clamp(15px, 4vw, 44px) 13px;
+  scroll-margin-top: calc(92px + var(--banner-h, 0px));
+  border-radius: 18px;
+  box-shadow: 0 6px 26px #21385c0b;
+}
+
+.tv-review-stars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.tv-review-star {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+}
+
+.tv-review-star svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--muted);
+  stroke: var(--muted-foreground);
+  stroke-width: 1.12;
+}
+
+.tv-review-star[data-earned="true"] svg {
+  fill: #ffbd3f;
+  stroke: #81461b;
+}
+
+.tv-review-excerpt {
+  max-width: 68ch;
+  margin: 10px auto 0;
+}
+
+.tv-review-text {
+  font-family: "Inter Reviews", Inter, system-ui, sans-serif;
+  font-size: clamp(15px, 1.25vw, 18px);
+  line-height: 1.56;
+}
+
+.tv-review-excerpt p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+@media (max-width: 700px) {
+  .tv-testimonials-intro { padding-top: 23px; }
+  .tv-testimonials-title { font-size: clamp(2.65rem, 10vw, 4.15rem); }
+  .tv-carousel-frame { height: 288px; }
+  .tv-carousel-rail {
+    width: calc(100% - 30px);
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+  .tv-carousel-hint { grid-column: 1 / -1; grid-row: 2; }
+}
+
+@media (max-width: 400px) {
+  .tv-testimonials-title { max-width: 10ch; margin-inline: auto; }
+  .tv-carousel-frame { height: 253px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tv-carousel-step { transition: background-color .18s, color .18s, border-color .18s; }
+  .tv-review-excerpt { animation: tv-quote-in .26s ease-out both; }
+  .tv-review-star[data-earned="true"] { animation: tv-star-reveal .47s cubic-bezier(.22,.61,.32,1) both; }
+  .tv-review-star:nth-child(2) { animation-delay: 52ms; }
+  .tv-review-star:nth-child(3) { animation-delay: 104ms; }
+  .tv-review-star:nth-child(4) { animation-delay: 156ms; }
+  .tv-review-star:nth-child(5) { animation-delay: 208ms; }
+
+  @keyframes tv-quote-in {
+    from { opacity: .35; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes tv-star-reveal {
+    0% { opacity: 0; transform: translateY(4px) scale(.45); }
+    43% { opacity: 1; transform: translateY(-2px) scale(1.27); filter: hue-rotate(292deg) drop-shadow(0 0 6px #ff58ac); }
+    68% { transform: scale(.95); filter: drop-shadow(0 0 3px #ffbb55); }
+    100% { opacity: 1; transform: none; filter: none; }
+  }
+}

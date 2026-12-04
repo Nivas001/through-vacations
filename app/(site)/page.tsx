@@ -322,9 +322,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <BoardingPassCta />
-
       <HomeTestimonials />
+
+      <BoardingPassCta />
     </>
   );
 }
