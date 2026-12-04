@@ -10,26 +10,63 @@ import { TestimonialPhotos } from "./testimonial-photos";
 import "./testimonials-hero.css";
 
 const reviewCover = "/media/testimonials/review-cover.svg";
-const coverChoices: Record<string, string> = {
-  "rev-vijayaprathap-malaysia": "/media/testimonials/image16.png",
-  "rev-ashin-thailand": "/media/testimonials/image5.png",
+const coverChoices: Record<string, string[]> = {
+  "rev-bhuvaneswar-phuquoc": ["/media/testimonials/image1.png", "/media/testimonials/image2.png", "/media/testimonials/image3.png"],
+  "rev-vijayaprathap-malaysia": ["/media/testimonials/image16.png", "/media/testimonials/image14.png", "/media/testimonials/image15.png"],
+  "rev-senthamizh-manali": ["/media/testimonials/image7.png", "/media/testimonials/image8.png", "/media/testimonials/image9.png"],
+  "rev-ashin-thailand": ["/media/testimonials/image5.png", "/media/testimonials/image4.png", "/media/testimonials/image6.png"],
+  "rev-livin-singapore": ["/media/testimonials/image10.png", "/media/testimonials/image11.png", "/media/testimonials/image12.png"],
 };
 const stepButtonClass = "tv-carousel-step grid size-10 shrink-0 place-items-center rounded-full border border-white/35 bg-white/10 text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sun";
 
-function selectCover(review: TestimonialItem): FlexCarouselItem {
-  const preferred = coverChoices[review.id];
-  const photo = preferred && review.photos.includes(preferred)
-    ? preferred
-    : review.photos.find((src) => /^(\/(?!\/)|https?:\/\/|data:image\/)/i.test(src));
-  const fallbackSrc = review.id === "rev-yazhini-danang" ? "/media/testimonials/da-nang-quote.webp" : reviewCover;
+type CarouselSlide = {
+  slideKey: string;
+  review: TestimonialItem;
+  cover: FlexCarouselItem;
+};
 
-  return {
-    src: photo || fallbackSrc,
-    fallbackSrc,
-    alt: photo ? `Trip photo from ${review.destination}` : `Traveller review from ${review.destination}`,
-    title: review.customerName,
-    subtitle: review.destination,
+/**
+ * Interleaves up to 2 verified trip photos per multi-photo review in round-robin order so the
+ * curved Flex Carousel always shows unique real customer photos without adjacent repetition.
+ */
+function buildCarouselSlides(reviews: TestimonialItem[]): CarouselSlide[] {
+  const validPhoto = (src: string) => /^(\/(?!\/)|https?:\/\/|data:image\/)/i.test(src);
+  const photosFor = (review: TestimonialItem): string[] => {
+    const preferred = (coverChoices[review.id] ?? []).filter((src) => review.photos.includes(src) && validPhoto(src));
+    const rest = review.photos.filter((src) => validPhoto(src) && !preferred.includes(src));
+    const ordered = [...preferred, ...rest];
+    if (ordered.length > 0) return ordered.slice(0, 2);
+    const fallbackSrc = review.id === "rev-yazhini-danang" ? "/media/testimonials/da-nang-quote.webp" : reviewCover;
+    return [fallbackSrc];
   };
+
+  const buckets = reviews.map((review) => ({
+    review,
+    photos: photosFor(review),
+    fallbackSrc: review.id === "rev-yazhini-danang" ? "/media/testimonials/da-nang-quote.webp" : reviewCover,
+  }));
+
+  const maxPerReview = Math.max(1, ...buckets.map((b) => b.photos.length));
+  const slides: CarouselSlide[] = [];
+  for (let round = 0; round < maxPerReview; round++) {
+    for (const bucket of buckets) {
+      const src = bucket.photos[round];
+      if (!src) continue;
+      const isRealPhoto = bucket.review.photos.includes(src);
+      slides.push({
+        slideKey: `${bucket.review.id}::${round}`,
+        review: bucket.review,
+        cover: {
+          src,
+          fallbackSrc: bucket.fallbackSrc,
+          alt: isRealPhoto ? `Trip photo from ${bucket.review.destination}` : `Traveller review from ${bucket.review.destination}`,
+          title: bucket.review.customerName,
+          subtitle: bucket.review.destination,
+        },
+      });
+    }
+  }
+  return slides;
 }
 
 function webGL2Available() {
@@ -105,12 +142,14 @@ export function TestimonialsHero({ reviews, pageHeading = false }: { reviews: Te
   const excerpt = useId();
   const stage = useRef<HTMLDivElement>(null);
   const navigation = useRef<((delta: -1 | 1) => void) | null>(null);
-  const [activeId, setActiveId] = useState<string>();
+  const [activeKey, setActiveKey] = useState<string>();
   const [Carousel, setCarousel] = useState<ComponentType<FlexCarouselProps> | null>(null);
-  const covers = useMemo(() => reviews.map(selectCover), [reviews]);
-  const canBrowse = reviews.length > 1;
-  const active = Math.max(0, reviews.findIndex(({ id }) => id === activeId));
-  const review = reviews[active];
+  const slides = useMemo(() => buildCarouselSlides(reviews), [reviews]);
+  const covers = useMemo(() => slides.map((s) => s.cover), [slides]);
+  const canBrowse = slides.length > 1;
+  const active = Math.max(0, slides.findIndex(({ slideKey }) => slideKey === activeKey));
+  const currentSlide = slides[active];
+  const review = currentSlide?.review;
   const Heading = pageHeading ? "h1" : "h2";
 
   useEffect(() => {
@@ -157,7 +196,7 @@ export function TestimonialsHero({ reviews, pageHeading = false }: { reviews: Te
 
   function move(delta: -1 | 1) {
     if (navigation.current) navigation.current(delta);
-    else setActiveId(reviews[(active + delta + reviews.length) % reviews.length].id);
+    else setActiveKey(slides[(active + delta + slides.length) % slides.length].slideKey);
   }
 
   return (
@@ -194,21 +233,21 @@ export function TestimonialsHero({ reviews, pageHeading = false }: { reviews: Te
               captureWheel={false}
               captions={false}
               focusOnClick={false}
-              onChange={(index) => setActiveId(reviews[index]?.id)}
+              onChange={(index) => setActiveKey(slides[index]?.slideKey)}
               onUnavailable={() => setCarousel(null)}
             />
           ) : (
             <div className="tv-carousel-stills" role="group" aria-label="Select a traveller">
-              {covers.map((cover, index) => (
+              {slides.map((slide, index) => (
                 <button
-                  key={reviews[index].id}
+                  key={slide.slideKey}
                   type="button"
-                  aria-label={`Read ${cover.title}’s review`}
+                  aria-label={`Read ${slide.cover.title}’s review`}
                   aria-pressed={active === index}
-                  onClick={() => setActiveId(reviews[index].id)}
+                  onClick={() => setActiveKey(slide.slideKey)}
                   className="relative rounded-xl border border-white/25 bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sun aria-pressed:border-sun"
                 >
-                  <StillCover cover={cover} />
+                  <StillCover cover={slide.cover} />
                 </button>
               ))}
             </div>
@@ -223,7 +262,7 @@ export function TestimonialsHero({ reviews, pageHeading = false }: { reviews: Te
             <div role="group" aria-label="Browse traveller reviews" className="flex items-center gap-3">
               <button type="button" aria-label="Previous traveller" className={stepButtonClass} onClick={() => move(-1)}><ArrowLeft className="size-[18px]" aria-hidden="true" /></button>
               <span className="min-w-14 text-center text-xs font-extrabold text-blue-50 tabular-nums">
-                {String(active + 1).padStart(2, "0")} / {String(reviews.length).padStart(2, "0")}
+                {String(active + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
               </span>
               <button type="button" aria-label="Next traveller" className={stepButtonClass} onClick={() => move(1)}><ArrowRight className="size-[18px]" aria-hidden="true" /></button>
             </div>

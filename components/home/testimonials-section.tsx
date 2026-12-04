@@ -7,18 +7,18 @@ import { TestimonialsHero } from "@/components/services/testimonials-hero";
 import { DEFAULT_TESTIMONIALS, type TestimonialItem } from "@/lib/data/testimonials";
 import { GOOGLE_REVIEW_URL } from "@/lib/site";
 
-const initialFeatured = DEFAULT_TESTIMONIALS.filter((t) => t.featured).slice(0, 3);
+const initialReviews = DEFAULT_TESTIMONIALS.filter((t) => t.published);
 
 export function HomeTestimonials() {
-  const [items, setItems] = useState<TestimonialItem[]>(initialFeatured);
+  const [items, setItems] = useState<TestimonialItem[]>(initialReviews);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/services?kind=testimonials&featured=1", { signal: controller.signal })
+    fetch("/api/services?kind=testimonials", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { testimonials?: TestimonialItem[] } | null) => {
         if (!controller.signal.aborted && d?.testimonials && d.testimonials.length > 0) {
-          setItems(d.testimonials.slice(0, 3));
+          setItems(d.testimonials);
         }
       })
       .catch(() => {});

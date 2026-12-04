@@ -169,7 +169,7 @@ export async function GET(request: Request) {
     if (kind === "testimonials") {
       const featuredOnly = url.searchParams.get("featured") === "1";
       const sql = featuredOnly
-        ? "SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, created_at AS createdAt FROM travel_testimonials WHERE published = 1 AND featured = 1 ORDER BY sort_order ASC, created_at DESC LIMIT 3"
+        ? "SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, created_at AS createdAt FROM travel_testimonials WHERE published = 1 AND featured = 1 ORDER BY sort_order ASC, created_at DESC LIMIT 24"
         : "SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, created_at AS createdAt FROM travel_testimonials WHERE published = 1 ORDER BY featured DESC, sort_order ASC, created_at DESC LIMIT 100";
       const { results } = await db.prepare(sql).all<Record<string, unknown>>();
       return out({ testimonials: results.map(formatTestimonial) });
