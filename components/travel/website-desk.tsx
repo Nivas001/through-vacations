@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, MessageCircle, Plus, Settings2, ShieldCheck, Unlock, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarDays, MessageCircle, Plus, Settings2, ShieldCheck, Unlock, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { DepartureEditor } from "@/components/admin/departures-admin";
 import { Button } from "@/components/ui/button";
@@ -14,16 +14,22 @@ import {
 } from "@/lib/travel/types";
 import type { Departure, TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CalendarDesk } from "./calendar-desk";
+import { CustomersDesk } from "./customers-desk";
 import { PackagesDesk } from "./packages-desk";
 import { QuoteBuilder } from "./quote-builder";
 import { ReviewsAndSubscribersPanel, ServiceEnquiriesPanel } from "./service-desk-panels";
+import { SiteCmsDesk } from "./site-cms-desk";
 import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
 
 const sections = [
   "Bookings & Seat Holds",
   "Upcoming Events",
+  "Calendar",
+  "Customers & Badges",
   "Tour Packages",
+  "Site CMS",
   "19-Point Quote Builder",
   "Reviews & Subscribers",
   "Contact & Legacy Enquiries",
@@ -42,7 +48,10 @@ export function WebsiteDesk({ packages }: { packages: TravelPackage[] }) {
       </nav>
       {section === "Bookings & Seat Holds" && <RequestQueue packages={packages} />}
       {section === "Upcoming Events" && <Schedule packages={packages} />}
+      {section === "Calendar" && <CalendarDesk />}
+      {section === "Customers & Badges" && <CustomersDesk />}
       {section === "Tour Packages" && <PackagesDesk initial={packages} />}
+      {section === "Site CMS" && <SiteCmsDesk packages={packages} />}
       {section === "19-Point Quote Builder" && <QuoteBuilder />}
       {section === "Reviews & Subscribers" && <ReviewsAndSubscribersPanel />}
       {section === "Contact & Legacy Enquiries" && <ServiceEnquiriesPanel />}
@@ -213,6 +222,7 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
           const title = isBooking ? req.row.packageTitle : req.row.destinations;
           const paid = (req.payments ?? []).reduce((n, p) => n + p.amount, 0);
           const total = req.confirmedTotal ?? (isBooking ? req.row.estimate : null);
+          const holdExpired = isBooking && req.row.status === "held" && Boolean(req.row.holdExpiresAt && req.row.holdExpiresAt < new Date().toISOString());
           const cleanPhone = contact.phone.replace(/\D/g, "");
           const waHref = cleanPhone
             ? `https://wa.me/${cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone}?text=${encodeURIComponent(`Hi ${contact.name}, Through Vacations here regarding your trip ${title} (Ref: ${req.row.reference}).`)}`
@@ -234,6 +244,11 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                     </span>
                     <span className="font-mono text-xs text-muted-foreground">{req.row.reference}</span>
                     {req.departureId && <span className="rounded-full bg-sun/25 px-2 py-0.5 text-[0.65rem] font-bold">Stranger Event Hold</span>}
+                    {holdExpired && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-[0.65rem] font-extrabold text-rose-700 dark:text-rose-300">
+                        <AlertTriangle className="size-3" /> Hold expired — follow up or release
+                      </span>
+                    )}
                     {req.tripDetails?.publishedToProfile && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.65rem] font-bold text-emerald-700 dark:text-emerald-300">
                         <ShieldCheck className="size-3" /> Published to Profile

@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CalendarClock, Sparkles, Tag } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDb, useHydrated } from "@/lib/data/store";
-import { packages as catalogue } from "@/lib/mock/packages";
+import { useLiveOffersList, useLivePackages } from "@/lib/data/live";
 import { formatINR, monthName } from "@/lib/site";
 import type { Offer, TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -14,15 +13,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /** Offers that are switched on, not expired, and point at a published holiday. */
 export function useLiveOffers() {
-  const db = useDb();
-  const hydrated = useHydrated();
-  const list = (db.packages ?? catalogue).filter((p) => p.published);
+  const { offers: rawOffers, loaded } = useLiveOffersList();
+  const list = useLivePackages();
   const [day] = useState(today);
-  const offers = db.offers
+  const offers = rawOffers
     .filter((o) => o.active && (!o.validUntil || o.validUntil >= day))
     .map((o) => ({ o, p: list.find((p) => p.slug === o.packageSlug) }))
     .filter((x): x is { o: Offer; p: TravelPackage } => !!x.p);
-  return { offers, hydrated };
+  return { offers, hydrated: loaded };
 }
 
 function daysLeft(iso: string) {
@@ -86,11 +84,8 @@ export function OffersGrid() {
 
 /** The three months ahead, each with the holidays at their best then. */
 export function SeasonalPicks() {
-  const db = useDb();
-  const hydrated = useHydrated();
+  const list = useLivePackages();
   const [month] = useState(() => new Date().getMonth() + 1);
-  if (!hydrated) return <Skeleton className="h-72 rounded-[1.5rem]" />;
-  const list = (db.packages ?? catalogue).filter((p) => p.published);
   const months = [0, 1, 2].map((i) => ((month - 1 + i) % 12) + 1);
   // Each month leads with places not already shown for an earlier month, so the three lists differ.
   const shown = new Set<string>();

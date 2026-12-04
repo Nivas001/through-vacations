@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, MapPin } from "lucide-react";
+import { useLiveGallery } from "@/lib/data/live";
 import { cn } from "@/lib/utils";
 
 type GalleryItem = {
@@ -15,11 +16,23 @@ type GalleryItem = {
   durationLabel: string;
 };
 
-const filters = ["All", "India", "International"] as const;
+const filters = ["All", "India", "International", "Moments"] as const;
 
 export function GalleryGrid({ items }: { items: GalleryItem[] }) {
   const [region, setRegion] = useState<(typeof filters)[number]>("All");
-  const visible = region === "All" ? items : items.filter((item) => item.region === region);
+  const d1Photos = useLiveGallery();
+  const merged: GalleryItem[] = [
+    ...d1Photos.map((p) => ({
+      slug: "",
+      title: p.title || p.location || "Through Vacations",
+      tagline: p.location,
+      region: p.category === "Domestic" ? "India" : p.category === "International" ? "International" : "Moments",
+      image: p.src,
+      durationLabel: p.category,
+    })),
+    ...items,
+  ];
+  const visible = region === "All" ? merged : merged.filter((item) => item.region === region);
 
   return (
     <div className="space-y-8">
@@ -45,8 +58,10 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.map((p) => (
-          <Link key={p.slug} href={`/packages/${p.slug}`} className="group relative aspect-[4/3] overflow-hidden rounded-3xl border bg-muted transition hover:-translate-y-1 hover:shadow-lg">
+        {visible.map((p, idx) => {
+          const href = p.slug ? `/packages/${p.slug}` : "/upcoming";
+          return (
+            <Link key={`${p.slug || p.image}-${idx}`} href={href} className="group relative aspect-[4/3] overflow-hidden rounded-3xl border bg-muted transition hover:-translate-y-1 hover:shadow-lg">
             <Image
               src={p.image}
               alt={p.title}
@@ -69,7 +84,8 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
               </span>
             </div>
           </Link>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

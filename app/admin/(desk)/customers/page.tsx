@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import { CustomersAdmin } from "@/components/admin/customers";
-export const metadata: Metadata = { title: "Customers" };
-export default function Page() {
-  return <CustomersAdmin />;
+import { redirect } from "next/navigation";
+
+export default function LegacyAdminRedirectPage() {
+  redirect("/admin/website");
 }

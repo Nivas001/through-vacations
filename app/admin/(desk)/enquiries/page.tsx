@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import { EnquiriesTable } from "@/components/admin/bookings-table";
-export const metadata: Metadata = { title: "Quote requests" };
-export default function Page() {
-  return <EnquiriesTable />;
+import { redirect } from "next/navigation";
+
+export default function LegacyAdminRedirectPage() {
+  redirect("/admin/website");
 }

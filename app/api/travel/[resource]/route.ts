@@ -4,25 +4,33 @@ import { getPackage, shownPrice } from "@/lib/data/packages";
 import { packages as defaultPackages } from "@/lib/mock/packages";
 import { branchForCity } from "@/lib/site";
 import type { Booking, Enquiry, TravelPackage } from "@/lib/types";
+import { ACHIEVEMENT_SLUGS, evaluateAchievementsForUser, evaluateSeasonalCheckIn } from "@/lib/travel/achievements";
 import {
-  chatMessages, chatThreads, departures, getActiveDepartureHold, getDeparture, getRequestByReference,
-  getStoredPackages, getUserProfile, insertRequest, messageInsert, normalizeContact, previousSubmission,
-  readRequest, recordPayment, removePayment, requests, saveDeparture, saveStoredPackages, saveTripMeta,
-  saveUserProfile, travelDb,
+  chatMessages, chatThreads, departures, getActiveDepartureHold, getCmsCollection, getCustomersDirectory,
+  getDeparture, getRequestByReference, getRequestTravelerId, getStoredPackages, getUserAchievements,
+  getUserProfile, getUserSaved, grantAchievement, insertRequest, mergeUserSaved, messageInsert,
+  normalizeContact, previousSubmission, readRequest, recordPayment, removePayment, requests,
+  revokeAchievement, saveCmsCollection, saveDeparture, saveStoredPackages, saveTripMeta,
+  saveUserProfile, toggleUserSaved, travelDb,
 } from "@/lib/travel/db";
 import { dispatchLeadNotifications, dispatchTripUpdateEmail } from "@/lib/travel/notify";
 import {
   bookingInput, chatInput, departureInput, paymentCreateInput, profileUpdateInput, quoteInput,
   referenceInput, statusInput, teamChatInput, tripMetaUpdateInput,
 } from "@/lib/travel/schemas";
-import { bookingStates, indiaDate, quoteStates, requestStatusLabels, type TravelRequest } from "@/lib/travel/types";
+import { bookingStates, indiaDate, quoteStates, requestStatusLabels, type CmsKey, type TravelRequest } from "@/lib/travel/types";
 
 type Context = RouteContext<"/api/travel/[resource]">;
 const output = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 const error = (message: string, status = 400) => output({ error: message }, status);
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
-const staffResources = ["schedule", "requests", "trip-details", "payments", "inbox", "reply"];
+const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "customers", "inbox", "reply"];
+const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "faqs", "stories", "gallery", "settings"];
+
+function isCmsKey(v: string | null): v is CmsKey {
+  return Boolean(v && CMS_KEYS.includes(v as CmsKey));
+}
 
 function failed(cause: unknown) {
   const message = cause instanceof Error ? cause.message : "";
@@ -48,6 +56,12 @@ export async function GET(request: Request, { params }: Context) {
       const stored = await getStoredPackages(await travelDb());
       return output(stored ?? defaultPackages);
     }
+    if (resource === "cms") {
+      const key = url.searchParams.get("key");
+      if (!isCmsKey(key)) return error("Invalid CMS collection key.");
+      const data = await getCmsCollection(await travelDb(), key);
+      return output({ key, data });
+    }
 
     const session = await getServerSession();
     const userId = session?.user?.id ?? null;
@@ -57,11 +71,18 @@ export async function GET(request: Request, { params }: Context) {
     const db = await travelDb();
     switch (resource) {
       case "account": {
-        const [feed, profile] = await Promise.all([
+        await evaluateSeasonalCheckIn(db, userId);
+        const [feed, profile, achievements] = await Promise.all([
           requests(db, userId, offset(url), false),
           getUserProfile(db, userId),
+          getUserAchievements(db, userId),
         ]);
-        return output({ ...feed, profile });
+        return output({ ...feed, profile, achievements });
+      }
+      case "saved": return output({ slugs: await getUserSaved(db, userId) });
+      case "achievements": {
+        await evaluateSeasonalCheckIn(db, userId);
+        return output({ achievements: await getUserAchievements(db, userId) });
       }
       case "my-hold": {
         const departureId = url.searchParams.get("departureId");
@@ -74,6 +95,13 @@ export async function GET(request: Request, { params }: Context) {
       case "chat": return output(await chatMessages(db, userId));
       case "schedule": return output(await departures(db));
       case "requests": return output(await requests(db, undefined, offset(url), true));
+      case "request": {
+        const ref = url.searchParams.get("reference");
+        if (!ref) return notFound();
+        const found = await getRequestByReference(db, ref, true);
+        return found ? output(found) : notFound();
+      }
+      case "customers": return output({ customers: await getCustomersDirectory(db) });
       case "inbox": return output(await chatThreads(db, offset(url)));
       case "reply": {
         const travelerId = url.searchParams.get("traveler");
@@ -107,10 +135,10 @@ export async function POST(request: Request, { params }: Context) {
 
     const session = await getServerSession();
     const userId = session?.user?.id ?? null;
-    // All bookings (Upcoming stranger trips + Domestic/International tour packages) require login so they live in Profile.
-    // Custom trip enquiries (/plan) remain open to guests or logged-in users.
     if (!userId && resource !== "quote") return error("Please sign in to block seats or book a trip.", 401);
-    if ((staffResources.includes(resource) || resource === "packages") && (!userId || !(await isTeamMember(session?.user)))) {
+
+    const teamOnly = [...staffResources, "packages", "cms", "achievements"];
+    if (teamOnly.includes(resource) && (!userId || !(await isTeamMember(session?.user)))) {
       return error("This page is for the Through Vacations team.", 403);
     }
 
@@ -192,11 +220,40 @@ export async function POST(request: Request, { params }: Context) {
         const previous = await previousSubmission(db, requestKey, userId, "quote");
         return previous ? output(previous.row) : error("Please reopen the request form and try again.", 409);
       }
+      case "saved": {
+        if (!userId || !body || typeof body !== "object") return error("Invalid saved request.");
+        const payload = body as { slug?: string; merge?: string[] };
+        if (Array.isArray(payload.merge)) {
+          return output({ slugs: await mergeUserSaved(db, userId, payload.merge) });
+        }
+        if (typeof payload.slug === "string" && /^[a-z0-9-]{1,100}$/.test(payload.slug)) {
+          return output({ slugs: await toggleUserSaved(db, userId, payload.slug) });
+        }
+        return error("Invalid package slug.");
+      }
       case "profile": {
         const input = profileUpdateInput.safeParse(body);
         if (!input.success || !userId) return error("Enter a valid phone number and city.");
         await saveUserProfile(db, userId, input.data.phone, input.data.city);
         return output({ ok: true, ...input.data });
+      }
+      case "cms": {
+        if (!body || typeof body !== "object") return error("Invalid CMS payload.");
+        const { key, data } = body as { key?: string; data?: unknown };
+        if (!isCmsKey(key ?? null)) return error("Invalid CMS collection key.");
+        await saveCmsCollection(db, key as CmsKey, data);
+        return output({ ok: true, key });
+      }
+      case "achievements": {
+        if (!body || typeof body !== "object") return error("Invalid achievement action.");
+        const { action, targetUserId, slug } = body as { action?: string; targetUserId?: string; slug?: string };
+        if (!targetUserId || !slug || !ACHIEVEMENT_SLUGS.has(slug)) return error("Invalid user or achievement slug.");
+        if (action === "revoke") {
+          await revokeAchievement(db, targetUserId, slug);
+        } else {
+          await grantAchievement(db, targetUserId, slug, null, session?.user?.email || "admin");
+        }
+        return output({ ok: true, achievements: await getUserAchievements(db, targetUserId) });
       }
       case "schedule": {
         const input = departureInput.safeParse(body);
@@ -215,6 +272,10 @@ export async function POST(request: Request, { params }: Context) {
           : quoteStates.some((state) => state === status) && !bookingStates.some((state) => state === status) ? "quote" : null;
         const updated = await db.prepare("UPDATE travel_requests SET status = ? WHERE reference = ? AND (? IS NULL OR kind = ?)")
           .bind(status, ref, kind, kind).run();
+        if (updated.meta.changes && ["confirmed", "paid", "completed"].includes(status)) {
+          const tid = await getRequestTravelerId(db, ref);
+          if (tid) await evaluateAchievementsForUser(db, tid);
+        }
         return updated.meta.changes ? output({ ok: true }) : notFound();
       }
       case "trip-details": {
@@ -235,6 +296,10 @@ export async function POST(request: Request, { params }: Context) {
             updatedAt: new Date().toISOString(),
           } : undefined,
         });
+        if (input.data.status && ["confirmed", "paid", "completed"].includes(input.data.status)) {
+          const tid = await getRequestTravelerId(db, input.data.reference);
+          if (tid) await evaluateAchievementsForUser(db, tid);
+        }
         const updated = await getRequestByReference(db, input.data.reference, true);
         if (input.data.notifyCustomer && updated) {
           const contact = updated.kind === "booking" ? updated.row.lead : updated.row;
@@ -264,6 +329,8 @@ export async function POST(request: Request, { params }: Context) {
         });
         if (input.data.markPaid && existing.kind === "booking") {
           await db.prepare("UPDATE travel_requests SET status = 'paid' WHERE reference = ?").bind(input.data.reference).run();
+          const tid = await getRequestTravelerId(db, input.data.reference);
+          if (tid) await evaluateAchievementsForUser(db, tid);
         }
         const updated = await getRequestByReference(db, input.data.reference, true);
         return output({ payment, request: updated }, 201);

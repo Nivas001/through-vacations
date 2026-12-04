@@ -18,12 +18,13 @@ import { useLivePackages } from "@/lib/data/live";
 import { formatINR, siteDefaults, tel, whatsappLink } from "@/lib/site";
 import { postTravel } from "@/lib/travel/client";
 import {
-  indiaDate, requestStatusLabels, type TravelRequest, type UserProfileInfo,
+  indiaDate, requestStatusLabels, type TravelRequest, type UserAchievement, type UserProfileInfo,
 } from "@/lib/travel/types";
 import { useTravelFeed } from "@/components/travel/use-travel-feed";
+import { AchievementsPanel } from "@/components/achievements/achievements-panel";
 import { cn } from "@/lib/utils";
 
-type Tab = "active" | "past" | "saved" | "account";
+type Tab = "active" | "past" | "saved" | "achievements" | "account";
 
 const longDate = (iso: string) =>
   new Date(iso.includes("T") ? iso : `${iso}T00:00:00`).toLocaleDateString("en-IN", {
@@ -97,7 +98,7 @@ function SignedInProfile({
   isTeam: boolean;
   onSignOut: () => void;
 }) {
-  const { data, error, refresh } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean; profile: UserProfileInfo }>("account?offset=0");
+  const { data, error, refresh } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean; profile: UserProfileInfo; achievements?: UserAchievement[] }>("account?offset=0");
   const { saved, toggle } = useSaved();
   const packages = useLivePackages();
   const [tab, setTab] = useState<Tab>("active");
@@ -143,6 +144,7 @@ function SignedInProfile({
     { id: "active", label: "Active trips", count: activeTrips.length },
     { id: "past", label: "Past trips", count: pastTrips.length },
     { id: "saved", label: "Favourites", count: savedPackages.length },
+    { id: "achievements", label: "Achievements", count: data?.achievements?.length ?? 0 },
     { id: "account", label: "Account" },
   ];
 
@@ -333,6 +335,9 @@ function SignedInProfile({
           )}
         </section>
       )}
+
+      {/* Achievements */}
+      {tab === "achievements" && <AchievementsPanel earned={data?.achievements ?? []} />}
 
       {/* Account info */}
       {tab === "account" && (

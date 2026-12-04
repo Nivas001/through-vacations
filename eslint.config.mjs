@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "worker-configuration.d.ts",
+    // Vendored UI animation libraries
+    "components/kokonutui/**",
+    "components/achievements/HoloCard.tsx",
   ]),
 ]);
 

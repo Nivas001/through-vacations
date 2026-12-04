@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Plus, Trash2, Wallet, Sparkles, Send } from "lucide-react";
+import { Plus, Printer, Trash2, Wallet, Sparkles, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -139,12 +139,24 @@ export function TripManagerSheet({
   return (
     <div className="space-y-6 px-4 pb-12">
       <SheetHeader className="px-0">
-        <SheetTitle className="font-display text-2xl font-extrabold">
-          {isBooking ? request.row.packageTitle : request.row.destinations}
-        </SheetTitle>
-        <SheetDescription>
-          {request.row.reference} · {contact.name} ({contact.phone}{contact.email ? ` · ${contact.email}` : ""})
-        </SheetDescription>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <SheetTitle className="font-display text-2xl font-extrabold">
+              {isBooking ? request.row.packageTitle : request.row.destinations}
+            </SheetTitle>
+            <SheetDescription>
+              {request.row.reference} · {contact.name} ({contact.phone}{contact.email ? ` · ${contact.email}` : ""})
+            </SheetDescription>
+          </div>
+          <a
+            href={`/admin/invoice/${encodeURIComponent(request.row.reference)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold hover:bg-muted"
+          >
+            <Printer className="size-3.5" /> Print / PDF
+          </a>
+        </div>
       </SheetHeader>
 
       {/* Section 1: Payments Ledger (Live D1) */}

@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { JournalAdmin } from "@/components/admin/journal-admin";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Journal" };
-
-export default function Page() {
-  return <JournalAdmin />;
+export default function LegacyAdminRedirectPage() {
+  redirect("/admin/website");
 }

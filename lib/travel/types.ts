@@ -81,6 +81,37 @@ export type UserProfileInfo = {
   city: string;
 };
 
+export type CmsKey = "packages" | "offers" | "announcement" | "faqs" | "stories" | "gallery" | "settings";
+
+export type GalleryPhoto = {
+  id: string;
+  src: string;
+  title: string;
+  location: string;
+  category: "Domestic" | "International" | "Upcoming" | "Moments";
+};
+
+export type UserAchievement = {
+  slug: string;
+  awardedAt: string;
+  sourceRef: string | null;
+  awardedBy: string;
+};
+
+export type CustomerSummary = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  phone: string;
+  city: string;
+  createdAt: number;
+  bookingsCount: number;
+  completedCount: number;
+  totalPaid: number;
+  achievements: string[];
+};
+
 export type ChatMessage = { id: string; sender: "traveler" | "team"; body: string; createdAt: string };
 
 export type ChatThread = {

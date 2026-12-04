@@ -1,134 +1,164 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Printer } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
-import { useSession } from "@/lib/admin-auth";
-import { useDb, useHydrated } from "@/lib/data/store";
-import { addOnOptions } from "@/lib/pricing";
-import { packages as catalogue } from "@/lib/mock/packages";
-import { formatINR } from "@/lib/site";
-import { balanceOf, paidOf } from "./payments";
+import { COMPANY, formatINR, siteDefaults } from "@/lib/site";
+import { travelApi } from "@/lib/travel/client";
+import { requestStatusLabels, type TravelRequest } from "@/lib/travel/types";
 
-const long = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
-const methodLabel = { upi: "UPI", cash: "Cash", card: "Card", bank: "Bank transfer" } as const;
-
-/** A branded, printable summary of one booking. Print or "Save as PDF" from the browser. */
 export function BookingConfirmation() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
-  const session = useSession();
-  const hydrated = useHydrated();
-  const db = useDb();
+  const [req, setReq] = useState<TravelRequest | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (session === null) router.replace(`/admin/login?next=/admin/invoice/${id}`);
-  }, [session, id, router]);
+    if (!id) return;
+    travelApi<TravelRequest>(`request?reference=${encodeURIComponent(id)}`)
+      .then((res) => setReq(res))
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not load booking."))
+      .finally(() => setLoading(false));
+  }, [id]);
 
-  if (!session || !hydrated) return null;
-  const b = db.bookings.find((x) => x.id === id);
-  if (!b) return <div className="grid min-h-dvh place-items-center p-6 text-center"><div><p className="text-2xl font-extrabold">Booking not found</p><Link href="/admin/bookings" className="mt-3 inline-block text-brand underline">Back to bookings</Link></div></div>;
+  if (loading) return <div className="p-10 text-center text-muted-foreground">Loading booking confirmation…</div>;
+  if (error || !req) {
+    return (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        <p className="text-lg font-bold">{error || "Booking not found."}</p>
+        <Link href="/admin/website" className="mt-4 inline-block text-sm font-bold text-brand underline">← Back to Travel Desk</Link>
+      </div>
+    );
+  }
 
-  const office = db.branches.find((x) => x.id === b.branch) ?? db.branches[0];
-  const pkg = (db.packages ?? catalogue).find((p) => p.slug === b.packageSlug);
-  const nights = pkg?.nights;
-  const end = nights ? new Date(new Date(b.startDate).getTime() + nights * 864e5).toISOString() : null;
-  const paid = paidOf(b);
-  const due = balanceOf(b);
+  const isBooking = req.kind === "booking";
+  const contact = isBooking ? req.row.lead : req.row;
+  const title = isBooking ? req.row.packageTitle : req.row.destinations;
+  const payments = req.payments ?? [];
+  const paid = payments.reduce((n, p) => n + p.amount, 0);
+  const total = req.confirmedTotal ?? (isBooking ? req.row.estimate : null);
+  const balance = total !== null ? Math.max(0, total - paid) : null;
+  const details = req.tripDetails;
 
   return (
-    <div className="min-h-dvh bg-muted py-6 print:bg-white print:py-0">
-      <div className="mx-auto mb-4 flex max-w-3xl items-center justify-between gap-3 px-4 print:hidden">
-        <Button variant="ghost" onClick={() => (window.history.length > 1 ? router.back() : router.push("/admin/bookings"))}><ArrowLeft /> Back</Button>
-        <Button onClick={() => window.print()}><Printer /> Print or save as PDF</Button>
+    <div className="mx-auto max-w-3xl px-4 py-8 print:max-w-none print:p-0">
+      <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
+        <Link href="/admin/website" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+          <ArrowLeft className="size-4" /> Back to Travel Desk
+        </Link>
+        <Button onClick={() => window.print()}>
+          <Printer className="size-4" /> Print / Save PDF
+        </Button>
       </div>
 
-      <article className="mx-auto max-w-3xl bg-white p-6 text-[#070b24] shadow-xl sm:p-10 print:max-w-none print:p-0 print:shadow-none">
-        <header className="flex flex-wrap items-start justify-between gap-6 border-b-4 border-[#1e4be6] pb-6">
-          <div className="flex items-center gap-3">
-            <Image src="/media/logo.jpg" alt="" width={56} height={56} className="size-14 rounded-xl" />
-            <div className="leading-tight">
-              <p className="font-logo text-3xl">through</p>
-              <p className="text-[0.65rem] font-semibold tracking-[0.32em] uppercase opacity-70">vacations</p>
-            </div>
+      <article className="space-y-6 rounded-3xl border bg-card p-6 sm:p-10 print:rounded-none print:border-0 print:p-6">
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-6">
+          <div>
+            <Logo />
+            <p className="mt-2 text-xs text-muted-foreground">{COMPANY.legalName}</p>
+            <p className="text-xs text-muted-foreground">{COMPANY.address}</p>
+            <p className="text-xs text-muted-foreground">{siteDefaults.phone} · {COMPANY.emails.general}</p>
           </div>
-          <div className="text-right text-xs leading-relaxed text-[#4a5075]">
-            <p className="font-bold text-[#070b24]">Through Vacations · {office.name} office</p>
-            <p>{office.address ? `${office.address}, ${office.city}` : office.city}</p>
-            <p>{office.phone} · {office.email}</p>
+          <div className="text-right">
+            <p className="font-mono text-xs font-extrabold tracking-widest text-brand uppercase">Booking Confirmation</p>
+            <p className="mt-1 font-mono text-xl font-extrabold">{req.row.reference}</p>
+            <p className="mt-1 inline-block rounded-full bg-secondary px-3 py-0.5 text-xs font-bold uppercase">{requestStatusLabels[req.row.status]}</p>
           </div>
         </header>
 
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+        <section className="grid gap-4 border-b pb-6 text-sm sm:grid-cols-2">
           <div>
-            <p className="text-xs font-bold tracking-[0.2em] text-[#1e4be6] uppercase">Booking confirmation</p>
-            <h1 className="mt-1 text-4xl font-extrabold">{b.packageTitle}</h1>
+            <p className="text-xs font-bold uppercase text-muted-foreground">Traveller</p>
+            <p className="mt-1 font-display text-lg font-extrabold">{contact.name}</p>
+            <p className="text-muted-foreground">{contact.phone}</p>
+            {contact.email && <p className="text-muted-foreground">{contact.email}</p>}
           </div>
-          <dl className="text-right text-sm">
-            <div><dt className="inline text-[#4a5075]">Reference </dt><dd className="inline font-mono font-bold">{b.reference}</dd></div>
-            <div><dt className="inline text-[#4a5075]">Issued </dt><dd className="inline">{long(new Date().toISOString())}</dd></div>
-          </dl>
-        </div>
-
-        <section className="mt-8 grid gap-6 sm:grid-cols-2">
-          <Block title="Guest">
-            <p className="font-semibold">{b.lead.name}</p>
-            <p>{b.lead.phone}</p>
-            {b.lead.email && <p>{b.lead.email}</p>}
-            <p>{b.lead.city}, {b.lead.country}</p>
-          </Block>
-          <Block title="Trip">
-            <p><span className="text-[#4a5075]">Travel </span>{long(b.startDate)}{end ? ` to ${long(end)}` : ""}</p>
-            {pkg && <p><span className="text-[#4a5075]">Duration </span>{pkg.durationLabel}</p>}
-            <p><span className="text-[#4a5075]">Travellers </span>{b.adults} adult{b.adults > 1 ? "s" : ""}{b.children ? `, ${b.children} child${b.children > 1 ? "ren" : ""}` : ""}</p>
-            <p><span className="text-[#4a5075]">Rooms </span>{b.rooms}</p>
-            {!!b.addOns.length && <p><span className="text-[#4a5075]">Add-ons </span>{b.addOns.map((a) => addOnOptions.find((o) => o.id === a)?.label).join(", ")}</p>}
-          </Block>
+          <div>
+            <p className="text-xs font-bold uppercase text-muted-foreground">Trip Summary</p>
+            <p className="mt-1 font-display text-lg font-extrabold">{title}</p>
+            {isBooking ? (
+              <>
+                <p className="text-muted-foreground">Start Date: {req.row.startDate}</p>
+                <p className="text-muted-foreground">
+                  {req.row.adults} adult{req.row.adults > 1 ? "s" : ""}{req.row.children ? `, ${req.row.children} child${req.row.children > 1 ? "ren" : ""}` : ""} · {req.row.rooms} room{req.row.rooms > 1 ? "s" : ""}
+                  {req.row.travellerType ? ` (${req.row.travellerType})` : ""}
+                </p>
+              </>
+            ) : (
+              <p className="text-muted-foreground">{req.row.travellers} travellers · {req.row.dates || "Flexible"}</p>
+            )}
+          </div>
         </section>
 
-        {pkg && !!pkg.inclusions.length && (
-          <section className="mt-6">
-            <Block title="Included">
-              <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">{pkg.inclusions.slice(0, 8).map((x) => <li key={x}>• {x}</li>)}</ul>
-            </Block>
+        {/* Payment ledger */}
+        <section className="border-b pb-6">
+          <h2 className="font-display text-lg font-extrabold">Payment Summary</h2>
+          <div className="mt-3 grid grid-cols-3 gap-3 text-center text-sm">
+            <div className="rounded-xl bg-muted p-3"><p className="text-xs text-muted-foreground">Total</p><p className="font-display text-xl font-extrabold">{total !== null ? formatINR(total) : "TBA"}</p></div>
+            <div className="rounded-xl bg-emerald-500/10 p-3"><p className="text-xs text-muted-foreground">Paid</p><p className="font-display text-xl font-extrabold text-emerald-700">{formatINR(paid)}</p></div>
+            <div className="rounded-xl bg-amber-500/10 p-3"><p className="text-xs text-muted-foreground">Balance Due</p><p className="font-display text-xl font-extrabold">{balance !== null ? formatINR(balance) : "TBA"}</p></div>
+          </div>
+          {payments.length > 0 && (
+            <table className="mt-4 w-full text-left text-xs">
+              <thead><tr className="border-b text-muted-foreground"><th className="py-2">Date</th><th>Method</th><th>Note</th><th className="text-right">Amount</th></tr></thead>
+              <tbody className="divide-y">
+                {payments.map((p) => (
+                  <tr key={p.id}>
+                    <td className="py-2">{new Date(p.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}</td>
+                    <td className="uppercase">{p.method}</td>
+                    <td>{p.note || "—"}</td>
+                    <td className="text-right font-bold">{formatINR(p.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        {details && details.hotels.length > 0 && (
+          <section className="border-b pb-6">
+            <h2 className="font-display text-lg font-extrabold">Confirmed Hotels</h2>
+            <ul className="mt-2 space-y-2 text-xs">
+              {details.hotels.map((h, i) => (
+                <li key={i} className="rounded-xl border p-3">
+                  <strong>{h.name}</strong> ({h.city}) — {h.roomType} · Check-in: {h.checkIn || "TBA"} · Check-out: {h.checkOut || "TBA"}{h.confirmationNo ? ` · Ref: ${h.confirmationNo}` : ""}
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
-        <section className="mt-8 overflow-hidden rounded-xl border border-[#d9dff1]">
-          <table className="w-full text-sm">
-            <thead className="bg-[#e8eeff] text-left text-xs tracking-wider text-[#0a1a7a] uppercase">
-              <tr><th className="px-4 py-2.5">Description</th><th className="px-4 py-2.5 text-right">Amount</th></tr>
-            </thead>
-            <tbody className="divide-y divide-[#d9dff1]">
-              <tr><td className="px-4 py-3">{b.packageTitle} for {b.adults + b.children} traveller{b.adults + b.children > 1 ? "s" : ""}</td><td className="px-4 py-3 text-right tabular-nums">{b.estimate ? formatINR(b.estimate) : "As quoted"}</td></tr>
-              {(b.payments ?? []).map((p) => (
-                <tr key={p.id} className="text-[#4a5075]"><td className="px-4 py-2.5">Received {long(p.at)} · {methodLabel[p.method]}{p.note ? ` · ${p.note}` : ""}</td><td className="px-4 py-2.5 text-right tabular-nums">−{formatINR(p.amount)}</td></tr>
+        {details && details.transport.length > 0 && (
+          <section className="border-b pb-6">
+            <h2 className="font-display text-lg font-extrabold">Transport &amp; Pickup</h2>
+            <ul className="mt-2 space-y-2 text-xs">
+              {details.transport.map((t, i) => (
+                <li key={i} className="rounded-xl border p-3">
+                  <strong>{t.mode}</strong>{t.flightOrTrainNo ? ` (${t.flightOrTrainNo})` : ""} · Pickup: {t.pickupPoint || "TBA"} · Time: {t.reportingTime || "TBA"}{t.details ? ` — ${t.details}` : ""}
+                </li>
               ))}
-            </tbody>
-            <tfoot className="bg-[#f1f3fa] font-bold">
-              <tr><td className="px-4 py-2.5">Paid so far</td><td className="px-4 py-2.5 text-right tabular-nums">{formatINR(paid)}</td></tr>
-              <tr className="text-base"><td className="px-4 py-3">Balance due</td><td className={"px-4 py-3 text-right tabular-nums " + (due ? "text-[#b75000]" : "text-[#007956]")}>{b.estimate ? (due ? formatINR(due) : "Paid in full") : "—"}</td></tr>
-            </tfoot>
-          </table>
-        </section>
+            </ul>
+          </section>
+        )}
 
-        <footer className="mt-8 space-y-1 border-t border-[#d9dff1] pt-5 text-xs text-[#4a5075]">
-          <p>Please quote your reference {b.reference} in all messages. Hotel names, timings and transfers are shared in your travel documents.</p>
-          <p>Prices and inclusions are as agreed in your personal quote. For changes, contact the {office.name} office on {office.phone}.</p>
-          <p className="pt-2 font-semibold text-[#070b24]">Thank you for travelling with Through Vacations.</p>
+        {details && details.finalItinerary.length > 0 && (
+          <section className="border-b pb-6">
+            <h2 className="font-display text-lg font-extrabold">Confirmed Itinerary</h2>
+            <ol className="mt-2 space-y-2 text-xs">
+              {details.finalItinerary.map((d, i) => (
+                <li key={i}><strong>Day {d.day || i + 1}: {d.title}</strong> — {d.description}{d.overnight ? ` (Stay: ${d.overnight})` : ""}</li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <footer className="text-[0.7rem] leading-relaxed text-muted-foreground">
+          <p>Booking policy: {COMPANY.bookingPolicy.advance} {COMPANY.bookingPolicy.balance}</p>
+          <p className="mt-1">Generated from Through Vacations Travel Desk · Track live updates anytime at throughvacations.com/profile</p>
         </footer>
       </article>
-    </div>
-  );
-}
-
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl bg-[#f1f3fa] p-4 text-sm leading-relaxed">
-      <p className="mb-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-[#1e4be6] uppercase">{title}</p>
-      {children}
     </div>
   );
 }

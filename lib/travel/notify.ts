@@ -175,3 +175,37 @@ export async function dispatchTripUpdateEmail(input: {
     console.error("Trip update email failed", cause);
   }
 }
+
+export async function dispatchPasswordResetEmail(input: { email: string; name?: string; url: string }) {
+  try {
+    const { apiKey, from, ctx } = await getResendConfig();
+    if (!apiKey) {
+      console.info(JSON.stringify({ event: "password_reset_email_skipped", email: input.email, emailConfigured: false }));
+      return;
+    }
+
+    const work = async () => {
+      const html = `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111827">
+          <p style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1e4be6;margin:0">${COMPANY.brand} · Password Reset</p>
+          <h2 style="margin:8px 0 12px;font-size:22px">Reset your password${input.name ? `, ${esc(input.name)}` : ""}</h2>
+          <p style="margin:0 0 18px;line-height:1.5;color:#4b5563">Click the button below to choose a new password for your Through Vacations account. If you didn't request this, you can safely ignore this email.</p>
+          <p style="margin:0 0 20px"><a href="${esc(input.url)}" style="display:inline-block;background:#1e4be6;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700">Reset Password</a></p>
+          <p style="font-size:12px;color:#6b7280;margin:0">${COMPANY.brand} · ${siteDefaults.phone}</p>
+        </div>
+      `;
+      await sendResend(apiKey, {
+        from,
+        to: [input.email],
+        reply_to: COMPANY.emails.general,
+        subject: "Through Vacations — Reset your password",
+        html,
+      });
+    };
+
+    if (ctx?.waitUntil) ctx.waitUntil(work());
+    else void work();
+  } catch (cause) {
+    console.error("Password reset email failed", cause);
+  }
+}

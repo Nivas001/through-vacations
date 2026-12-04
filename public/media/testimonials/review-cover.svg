@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="272" viewBox="0 0 218 272">
+  <rect width="218" height="272" rx="12" fill="#19375e"/>
+  <rect x="11" y="11" width="196" height="250" rx="11" fill="#122847" stroke="#728ba9"/>
+  <path d="M79 108h20l-5 26H74zm31 0h20l-5 26h-20z" fill="#ffda67"/>
+  <text x="109" y="169" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="#fff">Traveller review</text>
+</svg>

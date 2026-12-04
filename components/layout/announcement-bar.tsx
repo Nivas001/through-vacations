@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, PlaneTakeoff, X } from "lucide-react";
-import { liveNotices, useDb } from "@/lib/data/store";
-import { useLiveDepartures } from "@/lib/data/live";
+import { liveNotices } from "@/lib/data/store";
+import { useLiveAnnouncement, useLiveDepartures } from "@/lib/data/live";
 import type { Notice } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,7 @@ function Flaps({ text, className }: { text: string; className?: string }) {
  * Publishes its height as --banner-h so the header spacer and scroll offsets stay right.
  */
 export function DeparturesTicker() {
-  const { announcement } = useDb();
+  const announcement = useLiveAnnouncement();
   const { departures } = useLiveDepartures();
   const notices = useMemo<Notice[]>(() => {
     const liveEvents: Notice[] = departures.slice(0, 6).map((d) => ({

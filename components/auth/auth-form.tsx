@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-function safeRedirect(raw: string | null, fallback = "/my-trip") {
+function safeRedirect(raw: string | null, fallback = "/profile") {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return fallback;
   return raw;
 }
@@ -130,7 +130,12 @@ export function AuthForm({ mode, googleEnabled = false }: { mode: "sign-in" | "s
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="auth-password" className="text-xs font-bold tracking-wide text-[#243a81] uppercase">Password</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="auth-password" className="text-xs font-bold tracking-wide text-[#243a81] uppercase">Password</Label>
+            {mode === "sign-in" && (
+              <Link href="/forgot-password" className="text-xs font-semibold text-[#1e4be6] hover:underline">Forgot password?</Link>
+            )}
+          </div>
           <div className="relative">
             <Lock className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#7080a8]" />
             <Input

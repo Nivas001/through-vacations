@@ -1,8 +1,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Booking, Departure, Enquiry, PaymentMethod, TravelPackage } from "@/lib/types";
 import type {
-  ChatMessage, ChatThread, ConfirmedTripDetails, PublishedDeparture,
-  RequestPayment, TravelRequest, UserProfileInfo,
+  ChatMessage, ChatThread, CmsKey, ConfirmedTripDetails, CustomerSummary, PublishedDeparture,
+  RequestPayment, TravelRequest, UserAchievement, UserProfileInfo,
 } from "./types";
 
 type BindValue = string | number | null;
@@ -264,24 +264,157 @@ export async function saveUserProfile(db: TravelDb, userId: string, phone: strin
   `).bind(userId, phone, city, now).run();
 }
 
-export async function getStoredPackages(db: TravelDb): Promise<TravelPackage[] | null> {
+export async function getCmsCollection<T>(db: TravelDb, key: CmsKey): Promise<T | null> {
   try {
-    const row = await db.prepare("SELECT value FROM travel_site_store WHERE key = 'packages'").first<{ value: string }>();
+    const row = await db.prepare("SELECT value FROM travel_site_store WHERE key = ?").bind(key).first<{ value: string }>();
     if (!row?.value) return null;
-    const parsed = JSON.parse(row.value);
-    return Array.isArray(parsed) ? (parsed as TravelPackage[]) : null;
+    return JSON.parse(row.value) as T;
   } catch {
     return null;
   }
 }
 
-export async function saveStoredPackages(db: TravelDb, list: TravelPackage[]) {
+export async function saveCmsCollection<T>(db: TravelDb, key: CmsKey, value: T) {
   const now = new Date().toISOString();
   await db.prepare(`
     INSERT INTO travel_site_store (key, value, updated_at)
-    VALUES ('packages', ?, ?)
+    VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `).bind(JSON.stringify(list), now).run();
+  `).bind(key, JSON.stringify(value), now).run();
+}
+
+export async function getStoredPackages(db: TravelDb): Promise<TravelPackage[] | null> {
+  const parsed = await getCmsCollection<TravelPackage[]>(db, "packages");
+  return Array.isArray(parsed) ? parsed : null;
+}
+
+export async function saveStoredPackages(db: TravelDb, list: TravelPackage[]) {
+  await saveCmsCollection(db, "packages", list);
+}
+
+export async function getUserSaved(db: TravelDb, userId: string): Promise<string[]> {
+  try {
+    const { results } = await db
+      .prepare("SELECT package_slug FROM travel_user_saved WHERE user_id = ? ORDER BY created_at DESC")
+      .bind(userId)
+      .all<{ package_slug: string }>();
+    return results.map((r) => r.package_slug);
+  } catch {
+    return [];
+  }
+}
+
+export async function toggleUserSaved(db: TravelDb, userId: string, slug: string): Promise<string[]> {
+  const exists = await db
+    .prepare("SELECT 1 FROM travel_user_saved WHERE user_id = ? AND package_slug = ?")
+    .bind(userId, slug)
+    .first();
+  if (exists) {
+    await db.prepare("DELETE FROM travel_user_saved WHERE user_id = ? AND package_slug = ?").bind(userId, slug).run();
+  } else {
+    await db
+      .prepare("INSERT OR IGNORE INTO travel_user_saved (user_id, package_slug, created_at) VALUES (?, ?, ?)")
+      .bind(userId, slug, new Date().toISOString())
+      .run();
+  }
+  return getUserSaved(db, userId);
+}
+
+export async function mergeUserSaved(db: TravelDb, userId: string, slugs: string[]): Promise<string[]> {
+  const now = new Date().toISOString();
+  for (const slug of slugs.slice(0, 50)) {
+    if (/^[a-z0-9-]{1,100}$/.test(slug)) {
+      await db
+        .prepare("INSERT OR IGNORE INTO travel_user_saved (user_id, package_slug, created_at) VALUES (?, ?, ?)")
+        .bind(userId, slug, now)
+        .run();
+    }
+  }
+  return getUserSaved(db, userId);
+}
+
+export async function getUserAchievements(db: TravelDb, userId: string): Promise<UserAchievement[]> {
+  try {
+    const { results } = await db
+      .prepare("SELECT slug, awarded_at AS awardedAt, source_ref AS sourceRef, awarded_by AS awardedBy FROM travel_user_achievements WHERE user_id = ? ORDER BY awarded_at DESC")
+      .bind(userId)
+      .all<UserAchievement>();
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+export async function grantAchievement(db: TravelDb, userId: string, slug: string, sourceRef: string | null, awardedBy = "system") {
+  await db
+    .prepare("INSERT OR IGNORE INTO travel_user_achievements (user_id, slug, awarded_at, source_ref, awarded_by) VALUES (?, ?, ?, ?, ?)")
+    .bind(userId, slug, new Date().toISOString(), sourceRef, awardedBy)
+    .run();
+}
+
+export async function revokeAchievement(db: TravelDb, userId: string, slug: string) {
+  await db.prepare("DELETE FROM travel_user_achievements WHERE user_id = ? AND slug = ?").bind(userId, slug).run();
+}
+
+export async function getRequestTravelerId(db: TravelDb, reference: string): Promise<string | null> {
+  const row = await db.prepare("SELECT traveler_id FROM travel_requests WHERE reference = ?").bind(reference).first<{ traveler_id: string | null }>();
+  return row?.traveler_id ?? null;
+}
+
+export async function getCustomersDirectory(db: TravelDb): Promise<CustomerSummary[]> {
+  const [usersRes, profilesRes, reqsRes, paysRes, achRes] = await Promise.all([
+    db.prepare("SELECT id, name, email, role, created_at FROM user ORDER BY created_at DESC LIMIT 200")
+      .all<{ id: string; name: string; email: string; role: string; created_at: number }>(),
+    db.prepare("SELECT user_id, phone, city FROM travel_user_profiles")
+      .all<{ user_id: string; phone: string; city: string }>()
+      .catch(() => ({ results: [] as { user_id: string; phone: string; city: string }[] })),
+    db.prepare("SELECT reference, traveler_id, status FROM travel_requests WHERE traveler_id IS NOT NULL")
+      .all<{ reference: string; traveler_id: string; status: string }>(),
+    db.prepare("SELECT request_reference, amount FROM travel_payments")
+      .all<{ request_reference: string; amount: number }>()
+      .catch(() => ({ results: [] as { request_reference: string; amount: number }[] })),
+    db.prepare("SELECT user_id, slug FROM travel_user_achievements")
+      .all<{ user_id: string; slug: string }>()
+      .catch(() => ({ results: [] as { user_id: string; slug: string }[] })),
+  ]);
+
+  const profMap = new Map(profilesRes.results.map((p) => [p.user_id, p]));
+  const refToUser = new Map<string, string>();
+  const bookCount = new Map<string, number>();
+  const compCount = new Map<string, number>();
+  for (const r of reqsRes.results) {
+    refToUser.set(r.reference, r.traveler_id);
+    bookCount.set(r.traveler_id, (bookCount.get(r.traveler_id) ?? 0) + 1);
+    if (r.status === "completed") compCount.set(r.traveler_id, (compCount.get(r.traveler_id) ?? 0) + 1);
+  }
+  const paidByUser = new Map<string, number>();
+  for (const p of paysRes.results) {
+    const uid = refToUser.get(p.request_reference);
+    if (uid) paidByUser.set(uid, (paidByUser.get(uid) ?? 0) + p.amount);
+  }
+  const achByUser = new Map<string, string[]>();
+  for (const a of achRes.results) {
+    const arr = achByUser.get(a.user_id) ?? [];
+    arr.push(a.slug);
+    achByUser.set(a.user_id, arr);
+  }
+
+  return usersRes.results.map((u) => {
+    const prof = profMap.get(u.id);
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      phone: prof?.phone ?? "",
+      city: prof?.city ?? "",
+      createdAt: u.created_at,
+      bookingsCount: bookCount.get(u.id) ?? 0,
+      completedCount: compCount.get(u.id) ?? 0,
+      totalPaid: paidByUser.get(u.id) ?? 0,
+      achievements: achByUser.get(u.id) ?? [],
+    };
+  });
 }
 
 export async function chatMessages(db: TravelDb, travelerId: string) {

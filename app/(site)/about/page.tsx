@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowUpRight, Briefcase, GraduationCap, Heart, MapPin, Mountain, Sun, Users } from "lucide-react";
+import { ArrowUpRight, Briefcase, CalendarRange, Heart, MapPin, Sun, User, Users } from "lucide-react";
 import { COMPANY, GOOGLE_REVIEW_URL, IG, about, whatsappLink } from "@/lib/site";
 import { getPackage, getPackages } from "@/lib/data/packages";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -31,11 +31,11 @@ const beliefs = [
 ];
 
 const forWho = [
-  { icon: Heart, t: "Couples and honeymooners", d: "Quiet, romantic trips with the little touches you want.", img: "/media/maldives.webp", href: "/couples" },
-  { icon: Users, t: "Families and friends", d: "Easy plans that every age enjoys, in places that work for groups.", img: "/media/singapore.webp", href: "/packages?style=Family" },
-  { icon: Mountain, t: "Adventurers and groups", d: "Mountains, islands and road trips that need good logistics.", img: "/media/ladakh.webp", href: "/packages?style=Friends" },
-  { icon: Briefcase, t: "Corporate trips", d: "Offsites and incentive travel, planned from stays to transfers.", img: "/media/udaipur-jaipur.webp", href: "/plan" },
-  { icon: GraduationCap, t: "Student industrial visits", d: "Safe, organised group travel for institutions.", img: "/media/shimla-manali-amritsar.webp", href: "/plan" },
+  { icon: User, t: "Solo explorers", d: "Safe, well-paced India & overseas trips plus upcoming stranger departures.", img: "/media/ladakh.webp", href: "/domestic?style=Solo" },
+  { icon: Heart, t: "Couples & honeymoons", d: "Quiet, romantic trips with the little touches you want.", img: "/media/maldives.webp", href: "/couples" },
+  { icon: Users, t: "Family holidays", d: "Easy plans that every age enjoys, paced thoughtfully.", img: "/media/singapore.webp", href: "/domestic?style=Family" },
+  { icon: CalendarRange, t: "Stranger & group trips", d: "Fixed dates, public itineraries & instant seat blocking online.", img: "/media/kashmir.webp", href: "/upcoming" },
+  { icon: Briefcase, t: "B2B, flights & groups", d: "South India DMC, passport guidance, airfares & corporate/student groups.", img: "/media/udaipur-jaipur.webp", href: "/services" },
 ];
 
 const choose = [
@@ -76,8 +76,8 @@ export default async function AboutPage() {
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted-foreground">Through Vacations designs holidays across India and abroad from a small base on the Coromandel coast. Slow where it should be, precise where it has to be, and always built around the people going.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <LinkButton href="/plan" size="lg" className="h-12 px-7">Plan a trip with us <ArrowUpRight /></LinkButton>
-              <ExternalButton href={IG} variant="outline" size="lg" className="h-12 border-2 border-foreground px-6">See our trips on Instagram</ExternalButton>
+              <LinkButton href="/upcoming" size="lg" className="h-12 px-7">Explore upcoming events <ArrowUpRight /></LinkButton>
+              <LinkButton href="/services" variant="outline" size="lg" className="h-12 border-2 border-foreground px-6">Services we provide</LinkButton>
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-lg lg:max-w-none">

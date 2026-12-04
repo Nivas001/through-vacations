@@ -1,20 +1,38 @@
 "use client";
-// What the public website reads. Every hook takes the published defaults the server rendered with,
-// and swaps in the travel desk's edits once the browser store has loaded. When the database is
-// connected, the server will render with the database rows and these hooks become a thin pass-through.
 import { useEffect, useMemo, useState } from "react";
-import type { Branch, FaqItem, SiteSettings, TravelPackage } from "../types";
+import type { Announcement, Branch, FaqItem, Offer, SiteSettings, TravelPackage } from "../types";
 import type { Story } from "../mock/stories";
 import { packages as catalogue } from "../mock/packages";
 import { stories as defaultStories } from "../mock/stories";
 import { defaultFaqs } from "../mock/faqs";
 import { useDb } from "./store";
 import { travelApi } from "@/lib/travel/client";
-import type { PublishedDeparture } from "@/lib/travel/types";
+import type { CmsKey, GalleryPhoto, PublishedDeparture } from "@/lib/travel/types";
 
-/** Every holiday, drafts included: for lookups that must still resolve a hidden trip (bookings, offers). */
+function useLiveCms<T>(key: CmsKey, fallback: T): { value: T; loaded: boolean } {
+  const [remote, setRemote] = useState<T | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    travelApi<{ key: CmsKey; data: T | null }>(`cms?key=${key}`, { signal: controller.signal })
+      .then((res) => {
+        if (res?.data !== null && res?.data !== undefined) setRemote(res.data);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!controller.signal.aborted) setLoaded(true);
+      });
+    return () => controller.abort();
+  }, [key]);
+
+  return { value: remote ?? fallback, loaded };
+}
+
+/** Every holiday, drafts included: for lookups that must still resolve a hidden trip. */
 export function useAllPackages(): TravelPackage[] {
-  return useDb().packages ?? catalogue;
+  const { value } = useLiveCms<TravelPackage[]>("packages", catalogue);
+  return value;
 }
 
 /** Published holidays. Reads from D1 /api/travel/packages with SSR catalogue fallback. */
@@ -43,23 +61,45 @@ export function useLivePackage(slug: string, initial: TravelPackage | null): Tra
 }
 
 export function useLiveStories(initial: Story[] = defaultStories): Story[] {
-  return useDb().stories ?? initial;
+  const fallback = useDb().stories ?? initial;
+  const { value } = useLiveCms<Story[]>("stories", fallback);
+  return Array.isArray(value) && value.length ? value : fallback;
 }
 
 export function useLiveFaqs(): FaqItem[] {
-  const faqs = useDb().faqs ?? defaultFaqs;
-  return useMemo(() => faqs.filter((f) => f.published && f.q.trim()), [faqs]);
+  const fallback = useDb().faqs ?? defaultFaqs;
+  const { value } = useLiveCms<FaqItem[]>("faqs", fallback);
+  return useMemo(() => (Array.isArray(value) ? value : fallback).filter((f) => f.published && f.q.trim()), [value, fallback]);
 }
 
 export function useLiveSettings(): SiteSettings {
-  return useDb().settings;
+  const fallback = useDb().settings;
+  const { value } = useLiveCms<SiteSettings>("settings", fallback);
+  return value ?? fallback;
+}
+
+export function useLiveOffersList(): { offers: Offer[]; loaded: boolean } {
+  const fallback = useDb().offers;
+  const { value, loaded } = useLiveCms<Offer[]>("offers", fallback);
+  return { offers: Array.isArray(value) ? value : fallback, loaded };
+}
+
+export function useLiveAnnouncement(): Announcement {
+  const fallback = useDb().announcement;
+  const { value } = useLiveCms<Announcement>("announcement", fallback);
+  return value ?? fallback;
+}
+
+export function useLiveGallery(fallback: GalleryPhoto[] = []): GalleryPhoto[] {
+  const { value } = useLiveCms<GalleryPhoto[]>("gallery", fallback);
+  return Array.isArray(value) && value.length ? value : fallback;
 }
 
 export function useLiveBranches(): Branch[] {
   return useDb().branches;
 }
 
-/** Contact links built from the settings the travel desk saved. */
+/** Contact links built from live D1 site settings. */
 export function useContactLinks() {
   const s = useLiveSettings();
   return useMemo(

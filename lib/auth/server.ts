@@ -6,6 +6,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { headers } from "next/headers";
 import { hashPassword, verifyPassword } from "./password";
 import { authSchema } from "./schema";
+import { dispatchPasswordResetEmail } from "@/lib/travel/notify";
 
 type D1Binding = Parameters<typeof drizzle>[0];
 
@@ -49,6 +50,9 @@ export async function getAuth() {
       enabled: true,
       minPasswordLength: 8,
       autoSignIn: true,
+      sendResetPassword: async ({ user, url }) => {
+        await dispatchPasswordResetEmail({ email: user.email, name: user.name, url });
+      },
       password: {
         hash: hashPassword,
         verify: verifyPassword,

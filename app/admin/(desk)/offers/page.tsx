@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import { OffersAdmin } from "@/components/admin/offers-admin";
-export const metadata: Metadata = { title: "Offers" };
-export default function Page() {
-  return <OffersAdmin />;
+import { redirect } from "next/navigation";
+
+export default function LegacyAdminRedirectPage() {
+  redirect("/admin/website");
 }

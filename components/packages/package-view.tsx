@@ -72,6 +72,32 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
                 </li>
               ))}
             </ul>
+
+            {/* Traveller suitability strip: Solo / Couples / Family / Friends */}
+            <div className="mt-8 rounded-3xl border bg-card p-5 sm:p-6">
+              <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">Traveller Fit</p>
+              <h2 className="mt-1 font-display text-2xl font-extrabold">Built for Solo, Couples, Family &amp; Groups</h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl bg-secondary/60 p-4">
+                  <p className="text-xs font-extrabold uppercase text-brand">Solo</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {pkg.styles.includes("Solo") ? "Great for solo explorers with safe stays, vetted drivers, and optional group departure join-ins." : "Available as a private tailored solo plan — message us on WhatsApp for pacing & single-room rates."}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-secondary/60 p-4">
+                  <p className="text-xs font-extrabold uppercase text-brand">Couples &amp; Honeymoon</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    {pkg.styles.includes("Couples") || pkg.styles.includes("Honeymoon") ? "Romantic stays, optional room decor, candlelit dinner add-ons & relaxed private transfers." : "Easily adapted for two with private transfers and curated stays."}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-secondary/60 p-4">
+                  <p className="text-xs font-extrabold uppercase text-brand">Family &amp; Groups</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Comfortable multi-room stays, spacious vehicles, and easy pacing suitable for kids and elders.
+                  </p>
+                </div>
+              </div>
+            </div>
             {pkg.gallery.length > 0 && (
               <div className="mt-8 grid auto-rows-[170px] gap-3 sm:grid-cols-3 sm:auto-rows-[150px]">
                 {pkg.gallery.slice(0, 3).map((g, i) => (

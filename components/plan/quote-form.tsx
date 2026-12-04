@@ -2,21 +2,22 @@
 import { useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, CheckCircle2, Copy } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Copy, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Counter } from "@/components/packages/booking-widget";
-import { LinkButton } from "@/components/brand/link-button";
+import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { OfficePicker, type OfficeChoice } from "@/components/contact/office-picker";
+import { whatsappLink } from "@/lib/site";
 import { postTravel } from "@/lib/travel/client";
 import { quoteSchema, type QuoteInput } from "@/lib/validation";
 import type { Enquiry, TravelStyle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const styles: TravelStyle[] = ["Couples", "Honeymoon", "Family", "Friends", "Group", "Corporate", "Student"];
+const styles: TravelStyle[] = ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Corporate", "Student"];
 const currencies = ["INR", "USD", "SGD", "AED", "GBP"];
 const stepFields: (keyof QuoteInput)[][] = [["destinations", "dates"], ["travellers", "budget"], ["name", "email", "phone", "departureCity", "departureCountry"]];
 const titles = ["Where to?", "Who and how much?", "How do we reach you?"];
@@ -66,10 +67,12 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
           {done.reference} <Copy className="size-4 shrink-0" />
         </button>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <LinkButton href={`/my-trip?ref=${done.reference}`} className="h-11 rounded-full px-6">Track on My trip</LinkButton>
-          <LinkButton href="/packages" variant="outline" className="h-11 rounded-full px-6">Browse holidays meanwhile</LinkButton>
+          <ExternalButton href={whatsappLink(`Hi Through Vacations! My custom quote reference is ${done.reference} for ${done.destinations} (${done.travellers} travellers).`)} className="h-11 rounded-full bg-[#25D366] px-6 text-white hover:bg-[#1fb85a]">
+            <MessageCircle className="size-4" /> Continue on WhatsApp
+          </ExternalButton>
+          <LinkButton href="/profile" variant="outline" className="h-11 rounded-full border-2 px-6">Track in Profile</LinkButton>
         </div>
-        <p className="mt-4 text-xs text-muted-foreground">Keep your reference. With your phone number it opens your request on My trip.</p>
+        <p className="mt-4 text-xs text-muted-foreground">Signed-in users can track this request anytime inside Profile.</p>
       </div>
     );
 
