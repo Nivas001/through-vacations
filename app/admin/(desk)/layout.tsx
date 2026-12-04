@@ -21,7 +21,7 @@ async function ProtectedDeskLayout({ children }: { children: React.ReactNode }) 
       <main className="mx-auto max-w-xl p-8">
         <h1 className="text-3xl font-extrabold">Team access required</h1>
         <p className="mt-3 text-muted-foreground">
-          Sign in with an approved Through Vacations team account (e.g. <strong>hello@throughvacations.com</strong>) to open the Travel Desk.
+          Travel Desk admin access is restricted to <strong>hello@throughvacations.com</strong> and <strong>nivassri183@gmail.com</strong>.
         </p>
         <div className="mt-6 flex items-center gap-4">
           <UserMenu />

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { indiaPhoneSchema, optionalIndiaPhoneSchema } from "@/lib/phone";
 import { branchForCity } from "@/lib/site";
 import { grantAchievement, travelDb } from "@/lib/travel/db";
 import { dispatchLeadNotifications } from "@/lib/travel/notify";
@@ -20,8 +21,8 @@ const flightSchema = z.object({
   passengers: z.coerce.number().int().min(1).max(200),
   cabin: z.enum(["Economy", "Premium Economy", "Business"]).default("Economy"),
   name: text(120),
-  phone: text(30),
-  email: z.string().trim().email().max(160).optional().or(z.literal("")),
+  phone: indiaPhoneSchema,
+  email: z.string().trim().email("Enter a valid email address").max(160).optional().or(z.literal("")),
   notes: optText(1500),
 });
 
@@ -31,8 +32,8 @@ const passportSchema = z.object({
   urgency: z.enum(["Normal", "Tatkaal"]).default("Normal"),
   city: text(120),
   name: text(120),
-  phone: text(30),
-  email: z.string().trim().email().max(160).optional().or(z.literal("")),
+  phone: indiaPhoneSchema,
+  email: z.string().trim().email("Enter a valid email address").max(160).optional().or(z.literal("")),
   notes: optText(1500),
 });
 
@@ -40,8 +41,8 @@ const b2bSchema = z.object({
   kind: z.literal("b2b"),
   agencyName: text(160),
   contactPerson: text(120),
-  phone: text(30),
-  email: z.string().trim().email().max(160),
+  phone: indiaPhoneSchema,
+  email: z.string().trim().email("Enter a valid email address").max(160),
   destination: text(200),
   travelDates: text(120),
   passengers: z.coerce.number().int().min(1).max(500),
@@ -57,17 +58,17 @@ const b2bSchema = z.object({
 const contactSchema = z.object({
   kind: z.literal("contact"),
   name: text(120),
-  email: z.string().trim().email().max(160),
-  phone: optText(30),
+  email: z.string().trim().email("Enter a valid email address").max(160),
+  phone: optionalIndiaPhoneSchema,
   subject: optText(200),
-  message: text(2000),
+  message: z.string().trim().min(10, "Please share at least 10 characters").max(2000),
   branch: z.enum(["pondicherry", "chennai"]).optional(),
 });
 
 const callbackSchema = z.object({
   kind: z.literal("callback"),
   name: text(120),
-  phone: text(30),
+  phone: indiaPhoneSchema,
   when: optText(120),
   topic: optText(200),
   branch: z.enum(["pondicherry", "chennai"]).optional(),

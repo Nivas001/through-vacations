@@ -12,13 +12,15 @@ import { postTravel } from "@/lib/travel/client";
 import type { CmsKey, GalleryPhoto } from "@/lib/travel/types";
 import type { Announcement, FaqItem, Offer, SiteSettings, TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { FloatingBannerCms } from "./floating-banner-cms";
 import { useTravelFeed } from "./use-travel-feed";
 
-type SubTab = "settings" | "announcement" | "offers" | "faqs" | "gallery";
+type SubTab = "banner" | "settings" | "announcement" | "offers" | "faqs" | "gallery";
 
 export function SiteCmsDesk({ packages }: { packages: TravelPackage[] }) {
-  const [sub, setSub] = useState<SubTab>("settings");
+  const [sub, setSub] = useState<SubTab>("banner");
   const tabs: { id: SubTab; label: string }[] = [
+    { id: "banner", label: "Floating Banner" },
     { id: "settings", label: "Contact & Settings" },
     { id: "announcement", label: "Top Ticker" },
     { id: "offers", label: "Seasonal Offers" },
@@ -36,6 +38,7 @@ export function SiteCmsDesk({ packages }: { packages: TravelPackage[] }) {
         ))}
       </div>
 
+      {sub === "banner" && <FloatingBannerCms packages={packages} />}
       {sub === "settings" && <SettingsCms />}
       {sub === "announcement" && <AnnouncementCms />}
       {sub === "offers" && <OffersCms packages={packages} />}

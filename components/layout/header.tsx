@@ -7,6 +7,7 @@ import {
   ArrowUpRight, CalendarRange, Compass, Globe2, Heart, Home, Menu, Phone, Search, User, X,
 } from "lucide-react";
 import { useSession } from "@/lib/auth/client";
+import { AccountDrawer } from "@/components/auth/account-drawer";
 import { UserAvatar } from "@/components/profile/avatar-picker";
 import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { openSearch } from "@/components/search/site-search";
@@ -47,6 +48,7 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const { saved, setOpen } = useSaved();
 
   /** Clear glass with white text while the home hero is behind it; nearly solid everywhere else. */
@@ -144,12 +146,15 @@ export function Header() {
                 </button>
               </div>
 
-              {/* yellow boarding pass stub: Next Trip Login / Profile with User Name */}
+              {/* yellow boarding pass stub: Next Trip Login / Profile Drawer with User Name */}
               <Perf over={over} className="hidden lg:block" />
               {isSignedIn ? (
-                <Link
-                  href="/profile"
-                  className="nav-stub hidden w-[196px] shrink-0 items-center gap-2.5 rounded-r-[18px] px-4 text-sun-foreground transition hover:brightness-105 lg:flex"
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  aria-label="Open account drawer"
+                  aria-expanded={drawerOpen}
+                  className="nav-stub hidden w-[196px] shrink-0 items-center gap-2.5 rounded-r-[18px] px-4 text-left text-sun-foreground transition hover:brightness-105 lg:flex"
                 >
                   <UserAvatar
                     src={user?.image}
@@ -158,13 +163,13 @@ export function Header() {
                     textClassName="text-sm"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">PROFILE</span>
+                    <span className="block font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">ACCOUNT</span>
                     <span className="flex items-center gap-1 font-display text-lg leading-tight font-extrabold">
                       <span className="truncate">{firstName}</span>
                       <ArrowUpRight className="size-4 shrink-0" />
                     </span>
                   </span>
-                </Link>
+                </button>
               ) : (
                 <Link
                   href={loginHref}
@@ -192,23 +197,44 @@ export function Header() {
                     </SheetClose>
                   </div>
 
-                  {/* Mobile Boarding Pass Login / Profile CTA */}
+                  {/* Mobile Boarding Pass Login / Account Drawer CTA */}
                   <div className="mt-5">
-                    <SheetClose
-                      nativeButton={false}
-                      render={<Link href={isSignedIn ? "/profile" : loginHref} />}
-                      className="flex items-center justify-between rounded-2xl bg-sun px-5 py-4 text-sun-foreground"
-                    >
-                      <span>
-                        <span className="block font-mono text-[0.65rem] font-extrabold tracking-[0.2em] uppercase">
-                          {isSignedIn ? "PROFILE" : "NEXT TRIP"}
+                    {isSignedIn ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setDrawerOpen(true);
+                        }}
+                        className="flex w-full items-center justify-between rounded-2xl bg-sun px-5 py-4 text-left text-sun-foreground"
+                      >
+                        <span>
+                          <span className="block font-mono text-[0.65rem] font-extrabold tracking-[0.2em] uppercase">
+                            ACCOUNT
+                          </span>
+                          <span className="block font-display text-2xl leading-tight font-extrabold">
+                            Hi, {firstName}
+                          </span>
                         </span>
-                        <span className="block font-display text-2xl leading-tight font-extrabold">
-                          {isSignedIn ? `Hi, ${firstName}` : "Login / Sign up"}
+                        <ArrowUpRight className="size-6" />
+                      </button>
+                    ) : (
+                      <SheetClose
+                        nativeButton={false}
+                        render={<Link href={loginHref} />}
+                        className="flex items-center justify-between rounded-2xl bg-sun px-5 py-4 text-sun-foreground"
+                      >
+                        <span>
+                          <span className="block font-mono text-[0.65rem] font-extrabold tracking-[0.2em] uppercase">
+                            NEXT TRIP
+                          </span>
+                          <span className="block font-display text-2xl leading-tight font-extrabold">
+                            Login / Sign up
+                          </span>
                         </span>
-                      </span>
-                      <ArrowUpRight className="size-6" />
-                    </SheetClose>
+                        <ArrowUpRight className="size-6" />
+                      </SheetClose>
+                    )}
                   </div>
 
                   <nav aria-label="Mobile" className="mt-5 flex flex-col">
@@ -249,6 +275,24 @@ export function Header() {
         <ul className="liquid pointer-events-auto flex w-full max-w-sm items-center justify-between rounded-full p-1.5">
           {mobileQuick.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? path === "/" : path.startsWith(href.split("?")[0]);
+            if (isSignedIn && href === "/profile") {
+              return (
+                <li key="account-drawer" className="flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(true)}
+                    aria-expanded={drawerOpen}
+                    className={cn(
+                      "flex h-12 w-full flex-col items-center justify-center rounded-full text-[0.6rem] font-bold tracking-wide transition-colors",
+                      active || drawerOpen ? "bg-primary text-primary-foreground" : "text-foreground/70",
+                    )}
+                  >
+                    <Icon className="size-[1.15rem]" />
+                    <span className="max-w-[56px] truncate">{label}</span>
+                  </button>
+                </li>
+              );
+            }
             return (
               <li key={href} className="flex-1">
                 <Link
@@ -267,6 +311,7 @@ export function Header() {
           })}
         </ul>
       </nav>
+      <AccountDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
     </>
   );
 }

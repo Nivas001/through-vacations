@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,7 +20,7 @@ export function ContactForm() {
     defaultValues: { name: "", email: "", phone: "", subject: topics[0], message: "", branch: "pondicherry" },
     mode: "onTouched",
   });
-  const { register, formState: { errors, isSubmitting } } = form;
+  const { register, control, formState: { errors, isSubmitting } } = form;
 
   const onSubmit = form.handleSubmit(async (v) => {
     setSubmitError("");
@@ -55,7 +56,22 @@ export function ContactForm() {
       </div>
       <Field label="Your name" error={errors.name?.message}><Input autoComplete="name" className="h-11" {...register("name")} /></Field>
       <Field label="Email" error={errors.email?.message}><Input type="email" autoComplete="email" className="h-11" {...register("email")} /></Field>
-      <Field label="Phone / WhatsApp (optional)" error={errors.phone?.message}><Input type="tel" autoComplete="tel" className="h-11" {...register("phone")} /></Field>
+      <div className="min-w-0 space-y-1.5">
+        <Label>Phone / WhatsApp (optional)</Label>
+        <Controller
+          control={control}
+          name="phone"
+          render={({ field }) => (
+            <IndiaPhoneInput
+              value={field.value ?? ""}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.phone?.message}
+              hint="Optional — 10-digit Indian mobile"
+            />
+          )}
+        />
+      </div>
       <Field label="About">
         <select className="h-11 w-full rounded-lg border bg-background px-3 text-sm" {...register("subject")}>{topics.map((t) => <option key={t}>{t}</option>)}</select>
       </Field>

@@ -3,10 +3,12 @@ import { useState } from "react";
 import { Plus, Printer, Trash2, Wallet, Sparkles, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { INDIA_PHONE_ERROR, isValidIndianMobile, toCanonicalIndianPhone, toWhatsAppDigits } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
 import { postTravel, travelApi } from "@/lib/travel/client";
 import {
@@ -110,10 +112,23 @@ export function TripManagerSheet({
 
   async function handleSaveAll(e: React.FormEvent) {
     e.preventDefault();
+    if (details.coordinator.phone.trim() && !isValidIndianMobile(details.coordinator.phone)) {
+      toast.error(`Coordinator phone: ${INDIA_PHONE_ERROR}`);
+      return;
+    }
+    if (details.coordinator.whatsapp.trim() && !isValidIndianMobile(details.coordinator.whatsapp)) {
+      toast.error(`Coordinator WhatsApp: ${INDIA_PHONE_ERROR}`);
+      return;
+    }
     setSaving(true);
     try {
       const payloadDetails: ConfirmedTripDetails = {
         ...details,
+        coordinator: {
+          ...details.coordinator,
+          phone: details.coordinator.phone.trim() ? toCanonicalIndianPhone(details.coordinator.phone) : "",
+          whatsapp: details.coordinator.whatsapp.trim() ? toWhatsAppDigits(details.coordinator.whatsapp) : "",
+        },
         rulesAndNotes: rulesText.split("\n").map((s) => s.trim()).filter(Boolean),
         packingChecklist: packingText.split("\n").map((s) => s.trim()).filter(Boolean),
         updatedAt: new Date().toISOString(),
@@ -240,8 +255,18 @@ export function TripManagerSheet({
           <div className="grid gap-2 sm:grid-cols-2">
             <Input placeholder="Coordinator name" value={details.coordinator.name} onChange={(e) => setDetails((c) => ({ ...c, coordinator: { ...c.coordinator, name: e.target.value } }))} />
             <Input placeholder="Role (e.g. Trip Captain)" value={details.coordinator.role ?? ""} onChange={(e) => setDetails((c) => ({ ...c, coordinator: { ...c.coordinator, role: e.target.value } }))} />
-            <Input placeholder="Phone (+91 ...)" value={details.coordinator.phone} onChange={(e) => setDetails((c) => ({ ...c, coordinator: { ...c.coordinator, phone: e.target.value } }))} />
-            <Input placeholder="WhatsApp digits (91...)" value={details.coordinator.whatsapp} onChange={(e) => setDetails((c) => ({ ...c, coordinator: { ...c.coordinator, whatsapp: e.target.value } }))} />
+            <IndiaPhoneInput
+              className="h-9"
+              placeholder="Coordinator phone"
+              value={details.coordinator.phone}
+              onChange={(val) => setDetails((c) => ({ ...c, coordinator: { ...c.coordinator, phone: val } }))}
+            />
+            <IndiaPhoneInput
+              className="h-9"
+              placeholder="Coordinator WhatsApp"
+              value={details.coordinator.whatsapp}
+              onChange={(val) => setDetails((c) => ({ ...c, coordinator: { ...c.coordinator, whatsapp: val } }))}
+            />
           </div>
         </div>
 

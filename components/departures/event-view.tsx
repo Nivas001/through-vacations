@@ -11,11 +11,13 @@ import { toast } from "sonner";
 import { useSession } from "@/lib/auth/client";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { Button } from "@/components/ui/button";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DepartureCard } from "@/components/departures/departures";
 import { useLiveDepartures } from "@/lib/data/live";
+import { INDIA_PHONE_ERROR, isValidIndianMobile, toCanonicalIndianPhone } from "@/lib/phone";
 import { formatINR, whatsappLink } from "@/lib/site";
 import { postTravel, travelApi } from "@/lib/travel/client";
 import {
@@ -55,6 +57,7 @@ export function EventView({ id }: { id: string }) {
   const [notes, setNotes] = useState("");
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; city?: string; rules?: string }>({});
   const [submitError, setSubmitError] = useState("");
   const [existingHold, setExistingHold] = useState<TravelRequest | null>(null);
   const [createdBooking, setCreatedBooking] = useState<Booking | null>(null);
@@ -138,18 +141,22 @@ export function EventView({ id }: { id: string }) {
       return;
     }
     setSubmitError("");
-    if (!phone.trim() || phone.replace(/\D/g, "").length < 7) {
-      setSubmitError("Enter your WhatsApp / phone number so our team can reach you.");
-      return;
+    const nextErrors: { phone?: string; city?: string; rules?: string } = {};
+    if (!isValidIndianMobile(phone)) {
+      nextErrors.phone = INDIA_PHONE_ERROR;
     }
-    if (!city.trim()) {
-      setSubmitError("Enter your departure city.");
-      return;
+    if (city.trim().length < 2) {
+      nextErrors.city = "Enter your departure city (at least 2 characters).";
     }
     if (!rulesAccepted) {
-      setSubmitError("Please agree to the trip rules & conditions before blocking seats.");
+      nextErrors.rules = "Please read and agree to the Stranger Trip rules & conditions before applying.";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setSubmitError("Please fix the highlighted fields before blocking your seats.");
       return;
     }
+    setFieldErrors({});
 
     setBusy(true);
     requestKey.current ??= crypto.randomUUID();
@@ -170,7 +177,7 @@ export function EventView({ id }: { id: string }) {
         lead: {
           name: user.name || user.email?.split("@")[0] || "Traveller",
           email: user.email || "",
-          phone: phone.trim(),
+          phone: toCanonicalIndianPhone(phone),
           city: city.trim(),
           country: "India",
         },
@@ -234,6 +241,39 @@ export function EventView({ id }: { id: string }) {
       {/* Main Content + Sticky Seat Blocker */}
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-8">
+          {/* Rules & Conditions — shown prominently BEFORE applying */}
+          <section id="trip-rules" className="scroll-mt-24 rounded-3xl border-2 border-amber-500/40 bg-amber-500/[0.07] p-6 sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                  <ShieldAlert className="size-5" />
+                </span>
+                <div>
+                  <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-amber-700 uppercase dark:text-amber-300">
+                    Read before you apply · Stranger Trip Guidelines
+                  </p>
+                  <h2 className="font-display text-2xl font-extrabold">Rules &amp; conditions to join</h2>
+                </div>
+              </div>
+              <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-extrabold text-amber-800 dark:text-amber-200">
+                Limited {event.seatsTotal}-seat batch
+              </span>
+            </div>
+            <ul className="mt-5 grid gap-3 text-sm">
+              {rules.map((r, i) => (
+                <li key={i} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-amber-500/20 text-[0.65rem] font-extrabold text-amber-800 dark:text-amber-200">{i + 1}</span>
+                  <span className="leading-relaxed text-foreground/90">{r}</span>
+                </li>
+              ))}
+            </ul>
+            {event.cancellationNote && (
+              <p className="mt-5 rounded-2xl border bg-background/80 p-4 text-xs leading-relaxed text-muted-foreground">
+                <strong className="text-foreground">Payment &amp; cancellation note:</strong> {event.cancellationNote}
+              </p>
+            )}
+          </section>
+
           {/* Full Day-by-Day Itinerary (Public) */}
           {itinerary.length > 0 && (
             <section className="rounded-3xl border bg-card p-6 sm:p-9">
@@ -281,32 +321,6 @@ export function EventView({ id }: { id: string }) {
               </section>
             )}
           </div>
-
-          {/* Rules & Conditions (Public) */}
-          <section className="rounded-3xl border border-amber-500/30 bg-amber-500/[0.06] p-6 sm:p-8">
-            <div className="flex items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                <ShieldAlert className="size-5" />
-              </span>
-              <div>
-                <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-amber-700 uppercase dark:text-amber-300">Please read before blocking seats</p>
-                <h2 className="font-display text-2xl font-extrabold">Rules &amp; conditions</h2>
-              </div>
-            </div>
-            <ul className="mt-5 grid gap-3 text-sm">
-              {rules.map((r, i) => (
-                <li key={i} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-amber-500/20 text-[0.65rem] font-extrabold text-amber-800 dark:text-amber-200">{i + 1}</span>
-                  <span className="leading-relaxed text-foreground/90">{r}</span>
-                </li>
-              ))}
-            </ul>
-            {event.cancellationNote && (
-              <p className="mt-5 rounded-2xl border bg-background/80 p-4 text-xs leading-relaxed text-muted-foreground">
-                <strong className="text-foreground">Payment &amp; cancellation note:</strong> {event.cancellationNote}
-              </p>
-            )}
-          </section>
         </div>
 
         {/* Sticky Seat Blocker Sidebar */}
@@ -374,7 +388,7 @@ export function EventView({ id }: { id: string }) {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleBlockSeats} className="rounded-3xl border bg-card p-6 shadow-xl shadow-brand/5">
+            <form onSubmit={handleBlockSeats} noValidate className="rounded-3xl border bg-card p-6 shadow-xl shadow-brand/5">
               <div className="flex items-baseline justify-between gap-2">
                 <div>
                   <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">Block your seats</p>
@@ -383,8 +397,8 @@ export function EventView({ id }: { id: string }) {
                     {event.price && <span className="text-sm font-normal text-muted-foreground"> /person</span>}
                   </p>
                 </div>
-                <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                  {event.seatsLeft} left
+                <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-extrabold text-amber-700 dark:text-amber-300">
+                  {event.seatsLeft} / {event.seatsTotal} left
                 </span>
               </div>
 
@@ -458,27 +472,54 @@ export function EventView({ id }: { id: string }) {
                   <p className="text-xs text-muted-foreground">
                     Blocking as <strong className="text-foreground">{user.name || user.email}</strong>
                   </p>
-                  <label className="block">
-                    <span className="mb-1 block text-xs font-semibold">WhatsApp / Phone number *</span>
-                    <Input type="tel" required placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                  </label>
+                  <div className="space-y-1">
+                    <span className="block text-xs font-semibold">WhatsApp / Mobile number *</span>
+                    <IndiaPhoneInput
+                      required
+                      value={phone}
+                      onChange={(val) => { setPhone(val); setFieldErrors((f) => ({ ...f, phone: undefined })); }}
+                      error={fieldErrors.phone}
+                    />
+                  </div>
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold">Departure city *</span>
-                    <Input required placeholder="e.g. Puducherry, Chennai, Bengaluru" value={city} onChange={(e) => setCity(e.target.value)} />
+                    <Input
+                      required
+                      placeholder="e.g. Puducherry, Chennai, Bengaluru"
+                      value={city}
+                      onChange={(e) => { setCity(e.target.value); setFieldErrors((f) => ({ ...f, city: undefined })); }}
+                      aria-invalid={Boolean(fieldErrors.city)}
+                      className={cn("h-11", fieldErrors.city && "border-destructive ring-2 ring-destructive/20")}
+                    />
+                    {fieldErrors.city && <span role="alert" className="mt-1 block text-xs font-medium text-destructive">{fieldErrors.city}</span>}
                   </label>
                   <label className="block">
                     <span className="mb-1 block text-xs font-semibold">Short note (optional)</span>
-                    <Textarea rows={2} placeholder="Dietary preference, pickup note, etc." value={notes} onChange={(e) => setNotes(e.target.value)} />
+                    <Textarea rows={2} maxLength={1000} placeholder="Dietary preference, pickup note, etc." value={notes} onChange={(e) => setNotes(e.target.value)} />
                   </label>
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-muted/60 p-3 text-xs leading-relaxed">
-                    <input
-                      type="checkbox"
-                      checked={rulesAccepted}
-                      onChange={(e) => setRulesAccepted(e.target.checked)}
-                      className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
-                    />
-                    <span>I have read and agree to the <strong>trip rules &amp; conditions</strong> above.</span>
-                  </label>
+                  <div>
+                    <label
+                      className={cn(
+                        "flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-xs leading-relaxed",
+                        fieldErrors.rules ? "border-destructive bg-destructive/5" : "border-transparent bg-muted/60",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={rulesAccepted}
+                        onChange={(e) => { setRulesAccepted(e.target.checked); setFieldErrors((f) => ({ ...f, rules: undefined })); }}
+                        className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
+                      />
+                      <span>
+                        I have read and agree to the{" "}
+                        <a href="#trip-rules" className="font-bold text-brand underline underline-offset-2">
+                          Stranger Trip rules &amp; conditions
+                        </a>{" "}
+                        before applying.
+                      </span>
+                    </label>
+                    {fieldErrors.rules && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{fieldErrors.rules}</p>}
+                  </div>
 
                   {submitError && <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-xs font-semibold text-destructive">{submitError}</p>}
 
@@ -489,10 +530,10 @@ export function EventView({ id }: { id: string }) {
               ) : (
                 <div className="mt-5 space-y-3 border-t pt-4">
                   <Button type="button" size="lg" onClick={redirectToLogin} className="h-12 w-full rounded-full bg-sun text-base font-extrabold text-sun-foreground hover:brightness-105">
-                    <Lock className="size-4" /> Login to block {safeSeats} seat{safeSeats > 1 ? "s" : ""}
+                    <Lock className="size-4" /> Login to apply &amp; block {safeSeats} seat{safeSeats > 1 ? "s" : ""}
                   </Button>
                   <p className="text-center text-xs text-muted-foreground">
-                    We ask for login only when blocking seats so your booking, payment status &amp; final trip details live in your Profile.
+                    Review the <a href="#trip-rules" className="font-bold text-brand underline underline-offset-2">Stranger Trip rules</a> first. Sign in only when blocking seats so your booking &amp; itinerary stay in your Profile.
                   </p>
                 </div>
               )}

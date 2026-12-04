@@ -47,7 +47,7 @@
       "vars": {
         "NEXT_PUBLIC_SITE_URL": "https://throughvacations.com",
         "BETTER_AUTH_URL": "https://throughvacations.com",
-        "TRAVEL_TEAM_EMAILS": "hello@throughvacations.com,info@throughvacations.com,nivassri183@gmail.com"
+        "TRAVEL_TEAM_EMAILS": "hello@throughvacations.com,nivassri183@gmail.com"
       },
       "d1_databases": [
         {

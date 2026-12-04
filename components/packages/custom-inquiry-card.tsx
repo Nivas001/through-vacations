@@ -4,9 +4,12 @@ import { useState } from "react";
 import { Check, CheckCircle2, Mail, MessageCircle, Plus, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { INDIA_PHONE_ERROR, isValidIndianMobile, toCanonicalIndianPhone } from "@/lib/phone";
 import { COMPANY, formatINR, whatsappLink } from "@/lib/site";
+import { emailSchema } from "@/lib/validation";
 import type { Region } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +53,7 @@ export function CustomInquiryCard({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; phone?: string }>({});
   const [sending, setSending] = useState(false);
   const [sentRef, setSentRef] = useState<string | null>(null);
 
@@ -87,6 +91,15 @@ export function CustomInquiryCard({
   async function sendDirectEmail(e: React.FormEvent) {
     e.preventDefault();
     if (sending) return;
+    const nextErrors: { name?: string; email?: string; phone?: string } = {};
+    if (name.trim().length < 2) nextErrors.name = "Enter your name (at least 2 characters).";
+    if (!emailSchema.safeParse(email.trim()).success) nextErrors.email = "Enter a valid email address.";
+    if (phone.trim() && !isValidIndianMobile(phone)) nextErrors.phone = INDIA_PHONE_ERROR;
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setSending(true);
     try {
       const res = await fetch("/api/services", {
@@ -96,7 +109,7 @@ export function CustomInquiryCard({
           kind: "contact",
           name: name.trim(),
           email: email.trim(),
-          phone: phone.trim(),
+          phone: phone.trim() ? toCanonicalIndianPhone(phone) : "",
           subject: mailSubject,
           message: `${planSummary}\n\n${customParts || "Requesting a custom package quote."}`,
         }),
@@ -195,13 +208,45 @@ export function CustomInquiryCard({
               </p>
             </div>
           ) : (
-            <form onSubmit={sendDirectEmail} className="space-y-2.5">
+            <form onSubmit={sendDirectEmail} noValidate className="space-y-2.5">
               <p className="text-sm font-semibold break-all text-muted-foreground">
                 Email our desk directly right here ({COMPANY.emails.booking}):
               </p>
-              <Input required autoComplete="name" aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="h-10" />
-              <Input required type="email" autoComplete="email" aria-label="Your email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" className="h-10" />
-              <Input type="tel" autoComplete="tel" aria-label="WhatsApp or phone (optional)" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp / phone (optional)" className="h-10" />
+              <div>
+                <Input
+                  required
+                  autoComplete="name"
+                  aria-label="Your name"
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); setFieldErrors((f) => ({ ...f, name: undefined })); }}
+                  placeholder="Your name"
+                  className={cn("h-10", fieldErrors.name && "border-destructive ring-2 ring-destructive/20")}
+                />
+                {fieldErrors.name && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{fieldErrors.name}</p>}
+              </div>
+              <div>
+                <Input
+                  required
+                  type="email"
+                  autoComplete="email"
+                  aria-label="Your email"
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setFieldErrors((f) => ({ ...f, email: undefined })); }}
+                  placeholder="Your email"
+                  className={cn("h-10", fieldErrors.email && "border-destructive ring-2 ring-destructive/20")}
+                />
+                {fieldErrors.email && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{fieldErrors.email}</p>}
+              </div>
+              <IndiaPhoneInput
+                aria-label="WhatsApp or phone (optional)"
+                value={phone}
+                onChange={(val) => { setPhone(val); setFieldErrors((f) => ({ ...f, phone: undefined })); }}
+                error={fieldErrors.phone}
+                placeholder="98765 43210 (optional)"
+                className="h-10"
+              />
               <Button type="submit" size="sm" disabled={sending} className="min-h-10 w-full rounded-full font-semibold">
                 {sending ? "Sending custom request…" : "Send custom request by email"}
               </Button>

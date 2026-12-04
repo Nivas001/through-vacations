@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, KeyRound, Loader2, Mail, RefreshCw, ShieldCheck, User } from "lucide-react";
 import { authClient, emailOtp, signIn } from "@/lib/auth/client";
+import { emailSchema } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,8 +46,16 @@ export function AuthForm({
   async function onSendOtp(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) return;
+    if (mode === "sign-up" && name.trim().length < 2) {
+      setError("Please enter your full name (at least 2 characters).");
+      return;
+    }
+    const parsedEmail = emailSchema.safeParse(email.trim().toLowerCase());
+    if (!parsedEmail.success) {
+      setError(parsedEmail.error.issues[0]?.message || "Please enter a valid email address.");
+      return;
+    }
+    const cleanEmail = parsedEmail.data;
 
     setError("");
     setInfo("");
@@ -174,7 +183,7 @@ export function AuthForm({
           </div>
 
           {otpEnabled ? (
-            <form onSubmit={onSendOtp} className="space-y-4">
+            <form onSubmit={onSendOtp} noValidate className="space-y-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="auth-name" className="text-xs font-bold tracking-wide text-[#243a81] uppercase">

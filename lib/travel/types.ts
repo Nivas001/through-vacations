@@ -81,7 +81,21 @@ export type UserProfileInfo = {
   city: string;
 };
 
-export type CmsKey = "packages" | "offers" | "announcement" | "faqs" | "stories" | "gallery" | "settings";
+export type CmsKey = "packages" | "offers" | "announcement" | "floating_banner" | "faqs" | "stories" | "gallery" | "settings";
+
+export type FloatingBannerConfig = {
+  /** Unique ID — bumped whenever an admin pushes a new banner so dismissed visitors see the new one. */
+  id: string;
+  enabled: boolean;
+  departureId?: string;
+  badge?: string;
+  title: string;
+  description: string;
+  image: string;
+  ctaLabel: string;
+  href: string;
+  updatedAt: string;
+};
 
 export type GalleryPhoto = {
   id: string;

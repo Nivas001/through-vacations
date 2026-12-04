@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, CheckCircle2, Copy, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,7 +89,7 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
         {step === 0 && (
           <>
             <div className="sm:col-span-2"><Field label="Destination(s) or idea" error={errors.destinations?.message}><Input placeholder="e.g. Bali, or 'somewhere with mountains'" {...register("destinations")} /></Field></div>
-            <Field label="Travel dates"><Input placeholder="e.g. 10–17 December" {...register("dates")} /></Field>
+            <Field label="Travel dates" error={errors.dates?.message}><Input placeholder="e.g. 10–17 December" {...register("dates")} /></Field>
             <label className="flex items-center gap-2.5 self-end pb-2.5 text-sm"><input type="checkbox" className="size-4 accent-[var(--primary)]" {...register("flexibleDates")} /> My dates are flexible</label>
             <div className="sm:col-span-2">
               <Label className="mb-2 block">Kind of trip</Label>
@@ -108,20 +109,34 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
             <div className="sm:col-span-2 sm:max-w-sm">
               <Controller control={control} name="travellers" render={({ field }) => <Counter label="Travellers" sub="Including children" value={field.value} min={1} max={60} onChange={field.onChange} />} />
             </div>
-            <Field label="Budget per person (optional)"><Input inputMode="numeric" placeholder="e.g. 40000" {...register("budget")} /></Field>
+            <Field label="Budget per person (optional)" error={errors.budget?.message}><Input inputMode="numeric" placeholder="e.g. 40000" {...register("budget")} /></Field>
             <Field label="Currency">
-              <select className="h-8 w-full rounded-lg border bg-background px-2.5 text-sm" {...register("currency")}>{currencies.map((c) => <option key={c}>{c}</option>)}</select>
+              <select className="h-10 w-full rounded-xl border bg-background px-3 text-sm" {...register("currency")}>{currencies.map((c) => <option key={c}>{c}</option>)}</select>
             </Field>
-            <div className="sm:col-span-2"><Field label="Anything else? (optional)"><Textarea rows={4} placeholder="Occasion, must-dos, dietary needs…" {...register("notes")} /></Field></div>
+            <div className="sm:col-span-2"><Field label="Anything else? (optional)" error={errors.notes?.message}><Textarea rows={4} maxLength={2000} placeholder="Occasion, must-dos, dietary needs…" {...register("notes")} /></Field></div>
           </>
         )}
         {step === 2 && (
           <>
-            <Field label="Full name" error={errors.name?.message}><Input autoComplete="name" {...register("name")} /></Field>
-            <Field label="Email" error={errors.email?.message}><Input type="email" autoComplete="email" {...register("email")} /></Field>
-            <Field label="Phone / WhatsApp" error={errors.phone?.message}><Input type="tel" autoComplete="tel" {...register("phone")} /></Field>
-            <Field label="Departure city" error={errors.departureCity?.message}><Input {...register("departureCity")} /></Field>
-            <Field label="Country of residence" error={errors.departureCountry?.message}><Input {...register("departureCountry")} /></Field>
+            <Field label="Full name" error={errors.name?.message}><Input className="h-11" autoComplete="name" {...register("name")} /></Field>
+            <Field label="Email" error={errors.email?.message}><Input className="h-11" type="email" autoComplete="email" {...register("email")} /></Field>
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Phone / WhatsApp</span>
+              <Controller
+                control={control}
+                name="phone"
+                render={({ field }) => (
+                  <IndiaPhoneInput
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={errors.phone?.message}
+                  />
+                )}
+              />
+            </div>
+            <Field label="Departure city" error={errors.departureCity?.message}><Input className="h-11" {...register("departureCity")} /></Field>
+            <Field label="Country of residence" error={errors.departureCountry?.message}><Input className="h-11" {...register("departureCountry")} /></Field>
             <div className="sm:col-span-2"><OfficePicker value={office} onChange={setOffice} /></div>
           </>
         )}

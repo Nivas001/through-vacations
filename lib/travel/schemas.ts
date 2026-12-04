@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { indiaPhoneSchema, optionalIndiaPhoneSchema } from "@/lib/phone";
 import { leadSchema, quoteSchema } from "@/lib/validation";
 import { bookingStates, quoteStates } from "./types";
 
@@ -14,7 +15,7 @@ const sharingPreference = z.enum(["Solo Private", "Couple / Twin", "Group Shared
 const bookingLead = leadSchema.extend({
   name: leadSchema.shape.name.max(120),
   email: leadSchema.shape.email.max(254).or(z.literal("")),
-  phone: leadSchema.shape.phone.max(40),
+  phone: indiaPhoneSchema,
   city: leadSchema.shape.city.max(100),
   country: leadSchema.shape.country.max(100),
 });
@@ -62,7 +63,7 @@ export const quoteInput = quoteSchema.extend({
   styles: z.array(text.max(50)).max(20).default([]),
   name: quoteSchema.shape.name.max(120),
   email: quoteSchema.shape.email.max(254),
-  phone: quoteSchema.shape.phone.max(40),
+  phone: indiaPhoneSchema,
   departureCity: quoteSchema.shape.departureCity.max(100),
   departureCountry: quoteSchema.shape.departureCountry.max(100),
 });
@@ -160,7 +161,7 @@ export const paymentCreateInput = z.object({
 });
 
 export const profileUpdateInput = z.object({
-  phone: text.max(40),
+  phone: optionalIndiaPhoneSchema,
   city: text.max(100),
 });
 

@@ -3,9 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleAlert, CloudSun, Plane, Ticket, X } from "lucide-react";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { distanceKm, type Airport } from "@/lib/airports";
+import { INDIA_PHONE_ERROR, isValidIndianMobile, toCanonicalIndianPhone } from "@/lib/phone";
 import { postTravel } from "@/lib/travel/client";
 import { haptic } from "@/lib/haptics";
 import { geo } from "@/lib/mock/geo";
@@ -59,6 +61,7 @@ export function TripShaper({ packages, initial }: { packages: TravelPackage[]; i
   const [pace, setPace] = useState<Pace>("Balanced");
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [lead, setLead] = useState({ name: "", phone: "", date: "" });
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; phone?: string; date?: string }>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -87,9 +90,16 @@ export function TripShaper({ packages, initial }: { packages: TravelPackage[]; i
   async function confirm(ev: React.FormEvent) {
     ev.preventDefault();
     setError("");
-    if (lead.name.trim().length < 2) return setError("Please enter the lead traveller's name.");
-    if (lead.phone.replace(/\D/g, "").length < 10) return setError("Please enter a phone number with at least 10 digits, so we can reach you.");
-    if (!lead.date) return setError("Please choose a travel date.");
+    const nextErrors: { name?: string; phone?: string; date?: string } = {};
+    if (lead.name.trim().length < 2) nextErrors.name = "Please enter the lead traveller's name (at least 2 characters).";
+    if (!isValidIndianMobile(lead.phone)) nextErrors.phone = INDIA_PHONE_ERROR;
+    if (!lead.date) nextErrors.date = "Please choose a travel date.";
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setError("Please check the highlighted fields.");
+      return;
+    }
+    setFieldErrors({});
     if (!airport) return go(0);
     setBusy(true);
     const pass: TripPass = { fromCode: airport.code, fromCity: airport.city, toCode: pkg.facts?.code ?? pkg.destination.slice(0, 3).toUpperCase(), toCity: pkg.destination, cabin, seats: chosen, distanceKm: km, days, pace };
@@ -98,7 +108,7 @@ export function TripShaper({ packages, initial }: { packages: TravelPackage[]; i
       const booking = await postTravel<Booking>("booking", {
         requestKey: requestKey.current, packageSlug: pkg.slug, startDate: lead.date, adults, children: kids,
         rooms: Math.max(1, Math.ceil(adults / 2)), addOns: [],
-        lead: { name: lead.name.trim(), email: "", phone: lead.phone.trim(), city: airport.city, country: "India" },
+        lead: { name: lead.name.trim(), email: "", phone: toCanonicalIndianPhone(lead.phone), city: airport.city, country: "India" },
         notes: `Trip Shaper ticket. Boarding from ${airport.code}. ${cabin} preference, seats ${chosen.join(", ")}. ${days} days, ${pace.toLowerCase()} pace${seniors ? ", senior travellers" : ""}.`,
         pass,
       });
@@ -298,9 +308,36 @@ export function TripShaper({ packages, initial }: { packages: TravelPackage[]; i
               <h2 className="text-3xl font-extrabold">Confirm your details</h2>
               <p className="mt-1 text-sm text-muted-foreground">Nothing to pay now. A planner uses these to confirm your trip and send your price.</p>
             </div>
-            <label className="block space-y-1.5"><span className="text-sm font-medium">Lead traveller&apos;s name</span><Input className="h-12 text-base" autoComplete="name" value={lead.name} onChange={(ev) => setLead({ ...lead, name: ev.target.value })} /></label>
-            <label className="block space-y-1.5"><span className="text-sm font-medium">WhatsApp number</span><Input className="h-12 text-base" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91" value={lead.phone} onChange={(ev) => setLead({ ...lead, phone: ev.target.value })} /></label>
-            <label className="block space-y-1.5"><span className="text-sm font-medium">Travel date</span><Input className="h-12 text-base" type="date" min={new Date().toISOString().slice(0, 10)} value={lead.date} onChange={(ev) => setLead({ ...lead, date: ev.target.value })} /></label>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Lead traveller&apos;s name *</span>
+              <Input
+                className={cn("h-12 text-base", fieldErrors.name && "border-destructive ring-2 ring-destructive/20")}
+                autoComplete="name"
+                value={lead.name}
+                onChange={(ev) => { setLead({ ...lead, name: ev.target.value }); setFieldErrors((f) => ({ ...f, name: undefined })); }}
+              />
+              {fieldErrors.name && <span role="alert" className="block text-xs font-medium text-destructive">{fieldErrors.name}</span>}
+            </label>
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">WhatsApp number *</span>
+              <IndiaPhoneInput
+                className="h-12"
+                value={lead.phone}
+                onChange={(phone) => { setLead({ ...lead, phone }); setFieldErrors((f) => ({ ...f, phone: undefined })); }}
+                error={fieldErrors.phone}
+              />
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Travel date *</span>
+              <Input
+                className={cn("h-12 text-base", fieldErrors.date && "border-destructive ring-2 ring-destructive/20")}
+                type="date"
+                min={new Date().toISOString().slice(0, 10)}
+                value={lead.date}
+                onChange={(ev) => { setLead({ ...lead, date: ev.target.value }); setFieldErrors((f) => ({ ...f, date: undefined })); }}
+              />
+              {fieldErrors.date && <span role="alert" className="block text-xs font-medium text-destructive">{fieldErrors.date}</span>}
+            </label>
             {error && <p role="alert" className="flex gap-2 rounded-xl bg-destructive/10 px-3 py-2.5 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" />{error}</p>}
             <button type="submit" disabled={busy} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary font-bold text-primary-foreground transition hover:bg-sun hover:text-sun-foreground disabled:opacity-60">{busy ? "Printing…" : <>Confirm and get my ticket <Ticket className="size-4" /></>}</button>
             <p className="text-xs text-muted-foreground">By continuing you agree to our <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.</p>

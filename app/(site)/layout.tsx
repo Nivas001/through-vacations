@@ -9,6 +9,7 @@ import { SavedSheet } from "@/components/saved/saved-sheet";
 import { SiteSearch, type SearchItem } from "@/components/search/site-search";
 import { CallbackDialog } from "@/components/contact/callback-dialog";
 import { ContactSync } from "@/components/layout/contact-sync";
+import { FloatingEventBanner } from "@/components/layout/floating-event-banner";
 import { getSiteShellData } from "@/lib/data/packages";
 import { stories } from "@/lib/mock/stories";
 import { footerLinks, legalLinks, nav } from "@/lib/site";
@@ -67,6 +68,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}><ScrollFX /></Suspense>
       <div className="scroll-progress" aria-hidden />
       <ContactFab />
+      <FloatingEventBanner />
       <BackToTop />
       <SavedSheet />
       <SiteSearch items={searchItems} />

@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CalendarPlus, Check, Clock, Copy,
@@ -13,6 +13,8 @@ import { authClient, signOut, useSession } from "@/lib/auth/client";
 import { AvatarPicker, UserAvatar } from "./avatar-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
+import { INDIA_PHONE_ERROR, isAdminEmail, isValidIndianMobile, toCanonicalIndianPhone } from "@/lib/phone";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { useSaved } from "@/components/saved/saved-provider";
 import { useLivePackages } from "@/lib/data/live";
@@ -76,8 +78,7 @@ export function ProfileDashboard() {
     );
   }
 
-  const role = (user as { role?: string }).role;
-  const isTeam = role === "owner" || role === "staff" || ["hello@throughvacations.com", "info@throughvacations.com", "nivassri183@gmail.com"].includes((user.email ?? "").toLowerCase());
+  const isTeam = isAdminEmail(user.email);
 
   async function handleSignOut() {
     await signOut();
@@ -117,7 +118,16 @@ function SignedInProfile({
   }>("account?offset=0");
   const { saved, toggle } = useSaved();
   const packages = useLivePackages();
-  const [tab, setTab] = useState<Tab>("active");
+  const searchParams = useSearchParams();
+  const rawTabParam = searchParams.get("tab") as Tab | null;
+  const validTabs: Tab[] = ["active", "past", "saved", "achievements", "account"];
+  const validUrlTab = rawTabParam && validTabs.includes(rawTabParam) ? rawTabParam : null;
+  const [tabSelection, setTabSelection] = useState<{ param: Tab | null; value: Tab }>(() => ({
+    param: validUrlTab,
+    value: validUrlTab ?? "active",
+  }));
+  const tab: Tab = tabSelection.param === validUrlTab ? tabSelection.value : (validUrlTab ?? "active");
+  const setTab = (next: Tab) => setTabSelection({ param: validUrlTab, value: next });
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [imageDraft, setImageDraft] = useState<string | null>(null);
@@ -140,9 +150,17 @@ function SignedInProfile({
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
+    const trimmedName = displayName.trim();
+    if (trimmedName.length < 2) {
+      toast.error("Please enter a display name (at least 2 characters).");
+      return;
+    }
+    if (phone.trim() && !isValidIndianMobile(phone)) {
+      toast.error(INDIA_PHONE_ERROR);
+      return;
+    }
     setSavingProfile(true);
     try {
-      const trimmedName = displayName.trim() || user.name;
       const userChanged = trimmedName !== user.name || avatarSrc !== (user.image ?? "");
       if (userChanged) {
         const res = await authClient.updateUser({
@@ -152,7 +170,8 @@ function SignedInProfile({
         if (res.error) throw new Error(res.error.message || "Could not update account details.");
       }
 
-      await postTravel("profile", { phone: phone.trim(), city: city.trim() });
+      const canonicalPhone = phone.trim() ? toCanonicalIndianPhone(phone) : "";
+      await postTravel("profile", { phone: canonicalPhone, city: city.trim() });
       setNameDraft(null);
       setImageDraft(null);
       setPhoneDraft(null);
@@ -169,19 +188,19 @@ function SignedInProfile({
 
   async function saveQuickPhone(e: React.FormEvent) {
     e.preventDefault();
-    if (!phone.trim()) {
-      toast.error("Please enter your WhatsApp / phone number.");
+    if (!isValidIndianMobile(phone)) {
+      toast.error(INDIA_PHONE_ERROR);
       return;
     }
     setSavingProfile(true);
     try {
-      await postTravel("profile", { phone: phone.trim(), city: city.trim() });
+      await postTravel("profile", { phone: toCanonicalIndianPhone(phone), city: city.trim() });
       setPhoneDraft(null);
       setCityDraft(null);
       refresh();
       toast.success("Phone number saved to your account");
-    } catch {
-      toast.error("Could not save your phone number right now.");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Could not save your phone number right now.");
     } finally {
       setSavingProfile(false);
     }
@@ -261,22 +280,22 @@ function SignedInProfile({
               Later
             </button>
           </div>
-          <form onSubmit={saveQuickPhone} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-            <Input
-              type="tel"
-              required
-              placeholder="+91 98765 43210"
-              value={phone}
-              onChange={(e) => setPhoneDraft(e.target.value)}
-              className="h-11 rounded-full bg-card px-4 sm:max-w-xs"
-            />
+          <form onSubmit={saveQuickPhone} noValidate className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-start">
+            <div className="sm:w-64">
+              <IndiaPhoneInput
+                required
+                value={phone}
+                onChange={(val) => setPhoneDraft(val)}
+                className="bg-card"
+              />
+            </div>
             <Input
               placeholder="Departure city (optional)"
               value={city}
               onChange={(e) => setCityDraft(e.target.value)}
-              className="h-11 rounded-full bg-card px-4 sm:max-w-xs"
+              className="h-11 rounded-xl bg-card px-4 sm:max-w-xs"
             />
-            <Button type="submit" disabled={savingProfile} className="h-11 rounded-full px-6 font-bold">
+            <Button type="submit" disabled={savingProfile} className="h-11 rounded-xl px-6 font-bold">
               {savingProfile ? "Saving…" : "Save phone number"}
             </Button>
           </form>
@@ -490,15 +509,14 @@ function SignedInProfile({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block space-y-1">
-                <span className="text-xs font-bold uppercase text-muted-foreground">WhatsApp / Phone number</span>
-                <Input
-                  type="tel"
-                  placeholder="+91 98765 43210"
+              <div className="block space-y-1">
+                <label htmlFor="profile-phone" className="text-xs font-bold uppercase text-muted-foreground">WhatsApp / Phone number</label>
+                <IndiaPhoneInput
+                  id="profile-phone"
                   value={phone}
-                  onChange={(e) => setPhoneDraft(e.target.value)}
+                  onChange={(val) => setPhoneDraft(val)}
                 />
-              </label>
+              </div>
 
               <label className="block space-y-1">
                 <span className="text-xs font-bold uppercase text-muted-foreground">Default departure city</span>

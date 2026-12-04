@@ -27,7 +27,7 @@ const error = (message: string, status = 400) => output({ error: message }, stat
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
 const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "customers", "inbox", "reply", "hold-check"];
-const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "faqs", "stories", "gallery", "settings"];
+const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings"];
 
 function isCmsKey(v: string | null): v is CmsKey {
   return Boolean(v && CMS_KEYS.includes(v as CmsKey));

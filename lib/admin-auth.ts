@@ -1,6 +1,7 @@
 "use client";
 
 import { signOut as betterSignOut, useSession as useBetterSession } from "@/lib/auth/client";
+import { isAdminEmail } from "@/lib/phone";
 import type { BranchId } from "./types";
 
 export type Session = {
@@ -18,16 +19,14 @@ export function useSession(): Session | null | undefined {
   if (isPending) return undefined;
   const u = data?.user as { id: string; email?: string; name?: string; role?: string; branch?: string } | undefined;
   if (!u) return null;
-  const email = (u.email ?? "").toLowerCase();
-  const isOwner = u.role === "owner" || ["hello@throughvacations.com", "info@throughvacations.com", "nivassri183@gmail.com"].includes(email);
-  const isStaff = isOwner || u.role === "staff";
-  if (!isStaff) return null;
+  const isOwner = isAdminEmail(u.email);
+  if (!isOwner) return null;
   return {
     id: u.id,
     email: u.email ?? "",
-    name: u.name || u.email || "Team Member",
-    role: isOwner ? "owner" : "staff",
-    branch: isOwner ? "all" : u.branch === "chennai" ? "chennai" : "pondicherry",
+    name: u.name || u.email || "Admin",
+    role: "owner",
+    branch: "all",
     at: new Date().toISOString(),
   };
 }

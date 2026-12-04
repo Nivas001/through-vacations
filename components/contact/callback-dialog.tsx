@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
+import { INDIA_PHONE_ERROR, isValidIndianMobile, toCanonicalIndianPhone } from "@/lib/phone";
 import { branchForCity } from "@/lib/site";
 import type { BranchId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -24,34 +26,48 @@ export function CallbackDialog() {
   const [done, setDone] = useState(false);
   const [v, setV] = useState({ name: "", phone: "", city: "", slot: "Morning" as (typeof slots)[number], branch: "auto" as BranchId | "auto" });
   const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
-    const on = (e: Event) => { setAbout((e as CustomEvent<string | undefined>).detail); setDone(false); setTried(false); setOpen(true); };
+    const on = (e: Event) => { setAbout((e as CustomEvent<string | undefined>).detail); setDone(false); setTried(false); setSubmitError(""); setOpen(true); };
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
   }, []);
 
-  const bad = { name: v.name.trim().length < 2, phone: !/^[+\d][\d\s-]{6,}$/.test(v.phone.trim()) };
+  const bad = { name: v.name.trim().length < 2, phone: !isValidIndianMobile(v.phone) };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
-    if (bad.name || bad.phone) return;
-    const res = await fetch("/api/services", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        kind: "callback",
-        name: v.name.trim(),
-        phone: v.phone.trim(),
-        when: v.slot,
-        topic: `${about ? about : "General trip enquiry"}${v.city ? ` (${v.city})` : ""}`,
-        branch: v.branch === "auto" ? branchForCity(v.city) : v.branch,
-      }),
-    });
-    if (!res.ok) return;
-    setDone(true);
-    setV((x) => ({ ...x, name: "", phone: "", city: "" }));
+    setSubmitError("");
+    if (bad.name || bad.phone || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/services", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "callback",
+          name: v.name.trim(),
+          phone: toCanonicalIndianPhone(v.phone),
+          when: v.slot,
+          topic: `${about ? about : "General trip enquiry"}${v.city ? ` (${v.city})` : ""}`,
+          branch: v.branch === "auto" ? branchForCity(v.city) : v.branch,
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setSubmitError(data.error || "Could not schedule callback right now.");
+        return;
+      }
+      setDone(true);
+      setV((x) => ({ ...x, name: "", phone: "", city: "" }));
+    } catch {
+      setSubmitError("Network error. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const err = (k: keyof typeof bad) => (tried && bad[k] ? "border-destructive ring-3 ring-destructive/20" : "");
@@ -74,9 +90,19 @@ export function CallbackDialog() {
               <DialogDescription>{about ? `About ${about}. ` : ""}Leave your number and a planner will call you, no obligation.</DialogDescription>
             </DialogHeader>
             <form onSubmit={submit} noValidate className="grid gap-4">
-              <label className="block space-y-1.5"><span className="text-sm font-medium">Your name</span><Input autoComplete="name" className={"h-11 " + err("name")} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
-              <label className="block space-y-1.5"><span className="text-sm font-medium">Phone / WhatsApp</span><Input type="tel" autoComplete="tel" className={"h-11 " + err("phone")} value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} placeholder="+91" />
-                {tried && bad.phone && <span role="alert" className="block text-xs text-destructive">Enter a phone number we can reach you on</span>}</label>
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">Your name *</span>
+                <Input autoComplete="name" className={"h-11 " + err("name")} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+                {tried && bad.name && <span role="alert" className="block text-xs font-medium text-destructive">Enter your name (at least 2 characters)</span>}
+              </label>
+              <div className="space-y-1.5">
+                <span className="block text-sm font-medium">Phone / WhatsApp *</span>
+                <IndiaPhoneInput
+                  value={v.phone}
+                  onChange={(phone) => setV({ ...v, phone })}
+                  error={tried && bad.phone ? INDIA_PHONE_ERROR : undefined}
+                />
+              </div>
               <label className="block space-y-1.5"><span className="text-sm font-medium">City (optional)</span><Input autoComplete="address-level2" className="h-11" value={v.city} onChange={(e) => setV({ ...v, city: e.target.value })} /></label>
               <div role="radiogroup" aria-label="Best time to call">
                 <p className="mb-1.5 text-sm font-medium">Best time to call</p>
@@ -84,7 +110,8 @@ export function CallbackDialog() {
                   {slots.map((s) => <button key={s} type="button" role="radio" aria-checked={v.slot === s} onClick={() => setV({ ...v, slot: s })} className={cn("h-10 rounded-xl border text-sm font-semibold transition", v.slot === s ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary/50")}>{s}</button>)}
                 </div>
               </div>
-              <Button type="submit" size="lg" className="h-11 rounded-full">Call me back</Button>
+              {submitError && <p role="alert" className="text-xs font-medium text-destructive">{submitError}</p>}
+              <Button type="submit" size="lg" disabled={busy} className="h-11 rounded-full">{busy ? "Scheduling…" : "Call me back"}</Button>
             </form>
           </>
         )}

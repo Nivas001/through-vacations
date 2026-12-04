@@ -6,6 +6,7 @@ import { emailOTP } from "better-auth/plugins";
 import { drizzle } from "drizzle-orm/d1";
 import { headers } from "next/headers";
 import { authSchema } from "./schema";
+import { ADMIN_EMAILS } from "@/lib/phone";
 import { dispatchOtpEmail } from "@/lib/travel/notify";
 
 type D1Binding = Parameters<typeof drizzle>[0];
@@ -110,18 +111,11 @@ export async function getServerSession() {
 
 export async function isTeamMember(user: { id: string; email?: string | null; role?: string | null } | null | undefined): Promise<boolean> {
   if (!user) return false;
-  if (user.role === "owner" || user.role === "staff") return true;
-  const env = await getAuthEnv().catch(() => ({} as AuthEnv));
-  const idList = (env.TRAVEL_TEAM_USER_IDS || process.env.TRAVEL_TEAM_USER_IDS || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (idList.includes(user.id)) return true;
-
   const email = user.email?.trim().toLowerCase() ?? "";
   if (!email) return false;
-  const emailList = (env.TRAVEL_TEAM_EMAILS || process.env.TRAVEL_TEAM_EMAILS || "hello@throughvacations.com,info@throughvacations.com,nivassri183@gmail.com")
-    .split(",")
+  const env = await getAuthEnv().catch(() => ({} as AuthEnv));
+  const rawList = env.TRAVEL_TEAM_EMAILS || process.env.TRAVEL_TEAM_EMAILS;
+  const emailList = (rawList ? rawList.split(",") : [...ADMIN_EMAILS])
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
   return emailList.includes(email);

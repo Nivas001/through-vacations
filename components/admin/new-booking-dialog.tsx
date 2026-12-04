@@ -3,11 +3,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { createBooking, leadSources, useDb } from "@/lib/data/store";
 import { packages as catalogue } from "@/lib/mock/packages";
+import { INDIA_PHONE_ERROR, isValidIndianMobile, toCanonicalIndianPhone } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
+import { emailSchema } from "@/lib/validation";
 import type { Booking, BranchId, LeadSource } from "@/lib/types";
 import { selectCls, sourceLabel } from "./ui";
 
@@ -37,14 +40,19 @@ function Form({ prefill, defaultBranch, onDone }: { prefill?: BookingPrefill; de
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((x) => ({ ...x, [k]: val }));
   const pkg = list.find((p) => p.slug === v.slug);
   const suggested = pkg?.price ? pkg.price * (v.adults + v.children) : null;
-  const missing = { name: v.name.trim().length < 2, phone: v.phone.replace(/\D/g, "").length < 7, date: !v.date };
+  const missing = {
+    name: v.name.trim().length < 2,
+    phone: !isValidIndianMobile(v.phone),
+    email: Boolean(v.email.trim()) && !emailSchema.safeParse(v.email.trim()).success,
+    date: !v.date,
+  };
 
   async function save() {
     setTried(true);
-    if (!pkg || Object.values(missing).some(Boolean)) return toast.error("Fill in the highlighted fields");
+    if (!pkg || Object.values(missing).some(Boolean)) return toast.error("Fill in the highlighted fields accurately");
     const b = await createBooking({
       packageSlug: pkg.slug, packageTitle: pkg.title, startDate: v.date, adults: v.adults, children: v.children, rooms: v.rooms, addOns: [],
-      lead: { name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim(), city: v.city.trim() || "—", country: "India" },
+      lead: { name: v.name.trim(), email: v.email.trim(), phone: toCanonicalIndianPhone(v.phone), city: v.city.trim() || "—", country: "India" },
       notes: v.notes, estimate: v.estimate ? Number(v.estimate.replace(/\D/g, "")) : suggested, branch: v.branch, source: v.source, status: "confirmed",
     });
     toast.success(`Booking ${b.reference} created`);
@@ -71,9 +79,24 @@ function Form({ prefill, defaultBranch, onDone }: { prefill?: BookingPrefill; de
           <F label="Kids"><Input type="number" min={0} max={30} className="h-10" value={v.children} onChange={(e) => set("children", Math.max(0, Number(e.target.value) || 0))} /></F>
           <F label="Rooms"><Input type="number" min={1} max={30} className="h-10" value={v.rooms} onChange={(e) => set("rooms", Math.max(1, Number(e.target.value) || 1))} /></F>
         </div>
-        <F label="Customer name"><Input className={"h-10 " + err("name")} value={v.name} onChange={(e) => set("name", e.target.value)} autoComplete="off" /></F>
-        <F label="Phone / WhatsApp"><Input type="tel" className={"h-10 " + err("phone")} value={v.phone} onChange={(e) => set("phone", e.target.value)} autoComplete="off" /></F>
-        <F label="Email (optional)"><Input type="email" className="h-10" value={v.email} onChange={(e) => set("email", e.target.value)} autoComplete="off" /></F>
+        <F label="Customer name *">
+          <Input className={"h-10 " + err("name")} value={v.name} onChange={(e) => set("name", e.target.value)} autoComplete="off" />
+          {tried && missing.name && <span role="alert" className="block text-xs text-destructive">Enter at least 2 characters</span>}
+        </F>
+        <div className="min-w-0 space-y-1.5">
+          <span className="flex items-center gap-1.5 text-sm leading-none font-medium">Phone / WhatsApp *</span>
+          <IndiaPhoneInput
+            className="h-10"
+            value={v.phone}
+            onChange={(val) => set("phone", val)}
+            error={tried && missing.phone ? INDIA_PHONE_ERROR : undefined}
+            autoComplete="off"
+          />
+        </div>
+        <F label="Email (optional)">
+          <Input type="email" className={"h-10 " + err("email")} value={v.email} onChange={(e) => set("email", e.target.value)} autoComplete="off" />
+          {tried && missing.email && <span role="alert" className="block text-xs text-destructive">Enter a valid email address</span>}
+        </F>
         <F label="City"><Input className="h-10" value={v.city} onChange={(e) => set("city", e.target.value)} /></F>
         <F label="Office">
           <select className={selectCls + " h-10 w-full"} value={v.branch} onChange={(e) => set("branch", e.target.value as BranchId)}>

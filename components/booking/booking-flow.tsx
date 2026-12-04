@@ -4,10 +4,13 @@ import { ArrowRight, Check, CheckCircle2, Copy, Lock, MessageCircle, Ticket } fr
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
+import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Counter } from "@/components/packages/booking-widget";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
+import { INDIA_PHONE_ERROR, isValidIndianMobile, toCanonicalIndianPhone } from "@/lib/phone";
+import { emailSchema } from "@/lib/validation";
 import { addOnOptions, isTooSoon } from "@/lib/pricing";
 import { shownPrice } from "@/lib/data/packages";
 import type { LiveDeparture } from "@/lib/data/live";
@@ -64,6 +67,7 @@ export function BookingFlow({ pkg, initial, departure }: {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [notes, setNotes] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ date?: string; name?: string; email?: string; phone?: string; city?: string }>({});
   const [submitError, setSubmitError] = useState("");
   const [done, setDone] = useState<Booking | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,6 +75,8 @@ export function BookingFlow({ pkg, initial, departure }: {
 
   const name = nameInput ?? user?.name ?? "";
   const email = emailInput ?? user?.email ?? "";
+  const clearFieldError = (key: keyof typeof fieldErrors) =>
+    setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
 
   useEffect(() => {
     if (!user) return;
@@ -100,18 +106,25 @@ export function BookingFlow({ pkg, initial, departure }: {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitError("");
+    const nextErrors: typeof fieldErrors = {};
     if (!departure && (!d.date || isTooSoon(d.date))) {
-      setSubmitError("Choose a preferred start date at least 3 days from today.");
+      nextErrors.date = "Choose a preferred start date at least 3 days from today.";
+    }
+    if (name.trim().length < 2) nextErrors.name = "Enter your full name (at least 2 characters).";
+    if (!emailSchema.safeParse(email.trim()).success) nextErrors.email = "Enter a valid email address.";
+    if (!isValidIndianMobile(phone)) nextErrors.phone = INDIA_PHONE_ERROR;
+    if (city.trim().length < 2) nextErrors.city = "Enter your departure city.";
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setSubmitError("Please fix the highlighted fields below.");
       return;
     }
+    setFieldErrors({});
     if (departure && d.adults + d.children > departure.seatsLeft) {
       setSubmitError("Your party is larger than the remaining available seats.");
       return;
     }
-    if (!name.trim()) return setSubmitError("Enter your full name.");
-    if (!email.trim() || !email.includes("@")) return setSubmitError("Enter a valid email address.");
-    if (!phone.trim() || phone.replace(/\D/g, "").length < 7) return setSubmitError("Enter your WhatsApp / phone number.");
-    if (!city.trim()) return setSubmitError("Enter your departure city.");
 
     setBusy(true);
     requestKey.current ??= crypto.randomUUID();
@@ -134,7 +147,7 @@ export function BookingFlow({ pkg, initial, departure }: {
         lead: {
           name: name.trim(),
           email: email.trim(),
-          phone: phone.trim(),
+          phone: toCanonicalIndianPhone(phone),
           city: city.trim(),
           country: "India",
         },
@@ -241,10 +254,18 @@ export function BookingFlow({ pkg, initial, departure }: {
                   required
                   disabled={Boolean(departure)}
                   value={d.date}
-                  onChange={(e) => set("date", e.target.value)}
-                  className="h-11 w-full rounded-xl border bg-background px-3.5 text-sm disabled:opacity-60"
+                  onChange={(e) => { set("date", e.target.value); clearFieldError("date"); }}
+                  aria-invalid={Boolean(fieldErrors.date)}
+                  className={cn(
+                    "h-11 w-full rounded-xl border bg-background px-3.5 text-sm disabled:opacity-60",
+                    fieldErrors.date && "border-destructive ring-2 ring-destructive/20",
+                  )}
                 />
-                <span className="block text-xs text-muted-foreground">{pkg.durationLabel}</span>
+                {fieldErrors.date ? (
+                  <span role="alert" className="block text-xs font-medium text-destructive">{fieldErrors.date}</span>
+                ) : (
+                  <span className="block text-xs text-muted-foreground">{pkg.durationLabel}</span>
+                )}
               </label>
               <div className="grid gap-2.5">
                 <Counter label="Adults" sub="12+ years" value={d.adults} min={1} max={30} onChange={(n) => set("adults", n)} />
@@ -281,23 +302,54 @@ export function BookingFlow({ pkg, initial, departure }: {
             <div className="grid gap-4 border-t pt-6 sm:grid-cols-2">
               <label className="block space-y-1.5">
                 <span className="block text-sm font-medium">Full name *</span>
-                <Input required value={name} onChange={(e) => setNameInput(e.target.value)} autoComplete="name" />
+                <Input
+                  required
+                  value={name}
+                  onChange={(e) => { setNameInput(e.target.value); clearFieldError("name"); }}
+                  autoComplete="name"
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  className={cn("h-11", fieldErrors.name && "border-destructive ring-2 ring-destructive/20")}
+                />
+                {fieldErrors.name && <span role="alert" className="block text-xs font-medium text-destructive">{fieldErrors.name}</span>}
               </label>
               <label className="block space-y-1.5">
                 <span className="block text-sm font-medium">Email *</span>
-                <Input type="email" required value={email} onChange={(e) => setEmailInput(e.target.value)} autoComplete="email" />
+                <Input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => { setEmailInput(e.target.value); clearFieldError("email"); }}
+                  autoComplete="email"
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  className={cn("h-11", fieldErrors.email && "border-destructive ring-2 ring-destructive/20")}
+                />
+                {fieldErrors.email && <span role="alert" className="block text-xs font-medium text-destructive">{fieldErrors.email}</span>}
               </label>
-              <label className="block space-y-1.5">
-                <span className="block text-sm font-medium">WhatsApp / Phone *</span>
-                <Input type="tel" required placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
-              </label>
+              <div className="space-y-1.5">
+                <span className="block text-sm font-medium">WhatsApp / Mobile *</span>
+                <IndiaPhoneInput
+                  required
+                  value={phone}
+                  onChange={(val) => { setPhone(val); clearFieldError("phone"); }}
+                  error={fieldErrors.phone}
+                />
+              </div>
               <label className="block space-y-1.5">
                 <span className="block text-sm font-medium">Departure city *</span>
-                <Input required placeholder="Puducherry, Chennai, Bengaluru…" value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" />
+                <Input
+                  required
+                  placeholder="Puducherry, Chennai, Bengaluru…"
+                  value={city}
+                  onChange={(e) => { setCity(e.target.value); clearFieldError("city"); }}
+                  autoComplete="address-level2"
+                  aria-invalid={Boolean(fieldErrors.city)}
+                  className={cn("h-11", fieldErrors.city && "border-destructive ring-2 ring-destructive/20")}
+                />
+                {fieldErrors.city && <span role="alert" className="block text-xs font-medium text-destructive">{fieldErrors.city}</span>}
               </label>
               <label className="block space-y-1.5 sm:col-span-2">
                 <span className="block text-sm font-medium">Special requests / couple or family notes (optional)</span>
-                <Textarea rows={3} placeholder="Honeymoon room decor, vegetarian meals, senior citizen pace, hotel preference…" value={notes} onChange={(e) => setNotes(e.target.value)} />
+                <Textarea rows={3} maxLength={1500} placeholder="Honeymoon room decor, vegetarian meals, senior citizen pace, hotel preference…" value={notes} onChange={(e) => setNotes(e.target.value)} />
               </label>
             </div>
 

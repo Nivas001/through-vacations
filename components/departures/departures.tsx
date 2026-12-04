@@ -14,6 +14,7 @@ import { SwipeRail } from "@/components/ui/swipe-rail";
 import { HoloTicket } from "@/components/fx/holo-ticket";
 import { useLiveDepartures, type LiveDeparture } from "@/lib/data/live";
 import { formatINR, whatsappLink } from "@/lib/site";
+import { emailSchema } from "@/lib/validation";
 import type { TravellerType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ const range = (a: string, b: string) => `${day(a).toLocaleDateString("en-IN", { 
 
 function seatsLine(d: LiveDeparture) {
   if (d.status === "full" || d.seatsLeft === 0) return { text: "Sold out", tone: "text-rose-600 dark:text-rose-400", bar: "bg-rose-500" };
-  if (d.status === "filling" || d.seatsLeft <= 5) return { text: `${d.seatsLeft} seat${d.seatsLeft === 1 ? "" : "s"} left`, tone: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500" };
+  if (d.status === "filling" || d.seatsLeft <= 10) return { text: `${d.seatsLeft} of ${d.seatsTotal} left`, tone: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500" };
   return { text: `${d.seatsLeft} of ${d.seatsTotal} open`, tone: "text-emerald-600 dark:text-emerald-400", bar: "bg-emerald-500" };
 }
 
@@ -52,7 +53,7 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
             "absolute top-3 right-3 rounded-full px-2.5 py-1 text-[0.62rem] font-extrabold tracking-wider uppercase backdrop-blur",
             hot ? "bg-sun text-sun-foreground shadow-sm" : "bg-black/60 text-sun",
           )}>
-            {hot ? `★ ${d.seatsLeft} Left` : d.pkg.region === "India" ? "Domestic" : "International"}
+            {hot ? `★ ${d.seatsLeft}/${d.seatsTotal} Left` : d.pkg.region === "India" ? "Domestic" : "International"}
           </span>
           <span className="absolute inset-x-4 bottom-3 text-white">
             <span className="block text-xs font-semibold text-white/80">{d.pkg.durationLabel}</span>
@@ -90,7 +91,7 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
                 full ? "border-2 border-foreground hover:bg-foreground hover:text-background" : "bg-primary text-primary-foreground hover:bg-sun hover:text-sun-foreground",
               )}
             >
-              {full ? "View details" : "Itinerary & seats"} <ArrowUpRight className="size-4" />
+              {full ? "View details" : "Rules & seats"} <ArrowUpRight className="size-4" />
             </Link>
           </div>
         </div>
@@ -248,18 +249,25 @@ export function UpcomingBoard() {
 
 function StrangerWaitlistCard({ hasAnyDepartures, onResetFilters }: { hasAnyDepartures: boolean; onResetFilters: () => void }) {
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(false);
 
   async function joinWaitlist(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim() || busy) return;
+    if (busy) return;
+    const parsed = emailSchema.safeParse(email.trim());
+    if (!parsed.success) {
+      setEmailError(parsed.error.issues[0]?.message || "Enter a valid email address.");
+      return;
+    }
+    setEmailError("");
     setBusy(true);
     try {
       const res = await fetch("/api/services", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "subscribe", email: email.trim() }),
+        body: JSON.stringify({ kind: "subscribe", email: parsed.data }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Enter a valid email address.");
@@ -267,7 +275,7 @@ function StrangerWaitlistCard({ hasAnyDepartures, onResetFilters }: { hasAnyDepa
       setEmail("");
       toast.success("You're on the Upcoming Stranger Trips alert list!");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not save your email right now.");
+      setEmailError(cause instanceof Error ? cause.message : "Could not save your email right now.");
     } finally {
       setBusy(false);
     }
@@ -298,19 +306,23 @@ function StrangerWaitlistCard({ hasAnyDepartures, onResetFilters }: { hasAnyDepa
           <CheckCircle2 className="size-4" /> You&apos;re on the first-access list! We&apos;ll notify you as soon as dates open.
         </p>
       ) : (
-        <form onSubmit={joinWaitlist} className="mx-auto mt-6 flex max-w-md flex-col gap-2.5 sm:flex-row">
-          <Input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            aria-label="Email address for upcoming trip alerts"
-            className="h-11 rounded-full bg-background px-4"
-          />
-          <Button type="submit" disabled={busy} className="h-11 shrink-0 rounded-full px-6 font-bold">
-            {busy ? "Joining…" : "Notify me first"}
-          </Button>
+        <form onSubmit={joinWaitlist} noValidate className="mx-auto mt-6 max-w-md space-y-2">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <Input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); if (emailError) setEmailError(""); }}
+              placeholder="you@example.com"
+              aria-label="Email address for upcoming trip alerts"
+              aria-invalid={Boolean(emailError)}
+              className={cn("h-11 rounded-full bg-background px-4", emailError && "border-destructive ring-2 ring-destructive/20")}
+            />
+            <Button type="submit" disabled={busy} className="h-11 shrink-0 rounded-full px-6 font-bold">
+              {busy ? "Joining…" : "Notify me first"}
+            </Button>
+          </div>
+          {emailError && <p role="alert" className="text-xs font-medium text-destructive">{emailError}</p>}
         </form>
       )}
 
