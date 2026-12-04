@@ -1,0 +1,11 @@
+import { AuthForm } from "@/components/auth/auth-form";
+import { AuthPage } from "@/components/auth/auth-page";
+
+export default function SignInPage() {
+  const googleEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+  return (
+    <AuthPage mode="sign-in">
+      <AuthForm mode="sign-in" googleEnabled={googleEnabled} />
+    </AuthPage>
+  );
+}

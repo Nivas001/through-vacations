@@ -27,7 +27,7 @@ export function BoardingPassCta() {
               <div><dt className="text-[0.65rem] tracking-widest text-white/60 uppercase">Boarding</dt><dd className="font-bold">Now</dd></div>
             </dl>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/plan" className="inline-flex h-12 items-center gap-2 rounded-full bg-sun px-7 text-base font-bold text-sun-foreground transition hover:bg-white">Plan my trip <ArrowUpRight className="size-5" /></Link>
+              <Link href="/upcoming" className="inline-flex h-12 items-center gap-2 rounded-full bg-sun px-7 text-base font-bold text-sun-foreground transition hover:bg-white">Upcoming events <ArrowUpRight className="size-5" /></Link>
               <a href={whatsappLink()} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-white px-6 text-base font-bold transition hover:bg-white hover:text-primary"><MessageCircle className="size-5" /> WhatsApp us</a>
               <CallbackButton className="text-sm font-bold underline decoration-2 underline-offset-4 hover:text-sun">Or ask for a call back</CallbackButton>
             </div>

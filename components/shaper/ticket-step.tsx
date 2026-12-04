@@ -92,7 +92,7 @@ export function TicketStep({ b, pass }: { b: Booking; pass: TripPass }) {
         <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.35, duration: 0.6 }} className="relative z-10 mx-auto -mt-28 max-w-md">
           <p className="flex items-center justify-center gap-2 font-display text-2xl font-extrabold text-sun"><span className="grid size-7 place-items-center rounded-full bg-sun text-[#070b24]"><Check className="size-4" /></span>Your ticket is in My Trips</p>
           <div className="mt-5 grid gap-2.5">
-            <Link href={`/my-trip?ticket=${b.reference}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white font-bold text-[#070b24] transition hover:bg-sun"><Ticket className="size-4" /> Open my ticket <ArrowRight className="size-4" /></Link>
+            <Link href={`/my-trip?ref=${b.reference}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white font-bold text-[#070b24] transition hover:bg-sun"><Ticket className="size-4" /> Open my ticket <ArrowRight className="size-4" /></Link>
             <div className="grid grid-cols-2 gap-2.5">
               <a href={`https://wa.me/${own}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/20 text-sm font-bold transition hover:bg-white/10"><Send className="size-4" /> Send to me</a>
               <button type="button" onClick={share} className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/20 text-sm font-bold transition hover:bg-white/10"><Share2 className="size-4" /> Share</button>

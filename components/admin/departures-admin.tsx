@@ -12,7 +12,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { departureStatuses, saveDepartures, useDb, useHydrated } from "@/lib/data/store";
 import { addDays, useAllPackages } from "@/lib/data/live";
 import { formatINR } from "@/lib/site";
-import type { Departure, DepartureStatus, TravelPackage } from "@/lib/types";
+import type { Departure, DepartureStatus, TravelPackage, TravellerType } from "@/lib/types";
+import { DEFAULT_STRANGER_TRIP_RULES } from "@/lib/travel/types";
 import { cn } from "@/lib/utils";
 import { DeleteButton } from "./bookings-table";
 import { Empty, PageHeader, StatusTabs, when } from "./ui";
@@ -124,51 +125,134 @@ export function DeparturesAdmin() {
 
       <Sheet open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
         <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-          {edit && <Editor key={edit.id} d={edit} pkgs={pkgs} isNew={!list.some((x) => x.id === edit.id)} onSave={save} onDelete={() => { saveDepartures(list.filter((x) => x.id !== edit.id)); setEdit(null); toast.success("Trip date deleted"); }} />}
+          {edit && <DepartureEditor key={edit.id} d={edit} pkgs={pkgs} isNew={!list.some((x) => x.id === edit.id)} onSave={save} onDelete={() => { saveDepartures(list.filter((x) => x.id !== edit.id)); setEdit(null); toast.success("Trip date deleted"); }} />}
         </SheetContent>
       </Sheet>
     </div>
   );
 }
 
-function Editor({ d, pkgs, isNew, onSave, onDelete }: { d: Departure; pkgs: TravelPackage[]; isNew: boolean; onSave: (d: Departure) => void; onDelete: () => void }) {
-  const [v, setV] = useState(d);
+export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false, shared = false, error }: {
+  d: Departure;
+  pkgs: TravelPackage[];
+  isNew: boolean;
+  onSave: (d: Departure) => void;
+  onDelete: () => void;
+  busy?: boolean;
+  shared?: boolean;
+  error?: string;
+}) {
+  const [v, setV] = useState<Departure>({
+    ...d,
+    travellerTypes: d.travellerTypes?.length ? d.travellerTypes : ["Solo", "Couples", "Family", "Group"],
+    holdHours: d.holdHours ?? 48,
+    meetingPoint: d.meetingPoint ?? "",
+    cancellationNote: d.cancellationNote ?? "",
+    rules: d.rules?.length ? d.rules : [],
+  });
+  const [rulesText, setRulesText] = useState((d.rules ?? []).join("\n"));
   const set = <K extends keyof Departure>(k: K, val: Departure[K]) => setV((x) => ({ ...x, [k]: val }));
   const p = pkgs.find((x) => x.slug === v.packageSlug);
   const autoEnd = p ? addDays(v.startDate, p.nights) : "";
   const valid = !!v.packageSlug && !!v.startDate && v.seatsTotal > 0 && (!v.endDate || v.endDate >= v.startDate);
+
+  function toggleType(t: TravellerType) {
+    const cur = v.travellerTypes ?? [];
+    const next = cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t];
+    set("travellerTypes", next.length ? next : [t]);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!valid) return;
+    const parsedRules = rulesText.split("\n").map((s) => s.trim()).filter(Boolean);
+    onSave({
+      ...v,
+      rules: parsedRules,
+      meetingPoint: (v.meetingPoint ?? "").trim(),
+      cancellationNote: (v.cancellationNote ?? "").trim(),
+      holdHours: Math.min(168, Math.max(1, Number(v.holdHours) || 48)),
+    });
+  }
+
   return (
     <>
       <SheetHeader>
-        <SheetTitle className="font-display text-3xl font-extrabold">{isNew ? "New trip date" : "Edit trip date"}</SheetTitle>
-        <SheetDescription>A fixed-date group trip. Shown until the day it leaves, unless it is closed or hidden.</SheetDescription>
+        <SheetTitle className="font-display text-3xl font-extrabold">{isNew ? "New upcoming event" : "Edit upcoming event"}</SheetTitle>
+        <SheetDescription>A fixed-date stranger or group trip. Itinerary, rules, and live seats appear publicly; login is requested when blocking seats.</SheetDescription>
       </SheetHeader>
-      <form className="grid gap-4 px-4 pb-8" onSubmit={(e) => { e.preventDefault(); if (valid) onSave(v); }}>
+      <form className="grid gap-4 px-4 pb-8" onSubmit={handleSubmit}>
         <label className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2.5 text-sm font-medium">Show on the website <Switch checked={v.published} onCheckedChange={(x) => set("published", x)} /></label>
-        <F label="Holiday">
+        <F label="Base tour package">
           <select className={nativeSelect} value={v.packageSlug} onChange={(e) => { const np = pkgs.find((x) => x.slug === e.target.value); setV((x) => ({ ...x, packageSlug: e.target.value, price: x.price ?? np?.price ?? null })); }}>
             {pkgs.map((x) => <option key={x.slug} value={x.slug}>{x.title} · {x.durationLabel}{x.published ? "" : " (draft)"}</option>)}
           </select>
         </F>
-        <F label="Trip name" hint="optional"><Input value={v.title} onChange={(e) => set("title", e.target.value)} placeholder={p ? `${p.title} group trip` : "Christmas group to Kashmir"} /></F>
+        <F label="Event title" hint="optional"><Input value={v.title} onChange={(e) => set("title", e.target.value)} placeholder={p ? `${p.title} Stranger Trip` : "Christmas Stranger Trip to Kashmir"} /></F>
         <div className="grid grid-cols-2 gap-4">
           <F label="Leaves on"><Input type="date" required value={v.startDate} onChange={(e) => set("startDate", e.target.value)} /></F>
           <F label="Returns on" hint={v.endDate ? undefined : "auto"}><Input type="date" value={v.endDate} min={v.startDate} placeholder={autoEnd} onChange={(e) => set("endDate", e.target.value)} /></F>
-          <F label="Leaving from"><Input value={v.from} onChange={(e) => set("from", e.target.value)} placeholder="Chennai" /></F>
+          <F label="Leaving from"><Input value={v.from} onChange={(e) => set("from", e.target.value)} placeholder="Chennai / Puducherry" /></F>
           <F label="Price per person (₹)"><Input inputMode="numeric" value={v.price ?? ""} onChange={(e) => set("price", toNumber(e.target.value))} placeholder="Blank = on request" /></F>
           <F label="Seats in total"><Input type="number" min={1} max={500} value={v.seatsTotal} onChange={(e) => set("seatsTotal", Math.max(1, Number(e.target.value) || 1))} /></F>
-          <F label="Seats booked"><Input type="number" min={0} max={v.seatsTotal} value={v.seatsBooked} onChange={(e) => set("seatsBooked", Math.max(0, Number(e.target.value) || 0))} /></F>
+          <F label={shared ? "Offline booked seats" : "Seats booked"}><Input type="number" min={0} max={v.seatsTotal} value={v.seatsBooked} onChange={(e) => set("seatsBooked", Math.max(0, Number(e.target.value) || 0))} /></F>
         </div>
-        <F label="Status">
-          <select className={nativeSelect} value={v.status} onChange={(e) => set("status", e.target.value as DepartureStatus)}>
-            {departureStatuses.map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
-          </select>
+
+        <div className="grid grid-cols-2 gap-4">
+          <F label="Status">
+            <select className={nativeSelect} value={v.status} onChange={(e) => set("status", e.target.value as DepartureStatus)}>
+              {departureStatuses.map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
+            </select>
+          </F>
+          <F label="Hold window (hours)" hint="display">
+            <Input type="number" min={1} max={168} value={v.holdHours ?? 48} onChange={(e) => set("holdHours", Math.max(1, Number(e.target.value) || 48))} />
+          </F>
+        </div>
+
+        <F label="Meeting / pickup point" hint="optional">
+          <Input value={v.meetingPoint ?? ""} onChange={(e) => set("meetingPoint", e.target.value)} placeholder="e.g. Koyambedu / Puducherry Bus Stand at 9:00 PM" />
         </F>
-        <F label="Note for travellers" hint="optional"><Textarea rows={2} maxLength={160} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder="Flights from Chennai quoted separately" /></F>
-        {!v.endDate && autoEnd && <p className="text-xs text-muted-foreground">Returns {when(autoEnd)}, from the holiday&apos;s {p?.nights} nights.</p>}
-        <Button type="submit" disabled={!valid}>Save trip date</Button>
-        {!isNew && <Link href={`/packages/${v.packageSlug}`} target="_blank" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">Open the holiday page <ExternalLink className="size-3" /></Link>}
-        {!isNew && <DeleteButton noun="trip date" onConfirm={onDelete} />}
+
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Open to traveller types</span>
+          <div className="flex flex-wrap gap-2">
+            {(["Solo", "Couples", "Family", "Group"] as TravellerType[]).map((t) => {
+              const on = (v.travellerTypes ?? []).includes(t);
+              return (
+                <button key={t} type="button" onClick={() => toggleType(t)} className={cn("h-8 rounded-full border px-3 text-xs font-bold transition", on ? "border-primary bg-primary text-primary-foreground" : "bg-background")}>
+                  {t}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <F label="Summary / note for travellers" hint="optional"><Textarea rows={2} maxLength={300} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder="Flights quoted separately. Great for solo & couple travellers." /></F>
+
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-xs font-semibold text-muted-foreground">Trip rules &amp; conditions (one per line)</span>
+            <button type="button" className="text-xs font-bold text-brand hover:underline" onClick={() => setRulesText(DEFAULT_STRANGER_TRIP_RULES.join("\n"))}>
+              Load default rules
+            </button>
+          </div>
+          <Textarea
+            rows={5}
+            value={rulesText}
+            onChange={(e) => setRulesText(e.target.value)}
+            placeholder="Leave blank to use default stranger-trip rules, or write one rule per line…"
+          />
+        </div>
+
+        <F label="Cancellation & payment note" hint="optional">
+          <Textarea rows={2} maxLength={600} value={v.cancellationNote ?? ""} onChange={(e) => set("cancellationNote", e.target.value)} placeholder="50% advance confirms seat; balance due 7 days before departure." />
+        </F>
+
+        {!v.endDate && autoEnd && <p className="text-xs text-muted-foreground">Returns {when(autoEnd)}, from the package&apos;s {p?.nights} nights.</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button type="submit" disabled={!valid || busy}>{busy ? "Saving…" : "Save upcoming event"}</Button>
+        {!isNew && <Link href={`/upcoming/${v.id}`} target="_blank" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">Preview live event page <ExternalLink className="size-3" /></Link>}
+        {!isNew && !busy && <DeleteButton noun="upcoming event" onConfirm={onDelete} />}
       </form>
     </>
   );

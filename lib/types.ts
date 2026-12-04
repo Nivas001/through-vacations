@@ -3,6 +3,7 @@
 export type Region = "India" | "International";
 
 export type TravelStyle =
+  | "Solo"
   | "Couples"
   | "Honeymoon"
   | "Family"
@@ -14,6 +15,14 @@ export type TravelStyle =
   | "Nature"
   | "City"
   | "Culture";
+
+export type TravellerType = "Solo" | "Couples" | "Family" | "Group";
+
+export type SharingPreference =
+  | "Solo Private"
+  | "Couple / Twin"
+  | "Group Shared"
+  | "Family Room";
 
 export type DayPace = "Easy" | "Active" | "Adventure" | "Travel day" | "Free";
 
@@ -89,6 +98,7 @@ export type Mood = {
 };
 
 export type BookingStatus =
+  | "held"
   | "new"
   | "contacted"
   | "confirmed"
@@ -200,6 +210,14 @@ export type Booking = {
   followUp?: string;
   /** Present when the request came through the Trip Shaper ticket flow. */
   pass?: TripPass;
+  /** Traveller category chosen during booking or seat holding. */
+  travellerType?: TravellerType;
+  /** Room / sharing preference (especially for stranger / group trips). */
+  sharingPreference?: SharingPreference;
+  /** ISO timestamp when the traveller agreed to trip rules & conditions. */
+  rulesAcceptedAt?: string;
+  /** ISO timestamp indicating temporary seat hold expiry guidance. */
+  holdExpiresAt?: string;
 };
 
 export type EnquiryStatus = "new" | "contacted" | "quoted" | "won" | "closed";
@@ -277,6 +295,22 @@ export type Departure = {
   status: DepartureStatus;
   note: string;
   published: boolean;
+  /** Trip-specific rules & conditions shown before blocking seats. */
+  rules?: string[];
+  /** Cancellation & payment policy summary for this departure. */
+  cancellationNote?: string;
+  /** Traveller categories welcomed on this trip. */
+  travellerTypes?: TravellerType[];
+  /** Reporting / pickup point and time. */
+  meetingPoint?: string;
+  /** Temporary hold window in hours (default 48). */
+  holdHours?: number;
+  /** Optional trip-specific itinerary overriding the base package. */
+  customItinerary?: ItineraryDay[];
+  /** Optional trip-specific inclusions overriding the base package. */
+  inclusions?: string[];
+  /** Optional trip-specific exclusions overriding the base package. */
+  exclusions?: string[];
 };
 
 /** A question on the FAQ page. */

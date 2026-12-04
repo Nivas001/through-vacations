@@ -3,7 +3,7 @@ import { Archivo, Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from 
 import Script from "next/script";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
-import { siteUrl } from "@/lib/site";
+import { COMPANY, siteUrl } from "@/lib/site";
 import { paletteScript } from "@/components/layout/appearance";
 import "./globals.css";
 
@@ -14,15 +14,18 @@ const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] }
 const logo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], style: ["italic"] });
 
 export const metadata: Metadata = {
-  title: { default: "Through Vacations | Holidays across India & beyond", template: "%s | Through Vacations" },
+  title: {
+    default: `${COMPANY.brand} | ${COMPANY.tagline} — Holidays, Flights & South India B2B DMC`,
+    template: `%s | ${COMPANY.brand}`,
+  },
   description:
-    "Curated holidays from Pondicherry across India and beyond. Pick a trip, reserve it or ask for a tailored quote.",
+    "Through Vacations Destinations LLP (Puducherry, Est. 19 April 2025): customised domestic & international tour packages, flight bookings, and South India B2B ground arrangements.",
   metadataBase: new URL(siteUrl),
   openGraph: {
     type: "website",
-    siteName: "Through Vacations",
+    siteName: COMPANY.brand,
     locale: "en_IN",
-    images: [{ url: "/media/maldives.webp", width: 2400, height: 1348, alt: "Water villas in the Maldives" }],
+    images: [{ url: "/media/maldives.webp", width: 2400, height: 1348, alt: "Through Vacations — Travel Made Seamless" }],
   },
   twitter: { card: "summary_large_image" },
 };

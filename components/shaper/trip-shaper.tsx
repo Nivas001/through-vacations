@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleAlert, CloudSun, Plan
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { distanceKm, type Airport } from "@/lib/airports";
-import { createBooking } from "@/lib/data/store";
+import { postTravel } from "@/lib/travel/client";
 import { haptic } from "@/lib/haptics";
 import { geo } from "@/lib/mock/geo";
 import { monthName } from "@/lib/site";
@@ -45,6 +45,7 @@ function nextDateIn(month: number) {
 
 export function TripShaper({ packages, initial }: { packages: TravelPackage[]; initial?: string }) {
   const top = useRef<HTMLDivElement>(null);
+  const requestKey = useRef<string | null>(null);
   const [step, setStep] = useState(0);
   const [airport, setAirport] = useState<Airport | null>(null);
   const [seats, setSeats] = useState<string[]>([]);
@@ -92,17 +93,23 @@ export function TripShaper({ packages, initial }: { packages: TravelPackage[]; i
     if (!airport) return go(0);
     setBusy(true);
     const pass: TripPass = { fromCode: airport.code, fromCity: airport.city, toCode: pkg.facts?.code ?? pkg.destination.slice(0, 3).toUpperCase(), toCity: pkg.destination, cabin, seats: chosen, distanceKm: km, days, pace };
-    const b = await createBooking({
-      packageSlug: pkg.slug, packageTitle: pkg.title, startDate: lead.date, adults, children: kids, rooms: Math.max(1, Math.ceil(adults / 2)), addOns: [],
-      lead: { name: lead.name.trim(), email: "", phone: lead.phone.trim(), city: airport.city, country: "India" },
-      notes: `Trip Shaper ticket. Boarding from ${airport.code}. ${cabin} preference, seats ${chosen.join(", ")}. ${days} days, ${pace.toLowerCase()} pace${seniors ? ", senior travellers" : ""}.`,
-      estimate: null,
-      pass,
-    });
-    setBusy(false);
-    setBooking(b);
-    haptic("select");
-    go(4);
+    requestKey.current ??= crypto.randomUUID();
+    try {
+      const booking = await postTravel<Booking>("booking", {
+        requestKey: requestKey.current, packageSlug: pkg.slug, startDate: lead.date, adults, children: kids,
+        rooms: Math.max(1, Math.ceil(adults / 2)), addOns: [],
+        lead: { name: lead.name.trim(), email: "", phone: lead.phone.trim(), city: airport.city, country: "India" },
+        notes: `Trip Shaper ticket. Boarding from ${airport.code}. ${cabin} preference, seats ${chosen.join(", ")}. ${days} days, ${pace.toLowerCase()} pace${seniors ? ", senior travellers" : ""}.`,
+        pass,
+      });
+      setBooking(booking);
+      haptic("select");
+      go(4);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "We couldn’t send your request. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

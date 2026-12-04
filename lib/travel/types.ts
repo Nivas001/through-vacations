@@ -1,0 +1,134 @@
+import type { Booking, Departure, Enquiry, PaymentMethod } from "@/lib/types";
+
+export type PublishedDeparture = Departure & { websiteSeats: number };
+
+export type ConfirmedItineraryDay = {
+  day: number;
+  title: string;
+  description: string;
+  meals?: string;
+  overnight?: string;
+};
+
+export type ConfirmedHotel = {
+  name: string;
+  city: string;
+  checkIn: string;
+  checkOut: string;
+  roomType: string;
+  confirmationNo?: string;
+  mapUrl?: string;
+};
+
+export type ConfirmedTransport = {
+  mode: string;
+  pickupPoint: string;
+  reportingTime: string;
+  details: string;
+  flightOrTrainNo?: string;
+};
+
+export type ConfirmedCoordinator = {
+  name: string;
+  phone: string;
+  whatsapp: string;
+  role?: string;
+};
+
+export type ConfirmedVoucher = {
+  label: string;
+  url: string;
+  category: "ticket" | "hotel" | "itinerary" | "invoice" | "other";
+};
+
+export type ConfirmedTripDetails = {
+  welcomeNote: string;
+  finalItinerary: ConfirmedItineraryDay[];
+  hotels: ConfirmedHotel[];
+  transport: ConfirmedTransport[];
+  coordinator: ConfirmedCoordinator;
+  rulesAndNotes: string[];
+  packingChecklist: string[];
+  vouchers: ConfirmedVoucher[];
+  publishedToProfile: boolean;
+  updatedAt: string;
+};
+
+export type RequestPayment = {
+  id: string;
+  requestReference: string;
+  amount: number;
+  method: PaymentMethod;
+  note: string;
+  recordedBy: string;
+  createdAt: string;
+};
+
+export type TravelRequestMeta = {
+  confirmedTotal: number | null;
+  tripDetails: ConfirmedTripDetails | null;
+  payments: RequestPayment[];
+  internalNotes?: string;
+  followUp?: string | null;
+};
+
+export type TravelRequest =
+  | ({ kind: "booking"; row: Booking; departureId: string | null } & Partial<TravelRequestMeta>)
+  | ({ kind: "quote"; row: Enquiry; departureId: null } & Partial<TravelRequestMeta>);
+
+export type UserProfileInfo = {
+  phone: string;
+  city: string;
+};
+
+export type ChatMessage = { id: string; sender: "traveler" | "team"; body: string; createdAt: string };
+
+export type ChatThread = {
+  travelerId: string;
+  name: string;
+  email: string;
+  lastMessage: string;
+  lastSender: ChatMessage["sender"];
+};
+
+export const bookingStates = ["held", "new", "contacted", "confirmed", "paid", "completed", "cancelled"] as const;
+export const quoteStates = ["new", "contacted", "quoted", "won", "closed"] as const;
+export const requestStatusLabels = {
+  held: "Seats blocked",
+  new: "Received",
+  contacted: "Contacted",
+  confirmed: "Confirmed",
+  paid: "Paid",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  quoted: "Quote ready",
+  won: "Accepted",
+  closed: "Closed",
+} as const;
+
+export const DEFAULT_STRANGER_TRIP_RULES = [
+  "Carry a valid government-issued photo ID (Aadhaar / Passport / Driving Licence) for hotel check-in and permits.",
+  "Seats blocked online are held temporarily while our Puducherry desk confirms details with you on WhatsApp/call. A 50% advance payment confirms your seat.",
+  "Be respectful and punctual with the group schedule so fellow Solo, Couple, and Family travellers enjoy a smooth journey.",
+  "Room sharing is allocated based on your preference (Solo private, Couple/Twin, Family, or Group shared) and confirmed in writing before payment.",
+  "Through Vacations reserves the right to adjust sightseeing order due to weather, traffic, or local authority advisories for group safety.",
+];
+
+export function emptyTripDetails(): ConfirmedTripDetails {
+  return {
+    welcomeNote: "",
+    finalItinerary: [],
+    hotels: [],
+    transport: [],
+    coordinator: { name: "Vijay & Pagalavan", phone: "+91 80159 50987", whatsapp: "918015950987", role: "Trip Desk Coordinator" },
+    rulesAndNotes: [],
+    packingChecklist: [],
+    vouchers: [],
+    publishedToProfile: false,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function indiaDate(date = new Date()) {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(date);
+}

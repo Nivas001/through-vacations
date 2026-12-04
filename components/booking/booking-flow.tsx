@@ -1,162 +1,282 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Copy, MessageCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, CheckCircle2, Copy, Lock, MessageCircle, Ticket } from "lucide-react";
 import { toast } from "sonner";
+import { useSession } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Counter } from "@/components/packages/booking-widget";
-import { LinkButton, ExternalButton } from "@/components/brand/link-button";
-import { OfficePicker, type OfficeChoice } from "@/components/contact/office-picker";
-import { addOnOptions, estimate, isTooSoon } from "@/lib/pricing";
-import { createBooking } from "@/lib/data/store";
+import { ExternalButton, LinkButton } from "@/components/brand/link-button";
+import { addOnOptions, isTooSoon } from "@/lib/pricing";
+import { shownPrice } from "@/lib/data/packages";
+import type { LiveDeparture } from "@/lib/data/live";
+import { postTravel, travelApi } from "@/lib/travel/client";
+import { indiaDate, type UserProfileInfo } from "@/lib/travel/types";
 import { formatINR, whatsappLink } from "@/lib/site";
-import { leadSchema, type LeadInput } from "@/lib/validation";
-import type { AddOn, Booking, TravelPackage } from "@/lib/types";
+import type { AddOn, Booking, TravelPackage, TravellerType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const steps = ["Dates", "Travellers", "Add-ons", "Your details", "Review"] as const;
+const TRAVELLER_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
 
-type Draft = { date: string; adults: number; children: number; rooms: number; addOns: AddOn[] };
+type Draft = {
+  date: string;
+  travellerType: TravellerType;
+  adults: number;
+  children: number;
+  rooms: number;
+  addOns: AddOn[];
+};
 
-export function BookingFlow({ pkg, initial }: { pkg: TravelPackage; initial: Partial<Draft> }) {
-  const draftKey = `tv-draft-${pkg.slug}`;
-  const [step, setStep] = useState(0);
-  const [d, setD] = useState<Draft>({ date: "", adults: 2, children: 0, rooms: 1, addOns: [], ...initial });
+export function BookingFlow({ pkg, initial, departure }: {
+  pkg: TravelPackage;
+  initial: Partial<Draft> & { departureId?: string };
+  departure?: LiveDeparture;
+}) {
+  const { data: session, isPending: authPending } = useSession();
+  const user = session?.user;
+
+  const [d, setD] = useState<Draft>({
+    date: departure?.startDate ?? initial.date ?? "",
+    travellerType: initial.travellerType ?? (pkg.styles.includes("Couples") ? "Couples" : "Family"),
+    adults: departure ? Math.min(initial.adults ?? 2, Math.max(1, departure.seatsLeft)) : (initial.adults ?? 2),
+    children: initial.children ?? 0,
+    rooms: Math.max(1, Math.ceil((initial.adults ?? 2) / 2)),
+    addOns: [],
+  });
+  const [nameInput, setNameInput] = useState<string | null>(null);
+  const [emailInput, setEmailInput] = useState<string | null>(null);
+  const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [done, setDone] = useState<Booking | null>(null);
   const [busy, setBusy] = useState(false);
-  const [office, setOffice] = useState<OfficeChoice>("auto");
+  const requestKey = useRef<string | null>(null);
 
-  const form = useForm<LeadInput>({
-    resolver: zodResolver(leadSchema) as never,
-    defaultValues: { name: "", email: "", phone: "", city: "", country: "India", notes: "" },
-    mode: "onTouched",
-  });
+  const name = nameInput ?? user?.name ?? "";
+  const email = emailInput ?? user?.email ?? "";
 
-  // Restore a saved draft unless the page was opened with explicit values from the widget.
   useEffect(() => {
-    if (Object.keys(initial).length) return;
-    try {
-      const saved = JSON.parse(localStorage.getItem(draftKey) ?? "null");
-      // Restoring a saved draft from localStorage on mount is a legitimate external-system sync.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (saved) setD((cur) => ({ ...cur, ...saved.d }));
-    } catch {}
-  }, [draftKey, initial]);
-  useEffect(() => {
-    try { localStorage.setItem(draftKey, JSON.stringify({ d })); } catch {}
-  }, [d, draftKey]);
+    if (!user) return;
+    let active = true;
+    travelApi<UserProfileInfo>("profile")
+      .then((p) => {
+        if (!active) return;
+        if (p?.phone) setPhone((cur) => cur || p.phone);
+        if (p?.city) setCity((cur) => cur || p.city);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [user]);
 
-  const total = estimate(pkg, d.adults, d.children);
+  const rate = departure ? departure.price : shownPrice(pkg, indiaDate());
+  const total = rate === null ? null : rate * (d.adults + d.children);
+  const full = departure && (departure.status === "full" || departure.seatsLeft === 0);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const toggleAddOn = (id: AddOn) => set("addOns", d.addOns.includes(id) ? d.addOns.filter((a) => a !== id) : [...d.addOns, id]);
 
-  async function next() {
-    if (step === 0 && isTooSoon(d.date)) return toast.error("Choose a start date at least 3 days from today");
-    if (step === 3 && !(await form.trigger())) return;
-    setStep((s) => s + 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  function pickType(t: TravellerType) {
+    if (t === "Solo") setD((x) => ({ ...x, travellerType: t, adults: 1, children: 0, rooms: 1 }));
+    else if (t === "Couples") setD((x) => ({ ...x, travellerType: t, adults: 2, children: 0, rooms: 1 }));
+    else set("travellerType", t);
   }
 
-  async function submit() {
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitError("");
+    if (!departure && (!d.date || isTooSoon(d.date))) {
+      setSubmitError("Choose a preferred start date at least 3 days from today.");
+      return;
+    }
+    if (departure && d.adults + d.children > departure.seatsLeft) {
+      setSubmitError("Your party is larger than the remaining available seats.");
+      return;
+    }
+    if (!name.trim()) return setSubmitError("Enter your full name.");
+    if (!email.trim() || !email.includes("@")) return setSubmitError("Enter a valid email address.");
+    if (!phone.trim() || phone.replace(/\D/g, "").length < 7) return setSubmitError("Enter your WhatsApp / phone number.");
+    if (!city.trim()) return setSubmitError("Enter your departure city.");
+
     setBusy(true);
-    const lead = form.getValues();
-    const b = await createBooking({
-      packageSlug: pkg.slug, packageTitle: pkg.title, startDate: d.date, adults: d.adults, children: d.children,
-      rooms: d.rooms, addOns: d.addOns, notes: lead.notes ?? "", estimate: total,
-      lead: { name: lead.name, email: lead.email, phone: lead.phone, city: lead.city, country: lead.country },
-      ...(office !== "auto" && { branch: office }),
-    });
-    try { localStorage.removeItem(draftKey); } catch {}
-    setDone(b);
-    setBusy(false);
+    requestKey.current ??= crypto.randomUUID();
+    try {
+      const booking = await postTravel<Booking>("booking", {
+        requestKey: requestKey.current,
+        packageSlug: pkg.slug,
+        departureId: departure?.id,
+        startDate: d.date,
+        adults: d.adults,
+        children: d.children,
+        rooms: d.rooms,
+        addOns: d.addOns,
+        travellerType: d.travellerType,
+        rulesAccepted: Boolean(departure),
+        notes: notes.trim(),
+        lead: {
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          city: city.trim(),
+          country: "India",
+        },
+      });
+      setDone(booking);
+      toast.success("Seat request received! Continue on WhatsApp to finalize.");
+    } catch (cause) {
+      setSubmitError(cause instanceof Error ? cause.message : "We couldn't send your request. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
-
-  const lead = useWatch({ control: form.control }) as LeadInput;
 
   if (done) return <Confirmation booking={done} pkg={pkg} />;
 
-  const errs = form.formState.errors;
+  if (full) {
+    return (
+      <div className="rounded-3xl border bg-card p-8">
+        <h2 className="text-3xl font-extrabold">This departure is full</h2>
+        <LinkButton href="/upcoming" className="mt-5">See other dates</LinkButton>
+      </div>
+    );
+  }
+
+  const returnQuery = new URLSearchParams({
+    type: d.travellerType,
+    adults: String(d.adults),
+    children: String(d.children),
+    ...(d.date ? { date: d.date } : {}),
+    ...(departure ? { departure: departure.id } : {}),
+  });
+  const redirectTarget = `/book/${pkg.slug}?${returnQuery.toString()}`;
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid grid-cols-1 gap-10 pb-16 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div>
-        <ol className="mb-8 flex gap-2 overflow-x-auto pb-1" aria-label="Progress">
-          {steps.map((s, i) => (
-            <li key={s} aria-current={i === step ? "step" : undefined} className={cn("flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm", i === step ? "border-primary bg-primary text-primary-foreground" : i < step ? "bg-secondary text-secondary-foreground" : "text-muted-foreground")}>
-              {i < step ? <Check className="size-3.5" /> : <span className="tabular-nums">{i + 1}</span>} {s}
-            </li>
-          ))}
-        </ol>
+        {!authPending && !user ? (
+          <section className="rounded-3xl border bg-card p-7 sm:p-10">
+            <span className="grid size-12 place-items-center rounded-2xl bg-sun text-sun-foreground"><Lock className="size-6" /></span>
+            <h2 className="mt-5 font-display text-3xl font-extrabold sm:text-4xl">Login to book your seats</h2>
+            <p className="mt-2 max-w-lg text-muted-foreground">
+              Sign in or create a quick account to reserve seats for <strong>{pkg.title}</strong>. Once we confirm details and payment on WhatsApp, your full itinerary, hotels, receipts, and vouchers will appear live in your Profile.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <LinkButton href={`/sign-in?redirect_url=${encodeURIComponent(redirectTarget)}`} variant="sun" size="lg" className="h-12 px-7">
+                Login to continue <ArrowRight />
+              </LinkButton>
+              <LinkButton href={`/sign-up?redirect_url=${encodeURIComponent(redirectTarget)}`} variant="outline" size="lg" className="h-12 border-2 px-6">
+                Create account
+              </LinkButton>
+            </div>
+          </section>
+        ) : (
+          <form onSubmit={submit} noValidate className="space-y-8 rounded-3xl border bg-card p-6 sm:p-8">
+            <div>
+              <p className="font-mono text-xs font-extrabold tracking-[0.18em] text-brand uppercase">Quick Seat Booking</p>
+              <h2 className="mt-1 font-display text-3xl font-extrabold">Share a few details</h2>
+              <p className="mt-1 text-sm text-muted-foreground">No online payment is taken here. After booking, we continue on WhatsApp / call / email to customize and confirm everything.</p>
+            </div>
 
-        <div className="rounded-3xl border bg-card p-6 sm:p-8">
-          {step === 0 && (
-            <Section title="When would you like to go?" sub="Pick a preferred start date. We confirm availability before anything is final.">
-              <input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} aria-label="Preferred start date" className="h-12 w-full max-w-xs rounded-xl border bg-background px-4" />
-              <p className="mt-3 text-sm text-muted-foreground">{pkg.durationLabel}. Your return date follows from the trip length.</p>
-            </Section>
-          )}
-          {step === 1 && (
-            <Section title="Who is travelling?" sub="Child fares and room sharing are confirmed in your quote.">
-              <div className="grid max-w-md gap-3">
-                <Counter label="Adults" sub="12+ years" value={d.adults} min={1} max={12} onChange={(n) => set("adults", n)} />
-                <Counter label="Children" sub="Under 12" value={d.children} min={0} max={8} onChange={(n) => set("children", n)} />
-                <Counter label="Rooms" sub="Needed" value={d.rooms} min={1} max={8} onChange={(n) => set("rooms", n)} />
-              </div>
-            </Section>
-          )}
-          {step === 2 && (
-            <Section title="Anything else we should arrange?" sub="Optional. These are quoted separately and add nothing to the estimate.">
-              <div className="grid gap-3 sm:grid-cols-2">
-                {addOnOptions.map((a) => (
-                  <button key={a.id} type="button" aria-pressed={d.addOns.includes(a.id)} onClick={() => toggleAddOn(a.id)} className={cn("flex items-start gap-3 rounded-2xl border p-4 text-left transition", d.addOns.includes(a.id) ? "border-primary bg-secondary" : "hover:border-primary/50")}>
-                    <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border", d.addOns.includes(a.id) && "border-primary bg-primary text-primary-foreground")}>{d.addOns.includes(a.id) && <Check className="size-3.5" />}</span>
-                    <span><span className="block font-medium">{a.label}</span><span className="text-sm text-muted-foreground">{a.hint}</span></span>
+            {/* Traveller Type */}
+            <div>
+              <p className="mb-2.5 text-sm font-bold">Who is travelling?</p>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {TRAVELLER_TYPES.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={d.travellerType === t}
+                    onClick={() => pickType(t)}
+                    className={cn(
+                      "h-11 rounded-xl border-2 text-sm font-bold transition",
+                      d.travellerType === t ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50",
+                    )}
+                  >
+                    {t}
                   </button>
                 ))}
               </div>
-            </Section>
-          )}
-          {step === 3 && (
-            <Section title="Your details" sub="We use these only to confirm your trip.">
-              <form className="grid gap-5 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()} noValidate>
-                <Field label="Full name" error={errs.name?.message}><Input autoComplete="name" {...form.register("name")} /></Field>
-                <Field label="Email" error={errs.email?.message}><Input type="email" autoComplete="email" {...form.register("email")} /></Field>
-                <Field label="Phone / WhatsApp" error={errs.phone?.message}><Input type="tel" autoComplete="tel" {...form.register("phone")} /></Field>
-                <Field label="Departure city" error={errs.city?.message}><Input autoComplete="address-level2" {...form.register("city")} /></Field>
-                <Field label="Country of residence" error={errs.country?.message}><Input autoComplete="country-name" {...form.register("country")} /></Field>
-                <div className="sm:col-span-2"><OfficePicker value={office} onChange={setOffice} /></div>
-                <div className="sm:col-span-2"><Field label="Anything we should know? (optional)" error={errs.notes?.message}><Textarea rows={4} {...form.register("notes")} /></Field></div>
-              </form>
-            </Section>
-          )}
-          {step === 4 && (
-            <Section title="Review your request" sub="Nothing is charged. Our team will contact you to confirm availability and share payment details.">
-              <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
-                <Row k="Holiday" v={`${pkg.title} · ${pkg.durationLabel}`} />
-                <Row k="Start date" v={new Date(d.date).toLocaleDateString("en-IN", { dateStyle: "long" })} />
-                <Row k="Travellers" v={`${d.adults} adult${d.adults > 1 ? "s" : ""}${d.children ? `, ${d.children} child${d.children > 1 ? "ren" : ""}` : ""} · ${d.rooms} room${d.rooms > 1 ? "s" : ""}`} />
-                <Row k="Add-ons" v={d.addOns.length ? d.addOns.map((a) => addOnOptions.find((o) => o.id === a)?.label).join(", ") : "None"} />
-                <Row k="Name" v={lead.name} />
-                <Row k="Contact" v={`${lead.email} · ${lead.phone}`} />
-                <Row k="Travelling from" v={`${lead.city}, ${lead.country}`} />
-              </dl>
-            </Section>
-          )}
+            </div>
 
-          <div className="mt-10 flex items-center justify-between">
-            <Button variant="ghost" disabled={step === 0} onClick={() => setStep((s) => s - 1)}><ArrowLeft /> Back</Button>
-            {step < 4 ? (
-              <Button size="lg" className="h-11 rounded-full px-6" onClick={next}>Continue <ArrowRight /></Button>
-            ) : (
-              <Button size="lg" className="h-11 rounded-full px-6" disabled={busy} onClick={submit}>{busy ? "Sending…" : "Send booking request"}</Button>
-            )}
-          </div>
-        </div>
+            {/* Date & Counts */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-1.5">
+                <span className="block text-sm font-bold">Preferred start date *</span>
+                <input
+                  type="date"
+                  required
+                  disabled={Boolean(departure)}
+                  value={d.date}
+                  onChange={(e) => set("date", e.target.value)}
+                  className="h-11 w-full rounded-xl border bg-background px-3.5 text-sm disabled:opacity-60"
+                />
+                <span className="block text-xs text-muted-foreground">{pkg.durationLabel}</span>
+              </label>
+              <div className="grid gap-2.5">
+                <Counter label="Adults" sub="12+ years" value={d.adults} min={1} max={30} onChange={(n) => set("adults", n)} />
+                <Counter label="Children" sub="Under 12" value={d.children} min={0} max={20} onChange={(n) => set("children", n)} />
+                <Counter label="Rooms" sub="Needed" value={d.rooms} min={1} max={15} onChange={(n) => set("rooms", n)} />
+              </div>
+            </div>
+
+            {/* Optional add-ons */}
+            <div>
+              <p className="mb-2.5 text-sm font-bold">Optional add-ons (quoted on WhatsApp)</p>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {addOnOptions.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    aria-pressed={d.addOns.includes(a.id)}
+                    onClick={() => toggleAddOn(a.id)}
+                    className={cn("flex items-start gap-3 rounded-2xl border p-3.5 text-left transition", d.addOns.includes(a.id) ? "border-primary bg-secondary" : "hover:border-primary/50")}
+                  >
+                    <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border", d.addOns.includes(a.id) && "border-primary bg-primary text-primary-foreground")}>
+                      {d.addOns.includes(a.id) && <Check className="size-3.5" />}
+                    </span>
+                    <span>
+                      <span className="block text-sm font-bold">{a.label}</span>
+                      <span className="text-xs text-muted-foreground">{a.hint}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Contact Details */}
+            <div className="grid gap-4 border-t pt-6 sm:grid-cols-2">
+              <label className="block space-y-1.5">
+                <span className="block text-sm font-medium">Full name *</span>
+                <Input required value={name} onChange={(e) => setNameInput(e.target.value)} autoComplete="name" />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="block text-sm font-medium">Email *</span>
+                <Input type="email" required value={email} onChange={(e) => setEmailInput(e.target.value)} autoComplete="email" />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="block text-sm font-medium">WhatsApp / Phone *</span>
+                <Input type="tel" required placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="block text-sm font-medium">Departure city *</span>
+                <Input required placeholder="Puducherry, Chennai, Bengaluru…" value={city} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" />
+              </label>
+              <label className="block space-y-1.5 sm:col-span-2">
+                <span className="block text-sm font-medium">Special requests / couple or family notes (optional)</span>
+                <Textarea rows={3} placeholder="Honeymoon room decor, vegetarian meals, senior citizen pace, hotel preference…" value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </label>
+            </div>
+
+            {submitError && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive">{submitError}</p>}
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t pt-5">
+              <p className="text-xs text-muted-foreground">Instant email confirmation + WhatsApp handoff.</p>
+              <Button type="submit" size="lg" className="h-12 rounded-full px-8 text-base" disabled={busy || authPending}>
+                {busy ? "Booking seats…" : <>Book seats now <ArrowRight /></>}
+              </Button>
+            </div>
+          </form>
+        )}
       </div>
 
       <Summary pkg={pkg} d={d} total={total} />
@@ -168,20 +288,21 @@ function Summary({ pkg, d, total }: { pkg: TravelPackage; d: Draft; total: numbe
   return (
     <aside className="lg:sticky lg:top-24 lg:self-start">
       <div className="ticket bg-primary p-6 text-primary-foreground">
-        <p className="text-xs tracking-[0.2em] text-white/70 uppercase">Your trip</p>
+        <p className="text-xs tracking-[0.2em] text-white/70 uppercase">{pkg.region === "India" ? "Domestic Tour" : "International Tour"}</p>
         <p className="mt-1 font-display text-3xl leading-tight font-extrabold">{pkg.title}</p>
         <p className="text-sm text-white/80">{pkg.durationLabel}</p>
         <div className="my-5 border-t-2 border-dashed border-white/50" />
-        <p className="text-sm">{d.date ? new Date(d.date).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "Date to be chosen"}</p>
-        <p className="text-sm">{d.adults} adult{d.adults > 1 ? "s" : ""}{d.children ? ` + ${d.children} child${d.children > 1 ? "ren" : ""}` : ""}</p>
+        <p className="text-sm font-bold text-sun">{d.travellerType} trip</p>
+        <p className="mt-1 text-sm">{d.date ? new Date(`${d.date}T00:00:00`).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "Date to be chosen"}</p>
+        <p className="text-sm">{d.adults} adult{d.adults > 1 ? "s" : ""}{d.children ? ` + ${d.children} child${d.children > 1 ? "ren" : ""}` : ""} · {d.rooms} room{d.rooms > 1 ? "s" : ""}</p>
         <div className="my-5 border-t-2 border-dashed border-white/50" />
         {total ? (
           <>
             <p className="font-display text-4xl font-extrabold">{formatINR(total)}</p>
-            <p className="mt-1 text-xs text-white/75">Indicative estimate. The team confirms the final price.</p>
+            <p className="mt-1 text-xs text-white/75">Indicative estimate. Final price &amp; schedule confirmed on WhatsApp.</p>
           </>
         ) : (
-          <p className="text-sm text-white/85">Price confirmed in your personal quote.</p>
+          <p className="text-sm text-white/85">Final price confirmed personally on WhatsApp.</p>
         )}
       </div>
     </aside>
@@ -189,33 +310,32 @@ function Summary({ pkg, d, total }: { pkg: TravelPackage; d: Draft; total: numbe
 }
 
 function Confirmation({ booking, pkg }: { booking: Booking; pkg: TravelPackage }) {
+  const seats = booking.adults + booking.children;
   return (
-    <div className="mx-auto max-w-2xl rounded-3xl border bg-card p-8 text-center sm:p-12">
-      <CheckCircle2 className="mx-auto size-14 text-brand" />
-      <h2 className="mt-5 text-5xl font-extrabold">Request received</h2>
+    <div className="mx-auto mb-16 max-w-2xl rounded-3xl border bg-card p-8 text-center sm:p-12">
+      <CheckCircle2 className="mx-auto size-14 text-emerald-500" />
+      <h2 className="mt-5 font-display text-4xl font-extrabold sm:text-5xl">Seat request received!</h2>
       <p className="mx-auto mt-3 max-w-md text-muted-foreground">
-        Thank you, {booking.lead.name.split(" ")[0]}. Our team will contact you to confirm availability and collect payment. No payment has been taken.
+        Thank you, {booking.lead.name.split(" ")[0]}. We&apos;ve sent a confirmation email and linked this booking to your Profile. Continue on WhatsApp to finalize your plan and payment.
       </p>
-      <div className="mx-auto mt-8 inline-flex items-center gap-3 rounded-2xl bg-secondary px-6 py-4">
+      <div className="mx-auto mt-7 inline-flex max-w-full items-center gap-3 rounded-2xl bg-secondary px-5 py-4">
         <div className="text-left">
           <p className="text-xs tracking-[0.18em] text-muted-foreground uppercase">Booking reference</p>
-          <p className="font-display text-3xl font-extrabold text-secondary-foreground">{booking.reference}</p>
+          <p className="break-all font-mono text-base font-extrabold text-secondary-foreground sm:text-xl">{booking.reference}</p>
         </div>
         <Button variant="ghost" size="icon" aria-label="Copy reference" onClick={() => { navigator.clipboard?.writeText(booking.reference); toast.success("Reference copied"); }}><Copy /></Button>
       </div>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <ExternalButton href={whatsappLink(`Hi! My booking reference is ${booking.reference} for ${pkg.title}.`)} className="h-11 rounded-full px-6"><MessageCircle /> Message us on WhatsApp</ExternalButton>
-        <LinkButton href={`/my-trip?ref=${booking.reference}`} variant="outline" className="h-11 rounded-full px-6">Track on My trip</LinkButton>
+        <ExternalButton
+          href={whatsappLink(`Hi Through Vacations! My booking reference is ${booking.reference} for ${pkg.title} (${booking.startDate}, ${seats} traveller(s), ${booking.travellerType ?? "Standard"}). Let's discuss details & payment!`)}
+          className="h-12 rounded-full bg-[#25D366] px-6 text-white hover:bg-[#1fb85a]"
+        >
+          <MessageCircle /> Continue on WhatsApp
+        </ExternalButton>
+        <LinkButton href="/profile" variant="outline" className="h-12 rounded-full border-2 px-6">
+          <Ticket className="size-4" /> Track in My Profile
+        </LinkButton>
       </div>
-      <p className="mt-6 text-xs text-muted-foreground">Preview: this request is saved in this browser until the database is connected. <Link href="/admin/bookings" className="underline">See it in the travel desk</Link></p>
     </div>
   );
-}
-
-const Section = ({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) => (
-  <div><h2 className="text-4xl font-extrabold sm:text-5xl">{title}</h2><p className="mt-2 mb-7 text-muted-foreground">{sub}</p>{children}</div>
-);
-const Row = ({ k, v }: { k: string; v: string }) => (<div><dt className="text-xs tracking-[0.16em] text-muted-foreground uppercase">{k}</dt><dd className="mt-0.5 font-medium">{v}</dd></div>);
-function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (<div className="space-y-1.5"><Label>{label}</Label>{children}{error && <p role="alert" className="text-xs text-destructive">{error}</p>}</div>);
 }

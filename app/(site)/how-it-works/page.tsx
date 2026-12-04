@@ -20,7 +20,7 @@ const faqs = [
   ["Can you help with visas and passports?", "Yes, we offer visa assistance and passport services. Requirements depend on your destination and nationality."],
   ["I live outside India. Can I travel with you?", "Yes. International enquiries are welcome. Tell us your departure city, country and preferred budget currency in the quote form."],
   ["Do you organise group, corporate and student trips?", "Yes: friends and family groups, corporate trips, student industrial visits, camping and resort stays."],
-  ["Where are your offices?", "We have desks in Pondicherry and Chennai. Most planning happens over WhatsApp and phone, and you are welcome to visit either office by appointment."],
+  ["Where is your office?", "Our head office is in Puducherry (Abishegapakkam – 605 007). Most planning happens over WhatsApp and phone, and you are welcome to visit by appointment."],
   ["Can I change my dates after I reserve?", "Usually, yes. Tell your planner as early as you can. Changes depend on hotel and transport availability and are confirmed in writing."],
 ];
 

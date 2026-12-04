@@ -19,7 +19,7 @@ export function DeskShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
 
   useEffect(() => {
-    if (session === null) router.replace(`/admin/login?next=${encodeURIComponent(path)}`);
+    if (session === null) router.replace(`/sign-in?redirect_url=${encodeURIComponent(path)}`);
   }, [session, path, router]);
 
   if (!session) {
@@ -55,7 +55,7 @@ function TopBar() {
   ];
   const total = fresh.reduce((a, f) => a + f.n, 0);
   const locked = session?.role === "staff";
-  const options: { v: BranchView; label: string }[] = [{ v: "all", label: "Both offices" }, { v: "pondicherry", label: "Pondicherry" }, { v: "chennai", label: "Chennai" }];
+  const options: { v: BranchView; label: string }[] = [{ v: "all", label: "Puducherry HQ" }];
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur sm:px-4">
@@ -69,7 +69,7 @@ function TopBar() {
           </button>
         ))}
       </div>
-      <span className="ml-auto hidden rounded-full bg-sun/30 px-2.5 py-1 text-[0.7rem] font-bold text-sun-foreground md:inline dark:text-sun">Demo data · saved in this browser</span>
+      <span className="ml-auto hidden rounded-full bg-emerald-500/15 px-2.5 py-1 text-[0.7rem] font-bold text-emerald-700 md:inline dark:text-emerald-300">Cloudflare D1 · Live Auth</span>
 
       <DropdownMenu>
         <DropdownMenuTrigger className="relative ml-auto grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted md:ml-0" aria-label={`Notifications${total ? ` (${total})` : ""}`}>
@@ -102,7 +102,7 @@ function TopBar() {
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem render={<Link href="/" target="_blank" />}><ExternalLink /> Open website</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => { signOut(); router.replace("/admin/login"); }}><LogOut /> Sign out</DropdownMenuItem>
+          <DropdownMenuItem onClick={async () => { await signOut(); router.replace("/sign-in?redirect_url=%2Fadmin"); router.refresh(); }}><LogOut /> Sign out</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

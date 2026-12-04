@@ -2,9 +2,23 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "through-vacations-preview",
   "main": ".open-next/worker.js",
-  "compatibility_date": "2026-12-02",
+  "compatibility_date": "2026-12-03",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
   "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "TRAVEL_DB",
+      "database_name": "through-vacations-local",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations"
+    }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -18,8 +32,27 @@
       "account_id": "9bfa699a5ae8cc06e60b39e6151b25cd",
       "workers_dev": false,
       "preview_urls": false,
+      "observability": {
+        "enabled": true,
+        "traces": {
+          "enabled": true
+        }
+      },
       "routes": [
         { "pattern": "throughvacations.com", "custom_domain": true }
+      ],
+      "vars": {
+        "NEXT_PUBLIC_SITE_URL": "https://throughvacations.com",
+        "BETTER_AUTH_URL": "https://throughvacations.com",
+        "TRAVEL_TEAM_EMAILS": "hello@throughvacations.com,nivassri183@gmail.com"
+      },
+      "d1_databases": [
+        {
+          "binding": "TRAVEL_DB",
+          "database_name": "through-vacations-prod",
+          "database_id": "d80503b2-42bb-4cdd-b840-5269284163e6",
+          "migrations_dir": "migrations"
+        }
       ],
       "assets": {
         "directory": ".open-next/assets",

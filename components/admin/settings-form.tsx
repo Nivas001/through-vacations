@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { demoAccounts, useSession } from "@/lib/admin-auth";
+import { useSession } from "@/lib/admin-auth";
+import { COMPANY } from "@/lib/site";
 import { exportBackup, liveNotices, resetDemo, saveAnnouncement, saveSettings, useDb, useHydrated } from "@/lib/data/store";
 import { flapDate } from "@/components/layout/announcement-bar";
 import type { Announcement, Notice, SiteSettings } from "@/lib/types";
@@ -50,29 +51,36 @@ export function SettingsForm() {
             </div>
           </section>
           <section className="rounded-2xl border bg-card p-5">
-            <h2 className="font-sans text-sm font-extrabold">Team</h2>
+            <h2 className="font-sans text-sm font-extrabold">Team &amp; Authentication</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Protected by Better Auth on Cloudflare D1. Team access is controlled by role and <code>TRAVEL_TEAM_EMAILS</code>.</p>
             <ul className="mt-3 divide-y text-sm">
-              {demoAccounts.map((a) => (
-                <li key={a.email} className="flex items-center gap-3 py-2.5">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-secondary-foreground">{a.name.slice(0, 1)}</span>
-                  <span className="min-w-0 flex-1"><span className="block font-medium">{a.name}</span><span className="block truncate text-xs text-muted-foreground">{a.email}</span></span>
-                  {session?.email === a.email && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-brand">You</span>}
+              {COMPANY.founders.map((f) => (
+                <li key={f.name} className="flex items-center gap-3 py-2.5">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-xs font-bold text-secondary-foreground">{f.name.slice(0, 1)}</span>
+                  <span className="min-w-0 flex-1"><span className="block font-medium">{f.name}</span><span className="block truncate text-xs text-muted-foreground">{f.role} · {f.education}</span></span>
                 </li>
               ))}
+              {session && (
+                <li className="flex items-center gap-3 py-2.5">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{session.name.slice(0, 1)}</span>
+                  <span className="min-w-0 flex-1"><span className="block font-medium">{session.name}</span><span className="block truncate text-xs text-muted-foreground">{session.email}</span></span>
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-brand">Signed in</span>
+                </li>
+              )}
             </ul>
           </section>
           <section className="rounded-2xl border bg-card p-5">
-            <h2 className="font-sans text-sm font-extrabold">Coming with the database</h2>
+            <h2 className="font-sans text-sm font-extrabold">Live Stack Status</h2>
             <ul className="mt-3 space-y-3 text-sm">
               {[
-                { icon: Database, t: "Shared records", d: "Both offices see the same bookings in real time, on any device." },
-                { icon: ShieldCheck, t: "Real staff sign-in", d: "Personal accounts with office-level access." },
-                { icon: Mail, t: "Email alerts", d: "A message to the right office for every new request." },
-                { icon: Wallet, t: "Online payments", d: "Optional advance payments with receipts." },
+                { icon: Database, t: "Cloudflare D1 database", d: "Bookings, quotes, service enquiries, chats, departures and CMS settings persist in TRAVEL_DB." },
+                { icon: ShieldCheck, t: "Better Auth (No Clerk)", d: "Email + password and optional Google OAuth sessions stored natively in D1." },
+                { icon: Mail, t: "Workspace Mail", d: "Official directory led by hello@throughvacations.com (+ info@, sales@, booking@, b2b@ aliases)." },
+                { icon: Wallet, t: "Payments & GST", d: "Direct confirmation now; GST invoicing planned for January 2027." },
               ].map(({ icon: Icon, t, d }) => (
                 <li key={t} className="flex gap-3">
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Icon className="size-4" /></span>
-                  <span><span className="flex items-center gap-2 font-medium">{t}<CircleDashed className="size-3.5 text-muted-foreground" /></span><span className="text-xs text-muted-foreground">{d}</span></span>
+                  <span><span className="flex items-center gap-2 font-medium">{t}<CircleDashed className="size-3.5 text-emerald-600" /></span><span className="text-xs text-muted-foreground">{d}</span></span>
                 </li>
               ))}
             </ul>

@@ -4,7 +4,6 @@ import { CheckCircle2, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { createMessage } from "@/lib/data/store";
 import { branchForCity } from "@/lib/site";
 import type { BranchId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -38,12 +37,19 @@ export function CallbackDialog() {
     e.preventDefault();
     setTried(true);
     if (bad.name || bad.phone) return;
-    await createMessage({
-      name: v.name.trim(), email: "", phone: v.phone.trim(),
-      subject: `Call back request · ${v.slot}`,
-      message: `Please call ${v.slot.toLowerCase()}.${about ? ` Interested in ${about}.` : ""}${v.city ? ` Based in ${v.city}.` : ""}`,
-      branch: v.branch === "auto" ? branchForCity(v.city) : v.branch,
+    const res = await fetch("/api/services", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: "callback",
+        name: v.name.trim(),
+        phone: v.phone.trim(),
+        when: v.slot,
+        topic: `${about ? about : "General trip enquiry"}${v.city ? ` (${v.city})` : ""}`,
+        branch: v.branch === "auto" ? branchForCity(v.city) : v.branch,
+      }),
     });
+    if (!res.ok) return;
     setDone(true);
     setV((x) => ({ ...x, name: "", phone: "", city: "" }));
   }

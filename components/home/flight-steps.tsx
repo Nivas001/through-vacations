@@ -5,10 +5,10 @@ import { Plane } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const steps = [
-  { n: "01", code: "IDEA", title: "Pick or describe", body: "Browse a holiday you like, or tell us the trip you have in mind." },
-  { n: "02", code: "DATE", title: "Reserve your dates", body: "Choose dates and travellers. We hold your request while we confirm details." },
-  { n: "03", code: "PLAN", title: "We tailor it", body: "Your planner refines stays, transfers and activities and sends a personal quote." },
-  { n: "04", code: "GO", title: "Go through it", body: "Pay the team directly once you are happy, then travel with support on call." },
+  { n: "01", code: "EXPLORE", title: "Pick a trip", body: "Browse Domestic & International tours or check full itineraries, seats & rules on Upcoming Stranger Trips." },
+  { n: "02", code: "BLOCK", title: "Block your seats", body: "Login, choose how many seats you need (Solo, Couple, Family or Group), and hold them instantly — no online payment." },
+  { n: "03", code: "CHAT", title: "Confirm on WhatsApp", body: "Our Puducherry desk chats with you on WhatsApp, call, or email to personalize everything and complete payment." },
+  { n: "04", code: "TRACK", title: "Track in Profile", body: "Once confirmed, view your final itinerary, hotels, pickup times, coordinator, payments & vouchers live in Profile." },
 ];
 
 /** "How it works" as a flight: a plane follows your scroll along the route and lights up each step. */

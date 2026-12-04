@@ -1,17 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, CheckCircle2, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Counter } from "@/components/packages/booking-widget";
 import { LinkButton } from "@/components/brand/link-button";
 import { OfficePicker, type OfficeChoice } from "@/components/contact/office-picker";
-import { createEnquiry } from "@/lib/data/store";
+import { postTravel } from "@/lib/travel/client";
 import { quoteSchema, type QuoteInput } from "@/lib/validation";
 import type { Enquiry, TravelStyle } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,8 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
   const [step, setStep] = useState(0);
   const [done, setDone] = useState<Enquiry | null>(null);
   const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const requestKey = useRef<string | null>(null);
   const [office, setOffice] = useState<OfficeChoice>("auto");
   const form = useForm<QuoteInput>({
     resolver: zodResolver(quoteSchema) as never,
@@ -43,9 +45,15 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
   async function submit() {
     if (!(await form.trigger())) return;
     setBusy(true);
-    const v = form.getValues();
-    setDone(await createEnquiry({ ...v, styles: v.styles as TravelStyle[], ...(office !== "auto" && { branch: office }) }));
-    setBusy(false);
+    setSubmitError("");
+    requestKey.current ??= crypto.randomUUID();
+    try {
+      setDone(await postTravel<Enquiry>("quote", { ...form.getValues(), requestKey: requestKey.current, ...(office !== "auto" && { branch: office }) }));
+    } catch (cause) {
+      setSubmitError(cause instanceof Error ? cause.message : "We couldn’t send your request. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (done)
@@ -54,8 +62,8 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
         <CheckCircle2 className="mx-auto size-14 text-brand" />
         <h2 className="mt-5 text-5xl font-extrabold">Quote request sent</h2>
         <p className="mx-auto mt-3 max-w-md text-muted-foreground">A planner will review it and get in touch with a personal itinerary and price. Nothing has been charged.</p>
-        <button className="mx-auto mt-7 inline-flex items-center gap-2 rounded-2xl bg-secondary px-5 py-3 font-display text-3xl font-extrabold text-secondary-foreground" onClick={() => { navigator.clipboard?.writeText(done.reference); toast.success("Reference copied"); }}>
-          {done.reference} <Copy className="size-4" />
+        <button className="mx-auto mt-7 inline-flex max-w-full items-center gap-2 break-all rounded-2xl bg-secondary px-4 py-3 font-mono text-base font-extrabold text-secondary-foreground sm:text-xl" onClick={() => { navigator.clipboard?.writeText(done.reference); toast.success("Reference copied"); }}>
+          {done.reference} <Copy className="size-4 shrink-0" />
         </button>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <LinkButton href={`/my-trip?ref=${done.reference}`} className="h-11 rounded-full px-6">Track on My trip</LinkButton>
@@ -67,6 +75,7 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
 
   return (
     <div className="rounded-3xl border bg-card p-6 sm:p-10">
+      {submitError && <p role="alert" className="mb-4 text-sm text-destructive">{submitError}</p>}
       <div className="mb-8 flex items-center gap-3" aria-label={`Step ${step + 1} of 3`}>
         {[0, 1, 2].map((i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-primary" : "bg-muted")} />)}
       </div>
@@ -124,5 +133,5 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
 }
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
-  return (<div className="space-y-1.5"><Label>{label}</Label>{children}{error && <p role="alert" className="text-xs text-destructive">{error}</p>}</div>);
+  return (<label className="block space-y-1.5"><span className="block text-sm font-medium">{label}</span>{children}{error && <span role="alert" className="block text-xs text-destructive">{error}</span>}</label>);
 }

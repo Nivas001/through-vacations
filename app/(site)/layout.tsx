@@ -16,18 +16,34 @@ import { footerLinks, legalLinks, nav } from "@/lib/site";
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const packages = await getPackages();
   const catalog = packages.map((p) => ({ slug: p.slug, title: p.title, destination: p.destination, image: p.image, nights: p.nights }));
+  const pageLinks = new Map([...footerLinks, ...legalLinks, ...nav].map((item) => [item.href, item]));
   const searchItems: SearchItem[] = [
-    ...packages.map((p) => ({ kind: "Holiday" as const, title: p.title, sub: `${p.durationLabel} · ${p.region}`, href: `/packages/${p.slug}`, image: p.image, keywords: `${p.destination} ${p.tagline} ${p.styles.join(" ")} ${p.highlights.join(" ")}` })),
+    ...packages.map((p) => ({ kind: "Holiday" as const, title: p.title, sub: `${p.durationLabel} · ${p.region === "India" ? "Domestic" : "International"}`, href: `/packages/${p.slug}`, image: p.image, keywords: `${p.destination} ${p.tagline} ${p.styles.join(" ")} ${p.highlights.join(" ")}` })),
     ...(await getDestinations()).map((d) => ({ kind: "Destination" as const, title: d.name, sub: `${d.packages.length} holiday${d.packages.length > 1 ? "s" : ""} · ${d.region}`, href: `/destinations/${d.slug}`, image: d.image })),
     ...stories.map((s) => ({ kind: "Story" as const, title: s.title, sub: `${s.kicker} · ${s.read}`, href: `/journal/${s.slug}`, image: s.image, keywords: s.category })),
-    ...[...nav, ...footerLinks, ...legalLinks].map((n) => ({ kind: "Page" as const, title: n.label, sub: "Page", href: n.href, keywords: ({ "/faq": "questions visa payment cancel refund", "/contact": "office address phone whatsapp pondicherry chennai", "/terms": "cancellation refund policy rules", "/my-trip": "booking status reference login track payment", "/offers": "deals discount price sale", "/groups": "corporate student college company team", "/time-zones": "time zone clock world call timezone difference" } as Record<string, string>)[n.href] ?? "" })),
+    ...Array.from(pageLinks.values(), (n) => ({
+      kind: "Page" as const,
+      title: n.label,
+      sub: "Page",
+      href: n.href,
+      keywords: ({
+        "/domestic": "india domestic tours solo couples family",
+        "/international": "abroad overseas international tours solo couples family",
+        "/upcoming": "stranger trips group departures block seats",
+        "/services": "b2b ground handling passport assistance flight bookings corporate groups",
+        "/profile": "my trip booking status payment receipts itinerary vouchers login",
+        "/faq": "questions visa payment cancel refund",
+        "/contact": "office address phone whatsapp pondicherry puducherry",
+        "/terms": "cancellation refund policy rules",
+        "/offers": "deals discount price sale",
+      } as Record<string, string>)[n.href] ?? "",
+    })),
   ];
   return (
     <SavedProvider catalog={catalog}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
         Skip to content
       </a>
-      {/* usePathname() is runtime data, so the header streams in behind a same-height placeholder. */}
       <Suspense fallback={<div className="h-[84px]" />}>
         <Header />
       </Suspense>
@@ -35,7 +51,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>{children}</Suspense>
       </main>
       <Footer />
-      <ScrollFX />
+      <Suspense fallback={null}><ScrollFX /></Suspense>
       <div className="scroll-progress" aria-hidden />
       <ContactFab />
       <BackToTop />

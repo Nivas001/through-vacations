@@ -34,7 +34,9 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
     <>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-6 sm:px-6">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Link href="/packages" className="hover:text-foreground">Holidays</Link>
+          <Link href={pkg.region === "India" ? "/domestic" : "/international"} className="hover:text-foreground">
+            {pkg.region === "India" ? "Domestic" : "International"}
+          </Link>
           <ChevronRight className="size-3.5" />
           <span className="text-foreground">{pkg.destination}</span>
         </nav>

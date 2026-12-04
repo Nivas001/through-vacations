@@ -1,0 +1,177 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { COMPANY, siteDefaults, siteUrl, whatsappLink } from "@/lib/site";
+
+type NotifyEnv = CloudflareEnv & {
+  RESEND_API_KEY?: string;
+  RESEND_FROM?: string;
+  DESK_NOTIFY_EMAIL?: string;
+};
+
+export type LeadNotice = {
+  kind: "booking" | "seat_hold" | "quote" | "flight" | "passport" | "b2b" | "contact" | "callback";
+  reference: string;
+  customerName: string;
+  customerEmail?: string;
+  customerPhone?: string;
+  summary: string;
+  detailsLines?: string[];
+  whatsappMessage?: string;
+};
+
+function esc(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+async function sendResend(apiKey: string, payload: { from: string; to: string[]; reply_to?: string; subject: string; html: string }) {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    console.error("Resend email delivery failed", { status: res.status, body });
+  }
+}
+
+async function getResendConfig() {
+  const { env, ctx } = await getCloudflareContext({ async: true });
+  const cfg = env as NotifyEnv;
+  const apiKey = cfg.RESEND_API_KEY || process.env.RESEND_API_KEY;
+  const from = cfg.RESEND_FROM || process.env.RESEND_FROM || `${COMPANY.brand} <${COMPANY.emails.general}>`;
+  const deskTo = cfg.DESK_NOTIFY_EMAIL || process.env.DESK_NOTIFY_EMAIL || COMPANY.emails.general;
+  return { apiKey, from, deskTo, ctx };
+}
+
+/**
+ * Non-blocking transactional email dispatcher using Resend over fetch (Cloudflare Workers compatible).
+ * Automatically runs via ctx.waitUntil() when RESEND_API_KEY is configured; safely logs and returns otherwise.
+ */
+export async function dispatchLeadNotifications(notice: LeadNotice) {
+  try {
+    const { apiKey, from, deskTo, ctx } = await getResendConfig();
+    if (!apiKey) {
+      console.info(JSON.stringify({ event: "lead_recorded", kind: notice.kind, reference: notice.reference, emailConfigured: false }));
+      return;
+    }
+
+    const kindLabel = notice.kind === "seat_hold" ? "SEATS BLOCKED" : notice.kind.toUpperCase();
+    const extraHtml = notice.detailsLines?.length
+      ? `<ul style="margin:0 0 16px;padding-left:18px;color:#374151;line-height:1.6">${notice.detailsLines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`
+      : "";
+    const waHref = whatsappLink(notice.whatsappMessage || `Hi Through Vacations! Regarding my reference ${notice.reference}.`);
+
+    const work = async () => {
+      const deskHtml = `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111827">
+          <p style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1e4be6;margin:0">Through Vacations · ${esc(kindLabel)}</p>
+          <h2 style="margin:8px 0 16px;font-size:22px">${esc(notice.reference)} — ${esc(notice.customerName)}</h2>
+          <p style="margin:0 0 12px;line-height:1.5"><strong>Summary:</strong> ${esc(notice.summary)}</p>
+          ${extraHtml}
+          ${notice.customerPhone ? `<p style="margin:0 0 6px"><strong>Phone / WhatsApp:</strong> ${esc(notice.customerPhone)}</p>` : ""}
+          ${notice.customerEmail ? `<p style="margin:0 0 16px"><strong>Email:</strong> ${esc(notice.customerEmail)}</p>` : ""}
+          <p style="margin:20px 0 0"><a href="${siteUrl}/admin/website" style="display:inline-block;background:#1e4be6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Open Travel Desk</a></p>
+        </div>
+      `;
+
+      const jobs: Promise<void>[] = [
+        sendResend(apiKey, {
+          from,
+          to: [deskTo],
+          ...(notice.customerEmail ? { reply_to: notice.customerEmail } : {}),
+          subject: `[${kindLabel}] ${notice.reference} · ${notice.customerName}`,
+          html: deskHtml,
+        }),
+      ];
+
+      if (notice.customerEmail) {
+        const headline = notice.kind === "seat_hold"
+          ? `Your seats are temporarily blocked, ${esc(notice.customerName)}`
+          : `We received your booking request, ${esc(notice.customerName)}`;
+        const custHtml = `
+          <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111827">
+            <p style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1e4be6;margin:0">${COMPANY.brand} · ${COMPANY.tagline}</p>
+            <h2 style="margin:8px 0 12px;font-size:22px">${headline}</h2>
+            <p style="margin:0 0 12px;line-height:1.5">Your reference number is <strong>${esc(notice.reference)}</strong>.</p>
+            <p style="margin:0 0 12px;line-height:1.5;color:#4b5563">${esc(notice.summary)}</p>
+            ${extraHtml}
+            <p style="margin:0 0 20px;line-height:1.5;color:#4b5563">Our Puducherry travel desk (${COMPANY.hours}) will connect with you on WhatsApp/call to finalize details and payment. Once confirmed, your full itinerary, hotels, transport, and payment receipts will appear live in your Profile.</p>
+            <p style="margin:0 0 12px">
+              <a href="${waHref}" style="display:inline-block;background:#25D366;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700;margin-right:8px">Chat on WhatsApp</a>
+              <a href="${siteUrl}/profile" style="display:inline-block;background:#1e4be6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Open My Profile</a>
+            </p>
+            <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0" />
+            <p style="font-size:12px;color:#6b7280;margin:0">${COMPANY.brand} · ${COMPANY.address} · ${siteDefaults.phone}</p>
+          </div>
+        `;
+        jobs.push(
+          sendResend(apiKey, {
+            from,
+            to: [notice.customerEmail],
+            reply_to: COMPANY.emails.general,
+            subject: notice.kind === "seat_hold"
+              ? `Through Vacations — Seats Blocked (${notice.reference})`
+              : `Through Vacations — Request ${notice.reference} received`,
+            html: custHtml,
+          }),
+        );
+      }
+
+      await Promise.allSettled(jobs);
+    };
+
+    if (ctx?.waitUntil) ctx.waitUntil(work());
+    else void work();
+  } catch (cause) {
+    console.error("Lead notification skipped", cause);
+  }
+}
+
+export async function dispatchTripUpdateEmail(input: {
+  customerEmail: string;
+  customerName: string;
+  reference: string;
+  tripTitle: string;
+  statusLabel: string;
+  note?: string;
+}) {
+  if (!input.customerEmail) return;
+  try {
+    const { apiKey, from, ctx } = await getResendConfig();
+    if (!apiKey) {
+      console.info(JSON.stringify({ event: "trip_update_email_skipped", reference: input.reference, emailConfigured: false }));
+      return;
+    }
+
+    const work = async () => {
+      const html = `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111827">
+          <p style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1e4be6;margin:0">${COMPANY.brand} · Trip Update</p>
+          <h2 style="margin:8px 0 12px;font-size:22px">Your trip details are ready, ${esc(input.customerName)}</h2>
+          <p style="margin:0 0 10px;line-height:1.5"><strong>Trip:</strong> ${esc(input.tripTitle)} (${esc(input.reference)})</p>
+          <p style="margin:0 0 12px;line-height:1.5"><strong>Status:</strong> ${esc(input.statusLabel)}</p>
+          ${input.note ? `<p style="margin:0 0 16px;padding:12px;background:#f3f4f6;border-radius:8px;line-height:1.5;color:#374151">${esc(input.note)}</p>` : ""}
+          <p style="margin:0 0 20px;line-height:1.5;color:#4b5563">Sign in to your Through Vacations Profile to view your confirmed itinerary, hotel details, pickup schedule, coordinator contact, payment summary, and vouchers.</p>
+          <p style="margin:0"><a href="${siteUrl}/profile" style="display:inline-block;background:#1e4be6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">View My Trip in Profile</a></p>
+          <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0" />
+          <p style="font-size:12px;color:#6b7280;margin:0">${COMPANY.brand} · ${siteDefaults.phone}</p>
+        </div>
+      `;
+      await sendResend(apiKey, {
+        from,
+        to: [input.customerEmail],
+        reply_to: COMPANY.emails.general,
+        subject: `Through Vacations — Trip details updated (${input.reference})`,
+        html,
+      });
+    };
+
+    if (ctx?.waitUntil) ctx.waitUntil(work());
+    else void work();
+  } catch (cause) {
+    console.error("Trip update email failed", cause);
+  }
+}

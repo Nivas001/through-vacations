@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Through Vacations",
     short_name: "Through",
-    description: "Curated holidays across India and beyond, from Pondicherry and Chennai.",
+    description: "Through Vacations Destinations LLP — Domestic & international tour packages, flights, and South India B2B ground arrangements from Puducherry.",
     start_url: "/",
     display: "standalone",
     background_color: "#f1f3fa",

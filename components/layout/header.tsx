@@ -3,12 +3,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, BookOpen, Compass, Heart, Info, Map, Menu, Phone, Search, SlidersHorizontal, Tag, X } from "lucide-react";
+import {
+  ArrowUpRight, CalendarRange, Compass, Globe2, Heart, Home, Menu, Phone, Search, User, X,
+} from "lucide-react";
+import { useSession } from "@/lib/auth/client";
 import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { openSearch } from "@/components/search/site-search";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/brand/logo";
+import { UpcomingList, UpcomingMenu } from "./upcoming-menu";
 import { LinkButton } from "@/components/brand/link-button";
 import { Appearance } from "./appearance";
 import { DeparturesTicker } from "./announcement-bar";
@@ -17,18 +21,8 @@ import { nav } from "@/lib/site";
 import { useContactLinks } from "@/lib/data/live";
 import { cn } from "@/lib/utils";
 
-const icons: Record<string, React.ComponentType<{ className?: string }>> = {
-  "/packages": Compass,
-  "/offers": Tag,
-  "/couples": Heart,
-  "/destinations": Map,
-  "/trip-shaper": SlidersHorizontal,
-  "/journal": BookOpen,
-  "/about": Info,
-};
-
-/** The five links that earn a place in the bar; the rest live in the footer and the phone menu. */
-const primary = ["/packages", "/destinations", "/offers", "/couples", "/about"];
+/** The five primary navbar links, in exact order. */
+const primary = ["/", "/domestic", "/international", "/upcoming", "/about"];
 
 /** How far the home page scrolls before the headline nears the bar and clear glass stops being readable. */
 const CLEAR_GLASS_PX = 96;
@@ -45,11 +39,20 @@ function Perf({ className, over }: { className?: string; over: boolean }) {
 export function Header() {
   const contact = useContactLinks();
   const path = usePathname();
+  const { data: authSession } = useSession();
+  const user = authSession?.user;
+  const isSignedIn = Boolean(user);
+  const firstName = (user?.name?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || "Profile").slice(0, 14);
   const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const { saved, setOpen } = useSaved();
+
   /** Clear glass with white text while the home hero is behind it; nearly solid everywhere else. */
   const over = path === "/" && !pastHero;
+  const loginHref = path && path !== "/" && !path.startsWith("/sign-")
+    ? `/sign-in?redirect_url=${encodeURIComponent(path)}`
+    : "/sign-in?redirect_url=%2Fprofile";
 
   useEffect(() => {
     const on = () => {
@@ -61,11 +64,21 @@ export function Header() {
     return () => window.removeEventListener("scroll", on);
   }, []);
 
+  const primaryItems = primary
+    .map((href) => nav.find((n) => n.href === href))
+    .filter((x): x is (typeof nav)[number] => Boolean(x));
+
+  const mobileQuick = [
+    { href: "/", label: "Home", icon: Home },
+    { href: "/domestic", label: "Domestic", icon: Compass },
+    { href: "/international", label: "Intl", icon: Globe2 },
+    { href: "/upcoming", label: "Upcoming", icon: CalendarRange },
+    { href: isSignedIn ? "/profile" : loginHref, label: isSignedIn ? firstName : "Login", icon: User },
+  ];
+
   return (
     <>
       <div className="h-[calc(76px+var(--banner-h,0px))] lg:h-[calc(88px+var(--banner-h,0px))]" aria-hidden />
-      {/* Once you scroll, the departures ticker tucks away and the ticket stays. */}
-      {/* The bar floats, so only the ticker and the ticket take clicks; the page stays clickable around them. */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 transition-transform duration-500 ease-out print:hidden" style={scrolled ? { transform: "translateY(calc(-1 * var(--banner-h, 0px)))" } : undefined}>
         <div className="pointer-events-auto">
           <DeparturesTicker />
@@ -79,50 +92,85 @@ export function Header() {
               </div>
               <Perf over={over} />
 
-              {/* links, numbered like fields on a pass */}
+              {/* links: Home, Domestic, International, Upcoming, About */}
               <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
-                {nav.filter((n) => primary.includes(n.href)).sort((a, b) => primary.indexOf(a.href) - primary.indexOf(b.href)).map((n, i) => {
-                  const active = path.startsWith(n.href);
+                {primaryItems.map((n, i) => {
+                  const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
+                  if (n.href === "/upcoming") return <UpcomingMenu key={n.href} index={i + 1} over={over} active={active} />;
                   return (
                     <Link
                       key={n.href}
                       href={n.href}
                       aria-current={active ? "page" : undefined}
-                      className={cn("flex flex-col items-center rounded-xl px-3.5 py-1.5 transition-colors xl:px-4", active ? "bg-secondary text-foreground" : over ? "text-white hover:bg-white/15" : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground")}
+                      className={cn(
+                        "flex flex-col items-center rounded-xl px-3 py-1.5 transition-colors xl:px-4",
+                        active
+                          ? "bg-secondary text-foreground"
+                          : over
+                            ? "text-white hover:bg-white/15"
+                            : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground",
+                      )}
                     >
-                      <span className={cn("font-mono text-[0.58rem] font-extrabold tracking-[0.18em]", active ? "text-brand" : over ? "text-sun" : "text-foreground/60")}>{String(i + 1).padStart(2, "0")}</span>
-                      <span className="text-[0.92rem] leading-tight font-bold">{n.label}</span>
+                      <span className={cn("font-mono text-[0.58rem] font-extrabold tracking-[0.18em]", active ? "text-brand" : over ? "text-sun" : "text-foreground/60")}>
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-[0.92rem] leading-tight font-bold whitespace-nowrap">{n.label}</span>
                     </Link>
                   );
                 })}
               </nav>
 
-              {/* the two things people reach for */}
-              <div className={cn("ml-auto flex items-center gap-0.5 pr-1.5 transition-colors duration-300 lg:ml-0 lg:border-l lg:px-2", over ? "lg:border-white/30" : "lg:border-foreground/15")}>
-                <button type="button" onClick={openSearch} aria-label="Search (Ctrl K)" title="Search (Ctrl K)" className={cn("grid size-10 place-items-center rounded-full transition", over ? "text-white hover:bg-white/15" : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground")}>
-                  <Search className="size-[1.1rem]" />
-                </button>
+              {/* right utility icons: Favourite icon & Search icon */}
+              <div className={cn("ml-auto flex items-center gap-0.5 pr-1.5 transition-colors duration-300 lg:ml-0 lg:border-l lg:px-2.5", over ? "lg:border-white/30" : "lg:border-foreground/15")}>
                 <button
                   type="button"
                   onClick={() => setOpen(true)}
                   aria-label={`Saved trips${saved.length ? ` (${saved.length})` : ""}`}
+                  title="Favourites"
                   className={cn("relative grid size-10 place-items-center rounded-full transition", over ? "text-white hover:bg-white/15" : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground")}
                 >
                   <Heart className={cn("size-[1.1rem]", saved.length && "fill-rose-500 stroke-rose-500")} />
                   {saved.length > 0 && <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.6rem] font-bold text-primary-foreground">{saved.length}</span>}
                 </button>
+                <button
+                  type="button"
+                  onClick={openSearch}
+                  aria-label="Search (Ctrl K)"
+                  title="Search (Ctrl K)"
+                  className={cn("grid size-10 place-items-center rounded-full transition", over ? "text-white hover:bg-white/15" : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground")}
+                >
+                  <Search className="size-[1.1rem]" />
+                </button>
               </div>
 
-              {/* stub: boarding */}
+              {/* yellow boarding pass stub: Next Trip Login / Profile with User Name */}
               <Perf over={over} className="hidden lg:block" />
-              <Link href="/plan" className="nav-stub hidden w-[188px] shrink-0 flex-col justify-center rounded-r-[18px] px-5 text-sun-foreground transition hover:brightness-105 lg:flex">
-                <span className="font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">BOARDING</span>
-                <span className="flex items-center gap-1.5 font-display text-xl leading-tight font-extrabold">Plan a trip <ArrowUpRight className="size-5" /></span>
-              </Link>
+              {isSignedIn ? (
+                <Link
+                  href="/profile"
+                  className="nav-stub hidden w-[196px] shrink-0 flex-col justify-center rounded-r-[18px] px-5 text-sun-foreground transition hover:brightness-105 lg:flex"
+                >
+                  <span className="font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">PROFILE</span>
+                  <span className="flex items-center gap-1.5 font-display text-xl leading-tight font-extrabold">
+                    <span className="truncate">{firstName}</span>
+                    <ArrowUpRight className="size-4 shrink-0" />
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  href={loginHref}
+                  className="nav-stub hidden w-[196px] shrink-0 flex-col justify-center rounded-r-[18px] px-5 text-sun-foreground transition hover:brightness-105 lg:flex"
+                >
+                  <span className="font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">NEXT TRIP</span>
+                  <span className="flex items-center gap-1.5 font-display text-xl leading-tight font-extrabold">
+                    Login <ArrowUpRight className="size-5 shrink-0" />
+                  </span>
+                </Link>
+              )}
 
               {/* phone and tablet: the yellow stub opens the menu */}
               <Perf over={over} className="lg:hidden" />
-              <Sheet>
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
                 <SheetTrigger render={<button type="button" className="nav-stub grid w-14 shrink-0 place-items-center rounded-r-[18px] text-sun-foreground lg:hidden" aria-label="Open menu" />}>
                   <Menu className="size-5" />
                 </SheetTrigger>
@@ -134,8 +182,31 @@ export function Header() {
                       <X className="size-6" />
                     </SheetClose>
                   </div>
-                  <nav aria-label="Mobile" className="mt-6 flex flex-col">
-                    {[{ href: "/", label: "Home", sub: "Start here", img: "/media/thailand.webp" }, ...nav, { href: "/my-trip", label: "My trip", sub: "Check a booking", img: "/media/dubai-2.webp" }, { href: "/contact", label: "Contact", sub: "Pondicherry and Chennai", img: "/media/pondicherry-2.webp" }].map((n) => (
+
+                  {/* Mobile Boarding Pass Login / Profile CTA */}
+                  <div className="mt-5">
+                    <SheetClose
+                      nativeButton={false}
+                      render={<Link href={isSignedIn ? "/profile" : loginHref} />}
+                      className="flex items-center justify-between rounded-2xl bg-sun px-5 py-4 text-sun-foreground"
+                    >
+                      <span>
+                        <span className="block font-mono text-[0.65rem] font-extrabold tracking-[0.2em] uppercase">
+                          {isSignedIn ? "PROFILE" : "NEXT TRIP"}
+                        </span>
+                        <span className="block font-display text-2xl leading-tight font-extrabold">
+                          {isSignedIn ? `Hi, ${firstName}` : "Login / Sign up"}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="size-6" />
+                    </SheetClose>
+                  </div>
+
+                  <nav aria-label="Mobile" className="mt-5 flex flex-col">
+                    {[
+                      ...nav,
+                      { href: "/contact", label: "Contact", sub: "Puducherry head office", img: "/media/pondicherry-2.webp" },
+                    ].map((n) => (
                       <SheetClose key={n.href} nativeButton={false} render={<Link href={n.href} />} className="group flex items-center gap-4 border-b border-white/20 py-2.5">
                         <Image src={n.img} alt="" width={64} height={64} className="size-12 rounded-xl object-cover" />
                         <span className="flex-1">
@@ -146,9 +217,14 @@ export function Header() {
                       </SheetClose>
                     ))}
                   </nav>
+
+                  <div className="mt-5 rounded-2xl border border-white/20 bg-white/5 p-2">
+                    <p className="px-3 pt-2 pb-1 text-[0.65rem] font-extrabold tracking-[0.18em] text-sun uppercase">Upcoming events</p>
+                    <UpcomingList dark limit={4} onNavigate={() => setMenuOpen(false)} />
+                  </div>
                   <div className="mt-4 flex flex-wrap gap-3">
-                    <LinkButton href="/plan" variant="sun" size="lg" className="h-12">Plan a trip <ArrowUpRight /></LinkButton>
-                    <a href={contact.whatsapp()} className="inline-flex h-12 items-center rounded-full border-2 border-white px-5 text-sm font-bold">WhatsApp</a>
+                    <LinkButton href="/services" variant="sun" size="lg" className="h-12">Services we provide <ArrowUpRight /></LinkButton>
+                    <a href={contact.whatsapp()} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-white px-5 text-sm font-bold">WhatsApp</a>
                     <a href={contact.tel} className="inline-flex h-12 items-center gap-2 px-2 text-sm text-white/80"><Phone className="size-4" />{contact.settings.phone}</a>
                   </div>
                   <Appearance className="mt-6 border-t border-white/20 pt-5" />
@@ -162,14 +238,20 @@ export function Header() {
       {/* phone: floating liquid tab bar */}
       <nav aria-label="Quick" className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 lg:hidden print:hidden">
         <ul className="liquid pointer-events-auto flex w-full max-w-sm items-center justify-between rounded-full p-1.5">
-          {nav.filter((n) => ["/packages", "/couples", "/destinations", "/trip-shaper"].includes(n.href)).map((n) => {
-            const Icon = icons[n.href];
-            const active = path.startsWith(n.href);
+          {mobileQuick.map(({ href, label, icon: Icon }) => {
+            const active = href === "/" ? path === "/" : path.startsWith(href.split("?")[0]);
             return (
-              <li key={n.href} className="flex-1">
-                <Link href={n.href} aria-current={active ? "page" : undefined} className={cn("flex h-12 flex-col items-center justify-center rounded-full text-[0.6rem] font-bold tracking-wide transition-colors", active ? "bg-primary text-primary-foreground" : "text-foreground/70")}>
-                  {Icon && <Icon className="size-[1.15rem]" />}
-                  {n.label.replace("Trip Shaper", "Shaper")}
+              <li key={href} className="flex-1">
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex h-12 flex-col items-center justify-center rounded-full text-[0.6rem] font-bold tracking-wide transition-colors",
+                    active ? "bg-primary text-primary-foreground" : "text-foreground/70",
+                  )}
+                >
+                  <Icon className="size-[1.15rem]" />
+                  <span className="max-w-[56px] truncate">{label}</span>
                 </Link>
               </li>
             );

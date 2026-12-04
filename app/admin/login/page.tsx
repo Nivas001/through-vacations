@@ -1,12 +1,5 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { LoginForm } from "@/components/admin/login-form";
-export const metadata: Metadata = { title: "Sign in" };
+import { redirect } from "next/navigation";
 
 export default function LoginPage() {
-  return (
-    <Suspense fallback={null}>
-      <LoginForm />
-    </Suspense>
-  );
+  redirect("/sign-in?redirect_url=%2Fadmin");
 }

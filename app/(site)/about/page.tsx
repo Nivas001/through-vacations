@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowUpRight, Briefcase, GraduationCap, Heart, MapPin, Mountain, Sun, Users } from "lucide-react";
-import { IG, about, whatsappLink } from "@/lib/site";
+import { COMPANY, GOOGLE_REVIEW_URL, IG, about, whatsappLink } from "@/lib/site";
 import { getPackage, getPackages } from "@/lib/data/packages";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
@@ -17,7 +17,11 @@ import { DestinationRing } from "@/components/about/destination-ring";
 import { SmoothScroll } from "@/components/fx/smooth-scroll";
 import { BrandFilm } from "@/components/about/brand-film";
 
-export const metadata: Metadata = { title: "About", description: "Through Vacations plans holidays across India and abroad from offices in Pondicherry and Chennai. How we think about trips, how we work and who we plan for." };
+export const metadata: Metadata = {
+  title: "About Us",
+  description:
+    "Established on 19 April 2025 in Puducherry by partners Vijay and Pagalavan (BCA, MBA – Tourism). Through Vacations delivers domestic & international holidays, flights, passport assistance, and South India B2B ground arrangements.",
+};
 
 const beliefs = [
   { t: "Slow beats packed", d: "A good trip leaves gaps. We would rather give you a long dinner than a fourth viewpoint." },
@@ -43,10 +47,10 @@ const choose = [
 ];
 
 const faqs = [
-  { q: "Where are you based?", a: "We started in Pondicherry and now have a desk in Chennai too. We welcome travellers from both cities, across India and abroad." },
+  { q: "Where are you based?", a: "Our head office is in Puducherry (Abishegapakkam – 605 007). We plan trips for travellers across Tamil Nadu, South India, nationwide, and abroad over WhatsApp, phone, and email." },
   { q: "Do you only sell fixed packages?", a: "No. The holidays on the site are starting points. We tailor the stays, pace and activities, and we also plan trips that are not listed." },
-  { q: "Do you handle flights, visas and hotels?", a: "We arrange stays, transfers and sightseeing, and support flights, visas and passport work where needed. Inclusions vary by trip and are confirmed in your quote." },
-  { q: "When do I pay?", a: "You get a personal quote first. Payment is arranged directly with the team once you are happy, not on the website." },
+  { q: "Do you handle flights and hotels?", a: "Yes. We arrange stays, transfers, sightseeing, domestic & international flight bookings, and B2B South India ground handling. Inclusions are confirmed in your quote." },
+  { q: "What is your booking payment policy?", a: "50% of the total package amount is payable at the time of booking, with the remaining 50% paid as per the schedule confirmed in your quote." },
   { q: "Can I change my plan after I get the quote?", a: "Yes. Quotes are a conversation. Tell your planner what to change and they will revise it." },
   { q: "Do you plan student and corporate trips?", a: "Yes. We support student industrial visits and corporate travel. Share group size, dates and goals through the plan form." },
 ];
@@ -54,7 +58,6 @@ const faqs = [
 export default async function AboutPage() {
   const pondy = await getPackage("pondicherry");
   const pondySlides = [pondy?.image ?? "/media/pondicherry.webp", ...(pondy?.gallery ?? [])].map((src) => ({ src }));
-  const hasStory = about.founder || about.founderStory;
   const all = await getPackages();
   // The journey follows Munnar & Alleppey; the other holidays fill the "website" screen.
   const order = ["munnar-alleppey", "andaman", "kashmir", "bali", "goa", "maldives"];
@@ -143,7 +146,7 @@ export default async function AboutPage() {
             <h2 className="text-4xl leading-[0.96] font-extrabold sm:text-6xl">Why <span className="accent-word text-sun">Pondicherry?</span></h2>
             <div className="mt-6 space-y-4 text-lg text-white/85">
               <p>It is a town that teaches you how to travel: walk instead of drive, linger at the table, ask the way and enjoy the detour. French-quarter streets, a long seafront promenade and the quiet of nearby Auroville.</p>
-              <p>It is also a handy base. Chennai is about three to four hours away by road, and many of our travellers start from there. That is why we now have a Chennai office as well, so travellers in both cities can sit down with a planner. We plan for travellers across India and abroad too.</p>
+              <p>It is also a great base for South India and international travel. From our Puducherry head office, we plan holidays for travellers across Tamil Nadu, India, and abroad — mostly over WhatsApp and phone, or in person by appointment.</p>
             </div>
             <ul className="mt-6 flex flex-wrap gap-2 text-sm font-bold">
               {["French Quarter", "Promenade", "Auroville", "Bike days"].map((t) => <li key={t} className="rounded-full border border-white/35 bg-white/10 px-4 py-1.5">{t}</li>)}
@@ -181,20 +184,27 @@ export default async function AboutPage() {
         {/* people */}
         <section className="mt-28">
           <div className="card-lift grid overflow-hidden rounded-[1.75rem] border bg-card lg:grid-cols-[0.8fr_1.2fr]">
-            <div className="grain relative flex min-h-[260px] items-end bg-[#070b24] p-8 text-white">
+            <div className="grain relative flex min-h-[260px] flex-col justify-end bg-[#070b24] p-8 text-white">
               <Sun className="absolute top-6 right-6 size-10 text-sun" />
-              <p className="font-display text-4xl leading-[1] font-extrabold">{hasStory && about.founder ? about.founder : "The people behind your trip"}</p>
+              <p className="text-xs font-bold tracking-[0.2em] text-sun uppercase">Est. {COMPANY.established} · Puducherry</p>
+              <p className="mt-2 font-display text-4xl leading-[1] font-extrabold">{about.founder}</p>
+              <p className="mt-2 text-sm text-white/75">Managing Partners · BCA &amp; MBA (Tourism)</p>
             </div>
             <div className="p-8 sm:p-12">
-              {about.founderStory ? (
-                <p className="text-xl leading-snug">{about.founderStory}</p>
-              ) : (
-                <>
-                  <p className="text-xl leading-snug">Behind every itinerary is a planner who has thought about your dates, your pace and the weather. You can message them, ask silly questions and change your mind.</p>
-                  <p className="mt-4 text-muted-foreground">Want to know who will plan your trip? Ask when you enquire, and we will introduce you before you commit to anything.</p>
-                </>
-              )}
-              <ExternalButton href={whatsappLink("Hi Through Vacations! I'd like to talk to a planner.")} className="mt-6 h-12 px-6">Talk to a planner <ArrowUpRight /></ExternalButton>
+              <p className="text-xl leading-snug">{about.founderStory}</p>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                {COMPANY.founders.map((f) => (
+                  <div key={f.name} className="rounded-2xl border bg-background/60 p-4">
+                    <p className="font-display text-lg font-extrabold">{f.name}</p>
+                    <p className="text-xs font-semibold text-brand">{f.role}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{f.education}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <ExternalButton href={whatsappLink("Hi Through Vacations! I'd like to talk to a planner.")} className="h-12 px-6">Talk to a planner <ArrowUpRight /></ExternalButton>
+                <ExternalButton href={GOOGLE_REVIEW_URL} variant="outline" className="h-12 border-2 border-foreground px-6">Google Reviews <ArrowUpRight /></ExternalButton>
+              </div>
             </div>
           </div>
         </section>
@@ -215,7 +225,7 @@ export default async function AboutPage() {
         {/* find us */}
         <section className="mt-28">
           <div className="flex flex-wrap items-end justify-between gap-6">
-            <SectionHeading eyebrow="Find us" title="Say *hello*">Two offices, one team. Message us any time, or visit by appointment.</SectionHeading>
+            <SectionHeading eyebrow="Find us" title="Say *hello*">Based in Puducherry. Message us any time, or visit our head office by appointment.</SectionHeading>
             <div className="flex flex-wrap gap-3">
               <ExternalButton href={whatsappLink()} size="lg" className="h-12 px-6">Chat on WhatsApp <ArrowUpRight /></ExternalButton>
               <ExternalButton href={IG} variant="outline" size="lg" className="h-12 border-2 border-foreground px-6">Instagram</ExternalButton>

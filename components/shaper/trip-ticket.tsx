@@ -2,7 +2,7 @@ import { Plane } from "lucide-react";
 import type { Booking, TripPass } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const statusLabel: Record<Booking["status"], string> = { new: "Requested", contacted: "In planning", confirmed: "Confirmed", paid: "Paid", completed: "Completed", cancelled: "Cancelled" };
+const statusLabel: Record<Booking["status"], string> = { held: "Seats blocked", new: "Requested", contacted: "In planning", confirmed: "Confirmed", paid: "Paid", completed: "Completed", cancelled: "Cancelled" };
 
 /** A barcode-style pattern drawn from the reference. Decorative: nothing scans it, the reference is printed under it. */
 export function Barcode({ text, className }: { text: string; className?: string }) {

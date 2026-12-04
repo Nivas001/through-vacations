@@ -30,7 +30,7 @@ export function AdminSidebar() {
       label: "Website",
       items: [
         { href: "/admin/packages", label: "Holidays", icon: Package },
-        { href: "/admin/departures", label: "Upcoming trips", icon: CalendarRange },
+        { href: "/admin/website", label: "Website travel desk", icon: CalendarRange },
         { href: "/admin/offers", label: "Offers", icon: Tag },
         { href: "/admin/journal", label: "Journal", icon: BookOpen },
         { href: "/admin/faqs", label: "FAQs", icon: HelpCircle },

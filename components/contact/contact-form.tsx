@@ -1,31 +1,38 @@
 "use client";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { createMessage } from "@/lib/data/store";
 import { contactSchema, type ContactInput } from "@/lib/validation";
-import type { BranchId } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
-const topics = ["Planning a holiday", "A booking I made", "Visa or passport help", "Group or corporate trip", "Something else"];
+const topics = ["Planning a holiday", "Flight bookings", "B2B partnership", "A booking I made", "Group or corporate trip", "Something else"];
 
 export function ContactForm() {
   const [sent, setSent] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState("");
   const form = useForm<ContactInput>({
     resolver: zodResolver(contactSchema) as never,
     defaultValues: { name: "", email: "", phone: "", subject: topics[0], message: "", branch: "pondicherry" },
     mode: "onTouched",
   });
-  const { register, formState: { errors, isSubmitting }, setValue } = form;
-  const branch = useWatch({ control: form.control, name: "branch" });
+  const { register, formState: { errors, isSubmitting } } = form;
 
   const onSubmit = form.handleSubmit(async (v) => {
-    await createMessage({ ...v, phone: v.phone ?? "" });
+    setSubmitError("");
+    const res = await fetch("/api/services", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "contact", ...v, phone: v.phone ?? "" }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      setSubmitError((data as { error?: string }).error || "Could not send message right now.");
+      return;
+    }
     setSent(v.name.split(" ")[0]);
     form.reset();
   });
@@ -52,16 +59,8 @@ export function ContactForm() {
       <Field label="About">
         <select className="h-11 w-full rounded-lg border bg-background px-3 text-sm" {...register("subject")}>{topics.map((t) => <option key={t}>{t}</option>)}</select>
       </Field>
-      <div className="sm:col-span-2">
-        <Label className="mb-2 block">Nearest office</Label>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Nearest office">
-          {(["pondicherry", "chennai"] as BranchId[]).map((b) => (
-            <button key={b} type="button" role="radio" aria-checked={branch === b} onClick={() => setValue("branch", b)}
-              className={cn("h-11 rounded-xl border text-sm font-bold capitalize transition", branch === b ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary/50")}>{b}</button>
-          ))}
-        </div>
-      </div>
       <div className="sm:col-span-2"><Field label="Message" error={errors.message?.message}><Textarea rows={5} {...register("message")} placeholder="How can we help?" /></Field></div>
+      {submitError && <p role="alert" className="text-sm font-medium text-destructive sm:col-span-2">{submitError}</p>}
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
         <Button type="submit" size="lg" className="h-12 rounded-full px-7" disabled={isSubmitting}><Send /> {isSubmitting ? "Sending…" : "Send message"}</Button>
         <p className="text-xs text-muted-foreground">We only use your details to reply.</p>

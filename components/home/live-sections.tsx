@@ -27,6 +27,20 @@ export function FeaturedHolidays() {
   );
 }
 
+export function RegionTeaser({ region }: { region: "India" | "International" }) {
+  const list = useLivePackages()
+    .filter((p) => p.region === region)
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || rank(a.slug) - rank(b.slug))
+    .slice(0, 3);
+  return (
+    <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {list.map((p, i) => (
+        <Reveal key={p.id} delay={i * 90}><PackageCard pkg={p} /></Reveal>
+      ))}
+    </div>
+  );
+}
+
 export function JournalTeaser() {
   const stories = useLiveStories().slice(0, 3);
   return (

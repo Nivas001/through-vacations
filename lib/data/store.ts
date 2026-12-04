@@ -81,8 +81,17 @@ function read(): Db {
     // Spread over a fresh seed so rows saved by an older version gain any new collections.
     cache = raw ? { ...seed(), ...(JSON.parse(raw) as Partial<Db>) } : seed();
     cache.announcement = migrateAnnouncement(cache.announcement);
-    // The first intro text was replaced before anyone edited it; upgrade untouched copies.
-    if (cache.settings.intro.startsWith("Thoughtfully planned holidays across India and beyond.")) cache.settings = { ...cache.settings, intro: siteDefaults.intro };
+    // Upgrade untouched legacy defaults so older browser localStorage reflects the official Master Profile.
+    if (cache.settings.intro.startsWith("Thoughtfully planned holidays across India and beyond.") || cache.settings.intro.startsWith("Curated holidays across India and beyond")) {
+      cache.settings = { ...cache.settings, intro: siteDefaults.intro };
+    }
+    if (cache.settings.headline === "A world worth going through.") {
+      cache.settings = { ...cache.settings, headline: siteDefaults.headline };
+    }
+    if (cache.settings.email === "throughvacations@gmail.com" || cache.settings.email === "hello@throughvacations.com") {
+      cache.settings = { ...cache.settings, email: siteDefaults.email };
+    }
+    cache.branches = defaultBranches;
   } catch {
     cache = seed();
   }
@@ -303,7 +312,7 @@ export function exportBackup() {
   return JSON.stringify({ exportedAt: new Date().toISOString(), ...read() }, null, 2);
 }
 
-export const bookingStatuses: BookingStatus[] = ["new", "contacted", "confirmed", "paid", "completed", "cancelled"];
+export const bookingStatuses: BookingStatus[] = ["held", "new", "contacted", "confirmed", "paid", "completed", "cancelled"];
 export const enquiryStatuses: EnquiryStatus[] = ["new", "contacted", "quoted", "won", "closed"];
 export const messageStatuses: MessageStatus[] = ["new", "replied", "archived"];
 export const leadSources: LeadSource[] = ["website", "walk-in", "phone", "whatsapp", "instagram", "referral"];

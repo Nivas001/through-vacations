@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 // so they are stated in the customer's written quote rather than promised here.
 const sections: LegalSection[] = [
   { id: "about", title: "About these terms", body: <>
-    <p>These terms apply to holidays, stays, transfers and travel services arranged by Through Vacations from our Pondicherry and Chennai offices. By confirming a booking with us, you agree to them together with the written quote for your trip.</p>
+    <p>These terms apply to holidays, stays, transfers and travel services arranged by <strong>Through Vacations Destinations LLP</strong> (Through Vacations) from our Puducherry head office. By confirming a booking with us, you agree to them together with the written quote for your trip.</p>
     <p>If anything in your quote differs from these terms, <strong>the quote applies</strong> for that trip.</p>
   </> },
   { id: "quotes", title: "Quotes and prices", body: <>
@@ -29,8 +29,8 @@ const sections: LegalSection[] = [
   </> },
   { id: "payments", title: "Payments", body: <>
     <ul>
-      <li>We share payment details directly with you after you accept the quote, including the payment methods available for your booking.</li>
-      <li>An advance secures the booking. The balance is due by the date in your quote, normally before travel documents are issued.</li>
+      <li><strong>Advance payment:</strong> 50% of the total package amount is payable at the time of booking to confirm your trip.</li>
+      <li><strong>Remaining 50%:</strong> Payable as per the payment schedule confirmed during booking, before travel documents are issued.</li>
       <li>Please pay only to the accounts we share with you in writing and keep your receipts. We record every payment against your booking reference.</li>
     </ul>
   </> },

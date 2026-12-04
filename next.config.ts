@@ -1,9 +1,13 @@
 import path from "node:path";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const cloudflareBuild = process.env.CLOUDFLARE_BUILD === "1";
 
+if (process.env.NODE_ENV === "development") void initOpenNextCloudflareForDev({ remoteBindings: false });
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"],
   // OpenNext's Cache Components support is incomplete.
   cacheComponents: !cloudflareBuild,
   images: { qualities: [75, 85, 90], formats: ["image/avif", "image/webp"] },

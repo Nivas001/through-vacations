@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { toast } from "sonner";
-import { addSubscriber } from "@/lib/data/store";
 import { emailSchema } from "@/lib/validation";
 
 export function Newsletter({ compact }: { compact?: boolean }) {
@@ -16,10 +15,21 @@ export function Newsletter({ compact }: { compact?: boolean }) {
     if (!parsed.success) return setError(parsed.error.issues[0].message);
     setError("");
     setState("busy");
-    const added = await addSubscriber(parsed.data);
-    setState("done");
-    setEmail("");
-    toast.success(added ? "You're on the list" : "You're already subscribed");
+    try {
+      const res = await fetch("/api/services", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "subscribe", email: parsed.data }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { added?: boolean; error?: string };
+      if (!res.ok) throw new Error(data.error || "Could not subscribe right now.");
+      setState("done");
+      setEmail("");
+      toast.success(data.added ? "You're on the list" : "You're already subscribed");
+    } catch (cause) {
+      setState("idle");
+      setError(cause instanceof Error ? cause.message : "Could not subscribe right now.");
+    }
   }
 
   return (

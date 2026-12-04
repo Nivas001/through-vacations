@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, PlaneTakeoff, X } from "lucide-react";
 import { liveNotices, useDb } from "@/lib/data/store";
+import { useLiveDepartures } from "@/lib/data/live";
 import type { Notice } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const DISMISS = "tv-ticker-dismissed";
-const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 /** "2026-11-08" -> ["08", "NOV"] */
@@ -31,7 +31,20 @@ function Flaps({ text, className }: { text: string; className?: string }) {
  */
 export function DeparturesTicker() {
   const { announcement } = useDb();
-  const notices = useMemo(() => liveNotices(announcement), [announcement]);
+  const { departures } = useLiveDepartures();
+  const notices = useMemo<Notice[]>(() => {
+    const liveEvents: Notice[] = departures.slice(0, 6).map((d) => ({
+      id: `dep-${d.id}`,
+      active: true,
+      date: d.startDate,
+      title: `Coming soon: ${d.title || d.pkg.title}`,
+      detail: d.seatsLeft > 0 ? `${d.seatsLeft} seats open` : "Full",
+      cta: "View event",
+      href: `/upcoming/${d.id}`,
+    }));
+    if (liveEvents.length > 0) return liveEvents;
+    return liveNotices(announcement);
+  }, [announcement, departures]);
   const signature = notices.map((n) => n.id + n.title).join("|");
   const ref = useRef<HTMLDivElement>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -54,7 +67,7 @@ export function DeparturesTicker() {
     return () => window.clearInterval(id);
   }, [show, paused, notices.length]);
 
-  useIsoLayoutEffect(() => {
+  useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--banner-h", `${show ? ref.current?.offsetHeight ?? 0 : 0}px`);
     return () => root.style.setProperty("--banner-h", "0px");

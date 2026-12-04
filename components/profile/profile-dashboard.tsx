@@ -1,0 +1,760 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, Check, Clock, ExternalLink,
+  FileText, Heart, LayoutDashboard, LogOut, MapPin, MessageCircle, Phone, Plane, ShieldCheck,
+  Ticket, Trash2, User, Users, Wallet,
+} from "lucide-react";
+import { toast } from "sonner";
+import { signOut, useSession } from "@/lib/auth/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ExternalButton, LinkButton } from "@/components/brand/link-button";
+import { useSaved } from "@/components/saved/saved-provider";
+import { useLivePackages } from "@/lib/data/live";
+import { formatINR, siteDefaults, tel, whatsappLink } from "@/lib/site";
+import { postTravel } from "@/lib/travel/client";
+import {
+  indiaDate, requestStatusLabels, type TravelRequest, type UserProfileInfo,
+} from "@/lib/travel/types";
+import { useTravelFeed } from "@/components/travel/use-travel-feed";
+import { cn } from "@/lib/utils";
+
+type Tab = "active" | "past" | "saved" | "account";
+
+const longDate = (iso: string) =>
+  new Date(iso.includes("T") ? iso : `${iso}T00:00:00`).toLocaleDateString("en-IN", {
+    weekday: "short", day: "numeric", month: "long", year: "numeric",
+  });
+
+const statusColors: Record<string, string> = {
+  held: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
+  new: "bg-primary/10 text-brand border-primary/25",
+  contacted: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  confirmed: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  paid: "bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border-emerald-500/40",
+  completed: "bg-muted text-muted-foreground border-border",
+  cancelled: "bg-destructive/10 text-destructive border-destructive/30",
+  quoted: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  won: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  closed: "bg-muted text-muted-foreground border-border",
+};
+
+export function ProfileDashboard() {
+  const { data: session, isPending } = useSession();
+  const router = useRouter();
+  const user = session?.user;
+
+  if (isPending) {
+    return <div className="rounded-3xl border bg-card p-10 text-center text-muted-foreground" role="status">Loading your profile…</div>;
+  }
+
+  if (!user) {
+    return (
+      <section className="mx-auto max-w-2xl rounded-[2rem] border bg-card p-8 text-center sm:p-12">
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-sun text-sun-foreground"><Ticket className="size-7" /></span>
+        <h2 className="mt-5 font-display text-4xl font-extrabold">Your travel profile</h2>
+        <p className="mx-auto mt-2 max-w-md text-muted-foreground">
+          Sign in to track blocked seats on upcoming stranger trips, view your confirmed itinerary, hotels, pickup times, payment receipts, and vouchers.
+        </p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <LinkButton href="/sign-in?redirect_url=%2Fprofile" variant="sun" size="lg" className="h-12 px-7">
+            Login <ArrowRight />
+          </LinkButton>
+          <LinkButton href="/sign-up?redirect_url=%2Fprofile" variant="outline" size="lg" className="h-12 border-2 px-6">
+            Create an account
+          </LinkButton>
+        </div>
+      </section>
+    );
+  }
+
+  const role = (user as { role?: string }).role;
+  const isTeam = role === "owner" || role === "staff" || ["hello@throughvacations.com", "nivassri183@gmail.com"].includes((user.email ?? "").toLowerCase());
+
+  async function handleSignOut() {
+    await signOut();
+    router.refresh();
+    router.push("/");
+  }
+
+  return (
+    <SignedInProfile
+      user={{ id: user.id, name: user.name || user.email?.split("@")[0] || "Traveller", email: user.email || "" }}
+      isTeam={isTeam}
+      onSignOut={handleSignOut}
+    />
+  );
+}
+
+function SignedInProfile({
+  user, isTeam, onSignOut,
+}: {
+  user: { id: string; name: string; email: string };
+  isTeam: boolean;
+  onSignOut: () => void;
+}) {
+  const { data, error, refresh } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean; profile: UserProfileInfo }>("account?offset=0");
+  const { saved, toggle } = useSaved();
+  const packages = useLivePackages();
+  const [tab, setTab] = useState<Tab>("active");
+  const [selectedRef, setSelectedRef] = useState<string | null>(null);
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
+  const [cityDraft, setCityDraft] = useState<string | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const phone = phoneDraft ?? data?.profile?.phone ?? "";
+  const city = cityDraft ?? data?.profile?.city ?? "";
+
+  const allRequests = data?.requests ?? [];
+  const activeTrips = allRequests.filter((r) => !["completed", "cancelled", "closed"].includes(r.row.status));
+  const pastTrips = allRequests.filter((r) => ["completed", "cancelled", "closed"].includes(r.row.status));
+  const savedPackages = packages.filter((p) => saved.includes(p.slug));
+  const selected = selectedRef ? allRequests.find((r) => r.row.reference === selectedRef) ?? null : null;
+
+  async function saveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      await postTravel("profile", { phone: phone.trim(), city: city.trim() });
+      toast.success("Profile contact info saved");
+      refresh();
+    } catch {
+      toast.error("Could not save profile right now.");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  if (selected) {
+    return (
+      <TripDetailView
+        trip={selected}
+        packages={packages}
+        onBack={() => setSelectedRef(null)}
+      />
+    );
+  }
+
+  const tabs: { id: Tab; label: string; count?: number }[] = [
+    { id: "active", label: "Active trips", count: activeTrips.length },
+    { id: "past", label: "Past trips", count: pastTrips.length },
+    { id: "saved", label: "Favourites", count: savedPackages.length },
+    { id: "account", label: "Account" },
+  ];
+
+  const initial = user.name.slice(0, 1).toUpperCase();
+
+  return (
+    <div className="space-y-8">
+      {/* Profile header card */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] border bg-card p-6 sm:p-8">
+        <div className="flex items-center gap-4">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary font-display text-2xl font-extrabold text-primary-foreground">
+            {initial}
+          </span>
+          <div>
+            <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">Traveller Profile</p>
+            <h2 className="font-display text-2xl font-extrabold sm:text-3xl">{user.name}</h2>
+            <p className="text-sm text-muted-foreground">{user.email}{phone ? ` · ${phone}` : ""}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {isTeam && (
+            <LinkButton href="/admin/website" variant="sun" className="h-10 px-4 text-sm">
+              <LayoutDashboard className="size-4" /> Admin Travel Desk
+            </LinkButton>
+          )}
+          <Button variant="outline" className="h-10 rounded-full" onClick={onSignOut}>
+            <LogOut className="size-4" /> Sign out
+          </Button>
+        </div>
+      </section>
+
+      {/* Tabs */}
+      <div role="tablist" aria-label="Profile sections" className="no-scrollbar flex gap-1 overflow-x-auto rounded-full bg-muted p-1 sm:w-fit">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={cn(
+              "flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap transition sm:px-5",
+              tab === t.id ? "bg-card shadow" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t.label}
+            {typeof t.count === "number" && t.count > 0 && (
+              <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[0.65rem] text-primary-foreground">{t.count}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+          {error} <button type="button" onClick={refresh} className="ml-2 font-bold underline">Try again</button>
+        </p>
+      )}
+
+      {/* Active / Past Trips */}
+      {(tab === "active" || tab === "past") && (
+        <section>
+          {!data && !error ? (
+            <p role="status" className="rounded-2xl border bg-card p-8 text-muted-foreground">Loading your trips…</p>
+          ) : (tab === "active" ? activeTrips : pastTrips).length === 0 ? (
+            <div className="rounded-[1.75rem] border border-dashed bg-card p-10 text-center">
+              <Ticket className="mx-auto size-10 text-brand" />
+              <h3 className="mt-4 font-display text-2xl font-extrabold">
+                {tab === "active" ? "No active trips yet" : "No past trips yet"}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+                Block seats on an upcoming stranger trip or book a Domestic / International tour package — all your trip details, payment status, and vouchers will appear right here.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <LinkButton href="/upcoming" className="h-11 px-6">Explore upcoming events <ArrowUpRight /></LinkButton>
+                <LinkButton href="/domestic" variant="outline" className="h-11 border-2 px-5">Domestic tours</LinkButton>
+                <LinkButton href="/international" variant="outline" className="h-11 border-2 px-5">International tours</LinkButton>
+              </div>
+            </div>
+          ) : (
+            <ul className="grid gap-4 md:grid-cols-2">
+              {(tab === "active" ? activeTrips : pastTrips).map((trip) => {
+                const isBooking = trip.kind === "booking";
+                const title = isBooking ? trip.row.packageTitle : trip.row.destinations;
+                const pkg = isBooking ? packages.find((p) => p.slug === trip.row.packageSlug) : null;
+                const paid = (trip.payments ?? []).reduce((sum, p) => sum + p.amount, 0);
+                const total = trip.confirmedTotal ?? (isBooking ? trip.row.estimate : null);
+                const hasConfirmedDetails = Boolean(trip.tripDetails?.publishedToProfile);
+
+                return (
+                  <li key={trip.row.reference}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRef(trip.row.reference)}
+                      className="group card-lift flex h-full w-full flex-col overflow-hidden rounded-[1.5rem] border bg-card text-left transition hover:border-brand"
+                    >
+                      {pkg && (
+                        <div className="relative h-36 w-full overflow-hidden bg-muted">
+                          <Image src={pkg.image} alt="" fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                          <span className={cn("absolute top-3 right-3 rounded-full border px-3 py-1 text-[0.65rem] font-extrabold uppercase backdrop-blur bg-white/90 text-ink")}>
+                            {requestStatusLabels[trip.row.status]}
+                          </span>
+                          <span className="absolute bottom-3 left-4 font-mono text-xs font-bold text-white/90">{trip.row.reference}</span>
+                        </div>
+                      )}
+                      <div className="flex flex-1 flex-col p-5">
+                        {!pkg && (
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs text-muted-foreground">{trip.row.reference}</span>
+                            <span className={cn("rounded-full border px-2.5 py-0.5 text-[0.65rem] font-extrabold uppercase", statusColors[trip.row.status])}>
+                              {requestStatusLabels[trip.row.status]}
+                            </span>
+                          </div>
+                        )}
+                        <h3 className="font-display text-2xl leading-tight font-extrabold">{title}</h3>
+                        <p className="mt-1.5 text-sm text-muted-foreground">
+                          {isBooking ? (
+                            <>
+                              {longDate(trip.row.startDate)} · {trip.row.adults + trip.row.children} seat{trip.row.adults + trip.row.children > 1 ? "s" : ""}
+                              {trip.row.travellerType ? ` · ${trip.row.travellerType}` : ""}
+                            </>
+                          ) : (
+                            <>Custom trip enquiry · {trip.row.travellers} traveller{trip.row.travellers > 1 ? "s" : ""}</>
+                          )}
+                        </p>
+
+                        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                          {trip.departureId && <span className="rounded-full bg-sun/25 px-2.5 py-1 font-bold text-foreground">Stranger / Group Event</span>}
+                          {hasConfirmedDetails && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 font-bold text-emerald-700 dark:text-emerald-300">
+                              <ShieldCheck className="size-3.5" /> Confirmed details ready
+                            </span>
+                          )}
+                          {paid > 0 && (
+                            <span className="rounded-full bg-secondary px-2.5 py-1 font-bold text-secondary-foreground">
+                              Paid {formatINR(paid)}{total ? ` / ${formatINR(total)}` : ""}
+                            </span>
+                          )}
+                        </div>
+
+                        <span className="mt-auto flex items-center justify-between border-t pt-4 text-sm font-bold text-brand">
+                          View full trip details <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+                        </span>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* Saved / Favourites */}
+      {tab === "saved" && (
+        <section>
+          {savedPackages.length === 0 ? (
+            <div className="rounded-[1.75rem] border border-dashed bg-card p-10 text-center">
+              <Heart className="mx-auto size-10 text-rose-500" />
+              <h3 className="mt-4 font-display text-2xl font-extrabold">No saved tours yet</h3>
+              <p className="mt-2 text-sm text-muted-foreground">Tap the heart icon on any Domestic or International tour to save it here.</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <LinkButton href="/domestic" className="h-11 px-6">Domestic tours</LinkButton>
+                <LinkButton href="/international" variant="outline" className="h-11 border-2 px-6">International tours</LinkButton>
+              </div>
+            </div>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {savedPackages.map((p) => (
+                <li key={p.slug} className="overflow-hidden rounded-[1.5rem] border bg-card">
+                  <Link href={`/packages/${p.slug}`} className="relative block aspect-[16/10] overflow-hidden">
+                    <Image src={p.image} alt={p.imageAlt} fill sizes="(min-width:1024px) 33vw, 50vw" className="object-cover" />
+                  </Link>
+                  <div className="p-4">
+                    <p className="text-xs font-bold text-brand uppercase">{p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}</p>
+                    <Link href={`/packages/${p.slug}`} className="mt-1 block font-display text-xl font-extrabold hover:text-brand">{p.title}</Link>
+                    <div className="mt-3 flex items-center justify-between">
+                      <Link href={`/packages/${p.slug}`} className="text-sm font-bold text-brand hover:underline">View tour →</Link>
+                      <button type="button" onClick={() => toggle(p.slug)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive">
+                        <Trash2 className="size-3.5" /> Remove
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {/* Account info */}
+      {tab === "account" && (
+        <section className="max-w-xl rounded-[1.75rem] border bg-card p-6 sm:p-8">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><User className="size-5" /></span>
+            <div>
+              <h3 className="font-display text-2xl font-extrabold">Contact preferences</h3>
+              <p className="text-xs text-muted-foreground">Used to pre-fill your phone &amp; city when blocking seats or booking a tour.</p>
+            </div>
+          </div>
+          <form onSubmit={saveProfile} className="mt-6 space-y-4">
+            <label className="block space-y-1">
+              <span className="text-xs font-bold uppercase text-muted-foreground">Name</span>
+              <Input value={user.name} disabled />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-bold uppercase text-muted-foreground">Email</span>
+              <Input value={user.email} disabled />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-bold uppercase text-muted-foreground">WhatsApp / Phone number</span>
+              <Input type="tel" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhoneDraft(e.target.value)} />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-bold uppercase text-muted-foreground">Default departure city</span>
+              <Input placeholder="Puducherry, Chennai, Bengaluru…" value={city} onChange={(e) => setCityDraft(e.target.value)} />
+            </label>
+            <Button type="submit" disabled={savingProfile} className="h-11 rounded-full px-6">
+              {savingProfile ? "Saving…" : "Save contact info"}
+            </Button>
+          </form>
+        </section>
+      )}
+    </div>
+  );
+}
+
+const progressSteps = ["Requested / Blocked", "Confirmed", "Paid", "Travelling", "Completed"] as const;
+
+function stepIndex(trip: TravelRequest, today: string): number {
+  const s = trip.row.status;
+  if (s === "completed") return 4;
+  if (trip.kind === "booking" && trip.row.startDate <= today && ["confirmed", "paid"].includes(s)) return 3;
+  if (s === "paid") return 2;
+  if (s === "confirmed" || s === "won") return 1;
+  return 0;
+}
+
+function TripDetailView({
+  trip, packages, onBack,
+}: {
+  trip: TravelRequest;
+  packages: ReturnType<typeof useLivePackages>;
+  onBack: () => void;
+}) {
+  const isBooking = trip.kind === "booking";
+  const pkg = isBooking ? packages.find((p) => p.slug === trip.row.packageSlug) : null;
+  const title = isBooking ? trip.row.packageTitle : trip.row.destinations;
+  const today = indiaDate();
+  const step = stepIndex(trip, today);
+  const cancelled = trip.row.status === "cancelled" || trip.row.status === "closed";
+  const daysLeft = isBooking ? Math.ceil((new Date(`${trip.row.startDate}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000) : null;
+
+  const payments = trip.payments ?? [];
+  const totalPaid = payments.reduce((n, p) => n + p.amount, 0);
+  const totalAmount = trip.confirmedTotal ?? (isBooking ? trip.row.estimate : null);
+  const due = totalAmount !== null ? Math.max(0, totalAmount - totalPaid) : null;
+  const details = trip.tripDetails?.publishedToProfile ? trip.tripDetails : null;
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
+
+  return (
+    <div className="space-y-6">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline">
+        <ArrowLeft className="size-4" /> Back to my trips
+      </button>
+
+      {/* Hero banner */}
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-primary text-white">
+        {pkg && <Image src={pkg.image} alt="" fill priority sizes="100vw" className="object-cover opacity-40" />}
+        <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/85 to-primary/30" />
+        <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 sm:p-10">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-sun px-3 py-1 text-xs font-extrabold text-sun-foreground uppercase">
+                {requestStatusLabels[trip.row.status]}
+              </span>
+              <span className="font-mono text-xs text-white/80">{trip.row.reference}</span>
+            </div>
+            <h2 className="mt-3 font-display text-4xl leading-none font-extrabold sm:text-5xl">{title}</h2>
+            {isBooking && (
+              <p className="mt-3 text-sm text-white/85">
+                {longDate(trip.row.startDate)} · {trip.row.adults + trip.row.children} traveller{trip.row.adults + trip.row.children > 1 ? "s" : ""}
+                {trip.row.travellerType ? ` (${trip.row.travellerType}${trip.row.sharingPreference ? ` · ${trip.row.sharingPreference}` : ""})` : ""}
+              </p>
+            )}
+          </div>
+          {!cancelled && daysLeft !== null && (
+            <div className="rounded-2xl bg-white/15 px-5 py-4 text-center backdrop-blur">
+              {daysLeft > 0 ? (
+                <>
+                  <p className="font-display text-4xl leading-none font-extrabold">{daysLeft}</p>
+                  <p className="mt-1 text-[0.65rem] font-bold tracking-widest uppercase">days to go</p>
+                </>
+              ) : (
+                <p className="font-display text-xl font-extrabold">{step >= 4 ? "Welcome back" : "Have a great trip!"}</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Hold notice */}
+      {trip.row.status === "held" && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5">
+          <div>
+            <p className="font-display text-lg font-extrabold text-amber-900 dark:text-amber-200">Seats temporarily blocked — finalize on WhatsApp</p>
+            <p className="mt-0.5 text-sm text-amber-900/80 dark:text-amber-200/80">
+              Complete your discussion &amp; advance payment on WhatsApp so our team can confirm your booking and publish your full trip details here.
+            </p>
+          </div>
+          <ExternalButton
+            href={whatsappLink(`Hi Through Vacations! Following up on my blocked seats for ${title} (Ref: ${trip.row.reference}).`)}
+            className="h-10 bg-[#25D366] px-5 text-white hover:bg-[#1fb85a]"
+          >
+            <MessageCircle className="size-4" /> Continue on WhatsApp
+          </ExternalButton>
+        </div>
+      )}
+
+      {/* Progress bar */}
+      {!cancelled && (
+        <ol className="grid grid-cols-5 gap-1 rounded-2xl border bg-card p-3 sm:p-4" aria-label="Trip progress">
+          {progressSteps.map((s, i) => (
+            <li key={s} aria-current={i === step ? "step" : undefined} className="flex flex-col items-center gap-1.5 text-center">
+              <span className={cn("grid size-8 place-items-center rounded-full text-xs font-bold transition sm:size-9", i < step ? "bg-emerald-500 text-white" : i === step ? "bg-primary text-primary-foreground ring-4 ring-primary/20" : "bg-muted text-muted-foreground")}>
+                {i < step ? <Check className="size-4" /> : i + 1}
+              </span>
+              <span className={cn("text-[0.6rem] font-semibold sm:text-xs", i > step && "text-muted-foreground")}>{s}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        {/* Left column: Booking overview + Admin-Published Confirmed Trip Details */}
+        <div className="space-y-6">
+          {/* Welcome Note from Admin */}
+          {details?.welcomeNote && (
+            <section className="rounded-2xl border border-brand/30 bg-brand/[0.06] p-5 sm:p-6">
+              <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">Note from your Through Vacations planner</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground">{details.welcomeNote}</p>
+            </section>
+          )}
+
+          {/* Core Booking Summary */}
+          <section className="rounded-2xl border bg-card p-5 sm:p-6">
+            <h3 className="font-display text-xl font-extrabold">Booking summary</h3>
+            <dl className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+              {isBooking ? (
+                <>
+                  <InfoRow icon={CalendarDays} k="Start date" v={longDate(trip.row.startDate)} />
+                  <InfoRow icon={Clock} k="Duration" v={pkg?.durationLabel ?? "As confirmed"} />
+                  <InfoRow icon={Users} k="Travellers" v={`${trip.row.adults} adult${trip.row.adults > 1 ? "s" : ""}${trip.row.children ? `, ${trip.row.children} child${trip.row.children > 1 ? "ren" : ""}` : ""} · ${trip.row.rooms} room${trip.row.rooms > 1 ? "s" : ""}`} />
+                  <InfoRow icon={MapPin} k="Traveller type" v={`${trip.row.travellerType ?? "Standard"}${trip.row.sharingPreference ? ` · ${trip.row.sharingPreference}` : ""}`} />
+                </>
+              ) : (
+                <>
+                  <InfoRow icon={CalendarDays} k="Dates" v={trip.row.dates || "Flexible"} />
+                  <InfoRow icon={Users} k="Travellers" v={String(trip.row.travellers)} />
+                </>
+              )}
+            </dl>
+          </section>
+
+          {/* Admin-Confirmed Details */}
+          {details ? (
+            <>
+              {/* Hotels */}
+              {details.hotels.length > 0 && (
+                <section className="rounded-2xl border bg-card p-5 sm:p-6">
+                  <h3 className="flex items-center gap-2 font-display text-xl font-extrabold"><Building2 className="size-5 text-brand" /> Confirmed stays &amp; hotels</h3>
+                  <ul className="mt-4 grid gap-3">
+                    {details.hotels.map((h, i) => (
+                      <li key={`${h.name}-${i}`} className="rounded-xl border bg-background p-4 text-sm">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <p className="font-display text-base font-extrabold">{h.name}</p>
+                            <p className="text-xs text-muted-foreground">{h.city}{h.roomType ? ` · ${h.roomType}` : ""}</p>
+                          </div>
+                          {h.confirmationNo && <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-xs font-bold">Ref: {h.confirmationNo}</span>}
+                        </div>
+                        {(h.checkIn || h.checkOut) && (
+                          <p className="mt-2 text-xs text-muted-foreground">Check-in: <strong className="text-foreground">{h.checkIn || "TBA"}</strong> · Check-out: <strong className="text-foreground">{h.checkOut || "TBA"}</strong></p>
+                        )}
+                        {h.mapUrl && (
+                          <a href={h.mapUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline">
+                            Open on Google Maps <ExternalLink className="size-3" />
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {/* Transport & Pickup */}
+              {details.transport.length > 0 && (
+                <section className="rounded-2xl border bg-card p-5 sm:p-6">
+                  <h3 className="flex items-center gap-2 font-display text-xl font-extrabold"><Plane className="size-5 text-brand" /> Pickup, transport &amp; flights</h3>
+                  <ul className="mt-4 grid gap-3">
+                    {details.transport.map((t, i) => (
+                      <li key={`${t.mode}-${i}`} className="rounded-xl border bg-background p-4 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-display text-base font-extrabold">{t.mode}</span>
+                          {t.flightOrTrainNo && <span className="rounded-full bg-secondary px-2.5 py-0.5 font-mono text-xs font-bold">{t.flightOrTrainNo}</span>}
+                        </div>
+                        {(t.pickupPoint || t.reportingTime) && (
+                          <p className="mt-1.5 text-xs text-muted-foreground">
+                            {t.pickupPoint && <>Pickup: <strong className="text-foreground">{t.pickupPoint}</strong></>}
+                            {t.pickupPoint && t.reportingTime ? " · " : ""}
+                            {t.reportingTime && <>Time: <strong className="text-foreground">{t.reportingTime}</strong></>}
+                          </p>
+                        )}
+                        {t.details && <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{t.details}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {/* Final Confirmed Itinerary */}
+              {details.finalItinerary.length > 0 && (
+                <section className="rounded-2xl border bg-card p-5 sm:p-6">
+                  <h3 className="font-display text-xl font-extrabold">Your confirmed day-by-day itinerary</h3>
+                  <ol className="mt-4 grid gap-4">
+                    {details.finalItinerary.map((d, i) => (
+                      <li key={`${d.title}-${i}`} className="flex gap-3.5">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary font-display text-xs font-extrabold text-brand">D{d.day || i + 1}</span>
+                        <div className="min-w-0 flex-1 border-b pb-3.5 last:border-0 last:pb-0">
+                          <p className="font-bold">{d.title}</p>
+                          {d.description && <p className="mt-1 text-sm text-muted-foreground">{d.description}</p>}
+                          {(d.meals || d.overnight) && (
+                            <p className="mt-1.5 text-xs text-brand">
+                              {d.meals ? `Meals: ${d.meals}` : ""}{d.meals && d.overnight ? " · " : ""}{d.overnight ? `Stay: ${d.overnight}` : ""}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+
+              {/* Rules & Interactive Packing Checklist */}
+              {(details.rulesAndNotes.length > 0 || details.packingChecklist.length > 0) && (
+                <section className="rounded-2xl border bg-card p-5 sm:p-6 space-y-5">
+                  {details.rulesAndNotes.length > 0 && (
+                    <div>
+                      <h3 className="font-display text-xl font-extrabold">Important trip instructions</h3>
+                      <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                        {details.rulesAndNotes.map((r, i) => <li key={i} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-brand" />{r}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                  {details.packingChecklist.length > 0 && (
+                    <div className={cn(details.rulesAndNotes.length > 0 && "border-t pt-5")}>
+                      <h3 className="font-display text-xl font-extrabold">Before-you-go checklist</h3>
+                      <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                        {details.packingChecklist.map((item) => (
+                          <li key={item}>
+                            <label className="flex cursor-pointer items-start gap-2.5">
+                              <input type="checkbox" checked={Boolean(ticked[item])} onChange={() => setTicked((t) => ({ ...t, [item]: !t[item] }))} className="mt-0.5 size-4 accent-[var(--primary)]" />
+                              <span className={cn(ticked[item] && "line-through text-muted-foreground")}>{item}</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </section>
+              )}
+            </>
+          ) : (
+            <section className="rounded-2xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
+              <p className="font-display text-lg font-extrabold text-foreground">Confirmed trip details will appear here</p>
+              <p className="mt-1.5 leading-relaxed">
+                Once our team confirms your booking and payment over WhatsApp / call / email, we&apos;ll upload your final day-by-day itinerary, hotel confirmations, pickup schedule, coordinator contact, and vouchers directly to this page.
+              </p>
+            </section>
+          )}
+        </div>
+
+        {/* Right column: Payments, Vouchers, Coordinator, Support */}
+        <div className="space-y-6">
+          {/* Payment Summary (Live D1) */}
+          <section className="rounded-2xl border bg-card p-5 sm:p-6">
+            <h3 className="flex items-center gap-2 font-display text-xl font-extrabold"><Wallet className="size-5 text-brand" /> Payment status</h3>
+            {totalAmount !== null ? (
+              <>
+                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-muted px-2 py-3">
+                    <p className="truncate text-sm font-extrabold tabular-nums">{formatINR(totalAmount)}</p>
+                    <p className="text-[0.7rem] text-muted-foreground">{trip.confirmedTotal !== null && trip.confirmedTotal !== undefined ? "Confirmed" : "Estimate"}</p>
+                  </div>
+                  <div className="rounded-xl bg-emerald-500/12 px-2 py-3">
+                    <p className="truncate text-sm font-extrabold text-emerald-700 tabular-nums dark:text-emerald-300">{formatINR(totalPaid)}</p>
+                    <p className="text-[0.7rem] text-muted-foreground">Paid</p>
+                  </div>
+                  <div className={cn("rounded-xl px-2 py-3", due && due > 0 ? "bg-amber-500/12" : "bg-emerald-500/12")}>
+                    <p className="truncate text-sm font-extrabold tabular-nums">{due && due > 0 ? formatINR(due) : "Nil"}</p>
+                    <p className="text-[0.7rem] text-muted-foreground">Balance</p>
+                  </div>
+                </div>
+                {totalAmount > 0 && (
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${Math.min(100, (totalPaid / totalAmount) * 100)}%` }} />
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-muted-foreground">Final price will be updated here once confirmed on WhatsApp.</p>
+            )}
+
+            {payments.length > 0 && (
+              <div className="mt-4 border-t pt-3">
+                <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Recorded payments</p>
+                <ul className="mt-2 divide-y text-sm">
+                  {payments.map((p) => (
+                    <li key={p.id} className="flex items-center justify-between gap-2 py-2">
+                      <span className="min-w-0 text-xs text-muted-foreground">
+                        <span className="font-semibold text-foreground uppercase">{p.method}</span> · {new Date(p.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                        {p.note ? ` · ${p.note}` : ""}
+                      </span>
+                      <span className="shrink-0 font-bold tabular-nums">{formatINR(p.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {due !== null && due > 0 && !cancelled && (
+              <ExternalButton
+                href={whatsappLink(`Hi Through Vacations! I'd like to pay the balance of ${formatINR(due)} for ${trip.row.reference} (${title}). Please share payment details.`)}
+                className="mt-4 h-10 w-full bg-primary text-sm text-primary-foreground"
+              >
+                Ask for payment details on WhatsApp
+              </ExternalButton>
+            )}
+          </section>
+
+          {/* Vouchers & Documents */}
+          {details && details.vouchers.length > 0 && (
+            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+              <h3 className="flex items-center gap-2 font-display text-xl font-extrabold"><FileText className="size-5 text-brand" /> Vouchers &amp; documents</h3>
+              <ul className="mt-4 grid gap-2.5">
+                {details.vouchers.map((v, i) => (
+                  <li key={`${v.label}-${i}`}>
+                    <a
+                      href={v.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-xl border bg-background px-4 py-3 text-sm font-bold transition hover:border-brand hover:text-brand"
+                    >
+                      <span className="min-w-0 truncate">{v.label}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs uppercase text-muted-foreground">{v.category} <ExternalLink className="size-3.5" /></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Trip Coordinator */}
+          {details?.coordinator?.name && (
+            <section className="rounded-2xl border bg-card p-5 sm:p-6">
+              <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">{details.coordinator.role || "Trip Coordinator"}</p>
+              <p className="mt-1 font-display text-xl font-extrabold">{details.coordinator.name}</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                {details.coordinator.whatsapp && (
+                  <a
+                    href={`https://wa.me/${details.coordinator.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`Hi ${details.coordinator.name}! Reaching out regarding trip ${trip.row.reference} (${title}).`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#25D366] text-xs font-bold text-white"
+                  >
+                    <MessageCircle className="size-4" /> WhatsApp
+                  </a>
+                )}
+                {details.coordinator.phone && (
+                  <a href={tel(details.coordinator.phone)} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border-2 border-foreground text-xs font-bold">
+                    <Phone className="size-4" /> Call
+                  </a>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* Puducherry Support Card */}
+          <section className="rounded-2xl bg-ink p-5 text-white sm:p-6">
+            <h3 className="font-display text-xl font-extrabold">Need help with this trip?</h3>
+            <p className="mt-1 text-sm text-white/75">Our Puducherry travel desk is here to assist you ({siteDefaults.phone}).</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <a href={whatsappLink(`Hi Through Vacations! A question about my trip ${trip.row.reference} (${title}).`)} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#25D366] text-sm font-bold text-white">
+                <MessageCircle className="size-4" /> WhatsApp
+              </a>
+              <a href={tel()} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border-2 border-white text-sm font-bold">
+                <Phone className="size-4" /> Call
+              </a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InfoRow({ icon: Icon, k, v }: { icon: React.ComponentType<{ className?: string }>; k: string; v: string }) {
+  return (
+    <div className="flex gap-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-4" /></span>
+      <span className="min-w-0"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="font-semibold">{v}</dd></span>
+    </div>
+  );
+}

@@ -13,11 +13,14 @@ import { paperwork, packing } from "@/lib/shaper";
 import { formatINR, tel } from "@/lib/site";
 import type { Booking, Enquiry } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { postTravel, TravelApiError } from "@/lib/travel/client";
+import type { TravelRequest } from "@/lib/travel/types";
+import { AccountTrips } from "@/components/travel/account-trips";
 
 const KEY = "tv-my-trip";
 const long = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
 
-type Tab = "upcoming" | "past" | "find";
+type Tab = "account" | "upcoming" | "past" | "find";
 
 /** Tickets from the Trip Shaper on this device, plus finding any trip by reference. */
 export function MyTrip() {
@@ -32,7 +35,7 @@ export function MyTrip() {
   const upcoming = tickets.filter(isUpcoming).sort((a, b) => a.startDate.localeCompare(b.startDate));
   const past = tickets.filter((b) => !isUpcoming(b));
   const open = params.get("ticket") ? tickets.find((b) => b.reference === params.get("ticket")) : null;
-  const active: Tab = tab ?? (params.get("ref") ? "find" : "upcoming");
+  const active: Tab = tab ?? (params.get("ref") ? "find" : "account");
 
   if (!hydrated) return <div className="min-h-[30rem]" aria-busy="true" />;
 
@@ -48,8 +51,11 @@ export function MyTrip() {
   }
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "upcoming", label: "Upcoming", count: upcoming.length },
-    { id: "past", label: "Past", count: past.length },
+    { id: "account", label: "My trips" },
+    ...(tickets.length ? [
+      { id: "upcoming" as const, label: "Saved tickets", count: upcoming.length },
+      { id: "past" as const, label: "Past tickets", count: past.length },
+    ] : []),
     { id: "find", label: "Find a trip" },
   ];
   const list = active === "upcoming" ? upcoming : past;
@@ -64,7 +70,11 @@ export function MyTrip() {
         ))}
       </div>
       <div role="tabpanel">
-        {active === "find" ? <FindTrip /> : list.length ? (
+        {active === "find" ? <FindTrip key={params.get("ref")} /> : active === "account" ? (
+          <AccountTrips renderTrip={(trip, back) => trip.kind === "booking"
+            ? <BookingView key={trip.row.id} b={trip.row} shared onSignOut={back} leaveLabel="Back to my trips" />
+            : <EnquiryView key={trip.row.id} e={trip.row} onSignOut={back} leaveLabel="Back to my trips" />} />
+        ) : list.length ? (
           <ul className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {list.map((b) => {
               const days = Math.ceil((new Date(b.startDate).getTime() - new Date(today).getTime()) / 864e5);
@@ -99,6 +109,7 @@ function FindTrip() {
   const params = useSearchParams();
   const hydrated = useHydrated();
   useDb(); // re-render when records change, e.g. the team marks a payment
+  const [remoteTrip, setRemoteTrip] = useState<TravelRequest | null>(null);
   const [creds, setCreds] = useState<{ ref: string; contact: string } | null>(null);
   const [ref, setRef] = useState(params.get("ref") ?? "");
   const [contact, setContact] = useState("");
@@ -110,32 +121,42 @@ function FindTrip() {
       const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
       // Restoring the signed-in trip for this tab from sessionStorage on mount.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (saved?.ref) setCreds(saved);
+      if (!params.get("ref") && saved?.ref) setCreds(saved);
     } catch {}
-  }, []);
+  }, [params]);
 
-  const found = hydrated && creds ? findTrip(creds.ref, creds.contact) : null;
+  const found = remoteTrip ?? (hydrated && creds ? findTrip(creds.ref, creds.contact) : null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (!ref.trim() || !contact.trim()) return setError("Enter your booking reference and the phone number or email you used.");
-    setBusy(true);
-    await new Promise((r) => setTimeout(r, 350));
-    setBusy(false);
-    if (!findTrip(ref, contact)) return setError("We could not find a trip with those details. Check the reference (for example TV-8K2QF or Q-8K3AB) and use the same phone number or email.");
     const c = { ref: ref.trim().toUpperCase(), contact: contact.trim() };
-    setCreds(c);
-    try { sessionStorage.setItem(KEY, JSON.stringify(c)); } catch {}
+    if (findTrip(c.ref, c.contact)) {
+      setCreds(c);
+      try { sessionStorage.setItem(KEY, JSON.stringify(c)); } catch {}
+      return;
+    }
+    setBusy(true);
+    try {
+      setRemoteTrip(await postTravel<TravelRequest>("lookup", { reference: c.ref, contact: c.contact }));
+    } catch (cause) {
+      setError(cause instanceof TravelApiError && cause.status === 404
+        ? "We couldn’t find that trip. Check the reference and the full number or email you used."
+        : "We couldn’t look up your trip. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function signOut() {
+    setRemoteTrip(null);
     setCreds(null);
     setContact("");
     try { sessionStorage.removeItem(KEY); } catch {}
   }
 
-  if (found) return found.kind === "booking" ? <BookingView b={found.row} onSignOut={signOut} /> : <EnquiryView e={found.row} onSignOut={signOut} />;
+  if (found) return found.kind === "booking" ? <BookingView b={found.row} shared={Boolean(remoteTrip)} onSignOut={signOut} /> : <EnquiryView e={found.row} onSignOut={signOut} />;
 
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 overflow-hidden rounded-[1.75rem] border bg-card lg:grid-cols-2">
@@ -179,7 +200,7 @@ function stepOf(b: Booking, today: string, nights: number) {
   return 0;
 }
 
-function BookingView({ b, onSignOut, leaveLabel = "Sign out of this trip" }: { b: Booking; onSignOut: () => void; leaveLabel?: string }) {
+function BookingView({ b, onSignOut, leaveLabel = "Sign out of this trip", shared = false }: { b: Booking; onSignOut: () => void; leaveLabel?: string; shared?: boolean }) {
   const db = useDb();
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const pkg = (db.packages ?? catalogue).find((p) => p.slug === b.packageSlug) ?? catalogue.find((p) => p.slug === b.packageSlug);
@@ -252,7 +273,12 @@ function BookingView({ b, onSignOut, leaveLabel = "Sign out of this trip" }: { b
         <div className="space-y-6">
           <section className="rounded-2xl border bg-card p-5 sm:p-6">
             <h3 className="flex items-center gap-2 text-xl font-extrabold"><Wallet className="size-5 text-brand" /> Payments</h3>
-            {b.estimate ? (
+            {shared ? (
+              <div className="mt-3 space-y-2 text-sm text-muted-foreground">
+                {b.estimate !== null && <p>Trip estimate <strong className="text-foreground">{formatINR(b.estimate)}</strong></p>}
+                <p>{b.status === "paid" ? "The travel team marked your booking as paid." : "Your planner will confirm the final price and share payment details."}</p>
+              </div>
+            ) : b.estimate ? (
               <>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                   {[["Total", formatINR(b.estimate)], ["Paid", formatINR(paid)], ["Due", due ? formatINR(due) : "Nil"]].map(([k, v]) => (
@@ -294,7 +320,7 @@ const enquirySteps: Record<Enquiry["status"], { label: string; note: string }> =
   closed: { label: "Closed", note: "This request is closed. Send a new one whenever you are ready." },
 };
 
-function EnquiryView({ e, onSignOut }: { e: Enquiry; onSignOut: () => void }) {
+function EnquiryView({ e, onSignOut, leaveLabel = "Sign out of this trip" }: { e: Enquiry; onSignOut: () => void; leaveLabel?: string }) {
   const db = useDb();
   const office = db.branches.find((x) => x.id === e.branch) ?? db.branches[0];
   const s = enquirySteps[e.status];
@@ -327,7 +353,7 @@ function EnquiryView({ e, onSignOut }: { e: Enquiry; onSignOut: () => void }) {
         </dl>
         <div className="mt-5 flex flex-wrap gap-2">
           <a href={`https://wa.me/${office.whatsapp}?text=${encodeURIComponent(`Hi! About my request ${e.reference}.`)}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full bg-[#25D366] px-5 text-sm font-bold text-white"><MessageCircle className="size-4" /> WhatsApp the {office.name} office</a>
-          <button type="button" onClick={onSignOut} className="inline-flex h-10 items-center gap-2 px-3 text-sm text-muted-foreground hover:text-foreground"><LogOut className="size-4" /> Sign out</button>
+          <button type="button" onClick={onSignOut} className="inline-flex h-10 items-center gap-2 px-3 text-sm text-muted-foreground hover:text-foreground"><LogOut className="size-4" /> {leaveLabel}</button>
         </div>
       </section>
     </div>

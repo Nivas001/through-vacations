@@ -1,5 +1,5 @@
 "use client";
-import { useLivePackage } from "@/lib/data/live";
+import { useLiveDepartures, useLivePackage } from "@/lib/data/live";
 import { useHydrated } from "@/lib/data/store";
 import type { TravelPackage } from "@/lib/types";
 import { BookingFlow } from "@/components/booking/booking-flow";
@@ -11,8 +11,23 @@ type Initial = Parameters<typeof BookingFlow>[0]["initial"];
 
 /** The reserve page for a holiday, including ones added from the travel desk. */
 export function BookView({ slug, pkg: published, initial }: { slug: string; pkg: TravelPackage | null; initial: Initial }) {
-  const pkg = useLivePackage(slug, published);
+  const livePackage = useLivePackage(slug, published);
+  const { departures, hydrated: datesLoaded, error, retry } = useLiveDepartures(slug, Boolean(initial.departureId));
+  const departure = departures.find((row) => row.id === initial.departureId);
+  const pkg = departure?.pkg ?? livePackage;
   const hydrated = useHydrated();
+  if (initial.departureId && !departure) {
+    if (!datesLoaded) return <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6"><Skeleton className="h-96 rounded-[1.5rem]" /></div>;
+    return (
+      <>
+        <PageIntro eyebrow="Group trip" title={error ? "We couldn’t load this date" : "This departure is unavailable"} />
+        <div className="mx-auto flex max-w-7xl gap-4 px-4 sm:px-6">
+          {error && <button type="button" className="font-bold text-brand underline" onClick={retry}>Try again</button>}
+          <LinkButton href="/upcoming">See upcoming dates</LinkButton>
+        </div>
+      </>
+    );
+  }
   if (!pkg) {
     if (!hydrated && !published) return <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6"><Skeleton className="h-96 rounded-[1.5rem]" /></div>;
     return (
@@ -25,7 +40,7 @@ export function BookView({ slug, pkg: published, initial }: { slug: string; pkg:
   return (
     <>
       <PageIntro eyebrow="Reserve" title={`Let's plan ${pkg.destination}`} />
-      <div className="mx-auto max-w-7xl px-4 sm:px-6"><BookingFlow pkg={pkg} initial={initial} /></div>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6"><BookingFlow key={departure?.id ?? pkg.slug} pkg={pkg} initial={initial} departure={departure} /></div>
     </>
   );
 }

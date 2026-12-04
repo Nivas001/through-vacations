@@ -2,22 +2,47 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import SlideTextButton from "@/components/kokonutui/slide-text-button";
-import { footerLinks, legalLinks, nav } from "@/lib/site";
-import { getDestinations } from "@/lib/data/packages";
+import { legalLinks } from "@/lib/site";
 import { Newsletter } from "./newsletter";
 import { Appearance } from "./appearance";
 import { FooterContact, FooterGreeting, FooterOffices } from "./footer-live";
 
-/**
- * A compact, Apple-style close: one line of invitation with a call to action, then the brand,
- * contact and three quiet link columns, and a single fine-print bar. Rows rise in as they scroll on screen.
- */
 export async function Footer() {
-  const dests = (await getDestinations()).slice(0, 6);
   const columns = [
-    { title: "Explore", links: nav.slice(0, 6).map((n) => ({ href: n.href, label: n.label })) },
-    { title: "Where next", links: dests.map((d) => ({ href: `/destinations/${d.slug}`, label: d.name })) },
-    { title: "Plan", links: footerLinks.slice(0, 6).map((n) => ({ href: n.href, label: n.label })) },
+    {
+      title: "Tours & Trips",
+      links: [
+        { href: "/domestic", label: "Domestic tours" },
+        { href: "/international", label: "International tours" },
+        { href: "/upcoming", label: "Upcoming stranger trips" },
+        { href: "/couples", label: "Couples & honeymoons" },
+        { href: "/destinations", label: "Destinations" },
+        { href: "/offers", label: "Seasonal offers" },
+      ],
+    },
+    {
+      title: "Services & Account",
+      links: [
+        { href: "/services", label: "Services we provide" },
+        { href: "/services#b2b", label: "B2B ground handling" },
+        { href: "/services#passport", label: "Passport assistance" },
+        { href: "/services#flights", label: "Flight bookings" },
+        { href: "/plan", label: "Custom trip quote" },
+        { href: "/profile", label: "My profile & trips" },
+      ],
+    },
+    {
+      title: "Company",
+      links: [
+        { href: "/about", label: "About us" },
+        { href: "/testimonials", label: "Reviews" },
+        { href: "/gallery", label: "Gallery" },
+        { href: "/journal", label: "Journal" },
+        { href: "/how-it-works", label: "How it works" },
+        { href: "/faq", label: "FAQs" },
+        { href: "/contact", label: "Contact us" },
+      ],
+    },
   ];
 
   return (
@@ -35,8 +60,8 @@ export async function Footer() {
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <SlideTextButton href="/plan" text="Plan a trip" hoverText="Let's go →" animateIn={false} className="h-11 rounded-full bg-white px-7 text-[#030a2c] hover:bg-white/90 md:min-w-44" />
-            <SlideTextButton href="/upcoming" text="Upcoming trips" hoverText="See the dates" variant="ghost" animateIn={false} className="h-11 rounded-full border-white/25 px-6 text-white hover:bg-white/10 md:min-w-44" />
+            <SlideTextButton href="/upcoming" text="Upcoming events" hoverText="Block seats →" animateIn={false} className="h-11 rounded-full bg-white px-7 text-[#030a2c] hover:bg-white/90 md:min-w-44" />
+            <SlideTextButton href="/services" text="Our services" hoverText="See what we do" variant="ghost" animateIn={false} className="h-11 rounded-full border-white/25 px-6 text-white hover:bg-white/10 md:min-w-44" />
           </div>
         </div>
 
@@ -44,7 +69,9 @@ export async function Footer() {
         <div className="grid gap-10 py-10 lg:grid-cols-[1.25fr_2fr] lg:gap-16">
           <div data-sr className="min-w-0">
             <Logo light />
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/65">Curated holidays across India and beyond, planned by people who answer on WhatsApp.</p>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/65">
+              Travel Made Seamless. Domestic &amp; international tours for Solo, Couples, Family &amp; Groups, upcoming stranger trips, and travel services from Puducherry.
+            </p>
             <FooterContact />
             <div className="mt-6 max-w-sm"><Newsletter compact /></div>
           </div>
@@ -59,7 +86,8 @@ export async function Footer() {
               </div>
             ))}
           </nav>
-          {/* Phone: Apple-style disclosure rows. */}
+
+          {/* Phone: disclosure rows */}
           <nav aria-label="Footer" className="-mt-2 border-t border-white/10 sm:hidden">
             {columns.map((c) => (
               <details key={c.title} className="ft-details group border-b border-white/10">
@@ -78,13 +106,13 @@ export async function Footer() {
         {/* Fine print */}
         <div className="flex flex-col gap-4 border-t border-white/10 pt-5 pb-24 text-xs text-white/50 lg:flex-row lg:items-center lg:justify-between lg:pb-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
-            <span className="whitespace-nowrap">© Through Vacations</span>
+            <span className="whitespace-nowrap">© Through Vacations Destinations LLP</span>
             <FooterOffices />
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {legalLinks.map((l) => <Link key={l.href} href={l.href} className="hover:text-white">{l.label}</Link>)}
             <Link href="/faq" className="hover:text-white">FAQs</Link>
-            <Link href="/admin" className="hover:text-white">Staff login</Link>
+            <Link href="/admin/website" className="hover:text-white">Staff login</Link>
             <Appearance compact />
           </div>
         </div>
