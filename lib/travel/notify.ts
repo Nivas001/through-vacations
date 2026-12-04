@@ -176,6 +176,48 @@ export async function dispatchTripUpdateEmail(input: {
   }
 }
 
+export async function dispatchOtpEmail(input: { email: string; otp: string; type?: string }) {
+  try {
+    const { apiKey, from, ctx } = await getResendConfig();
+    if (!apiKey) {
+      if (process.env.NODE_ENV === "development") {
+        console.info(`[DEV EMAIL OTP] ${input.email} -> ${input.otp} (${input.type ?? "sign-in"})`);
+      } else {
+        console.error("RESEND_API_KEY is missing; cannot send login OTP email");
+      }
+      return;
+    }
+
+    const work = async () => {
+      const html = `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111827">
+          <p style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1e4be6;margin:0">${COMPANY.brand} · Login Code</p>
+          <h2 style="margin:8px 0 12px;font-size:22px">Your sign-in verification code</h2>
+          <p style="margin:0 0 18px;line-height:1.5;color:#4b5563">Enter this 6-digit code to sign in to your Through Vacations account. It expires in 5 minutes.</p>
+          <div style="margin:0 0 20px;padding:18px 20px;border-radius:14px;background:#f1f3fa;border:1px solid #d9dff1;text-align:center">
+            <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:32px;font-weight:800;letter-spacing:.32em;color:#0a1a7a">${esc(input.otp)}</span>
+          </div>
+          <p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:#6b7280">If you didn't request this code, you can safely ignore this email.</p>
+          <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0" />
+          <p style="font-size:12px;color:#6b7280;margin:0">${COMPANY.brand} · ${COMPANY.address} · ${siteDefaults.phone}</p>
+        </div>
+      `;
+      await sendResend(apiKey, {
+        from,
+        to: [input.email],
+        reply_to: COMPANY.emails.general,
+        subject: `${input.otp} is your Through Vacations sign-in code`,
+        html,
+      });
+    };
+
+    if (ctx?.waitUntil) ctx.waitUntil(work());
+    else await work();
+  } catch (cause) {
+    console.error("OTP email delivery failed", cause);
+  }
+}
+
 export async function dispatchPasswordResetEmail(input: { email: string; name?: string; url: string }) {
   try {
     const { apiKey, from, ctx } = await getResendConfig();

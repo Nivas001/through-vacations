@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { BlurText } from "@/components/fx/blur-text";
 
 /** Wraps *word* in the slanted brand accent, e.g. "Journeys we *love*". */
 export function Accent({ text, className }: { text: string; className?: string }) {
@@ -40,7 +41,7 @@ export function SectionHeading({
         </p>
       )}
       <h2 className={cn("text-4xl sm:text-6xl", isEditorial ? "font-editorial leading-[1.04] tracking-[-0.02em]" : "leading-[1.02] font-extrabold")}>
-        <Accent text={title} className={isEditorial ? "font-editorial-italic" : undefined} />
+        <BlurText text={title} accentClassName={isEditorial ? "font-editorial-italic" : undefined} />
       </h2>
       {children && <p className="mt-4 max-w-[60ch] text-base leading-[1.65] text-muted-foreground sm:text-lg">{children}</p>}
     </div>

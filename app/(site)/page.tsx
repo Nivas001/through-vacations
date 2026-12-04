@@ -2,13 +2,14 @@ import Link from "next/link";
 import {
   ArrowUpRight, Briefcase, Building2, CalendarRange, Compass, Globe2, ShieldCheck,
 } from "lucide-react";
-import { getPackage, getPackages } from "@/lib/data/packages";
+import { getPackage, getPackages, shownPrice } from "@/lib/data/packages";
 import { COMPANY, GOOGLE_REVIEW_URL, SOCIALS, monthName, siteDefaults, siteUrl } from "@/lib/site";
 import { SocialLinks } from "@/components/brand/social-icons";
 import { HeroShowcase, type HeroSlide } from "@/components/home/hero-showcase";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { LinkButton } from "@/components/brand/link-button";
 import { BounceCards, type BounceCardItem } from "@/components/fx/bounce-cards";
+import { CardSwapShowcase, type SwapTrip } from "@/components/fx/card-swap-showcase";
 import { MagicBentoCard, MagicBentoGrid, ServicesBento } from "@/components/fx/magic-bento";
 import { PhotoMarquee } from "@/components/home/photo-marquee";
 import { RouteGlobe, type GlobeStop } from "@/components/home/route-globe";
@@ -97,6 +98,28 @@ export default async function HomePage() {
     { value: 50, label: "% advance to confirm a trip" },
   ];
 
+  const swapSlugs = ["phuket-krabi", "kashmir", "maldives", "ladakh", "bali", "andaman", "munnar-alleppey", "udaipur-jaipur"];
+  const swapTrips: SwapTrip[] = swapSlugs
+    .map((slug) => all.find((p) => p.slug === slug))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .map((p) => {
+      const totalPlans = p.modes?.reduce((sum, m) => sum + m.plans.length, 0) ?? 0;
+      return {
+        slug: p.slug,
+        title: p.title,
+        destination: p.destination,
+        region: p.region,
+        image: p.image,
+        nights: p.nights,
+        durationLabel: p.durationLabel,
+        tagline: p.tagline,
+        price: shownPrice(p) ?? null,
+        code: p.facts?.code,
+        flight: p.facts?.fromChennai,
+        plansLabel: totalPlans > 0 ? `${totalPlans} Plans · Slide Days` : null,
+      };
+    });
+
   const slides: HeroSlide[] = (
     await Promise.all(
       gate.map(async (g) => {
@@ -181,6 +204,9 @@ export default async function HomePage() {
 
       {/* 1. Upcoming Stranger Trips — Promoted near top */}
       <UpcomingStrip />
+
+      {/* 1b. Signature Escapes Dark Stage — Card Swap 3D Stack */}
+      <CardSwapShowcase trips={swapTrips} />
 
       {/* 2. Domestic Tours Short Section + View All */}
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">

@@ -30,8 +30,8 @@ export function AuthPage({ children, mode }: AuthPageProps) {
           </div>
           <div className="flex flex-1 flex-col items-center justify-center py-10">
             <div className="mb-6 w-full max-w-[400px]">
-              <p className="text-sm font-bold tracking-[0.14em] uppercase text-[#2450d9]">{mode === "sign-in" ? "Welcome back" : "Come along"}</p>
-              <p className="mt-2 text-sm leading-relaxed text-[#52618a]">{mode === "sign-in" ? "Sign in to your Through Vacations account." : "Create your Through Vacations account to get started."}</p>
+              <p className="text-sm font-bold tracking-[0.14em] uppercase text-[#2450d9]">{mode === "sign-in" ? "Welcome back" : "Join Through Vacations"}</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#52618a]">{mode === "sign-in" ? "Continue with Google (Gmail) or a quick 6-digit email code." : "Sign up in seconds with Google (Gmail) or an email verification code."}</p>
             </div>
             <Suspense fallback={<p className="py-12 text-sm text-[#52618a]" role="status">Loading your account…</p>}>
               {children}

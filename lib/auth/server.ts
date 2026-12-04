@@ -2,11 +2,11 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { emailOTP } from "better-auth/plugins";
 import { drizzle } from "drizzle-orm/d1";
 import { headers } from "next/headers";
-import { hashPassword, verifyPassword } from "./password";
 import { authSchema } from "./schema";
-import { dispatchPasswordResetEmail } from "@/lib/travel/notify";
+import { dispatchOtpEmail } from "@/lib/travel/notify";
 
 type D1Binding = Parameters<typeof drizzle>[0];
 
@@ -37,7 +37,11 @@ export async function getAuth() {
 
   const googleClientId = env.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
   const googleClientSecret = env.GOOGLE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET;
-  const baseURL = env.BETTER_AUTH_URL || process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "https://throughvacations.com");
+  const baseURL =
+    env.BETTER_AUTH_URL ||
+    process.env.BETTER_AUTH_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:3124" : "https://throughvacations.com");
 
   const db = drizzle(d1, { schema: authSchema });
 
@@ -47,16 +51,7 @@ export async function getAuth() {
     secret,
     database: drizzleAdapter(db, { provider: "sqlite", schema: authSchema }),
     emailAndPassword: {
-      enabled: true,
-      minPasswordLength: 8,
-      autoSignIn: true,
-      sendResetPassword: async ({ user, url }) => {
-        await dispatchPasswordResetEmail({ email: user.email, name: user.name, url });
-      },
-      password: {
-        hash: hashPassword,
-        verify: verifyPassword,
-      },
+      enabled: false,
     },
     ...(googleClientId && googleClientSecret
       ? {
@@ -77,12 +72,25 @@ export async function getAuth() {
     trustedOrigins: [
       "http://localhost:3000",
       "http://127.0.0.1:3000",
+      "http://localhost:3124",
+      "http://127.0.0.1:3124",
       "https://throughvacations.com",
       "https://www.throughvacations.com",
       "https://website.throughvacations.com",
       ...(process.env.NEXT_PUBLIC_SITE_URL ? [process.env.NEXT_PUBLIC_SITE_URL] : []),
     ],
-    plugins: [nextCookies()],
+    plugins: [
+      emailOTP({
+        otpLength: 6,
+        expiresIn: 300,
+        allowedAttempts: 5,
+        disableSignUp: false,
+        sendVerificationOTP: async ({ email, otp, type }) => {
+          await dispatchOtpEmail({ email, otp, type });
+        },
+      }),
+      nextCookies(),
+    ],
   });
 }
 

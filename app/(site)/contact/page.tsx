@@ -8,6 +8,8 @@ import { SocialLinks } from "@/components/brand/social-icons";
 import { ContactForm } from "@/components/contact/contact-form";
 import { Offices } from "@/components/contact/offices";
 import { CallbackButton } from "@/components/contact/callback-dialog";
+import { MagicBentoCard, MagicBentoGrid } from "@/components/fx/magic-bento";
+import { Magnet } from "@/components/fx/magnet";
 import { COMPANY, GOOGLE_REVIEW_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -46,15 +48,17 @@ export default function ContactPage() {
             </div>
             <SocialLinks itemClassName="border bg-background text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground" />
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <MagicBentoGrid className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {directory.map((d) => (
-              <a key={d.email} href={`mailto:${d.email}`} className="rounded-2xl border bg-background p-4 transition hover:border-brand">
-                <Mail className="size-4 text-brand" />
-                <p className="mt-2 text-xs font-semibold text-muted-foreground">{d.label}</p>
-                <p className="mt-0.5 break-all text-sm font-bold">{d.email}</p>
-              </a>
+              <MagicBentoCard key={d.email}>
+                <a href={`mailto:${d.email}`} className="block h-full p-4">
+                  <Mail className="size-4 text-brand" />
+                  <p className="mt-2 text-xs font-semibold text-muted-foreground">{d.label}</p>
+                  <p className="mt-0.5 break-all text-sm font-bold">{d.email}</p>
+                </a>
+              </MagicBentoCard>
             ))}
-          </div>
+          </MagicBentoGrid>
         </section>
 
         <section className="mt-20 grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
@@ -63,7 +67,9 @@ export default function ContactPage() {
             <div className="rounded-3xl bg-primary p-6 text-white sm:p-8">
               <p className="font-display text-3xl leading-tight font-extrabold">Already have a trip in mind?</p>
               <p className="mt-2 text-sm text-white/80">Share where, when and who. A planner replies with a detailed quotation, inclusions and validity.</p>
-              <a href="/plan" className="mt-6 inline-flex h-11 items-center rounded-full bg-sun px-6 text-sm font-bold text-sun-foreground transition hover:bg-white">Get a custom quote</a>
+              <Magnet className="mt-6">
+                <a href="/plan" className="inline-flex h-11 items-center rounded-full bg-sun px-6 text-sm font-bold text-sun-foreground transition hover:bg-white">Get a custom quote</a>
+              </Magnet>
             </div>
             <div className="rounded-3xl border bg-card p-6">
               <p className="font-semibold">Prefer a phone call?</p>

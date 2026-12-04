@@ -6,6 +6,7 @@ import { shownPrice } from "@/lib/data/packages";
 import type { TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { HeartButton } from "@/components/saved/heart-button";
+import { GlareCard } from "@/components/fx/glare-card";
 
 /** Inset-photo card: compact, crisp proportions across mobile 2-col grids, horizontal swipe rails, and desktop grids. */
 export function PackageCard({
@@ -30,14 +31,15 @@ export function PackageCard({
       : null;
 
   return (
-    <div className="relative h-full min-w-0">
-      <Link
-        href={`/packages/${pkg.slug}`}
-        className={cn(
-          "group card-lift flex h-full flex-col rounded-[1.25rem] border bg-card p-1.5 transition duration-300 hover:-translate-y-0.5 hover:border-primary/60 sm:rounded-[1.4rem] sm:p-2",
-          className,
-        )}
-      >
+    <GlareCard className="min-w-0">
+      <div className="relative h-full min-w-0">
+        <Link
+          href={`/packages/${pkg.slug}`}
+          className={cn(
+            "group card-lift flex h-full flex-col rounded-[1.25rem] border bg-card p-1.5 transition duration-300 hover:-translate-y-0.5 hover:border-primary/60 sm:rounded-[1.4rem] sm:p-2",
+            className,
+          )}
+        >
         <div
           className={cn(
             "relative overflow-hidden rounded-[0.95rem] bg-secondary sm:rounded-[1.05rem]",
@@ -123,9 +125,10 @@ export function PackageCard({
       <HeartButton
         slug={pkg.slug}
         className={cn(
-          "absolute top-2.5 right-2.5 size-7 sm:top-3.5 sm:right-3.5 sm:size-9 [&_svg]:size-3.5 sm:[&_svg]:size-4",
+          "absolute top-2.5 right-2.5 z-10 size-7 sm:top-3.5 sm:right-3.5 sm:size-9 [&_svg]:size-3.5 sm:[&_svg]:size-4",
         )}
       />
-    </div>
+      </div>
+    </GlareCard>
   );
 }

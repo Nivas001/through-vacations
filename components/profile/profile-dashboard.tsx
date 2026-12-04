@@ -9,7 +9,8 @@ import {
   Printer, Share2, ShieldCheck, Ticket, Trash2, User, Users, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { signOut, useSession } from "@/lib/auth/client";
+import { authClient, signOut, useSession } from "@/lib/auth/client";
+import { AvatarPicker, UserAvatar } from "./avatar-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
@@ -47,7 +48,7 @@ const statusColors: Record<string, string> = {
 };
 
 export function ProfileDashboard() {
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, refetch } = useSession();
   const router = useRouter();
   const user = session?.user;
 
@@ -86,18 +87,25 @@ export function ProfileDashboard() {
 
   return (
     <SignedInProfile
-      user={{ id: user.id, name: user.name || user.email?.split("@")[0] || "Traveller", email: user.email || "" }}
+      user={{
+        id: user.id,
+        name: user.name || user.email?.split("@")[0] || "Traveller",
+        email: user.email || "",
+        image: user.image ?? null,
+      }}
       isTeam={isTeam}
+      onSessionUpdated={refetch}
       onSignOut={handleSignOut}
     />
   );
 }
 
 function SignedInProfile({
-  user, isTeam, onSignOut,
+  user, isTeam, onSessionUpdated, onSignOut,
 }: {
-  user: { id: string; name: string; email: string };
+  user: { id: string; name: string; email: string; image: string | null };
   isTeam: boolean;
+  onSessionUpdated: () => Promise<unknown> | void;
   onSignOut: () => void;
 }) {
   const { data, error, refresh } = useTravelFeed<{
@@ -111,12 +119,18 @@ function SignedInProfile({
   const packages = useLivePackages();
   const [tab, setTab] = useState<Tab>("active");
   const [selectedRef, setSelectedRef] = useState<string | null>(null);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [imageDraft, setImageDraft] = useState<string | null>(null);
   const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
   const [cityDraft, setCityDraft] = useState<string | null>(null);
+  const [dismissPhonePrompt, setDismissPhonePrompt] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
+  const displayName = nameDraft ?? user.name;
+  const avatarSrc = imageDraft ?? user.image ?? "";
   const phone = phoneDraft ?? data?.profile?.phone ?? "";
   const city = cityDraft ?? data?.profile?.city ?? "";
+  const needsPhone = Boolean(data && !data.profile?.phone?.trim());
 
   const allRequests = data?.requests ?? [];
   const activeTrips = allRequests.filter((r) => !["completed", "cancelled", "closed"].includes(r.row.status));
@@ -128,11 +142,46 @@ function SignedInProfile({
     e.preventDefault();
     setSavingProfile(true);
     try {
+      const trimmedName = displayName.trim() || user.name;
+      const userChanged = trimmedName !== user.name || avatarSrc !== (user.image ?? "");
+      if (userChanged) {
+        const res = await authClient.updateUser({
+          name: trimmedName,
+          image: avatarSrc || null,
+        });
+        if (res.error) throw new Error(res.error.message || "Could not update account details.");
+      }
+
       await postTravel("profile", { phone: phone.trim(), city: city.trim() });
-      toast.success("Profile contact info saved");
+      setNameDraft(null);
+      setImageDraft(null);
+      setPhoneDraft(null);
+      setCityDraft(null);
+      await onSessionUpdated();
       refresh();
+      toast.success("Account & contact details saved");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Could not save profile right now.");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function saveQuickPhone(e: React.FormEvent) {
+    e.preventDefault();
+    if (!phone.trim()) {
+      toast.error("Please enter your WhatsApp / phone number.");
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      await postTravel("profile", { phone: phone.trim(), city: city.trim() });
+      setPhoneDraft(null);
+      setCityDraft(null);
+      refresh();
+      toast.success("Phone number saved to your account");
     } catch {
-      toast.error("Could not save profile right now.");
+      toast.error("Could not save your phone number right now.");
     } finally {
       setSavingProfile(false);
     }
@@ -158,20 +207,23 @@ function SignedInProfile({
     { id: "account", label: "Account" },
   ];
 
-  const initial = user.name.slice(0, 1).toUpperCase();
-
   return (
     <div className="space-y-8">
       {/* Profile header card */}
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] border bg-card p-6 sm:p-8">
         <div className="flex items-center gap-4">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary font-display text-2xl font-extrabold text-primary-foreground">
-            {initial}
-          </span>
+          <button
+            type="button"
+            onClick={() => setTab("account")}
+            title="Edit avatar & account details"
+            className="group relative shrink-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <UserAvatar src={user.image} name={user.name} className="size-14 rounded-2xl" textClassName="text-2xl" />
+          </button>
           <div>
             <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">Traveller Profile</p>
             <h2 className="font-display text-2xl font-extrabold sm:text-3xl">{user.name}</h2>
-            <p className="text-sm text-muted-foreground">{user.email}{phone ? ` · ${phone}` : ""}</p>
+            <p className="text-sm text-muted-foreground">{user.email}{data?.profile?.phone ? ` · ${data.profile.phone}` : ""}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -185,6 +237,51 @@ function SignedInProfile({
           </Button>
         </div>
       </section>
+
+      {/* Phone number onboarding prompt inside Profile when phone is not yet saved */}
+      {needsPhone && !dismissPhonePrompt && tab !== "account" && (
+        <section className="rounded-[1.5rem] border-2 border-sun/70 bg-accent/60 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sun text-sun-foreground">
+                <Phone className="size-5" />
+              </span>
+              <div>
+                <p className="font-display text-lg font-extrabold">Complete your account — add your phone number</p>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                  Add your WhatsApp / phone number so our Puducherry desk can share instant trip updates &amp; pre-fill your seat bookings.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissPhonePrompt(true)}
+              className="text-xs font-bold text-muted-foreground hover:text-foreground"
+            >
+              Later
+            </button>
+          </div>
+          <form onSubmit={saveQuickPhone} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+            <Input
+              type="tel"
+              required
+              placeholder="+91 98765 43210"
+              value={phone}
+              onChange={(e) => setPhoneDraft(e.target.value)}
+              className="h-11 rounded-full bg-card px-4 sm:max-w-xs"
+            />
+            <Input
+              placeholder="Departure city (optional)"
+              value={city}
+              onChange={(e) => setCityDraft(e.target.value)}
+              className="h-11 rounded-full bg-card px-4 sm:max-w-xs"
+            />
+            <Button type="submit" disabled={savingProfile} className="h-11 rounded-full px-6 font-bold">
+              {savingProfile ? "Saving…" : "Save phone number"}
+            </Button>
+          </form>
+        </section>
+      )}
 
       {/* Tabs */}
       <div role="tablist" aria-label="Profile sections" className="no-scrollbar flex gap-1 overflow-x-auto rounded-full bg-muted p-1 sm:w-fit">
@@ -201,6 +298,9 @@ function SignedInProfile({
             )}
           >
             {t.label}
+            {t.id === "account" && needsPhone && (
+              <span className="size-2 rounded-full bg-amber-500" aria-label="Phone number needed" />
+            )}
             {typeof t.count === "number" && t.count > 0 && (
               <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[0.65rem] text-primary-foreground">{t.count}</span>
             )}
@@ -351,33 +451,67 @@ function SignedInProfile({
 
       {/* Account info */}
       {tab === "account" && (
-        <section className="max-w-xl rounded-[1.75rem] border bg-card p-6 sm:p-8">
+        <section className="max-w-2xl rounded-[1.75rem] border bg-card p-6 sm:p-8">
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><User className="size-5" /></span>
             <div>
-              <h3 className="font-display text-2xl font-extrabold">Contact preferences</h3>
-              <p className="text-xs text-muted-foreground">Used to pre-fill your phone &amp; city when blocking seats or booking a tour.</p>
+              <h3 className="font-display text-2xl font-extrabold">Account &amp; avatar settings</h3>
+              <p className="text-xs text-muted-foreground">Update your display name, avatar, phone number &amp; default departure city.</p>
             </div>
           </div>
-          <form onSubmit={saveProfile} className="mt-6 space-y-4">
-            <label className="block space-y-1">
-              <span className="text-xs font-bold uppercase text-muted-foreground">Name</span>
-              <Input value={user.name} disabled />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-bold uppercase text-muted-foreground">Email</span>
-              <Input value={user.email} disabled />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-bold uppercase text-muted-foreground">WhatsApp / Phone number</span>
-              <Input type="tel" placeholder="+91 98765 43210" value={phone} onChange={(e) => setPhoneDraft(e.target.value)} />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-bold uppercase text-muted-foreground">Default departure city</span>
-              <Input placeholder="Puducherry, Chennai, Bengaluru…" value={city} onChange={(e) => setCityDraft(e.target.value)} />
-            </label>
-            <Button type="submit" disabled={savingProfile} className="h-11 rounded-full px-6">
-              {savingProfile ? "Saving…" : "Save contact info"}
+
+          <form onSubmit={saveProfile} className="mt-6 space-y-5">
+            <AvatarPicker
+              value={avatarSrc}
+              name={displayName}
+              onChange={(next) => setImageDraft(next)}
+            />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-xs font-bold uppercase text-muted-foreground">Display name</span>
+                <Input
+                  required
+                  value={displayName}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  placeholder="Your name"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="flex items-center justify-between text-xs font-bold uppercase text-muted-foreground">
+                  <span>Email</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.6rem] font-extrabold text-emerald-700 dark:text-emerald-300">
+                    <ShieldCheck className="size-3" /> Verified
+                  </span>
+                </span>
+                <Input value={user.email} disabled />
+              </label>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-xs font-bold uppercase text-muted-foreground">WhatsApp / Phone number</span>
+                <Input
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  value={phone}
+                  onChange={(e) => setPhoneDraft(e.target.value)}
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold uppercase text-muted-foreground">Default departure city</span>
+                <Input
+                  placeholder="Puducherry, Chennai, Bengaluru…"
+                  value={city}
+                  onChange={(e) => setCityDraft(e.target.value)}
+                />
+              </label>
+            </div>
+
+            <Button type="submit" disabled={savingProfile} className="h-11 rounded-full px-6 font-bold">
+              {savingProfile ? "Saving…" : "Save account changes"}
             </Button>
           </form>
         </section>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PackageCard } from "@/components/packages/package-card";
 import { DestinationRail } from "@/components/home/destination-rail";
+import { GlareCard } from "@/components/fx/glare-card";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { useLivePackages, useLiveStories } from "@/lib/data/live";
 import { monthName } from "@/lib/site";
@@ -59,22 +60,23 @@ export function JournalTeaser() {
       desktopGridClassName="md:grid md:grid-cols-3 md:gap-5 md:overflow-visible lg:grid-cols-4"
     >
       {stories.map((j) => (
-        <Link
-          key={j.slug}
-          href={`/journal/${j.slug}`}
-          className="group card-lift block w-[70vw] max-w-[265px] shrink-0 snap-start rounded-[1.25rem] border bg-card p-1.5 sm:p-2 md:w-auto"
-        >
-          <div className="relative aspect-[16/10] overflow-hidden rounded-[0.95rem] bg-secondary">
-            <Image src={j.image} alt="" fill sizes="(min-width:1024px) 25vw, (min-width:768px) 33vw, 72vw" className="object-cover transition duration-700 group-hover:scale-105" />
-          </div>
-          <div className="p-3 sm:p-3.5">
-            <p className="text-[0.65rem] font-bold tracking-[0.18em] text-brand uppercase">{j.kicker}</p>
-            <p className="mt-1 flex items-start justify-between gap-2 font-display text-base leading-snug font-extrabold sm:text-lg">
-              <span className="line-clamp-2">{j.title}</span>
-              <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-brand" />
-            </p>
-          </div>
-        </Link>
+        <GlareCard key={j.slug} radiusClass="rounded-[1.25rem]" className="w-[70vw] max-w-[265px] shrink-0 snap-start md:w-auto md:max-w-none">
+          <Link
+            href={`/journal/${j.slug}`}
+            className="group card-lift block h-full rounded-[1.25rem] border bg-card p-1.5 sm:p-2"
+          >
+            <div className="relative aspect-[16/10] overflow-hidden rounded-[0.95rem] bg-secondary">
+              <Image src={j.image} alt="" fill sizes="(min-width:1024px) 25vw, (min-width:768px) 33vw, 72vw" className="object-cover transition duration-700 group-hover:scale-105" />
+            </div>
+            <div className="p-3 sm:p-3.5">
+              <p className="text-[0.65rem] font-bold tracking-[0.18em] text-brand uppercase">{j.kicker}</p>
+              <p className="mt-1 flex items-start justify-between gap-2 font-display text-base leading-snug font-extrabold sm:text-lg">
+                <span className="line-clamp-2">{j.title}</span>
+                <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-brand" />
+              </p>
+            </div>
+          </Link>
+        </GlareCard>
       ))}
     </SwipeRail>
   );

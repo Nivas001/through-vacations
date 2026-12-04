@@ -6,9 +6,10 @@ import { getPackage, getPackages } from "@/lib/data/packages";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { SectionHeading } from "@/components/brand/section-heading";
-import { WindowSeatHero } from "@/components/about/window-seat-hero";
 import { Reveal } from "@/components/fx/reveal";
-import { SpotlightCard } from "@/components/fx/spotlight-card";
+import { GlareCard } from "@/components/fx/glare-card";
+import { MagicBentoCard, MagicBentoGrid } from "@/components/fx/magic-bento";
+import { WindowSeatHero } from "@/components/about/window-seat-hero";
 import { Carousel } from "@/components/fx/carousel";
 import { Wave } from "@/components/brand/wave";
 import { JourneyStepper } from "@/components/about/journey-stepper";
@@ -80,22 +81,22 @@ export default async function AboutPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <BrandFilm />
 
-        {/* beliefs */}
+        {/* beliefs — Magic Bento */}
         <section className="mt-28">
           <SectionHeading variant="editorial" eyebrow="What we believe" title="Four ideas behind *every trip*" />
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2">
+          <MagicBentoGrid className="mt-10 grid gap-4 sm:grid-cols-2">
             {beliefs.map((b, i) => (
-              <li key={b.t} className="list-none">
-                <Reveal delay={i * 70} className="h-full">
-                  <SpotlightCard className="card-lift h-full rounded-[1.5rem] border bg-card p-7">
+              <Reveal key={b.t} delay={i * 70} className="h-full">
+                <MagicBentoCard className="h-full">
+                  <div className="p-7">
                     <span className="font-display text-6xl leading-none font-extrabold text-brand">{String(i + 1).padStart(2, "0")}</span>
                     <h3 className="mt-5 text-3xl leading-none font-extrabold">{b.t}</h3>
                     <p className="mt-3 text-muted-foreground">{b.d}</p>
-                  </SpotlightCard>
-                </Reveal>
-              </li>
+                  </div>
+                </MagicBentoCard>
+              </Reveal>
             ))}
-          </ul>
+          </MagicBentoGrid>
         </section>
 
         {/* stepper */}
@@ -146,15 +147,17 @@ export default async function AboutPage() {
             {forWho.map(({ icon: Icon, t, d, img, href }, i) => (
               <li key={t} className="list-none">
                 <Reveal delay={i * 60} className="h-full">
-                  <a href={href} className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-[1.5rem] text-white">
-                    <Image src={img} alt="" fill sizes="(min-width:1024px) 20vw, 50vw" quality={85} className="parallax object-cover transition duration-700 group-hover:scale-110" />
-                    <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-                    <span className="relative p-4">
-                      <span className="grid size-9 place-items-center rounded-full bg-sun text-sun-foreground"><Icon className="size-4" /></span>
-                      <span className="mt-3 block font-display text-xl leading-none font-extrabold">{t}</span>
-                      <span className="mt-1 block text-xs text-white/80">{d}</span>
-                    </span>
-                  </a>
+                  <GlareCard radiusClass="rounded-[1.5rem]">
+                    <a href={href} className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-[1.5rem] text-white">
+                      <Image src={img} alt="" fill sizes="(min-width:1024px) 20vw, 50vw" quality={85} className="parallax object-cover transition duration-700 group-hover:scale-110" />
+                      <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                      <span className="relative p-4">
+                        <span className="grid size-9 place-items-center rounded-full bg-sun text-sun-foreground"><Icon className="size-4" /></span>
+                        <span className="mt-3 block font-display text-xl leading-none font-extrabold">{t}</span>
+                        <span className="mt-1 block text-xs text-white/80">{d}</span>
+                      </span>
+                    </a>
+                  </GlareCard>
                 </Reveal>
               </li>
             ))}

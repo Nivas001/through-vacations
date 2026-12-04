@@ -7,6 +7,7 @@ import {
   ArrowUpRight, CalendarRange, Compass, Globe2, Heart, Home, Menu, Phone, Search, User, X,
 } from "lucide-react";
 import { useSession } from "@/lib/auth/client";
+import { UserAvatar } from "@/components/profile/avatar-picker";
 import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { openSearch } from "@/components/search/site-search";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
@@ -148,12 +149,20 @@ export function Header() {
               {isSignedIn ? (
                 <Link
                   href="/profile"
-                  className="nav-stub hidden w-[196px] shrink-0 flex-col justify-center rounded-r-[18px] px-5 text-sun-foreground transition hover:brightness-105 lg:flex"
+                  className="nav-stub hidden w-[196px] shrink-0 items-center gap-2.5 rounded-r-[18px] px-4 text-sun-foreground transition hover:brightness-105 lg:flex"
                 >
-                  <span className="font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">PROFILE</span>
-                  <span className="flex items-center gap-1.5 font-display text-xl leading-tight font-extrabold">
-                    <span className="truncate">{firstName}</span>
-                    <ArrowUpRight className="size-4 shrink-0" />
+                  <UserAvatar
+                    src={user?.image}
+                    name={user?.name || user?.email}
+                    className="size-9 rounded-full border border-sun-foreground/20 bg-sun-foreground text-sun"
+                    textClassName="text-sm"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">PROFILE</span>
+                    <span className="flex items-center gap-1 font-display text-lg leading-tight font-extrabold">
+                      <span className="truncate">{firstName}</span>
+                      <ArrowUpRight className="size-4 shrink-0" />
+                    </span>
                   </span>
                 </Link>
               ) : (
