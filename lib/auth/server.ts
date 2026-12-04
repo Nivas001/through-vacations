@@ -120,7 +120,7 @@ export async function isTeamMember(user: { id: string; email?: string | null; ro
 
   const email = user.email?.trim().toLowerCase() ?? "";
   if (!email) return false;
-  const emailList = (env.TRAVEL_TEAM_EMAILS || process.env.TRAVEL_TEAM_EMAILS || "hello@throughvacations.com,nivassri183@gmail.com")
+  const emailList = (env.TRAVEL_TEAM_EMAILS || process.env.TRAVEL_TEAM_EMAILS || "hello@throughvacations.com,info@throughvacations.com,nivassri183@gmail.com")
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);

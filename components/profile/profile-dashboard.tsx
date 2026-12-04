@@ -77,7 +77,7 @@ export function ProfileDashboard() {
   }
 
   const role = (user as { role?: string }).role;
-  const isTeam = role === "owner" || role === "staff" || ["hello@throughvacations.com", "nivassri183@gmail.com"].includes((user.email ?? "").toLowerCase());
+  const isTeam = role === "owner" || role === "staff" || ["hello@throughvacations.com", "info@throughvacations.com", "nivassri183@gmail.com"].includes((user.email ?? "").toLowerCase());
 
   async function handleSignOut() {
     await signOut();

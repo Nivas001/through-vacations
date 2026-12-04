@@ -14,7 +14,15 @@ function safeRedirect(raw: string | null, fallback = "/profile") {
   return raw;
 }
 
-export function AuthForm({ mode, googleEnabled = false }: { mode: "sign-in" | "sign-up"; googleEnabled?: boolean }) {
+export function AuthForm({
+  mode,
+  googleEnabled = false,
+  otpEnabled = true,
+}: {
+  mode: "sign-in" | "sign-up";
+  googleEnabled?: boolean;
+  otpEnabled?: boolean;
+}) {
   const router = useRouter();
   const params = useSearchParams();
   const redirectTo = safeRedirect(params.get("redirect_url") ?? params.get("next"));
@@ -161,65 +169,78 @@ export function AuthForm({ mode, googleEnabled = false }: { mode: "sign-in" | "s
 
           <div className="my-6 flex items-center gap-3 text-xs font-medium text-[#7080a8]">
             <span className="h-px flex-1 bg-[#e5eafa]" />
-            <span>or sign in with email OTP</span>
+            <span>{otpEnabled ? "or sign in with email OTP" : "instant one-tap sign-in"}</span>
             <span className="h-px flex-1 bg-[#e5eafa]" />
           </div>
 
-          <form onSubmit={onSendOtp} className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="auth-name" className="text-xs font-bold tracking-wide text-[#243a81] uppercase">
-                  Full name
+          {otpEnabled ? (
+            <form onSubmit={onSendOtp} className="space-y-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="auth-name" className="text-xs font-bold tracking-wide text-[#243a81] uppercase">
+                    Full name
+                  </Label>
+                  {mode === "sign-in" && (
+                    <span className="text-[0.7rem] font-medium text-[#7080a8]">Optional if returning</span>
+                  )}
+                </div>
+                <div className="relative">
+                  <User className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#7080a8]" />
+                  <Input
+                    id="auth-name"
+                    type="text"
+                    autoComplete="name"
+                    required={mode === "sign-up"}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    className="h-12 rounded-xl border-[#c8d4f0] bg-[#f8faff] pl-10 text-[#152353]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="auth-email" className="text-xs font-bold tracking-wide text-[#243a81] uppercase">
+                  Email address
                 </Label>
-                {mode === "sign-in" && (
-                  <span className="text-[0.7rem] font-medium text-[#7080a8]">Optional if returning</span>
-                )}
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#7080a8]" />
+                  <Input
+                    id="auth-email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@gmail.com"
+                    className="h-12 rounded-xl border-[#c8d4f0] bg-[#f8faff] pl-10 text-[#152353]"
+                  />
+                </div>
               </div>
-              <div className="relative">
-                <User className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#7080a8]" />
-                <Input
-                  id="auth-name"
-                  type="text"
-                  autoComplete="name"
-                  required={mode === "sign-up"}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name"
-                  className="h-12 rounded-xl border-[#c8d4f0] bg-[#f8faff] pl-10 text-[#152353]"
-                />
-              </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="auth-email" className="text-xs font-bold tracking-wide text-[#243a81] uppercase">
-                Email address
-              </Label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#7080a8]" />
-                <Input
-                  id="auth-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@gmail.com"
-                  className="h-12 rounded-xl border-[#c8d4f0] bg-[#f8faff] pl-10 text-[#152353]"
-                />
-              </div>
-            </div>
+              {error && (
+                <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                  {error}
+                </p>
+              )}
 
-            {error && (
-              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-                {error}
+              <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-[#1e4be6] font-bold text-white hover:bg-[#173cc2]">
+                {busy ? <Loader2 className="size-4 animate-spin" /> : "Send 6-digit code"}
+                {!busy && <ArrowRight className="size-4" />}
+              </Button>
+            </form>
+          ) : (
+            <div className="space-y-3 rounded-2xl border border-[#e3e9fa] bg-[#f8faff] px-4 py-3.5 text-center text-xs leading-relaxed text-[#52618a]">
+              <p>
+                Sign in with your <strong>Google (Gmail)</strong> account above to unlock bookings, saved holidays, and your Profile.
               </p>
-            )}
-
-            <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-[#1e4be6] font-bold text-white hover:bg-[#173cc2]">
-              {busy ? <Loader2 className="size-4 animate-spin" /> : "Send 6-digit code"}
-              {!busy && <ArrowRight className="size-4" />}
-            </Button>
-          </form>
+              {error && (
+                <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                  {error}
+                </p>
+              )}
+            </div>
+          )}
 
           <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-[#617199]">
             <ShieldCheck className="size-3.5 text-[#1e4be6]" />

@@ -8,7 +8,12 @@ async function SignUpLoader() {
     (env?.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID) &&
     (env?.GOOGLE_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET),
   );
-  return <AuthForm mode="sign-up" googleEnabled={googleEnabled} />;
+  const otpEnabled = Boolean(
+    (env as { RESEND_API_KEY?: string } | null)?.RESEND_API_KEY ||
+    process.env.RESEND_API_KEY ||
+    process.env.NODE_ENV === "development",
+  );
+  return <AuthForm mode="sign-up" googleEnabled={googleEnabled} otpEnabled={otpEnabled} />;
 }
 
 export default function SignUpPage() {

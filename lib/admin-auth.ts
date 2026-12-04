@@ -19,7 +19,7 @@ export function useSession(): Session | null | undefined {
   const u = data?.user as { id: string; email?: string; name?: string; role?: string; branch?: string } | undefined;
   if (!u) return null;
   const email = (u.email ?? "").toLowerCase();
-  const isOwner = u.role === "owner" || ["hello@throughvacations.com", "nivassri183@gmail.com"].includes(email);
+  const isOwner = u.role === "owner" || ["hello@throughvacations.com", "info@throughvacations.com", "nivassri183@gmail.com"].includes(email);
   const isStaff = isOwner || u.role === "staff";
   if (!isStaff) return null;
   return {

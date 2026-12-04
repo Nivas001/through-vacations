@@ -15,7 +15,7 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>When you send a booking request, custom quote, flight enquiry, passport assistance request, B2B brief, message, call-back request, or newsletter sign-up, we collect the details you submit: your name, phone number, email, city, travel dates, traveller counts, and preferences.</p>
-        <p>When you create an account on throughvacations.com, our built-in authentication stores your name, email, and securely salted password hash in our Cloudflare D1 database so you can view your trips and website chats across devices.</p>
+        <p>When you sign in on throughvacations.com using passwordless Google (Gmail) login or email verification code, our authentication system stores your name, email address, phone number, city, and session details in our Cloudflare D1 database so you can view your trips and website chats across devices.</p>
       </>
     ),
   },
