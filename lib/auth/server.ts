@@ -90,6 +90,7 @@ export type AuthSession = Awaited<ReturnType<Awaited<ReturnType<typeof getAuth>>
 
 export async function getServerSession() {
   const hdrs = await headers();
+  if (!(hdrs.get("cookie") ?? "").includes("better-auth.")) return null;
   try {
     const auth = await getAuth();
     return await auth.api.getSession({ headers: hdrs });

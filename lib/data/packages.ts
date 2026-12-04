@@ -5,18 +5,26 @@ import { getStoredPackages, type TravelDb } from "../travel/db";
 import type { Region, TravelPackage, TravelStyle } from "../types";
 import { monthName } from "../site";
 
+let catalogCache: { data: TravelPackage[]; expiresAt: number } | null = null;
+
 async function loadCatalog(): Promise<TravelPackage[]> {
   if (process.env.NEXT_PHASE === "phase-production-build") return staticPackages;
+  const now = Date.now();
+  if (catalogCache && catalogCache.expiresAt > now) return catalogCache.data;
   try {
     const { env } = getCloudflareContext();
     const db = (env as CloudflareEnv & { TRAVEL_DB?: TravelDb }).TRAVEL_DB;
     if (db) {
       const stored = await getStoredPackages(db);
-      if (stored && stored.length > 0) return stored;
+      if (stored && stored.length > 0) {
+        catalogCache = { data: stored, expiresAt: now + 60_000 };
+        return stored;
+      }
     }
   } catch {
     // Expected during static prerender when Cloudflare runtime bindings are absent.
   }
+  catalogCache = { data: staticPackages, expiresAt: now + 60_000 };
   return staticPackages;
 }
 
