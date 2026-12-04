@@ -11,14 +11,35 @@ import { useLivePackages, useLiveStories } from "@/lib/data/live";
 import { monthName } from "@/lib/site";
 
 /** Order the published homepage picks; anything else the desk features follows. */
-const preferred = ["pondicherry", "ooty", "coorg", "chikkamagaluru", "kodaikanal", "bangkok-pattaya", "malaysia", "kashmir", "phuket-krabi", "maldives", "andaman", "bali"];
+const preferred = [
+  "pondicherry",
+  "ooty",
+  "andaman",
+  "goa",
+  "lakshadweep",
+  "alleppey-houseboat",
+  "manali",
+  "munnar",
+  "coorg",
+  "chikkamagaluru",
+  "kodaikanal",
+  "bali",
+  "dubai",
+  "maldives",
+  "phu-quoc",
+  "sri-lanka",
+  "bangkok-pattaya",
+  "malaysia",
+  "kashmir",
+  "phuket-krabi",
+];
 const rank = (slug: string) => (preferred.includes(slug) ? preferred.indexOf(slug) : preferred.length);
 
 export function FeaturedHolidays() {
   const list = useLivePackages()
     .filter((p) => p.featured)
     .sort((a, b) => rank(a.slug) - rank(b.slug))
-    .slice(0, 8);
+    .slice(0, 12);
   return (
     <SwipeRail label="Featured holidays" className="mt-6 sm:mt-8" hint="Swipe holidays">
       {list.map((p, i) => (
@@ -34,7 +55,7 @@ export function RegionTeaser({ region }: { region: "India" | "International" }) 
   const list = useLivePackages()
     .filter((p) => p.region === region)
     .sort((a, b) => Number(b.featured) - Number(a.featured) || rank(a.slug) - rank(b.slug))
-    .slice(0, 8);
+    .slice(0, 12);
   return (
     <SwipeRail
       label={region === "India" ? "Domestic tour packages" : "International tour packages"}

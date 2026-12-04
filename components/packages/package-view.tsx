@@ -170,6 +170,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
               modes={modes}
               mode={activeTier.mode}
               modeSelectorLabel={pkg.modeSelectorLabel}
+              planSelectorLabel={pkg.planSelectorLabel}
               planIndex={safePlanIdx}
               onSelectMode={setSelectedModeId}
               onSelectPlanIndex={setSelectedPlanIndex}
@@ -305,7 +306,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
           aria-label="Trip planning and booking"
           className="card-lift order-3 min-w-0 scroll-mt-24 self-start rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2 print:hidden"
         >
-          <BookingWidget key={activeTier?.mode.id ?? pkg.slug} pkg={pkg} activeTier={activeTier} />
+          <BookingWidget key={`${activeTier?.mode.id ?? pkg.slug}-${activeTier?.plan.tabLabel ?? ""}`} pkg={pkg} activeTier={activeTier} />
           <CustomInquiryCard
             destinationTitle={pkg.title}
             region={pkg.region}

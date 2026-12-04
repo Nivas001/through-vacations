@@ -18,10 +18,26 @@ export function mergeWithStaticPackages(stored: TravelPackage[]): TravelPackage[
   const merged = stored.map((item) => {
     const base = staticBySlug.get(item.slug);
     if (!base) return item;
+    const upgradedToTiered = !item.modes?.length && Boolean(base.modes?.length);
     return {
       ...item,
+      ...(upgradedToTiered
+        ? {
+            price: base.price,
+            priceNote: base.priceNote,
+            durationLabel: base.durationLabel,
+            summary: base.summary,
+            tagline: base.tagline,
+            highlights: base.highlights,
+            inclusions: base.inclusions,
+            exclusions: base.exclusions,
+            featured: base.featured,
+            gallery: base.gallery.length >= item.gallery.length ? base.gallery : item.gallery,
+          }
+        : {}),
       modes: item.modes?.length ? item.modes : base.modes,
       modeSelectorLabel: item.modeSelectorLabel ?? base.modeSelectorLabel,
+      planSelectorLabel: item.planSelectorLabel ?? base.planSelectorLabel,
       priceNotes: item.priceNotes?.length ? item.priceNotes : base.priceNotes,
       optionalSightseeing: item.optionalSightseeing?.length ? item.optionalSightseeing : base.optionalSightseeing,
       destinationSignature: item.destinationSignature ?? base.destinationSignature,

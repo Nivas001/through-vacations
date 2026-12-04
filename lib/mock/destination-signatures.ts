@@ -246,4 +246,293 @@ export const destinationSignatures: Record<string, DestinationSignature> = {
       body: "Every Thailand plan is a flexible land package (return flights excluded) — swap attractions, upgrade hotels, or pick SIC vs private transfers on WhatsApp. Pack covered shoulders/knees for Grand Palace, Wat Pho, and Wat Arun.",
     },
   },
+
+  "alleppey-houseboat": {
+    epithet: "Venice of the East",
+    telemetry: "Sea Level · Vembanad Backwaters · Kerala",
+    lead: "Drift along emerald coconut-lined canals aboard your own private wooden kettuvallam houseboat with freshly cooked Kerala meals onboard.",
+    accent: "teal",
+    visual: {
+      kind: "coastal-zones",
+      title: "Three Rhythms of Vembanad Backwaters",
+      subtitle: "From midday boarding and sunlit paddy canals to quiet lantern-lit mooring under the palms.",
+      zones: [
+        { name: "Noon Boarding & Kuttanad Canals", vibe: "Welcome drink & cruising", timing: "12:00 PM – 4:30 PM", highlight: "Board your private Deluxe houseboat, enjoy freshly cooked Kerala lunch, and glide past below-sea-level paddy fields." },
+        { name: "Golden Hour Mooring & Dinner", vibe: "Tea, snacks & still water", timing: "5:00 PM – 9:00 PM", highlight: "Houseboats anchor by 5:30 PM per local backwater rules — soak in sunset silhouettes, evening tea/snacks & onboard dinner." },
+        { name: "Mist Morning Cruise", vibe: "Sunrise reflection & breakfast", timing: "7:30 AM – 9:00 AM", highlight: "Wake up to mirror-calm backwaters, enjoy hot South Indian breakfast, and cruise gently back to the jetty." },
+      ],
+    },
+    localFlavours: [
+      { name: "Pearl Spot (Karimeen) Pollichathu", detail: "Alleppey's signature backwater fish marinated in spices and slow-cooked in banana leaf." },
+      { name: "Traditional Onboard Kerala Sadya", detail: "Freshly steamed red matta rice, avial, sambar, thoran, and payasam cooked right in the boat galley." },
+      { name: "Evening Pazham Pori & Chai", detail: "Golden crispy banana fritters served hot on deck while watching sunset over Vembanad." },
+    ],
+    insiderTip: {
+      title: "Deluxe AC Timings & Narrow-Canal Shikara Tip",
+      body: "Standard Deluxe houseboats run bedroom AC from 9:00 PM to 6:00 AM (full-time AC & Luxury upgrades available). Add an optional morning shikara canoe ride to explore narrow village waterways big houseboats can't enter.",
+    },
+  },
+
+  andaman: {
+    epithet: "Emerald Islands of the Bay of Bengal",
+    telemetry: "IXZ Port Blair · ~2h Direct from Chennai",
+    lead: "Powder-white Radhanagar sands, coral reefs teeming with fish, private inter-island ferries, and complimentary water activities across Port Blair, Havelock & Neil.",
+    accent: "sky",
+    visual: {
+      kind: "twin-city",
+      title: "Multi-Island Andaman Circuit",
+      subtitle: "Slide from 3N/4D to 7N/8D to watch your Port Blair, Havelock, and Neil Island stay split expand.",
+      hubs: [
+        { name: "Port Blair & Outer Islands", role: "History, Water Sports & Caves", tag: "2N–4N Base · Gateway IXZ", highlights: ["Cellular Jail & Light & Sound Show", "Corbyn's Cove complimentary Jet Ski", "Ross Island, North Bay & Chidiyatapu", "Baratang Caves & Jolly Buoy (6N–7N)"] },
+        { name: "Havelock & Neil Islands", role: "White Sand & Coral Reefs", tag: "1N–3N Island Stays · Private Ferry", highlights: ["Radhanagar Beach & complimentary photoshoot", "Elephant Beach complimentary snorkelling", "Kalapathar turquoise coastline", "Neil Island Natural Bridge & 3 beaches"] },
+      ],
+    },
+    localFlavours: [
+      { name: "Freshly Grilled Andaman Snapper & Lobster", detail: "Beachfront cafés on Havelock serve the day's catch straight off local boats." },
+      { name: "Tender Island Coconuts at Radhanagar", detail: "Ice-cold sweet green coconuts right after a sunset swim at Beach No. 7." },
+      { name: "Port Blair Seafood & South Indian Filter Coffee", detail: "Easy, comforting coastal South Indian and Bengali flavours around Aberdeen Bazaar." },
+    ],
+    insiderTip: {
+      title: "Group Savings & Ferry Schedule Tip",
+      body: "Travelling as 4 or 6 adults drops per-person rates significantly (Standard 3N/4D starts at ₹9,999/person for 6 Pax). Keep original photo IDs handy for Makruzz / Green Ocean ferry check-in, and book early for Jolly Buoy & Baratang permits.",
+    },
+  },
+
+  goa: {
+    epithet: "Sun, Forts & Coastal Freedom",
+    telemetry: "GOI / GOX · Konkan Coast · Self-Drive or AC Car",
+    lead: "Zip along palm-lined North Goa beach roads on a self-drive bike or relax in a private AC car across Old Goa's UNESCO churches, Panjim, and Dudhsagar Falls.",
+    accent: "amber",
+    visual: {
+      kind: "coastal-zones",
+      title: "Three Sides of Goa",
+      subtitle: "From buzzing North Goa sunsets to serene South Goa heritage and Western Ghats waterfalls.",
+      zones: [
+        { name: "North Goa Beaches & Forts", vibe: "Cafés, cliffs & nightlife", timing: "Days 1–2 · Every Plan", highlight: "Fort Aguada, Sinquerim, Candolim, Calangute, Baga, Anjuna, Vagator & Chapora Fort sunset." },
+        { name: "Old Goa & Panjim Heritage", vibe: "UNESCO churches & Latin quarter", timing: "Day 3 · 3N/4D & 4N/5D", highlight: "Basilica of Bom Jesus, Se Cathedral, Dona Paula Viewpoint, Miramar Beach & Panjim markets." },
+        { name: "Colva Coast & Dudhsagar Falls", vibe: "Quiet sands & jungle waterfall", timing: "Day 4 · 4N/5D", highlight: "Relaxed South Goa shoreline plus Dudhsagar Waterfalls excursion & optional spice plantation." },
+      ],
+    },
+    localFlavours: [
+      { name: "Authentic Goan Fish Curry Thali", detail: "Tangy kokum-coconut curry, kingfish rava fry, and steamed rice at local Panjim kitchens." },
+      { name: "Bebinca & Serradura Desserts", detail: "Layered traditional Goan coconut pudding and chilled sawdust cream in Old Goa cafés." },
+      { name: "Beach Shack Seafood & Roasted Cashews", detail: "Pick up fresh salted and pepper-roasted Goan cashews from Panjim municipal market." },
+    ],
+    insiderTip: {
+      title: "Self-Drive Bike vs Private AC Car",
+      body: "Couples and friend groups love the Self-Drive Bike mode (bring a valid driving licence; fuel & rental deposit paid directly). Families and 4N/5D trips with Dudhsagar or airport pickups are far smoother in a Private AC Car.",
+    },
+  },
+
+  lakshadweep: {
+    epithet: "India's Unspoiled Coral Lagoon",
+    telemetry: "AGX Agatti · 3N/4D All-Meals & Permits Included",
+    lead: "Crystal-clear turquoise atolls, natural sea-turtle watching, glass-bottom boat rides to uninhabited Kalpitti Island, and zero crowds.",
+    accent: "sky",
+    visual: {
+      kind: "coastal-zones",
+      title: "Agatti & Kalpitti Coral Atoll",
+      subtitle: "Every meal, island entry permit, and 4 lagoon experiences are bundled into your 3N/4D escape.",
+      zones: [
+        { name: "Agatti Lagoon & Snorkelling", vibe: "Waist-deep neon coral water", timing: "Day 1–2 · Included", highlight: "Airport welcome, Agatti Island sightseeing, and guided reef snorkelling in glass-clear water." },
+        { name: "Kalpitti Island & Turtle Watching", vibe: "Glass-bottom boat excursion", timing: "Day 2 Evening · Included", highlight: "Cross coral reefs by glass-bottom boat to tiny Kalpitti Island and spot wild sea turtles." },
+        { name: "Sunset Kayaking & Optional Scuba", vibe: "Slow lagoon bliss", timing: "Day 3 · Included + Optional", highlight: "Morning optional scuba diving, included island lunch, and golden-hour lagoon kayaking." },
+      ],
+    },
+    localFlavours: [
+      { name: "Lakshadweep Coconut Tuna Curry", detail: "Freshly caught island tuna simmered in roasted coconut and curry leaves." },
+      { name: "Kilanji & Sweet Coconut Rice", detail: "Delicate Malabar-influenced island pancakes served with jaggery-coconut milk." },
+      { name: "Morning & Evening Island Tea", detail: "Included daily with local snacks right beside the breezy lagoon." },
+    ],
+    insiderTip: {
+      title: "Permits Included · Book Early for Agatti Flights",
+      body: "Through Vacations handles your mandatory Lakshadweep entry permits and heritage fees (send Aadhaar/Passport & photo early). Flights into Agatti (AGX) via Kochi have limited seats, so lock your dates ahead!",
+    },
+  },
+
+  manali: {
+    epithet: "Himalayan Snow, Pines & Mountain Passes",
+    telemetry: "2,050 m → 3,100 m · Delhi to Delhi · Breakfast + Dinner",
+    lead: "Ancient cedarwood temples, steaming Vashisht hot springs, Solang Valley snowfields, and the high-altitude Atal Tunnel into Sissu.",
+    accent: "indigo",
+    visual: {
+      kind: "elevation",
+      title: "Himalayan Ascent · Delhi to Sissu",
+      subtitle: "Climb from Delhi's plains along the Beas River up through the 9 km Atal Tunnel into Lahaul.",
+      stops: [
+        { name: "Delhi Start", elevationM: 216, tag: "Overnight AC Volvo or Private AC Car pickup" },
+        { name: "Kullu Valley", elevationM: 1279, tag: "Day 4 · Beas River, shawls & optional rafting" },
+        { name: "Manali Town", elevationM: 2050, tag: "Hadimba Temple, Vashisht Hot Springs & Mall Road" },
+        { name: "Solang Valley", elevationM: 2560, tag: "Snowfields, ropeway, skiing & paragliding" },
+        { name: "Atal Tunnel", elevationM: 3100, tag: "Sissu Valley & high Himalayan peaks (4N/5N)" },
+      ],
+    },
+    localFlavours: [
+      { name: "Steaming Himachali Siddu", detail: "Stuffed wheat dumplings drizzled with desi ghee and walnut chutney along Mall Road." },
+      { name: "Fresh Himalayan River Trout", detail: "Pan-seared Beas River trout served in Old Manali's cozy wood-fired cafés." },
+      { name: "Hot Tibetan Thukpa & Momos", detail: "Unbeatable chilly-evening fuel after returning from Solang Valley snow." },
+    ],
+    insiderTip: {
+      title: "AC Volvo vs Private Car · Snow Season Note",
+      body: "Both modes include daily hotel breakfast AND dinner! AC Volvo is the best budget option for couples and friend groups; Private AC Car offers door-to-door Delhi comfort for families. Atal Tunnel & Sissu access depends on snowfall advisories.",
+    },
+  },
+
+  munnar: {
+    epithet: "Endless Emerald Tea Carpets",
+    telemetry: "1,532 m → 1,880 m · Kannan Devan Hills · Kerala",
+    lead: "Cascade past Cheeyappara & Valara waterfalls into rolling Western Ghats tea estates, misty reservoirs, Nilgiri Tahr peaks, and cloud-kissed Top Station.",
+    accent: "emerald",
+    visual: {
+      kind: "elevation",
+      title: "Western Ghats Tea Ridge Climb",
+      subtitle: "Explore by adventurous local Munnar jeep or door-to-door private AC car from Kochi.",
+      stops: [
+        { name: "Kochi Gateway", elevationM: 10, tag: "Optional Kochi Airport / Rail AC Car pickup" },
+        { name: "Cheeyappara", elevationM: 700, tag: "7-tier waterfall & Valara Falls on Kochi route" },
+        { name: "Munnar Town", elevationM: 1532, tag: "Tea Museum, Blossom Park & Pothamedu views" },
+        { name: "Mattupetty", elevationM: 1700, tag: "Dam reservoir, Echo Point & Kundala Lake" },
+        { name: "Top Station", elevationM: 1880, tag: "Border ridge & sweeping cloud-sea valley views" },
+      ],
+    },
+    localFlavours: [
+      { name: "Freshly Plucked Kannan Devan Tea", detail: "Sample white, green, and spiced cardamom teas straight from the Tea Museum." },
+      { name: "Munnar Homemade Spiced Chocolates", detail: "Locally crafted dark, cardamom, and roasted-almond bars in town." },
+      { name: "Flaky Malabar Parotta & Stew", detail: "Warm Kerala coconut stew and hot masala chai on misty hill evenings." },
+    ],
+    insiderTip: {
+      title: "Eravikulam Park Season & Best Pickup Choice",
+      body: "Already taking an overnight bus to Munnar? Pick the Munnar Jeep Package (Group 6+ starts at just ₹3,999!). Flying into Kochi (COK)? Choose the Kochi AC Car mode to include Cheeyappara & Valara Waterfalls en route.",
+    },
+  },
+
+  bali: {
+    epithet: "Island of the Gods · Beaches, Volcanoes & Rice Terraces",
+    telemetry: "IDR · UTC+8 · 9 Plans (Couple, Family & Friends)",
+    lead: "Split your stay between lively Kuta coastlines and emerald Ubud jungles — with Nusa Penida cliffs, Bali Swing, Uluwatu Kecak fire dance, and rafting.",
+    accent: "emerald",
+    visual: {
+      kind: "twin-city",
+      title: "Coast & Jungle Split · Kuta to Ubud",
+      subtitle: "Slide 3N → 4N → 5N to see your Kuta beach and Ubud highland stay split update automatically.",
+      hubs: [
+        { name: "Kuta, Uluwatu & Nusa Penida", role: "Beaches, Cliffs & Water Sports", tag: "2N–3N Base · Coastal Energy", highlights: ["Nusa Penida Kelingking & Broken Beach", "Uluwatu Temple & Kecak Fire Dance", "Tanjung Benoa Jet Ski, Banana Boat & Parasailing", "Kuta & Seminyak sunsets & beach clubs"] },
+        { name: "Ubud & Kintamani Highlands", role: "Rice Terraces, Waterfalls & Volcanoes", tag: "Day Trip (3N) · 1N–3N Stay (4N/5N)", highlights: ["Tegalalang Rice Terrace & Bali Swing", "Tegenungan Waterfall & Ubud Art Market", "Ayung River Rafting & Couple's Spa", "Kintamani Volcano & Mount Batur Sunrise Trek"] },
+      ],
+    },
+    localFlavours: [
+      { name: "Nasi Goreng & Balinese Satay", detail: "Fragrant wok-fried rice with smoky grilled skewers and spicy sambal matah." },
+      { name: "Ubud Plantation Coffee Tasting", detail: "Sample spiced Bali arabica, ginger tea, and rosella infusions overlooking terraced valleys." },
+      { name: "Tropical Smoothie Bowls & Jimbaran Seafood", detail: "Vibrant dragonfruit bowls in Ubud cafés and grilled seafood along coastal beaches." },
+    ],
+    insiderTip: {
+      title: "Indonesia e-VOA & Bali Tourist Levy",
+      body: "All 9 Bali plans are land packages with private mainland transfers (flights excluded). Indian citizens can obtain Indonesia Visa-on-Arrival (e-VOA) plus the mandatory Bali Tourist Levy — our desk sends you the exact pre-trip links.",
+    },
+  },
+
+  dubai: {
+    epithet: "Future Skylines Meets Golden Desert",
+    telemetry: "AED · UTC+4 · ~4h 30m Direct from Chennai",
+    lead: "Ascend Burj Khalifa's 124th floor, dine aboard a Dubai Creek Dhow, bash golden desert dunes with BBQ, and marvel at Abu Dhabi's Sheikh Zayed Grand Mosque.",
+    accent: "amber",
+    visual: {
+      kind: "wildlife-heritage",
+      title: "Four Worlds of the Emirates",
+      subtitle: "Every Dubai package includes Burj Khalifa 124th Floor, Dhow Creek Cruise Dinner, Desert Safari BBQ, SIM & basic insurance.",
+      pillars: [
+        { name: "Downtown & Burj Khalifa", area: "Day 2 · Included", tag: "Iconic Skyline", note: "Half-day city tour past Burj Al Arab & Palm Jumeirah culminating in Burj Khalifa 124th Floor & Dubai Mall Fountains." },
+        { name: "Golden Desert Safari", area: "Day 3 · Included", tag: "Dunes & BBQ", note: "4×4 dune bashing, sunset photography, camel ride, sandboarding, live shows & BBQ buffet dinner." },
+        { name: "Dubai Creek & Old Souks", area: "Day 1 & Day 5 (5N)", tag: "Waterfront & Gold", note: "Illuminated Dhow Creek buffet cruise on arrival night plus Dubai Frame & Gold Souk on 5N/6D." },
+        { name: "Abu Dhabi Grand Mosque", area: "Day 4 · 4N & 5N", tag: "Capital Day Trip", note: "Full-day Abu Dhabi excursion covering white-marble Sheikh Zayed Grand Mosque, Emirates Palace & Corniche." },
+      ],
+    },
+    localFlavours: [
+      { name: "Crispy Cheese Kunafa & Arabic Coffee", detail: "Warm pistachio-topped pastry in Deira & Old Dubai paired with cardamom qahwa." },
+      { name: "Authentic Shawarma & Desert BBQ Grill", detail: "Smoky Arabic mezzes, falafel, and charcoal grills included on your Desert Safari night." },
+      { name: "Abu Dhabi Dates Market", detail: "Taste stuffed Medjool dates with almonds, pistachios, and saffron on your Day 4 tour." },
+    ],
+    insiderTip: {
+      title: "SIM & Insurance Included · Visa & Tourism Dirham Note",
+      body: "Every Dubai plan bundles a complimentary SIM card and basic travel insurance. UAE tourist visa (we assist!), international flights, and the small per-night Tourism Dirham hotel fee are separate. Modest covered attire is required at Sheikh Zayed Grand Mosque.",
+    },
+  },
+
+  maldives: {
+    epithet: "Lagoon Blue & Private Overwater Decks",
+    telemetry: "MVR · UTC+5 · Speedboat Transfers + Half Board",
+    lead: "Don't choose between sandy island palms and an overwater villa — experience both in one seamless Half-Board couple split stay with return speedboats.",
+    accent: "sky",
+    visual: {
+      kind: "twin-city",
+      title: "Island Resort + Overwater Villa Split",
+      subtitle: "Slide between 3N/4D and 4N/5D to compare 1 Night vs 2 Nights in your private Water Villa.",
+      hubs: [
+        { name: "Island Beach Resort", role: "White Sand, Pool & Reef Access", tag: "First 2 Nights · Half Board", highlights: ["Malé Airport welcome & speedboat transfer", "Soft sandy beaches & turquoise house reef", "Daily breakfast & daily dinner included", "Resort pool, sunset lounge & optional water sports"] },
+        { name: "Overwater Villa", role: "Private Lagoon Deck & Steps to Sea", tag: "1N (3N/4D) · 2N (4N/5D)", highlights: ["Seamless inter-villa transfer on Day 3", "Private sun deck perched over clear lagoon", "Wake up to sunrise water panoramas", "Optional couple spa & private romantic dining"] },
+      ],
+    },
+    localFlavours: [
+      { name: "Maldivian Mas Huni Breakfast", detail: "Shredded smoked tuna tossed with fresh coconut, lime, and chilli served with warm roshi." },
+      { name: "Oceanfront Buffet Dinners", detail: "Both breakfast and dinner are included every single day across your resort and water villa." },
+      { name: "Sunset Lagoon Mocktails", detail: "Fresh tropical passion-fruit and coconut coolers overlooking the horizon." },
+    ],
+    insiderTip: {
+      title: "Fully Customisable Split Stay",
+      body: "Want 3 nights in a Water Villa, All-Inclusive meal plan, or a scenic Seaplane resort? Both split-stay packages are 100% customisable — Green Tax and return Malé speedboats are already built into these rates!",
+    },
+  },
+
+  "phu-quoc": {
+    epithet: "Vietnam's Pearl Island · Visa-Free Paradise",
+    telemetry: "VND · UTC+7 · North + South Island Split Stay",
+    lead: "Ride the world's longest over-sea cable car to Hon Thom, explore VinWonders & Vinpearl Safari, wander Venice-style Grand World canals, and catch fiery island sunsets.",
+    accent: "rose",
+    visual: {
+      kind: "twin-city",
+      title: "North Parks + South Island Split",
+      subtitle: "Every itinerary splits your stay between North Phu Quoc's theme parks and South Phu Quoc's cable-car coast.",
+      hubs: [
+        { name: "North Phu Quoc", role: "Theme Parks, Safari & Venice Canals", tag: "2N (3N/4D) · 3N (4N/5D)", highlights: ["VinWonders Phu Quoc theme park ticket included", "Vinpearl Safari wildlife park included", "Grand World Venice-style canals (4N/5D)", "Private airport pickup & SIM card included"] },
+        { name: "South Phu Quoc", role: "Cable Car, Pagoda & Pearls", tag: "Final Night · Coastal Finale", highlights: ["Hon Thom Round-trip Sea Cable Car included", "Oceanfront Ho Quoc Pagoda visit", "Phu Quoc Pearl Cultural Area", "Private transfer straight to PQC Airport"] },
+      ],
+    },
+    localFlavours: [
+      { name: "Vietnamese Pho & Crispy Banh Mi", detail: "Aromatic herb broths and crusty baguettes fresh from island cafés." },
+      { name: "Phu Quoc Pepper, Pearls & Seafood Night Market", detail: "Famous worldwide for aromatic red peppercorns and grilled sea-urchin & prawns." },
+      { name: "Iced Vietnamese Egg & Coconut Coffee", detail: "Rich dark-roast robusta whipped with sweet condensed milk or coconut cream." },
+    ],
+    insiderTip: {
+      title: "30-Day Visa Exemption & All Big Tickets Included",
+      body: "VinWonders, Vinpearl Safari, Hon Thom Round-trip Cable Car, a complimentary SIM card, AND travel insurance are all bundled in! Direct international arrivals to Phu Quoc (PQC) enjoy a 30-day Vietnam visa exemption (we verify your exact flight routing).",
+    },
+  },
+
+  "sri-lanka": {
+    epithet: "Teardrop Island · Ancient Rocks, Tea Trains & Coast",
+    telemetry: "LKR · UTC+5:30 · ~1h 30m Direct from Chennai",
+    lead: "Climb 5th-century Sigiriya Lion Rock, step inside Kandy's Temple of the Tooth, wind through Nuwara Eliya & Ella tea mist, and unwind along Bentota & Galle Fort.",
+    accent: "emerald",
+    visual: {
+      kind: "elevation",
+      title: "Sri Lanka Island-to-Highland Elevation",
+      subtitle: "Your private English-speaking chauffeur connects coastal forts, UNESCO rock fortresses, and 1,868 m tea peaks.",
+      stops: [
+        { name: "Bentota & Galle", elevationM: 12, tag: "Golden beaches & Dutch UNESCO Galle Fort" },
+        { name: "Sigiriya Rock", elevationM: 349, tag: "5th-century Lion Rock citadel & Dambulla Caves" },
+        { name: "Kandy Hills", elevationM: 500, tag: "Temple of the Tooth, Kandy Lake & Botanical Garden" },
+        { name: "Ella Valley", elevationM: 1041, tag: "Day 4 (5N) · Nine Arch Bridge & Little Adam's Peak" },
+        { name: "Nuwara Eliya", elevationM: 1868, tag: "'Little England' tea plantations & Gregory Lake" },
+      ],
+    },
+    localFlavours: [
+      { name: "Single-Origin Ceylon Tea", detail: "Sip high-grown orange pekoe right at a working Nuwara Eliya tea factory." },
+      { name: "Sri Lankan Egg Hoppers & Kottu Roti", detail: "Crispy bowl-shaped coconut pancakes and sizzling spiced flatbread stir-fry." },
+      { name: "Galle Fort Artisan Gelato & Cinnamon", detail: "Stroll cobblestone ramparts with fresh passion-fruit gelato and true Ceylon cinnamon." },
+    ],
+    insiderTip: {
+      title: "90-Minute Hop from Chennai · Scenic Blue Train Tip",
+      body: "Sri Lanka is one of the easiest international holidays from South India (~1.5h direct flight to Colombo). On the 5N/6D plan, tell us early if you want reserved seats on the iconic Nuwara Eliya → Ella blue hill train while your chauffeur carries your luggage!",
+    },
+  },
 };

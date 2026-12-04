@@ -62,6 +62,8 @@ export type PackageDurationPlan = {
   nights: number;
   days: number;
   durationLabel: string;
+  /** Optional short tab/column label when tiers vary by occupancy rather than nights (e.g. "2 Adults", "Family (4A)"). */
+  tabLabel?: string;
   pricePerPerson: number;
   minPax: number;
   priceBasis: string;
@@ -70,6 +72,7 @@ export type PackageDurationPlan = {
   mealsSummary?: string;
   upgradeBadge?: string;
   highlights?: string[];
+  travellerPreset?: { type: TravellerType; adults: number; children: number };
   itinerary: PackageDurationDay[];
   inclusions: string[];
   exclusions: string[];
@@ -79,6 +82,9 @@ export type PackageVehicleKind =
   | "scooter"
   | "car"
   | "transfer-car"
+  | "bus"
+  | "boat"
+  | "resort"
   | "solo"
   | "couple"
   | "family"
@@ -165,6 +171,7 @@ export type TravelPackage = {
   /** Optional multi-mode & duration-slider tiers supplied directly by Through Vacations. */
   modes?: PackageMode[];
   modeSelectorLabel?: string;
+  planSelectorLabel?: string;
   priceNotes?: string[];
   optionalSightseeing?: { title: string; note: string }[];
   destinationSignature?: DestinationSignature;

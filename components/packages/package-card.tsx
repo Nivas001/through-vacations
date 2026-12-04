@@ -65,7 +65,9 @@ export function PackageCard({
           {modeBadge && (
             <span className="absolute bottom-2 left-2 rounded-full bg-sun px-2 py-0.5 font-mono text-[0.55rem] font-extrabold tracking-wider text-sun-foreground uppercase shadow-sm sm:bottom-2.5 sm:left-2.5 sm:px-2.5 sm:text-[0.6rem]">
               {modeBadge}
-              <span className={cn(compact ? "hidden sm:inline" : "inline")}> · Slide Days</span>
+              <span className={cn(compact ? "hidden sm:inline" : "inline")}>
+                {" "}· {pkg.planSelectorLabel ? "Slide Tiers" : "Slide Days"}
+              </span>
             </span>
           )}
           <span className="glass-tag absolute right-2.5 bottom-2.5 hidden size-8 place-items-center rounded-full opacity-0 transition group-hover:opacity-100 sm:grid">

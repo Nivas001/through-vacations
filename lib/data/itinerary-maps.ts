@@ -134,6 +134,178 @@ const bangkokPattaya = {
   "Asiatique The Riverfront": { query: "Asiatique The Riverfront, Bangkok, Thailand" },
 } satisfies Record<string, MapPlace>;
 
+const alleppeyHouseboat = {
+  "Kochi Pickup": { query: "Kochi, Kerala, India" },
+  "Alleppey Boarding Point": { query: "Alappuzha Finishing Point Houseboat Jetty, Kerala" },
+  "Vembanad Backwaters": { query: "Vembanad Lake, Alappuzha, Kerala" },
+  "Kuttanad Canals": { query: "Kuttanad Backwaters, Kerala" },
+  "Alleppey Backwaters": { query: "Alleppey Backwaters, Kerala" },
+  "Kochi Drop": { query: "Cochin International Airport, Kerala" },
+  "Alleppey Drop": { query: "Alappuzha Railway Station, Kerala" },
+} satisfies Record<string, MapPlace>;
+
+const andaman = {
+  "Cellular Jail": { query: "Cellular Jail, Port Blair, Andaman" },
+  "Corbyn's Cove Beach": { query: "Corbyn's Cove Beach, Port Blair" },
+  "Anthropology Museum": { query: "Anthropological Museum, Port Blair" },
+  "Chatham": { query: "Chatham Saw Mill, Port Blair" },
+  "Radhanagar Beach": { query: "Radhanagar Beach, Havelock Island, Andaman" },
+  "Elephant Beach": { query: "Elephant Beach, Havelock Island, Andaman" },
+  "Kalapathar Beach": { query: "Kala Pathar Beach, Havelock Island" },
+  "Chidiyatapu Beach": { query: "Chidiya Tapu Beach, Port Blair" },
+  "Neil Island": { query: "Shaheed Dweep (Neil Island), Andaman" },
+  "Bharatpur Beach": { query: "Bharatpur Beach, Neil Island, Andaman" },
+  "Laxmanpur Beach": { query: "Laxmanpur Beach, Neil Island, Andaman" },
+  "Sitapur Beach": { query: "Sitapur Beach, Neil Island, Andaman" },
+  "Natural Bridge": { query: "Natural Bridge, Neil Island, Andaman" },
+  "Ross Island": { query: "Netaji Subhash Chandra Bose Island (Ross Island), Andaman" },
+  "North Bay Island": { query: "North Bay Island, Andaman" },
+  "Baratang Island": { query: "Baratang Island, Andaman" },
+  "Limestone Cave": { query: "Limestone Caves, Baratang, Andaman" },
+  "Mahatma Gandhi Marine Park": { query: "Mahatma Gandhi Marine National Park, Wandoor, Andaman" },
+  "Jolly Buoy Island": { query: "Jolly Buoy Island, Andaman" },
+  "Port Blair Airport": { query: "Veer Savarkar International Airport, Port Blair" },
+} satisfies Record<string, MapPlace>;
+
+const goa = {
+  "Fort Aguada": { query: "Fort Aguada, Goa" },
+  "Sinquerim Beach": { query: "Sinquerim Beach, Goa" },
+  "Candolim Beach": { query: "Candolim Beach, Goa" },
+  "Calangute Beach": { query: "Calangute Beach, Goa" },
+  "Baga Beach": { query: "Baga Beach, Goa" },
+  "Anjuna Beach": { query: "Anjuna Beach, Goa" },
+  "Vagator Beach": { query: "Vagator Beach, Goa" },
+  "Chapora Fort": { query: "Chapora Fort, Goa" },
+  "Basilica of Bom Jesus": { query: "Basilica of Bom Jesus, Old Goa" },
+  "Se Cathedral": { query: "Se Cathedral, Old Goa" },
+  "Dona Paula Viewpoint": { query: "Dona Paula View Point, Goa" },
+  "Miramar Beach": { query: "Miramar Beach, Panaji, Goa" },
+  "Colva Beach": { query: "Colva Beach, South Goa" },
+  "Panjim": { query: "Panaji, Goa" },
+  "Dudhsagar Waterfalls": { query: "Dudhsagar Falls, Goa" },
+  "Spice Plantation": { query: "Sahakari Spice Farm, Ponda, Goa" },
+} satisfies Record<string, MapPlace>;
+
+const lakshadweep = {
+  "Agatti Airport": { query: "Agatti Airport, Lakshadweep" },
+  "Agatti Island": { query: "Agatti Island, Lakshadweep" },
+  "Agatti Lagoon": { query: "Agatti Island Lagoon, Lakshadweep" },
+  "Kalpitti Island": { query: "Kalpitti Island, Lakshadweep" },
+  "Agatti Beach": { query: "Agatti Beach, Lakshadweep" },
+} satisfies Record<string, MapPlace>;
+
+const manali = {
+  "Hadimba Devi Temple": { query: "Hidimba Devi Temple, Manali" },
+  "Manu Temple": { query: "Manu Temple, Old Manali" },
+  "Club House": { query: "Manali Club House, Himachal Pradesh" },
+  "Vashisht Hot Springs": { query: "Vashisht Hot Water Springs, Manali" },
+  "Van Vihar": { query: "Van Vihar National Park, Manali" },
+  "Mall Road": { query: "Mall Road, Manali" },
+  "Solang Valley": { query: "Solang Valley, Manali" },
+  "Atal Tunnel": { query: "Atal Tunnel, Rohtang, Himachal Pradesh" },
+  "Sissu": { query: "Sissu, Lahaul Valley, Himachal Pradesh" },
+  "Kullu Valley": { query: "Kullu Valley, Himachal Pradesh" },
+  "Naggar Castle": { query: "Naggar Castle, Himachal Pradesh" },
+  "Beas River": { query: "Beas River, Kullu, Himachal Pradesh" },
+  "Old Manali": { query: "Old Manali, Himachal Pradesh" },
+} satisfies Record<string, MapPlace>;
+
+const munnar = {
+  "Photo Point": { query: "Photo Point, Munnar, Kerala" },
+  "Mattupetty Dam": { query: "Mattupetty Dam, Munnar, Kerala" },
+  "Echo Point": { query: "Echo Point, Munnar, Kerala" },
+  "Kundala Lake": { query: "Kundala Lake, Munnar, Kerala" },
+  "Top Station": { query: "Top Station, Munnar, Kerala" },
+  "Eravikulam National Park": { query: "Eravikulam National Park, Munnar, Kerala" },
+  "Tea Museum": { query: "Tata Tea Museum, Munnar, Kerala" },
+  "Blossom Hydel Park": { query: "Blossom Hydel Park, Munnar, Kerala" },
+  "Pothamedu Viewpoint": { query: "Pothamedu View Point, Munnar, Kerala" },
+  "Cheeyappara Waterfalls": { query: "Cheeyappara Waterfalls, Kerala" },
+  "Valara Waterfalls": { query: "Valara Waterfalls, Kerala" },
+} satisfies Record<string, MapPlace>;
+
+const bali = {
+  "Bali Airport (DPS)": { query: "Ngurah Rai International Airport, Bali" },
+  "Kuta Beach": { query: "Kuta Beach, Bali, Indonesia" },
+  "Kintamani Volcano": { query: "Kintamani Mount Batur Viewpoint, Bali" },
+  "Tegalalang Rice Terrace": { query: "Tegallalang Rice Terrace, Ubud, Bali" },
+  "Ubud Art Market": { query: "Ubud Art Market, Bali" },
+  "Ubud Palace": { query: "Ubud Palace, Bali" },
+  "Bali Swing": { query: "Bali Swing, Bongkasa Pertiwi, Bali" },
+  "Padang Padang Beach": { query: "Padang Padang Beach, Uluwatu, Bali" },
+  "Uluwatu Temple": { query: "Uluwatu Temple, Bali" },
+  "Kecak Fire Dance": { query: "Uluwatu Kecak and Fire Dance, Bali" },
+  "Kelingking Beach": { query: "Kelingking Beach, Nusa Penida, Bali" },
+  "Broken Beach": { query: "Broken Beach, Nusa Penida, Bali" },
+  "Angel's Billabong": { query: "Angel's Billabong, Nusa Penida, Bali" },
+  "Crystal Bay": { query: "Crystal Bay, Nusa Penida, Bali" },
+  "Tegenungan Waterfall": { query: "Tegenungan Waterfall, Bali" },
+  "Bali Safari & Marine Park": { query: "Bali Safari and Marine Park, Gianyar" },
+  "Tanjung Benoa": { query: "Tanjung Benoa Beach, Bali" },
+  "Nusa Dua Beach": { query: "Nusa Dua Beach, Bali" },
+  "Ayung River Rafting": { query: "Ayung River Rafting, Ubud, Bali" },
+  "Seminyak": { query: "Seminyak Beach, Bali" },
+  "Mount Batur": { query: "Mount Batur, Kintamani, Bali" },
+} satisfies Record<string, MapPlace>;
+
+const dubai = {
+  "Dubai Airport (DXB)": { query: "Dubai International Airport, UAE" },
+  "Dubai Creek Dhow Cruise": { query: "Dubai Creek, Dubai, UAE" },
+  "Zabeel Palace": { query: "Zabeel Palace, Dubai" },
+  "Jumeirah Mosque": { query: "Jumeirah Mosque, Dubai" },
+  "Burj Al Arab": { query: "Burj Al Arab, Dubai" },
+  "Palm Jumeirah": { query: "Palm Jumeirah, Dubai" },
+  "Atlantis The Palm": { query: "Atlantis, The Palm, Dubai" },
+  "Burj Khalifa": { query: "Burj Khalifa, Dubai" },
+  "Dubai Mall": { query: "The Dubai Mall, Dubai" },
+  "Dubai Desert Safari": { query: "Dubai Desert Conservation Reserve, UAE" },
+  "Sheikh Zayed Grand Mosque": { query: "Sheikh Zayed Grand Mosque, Abu Dhabi" },
+  "Emirates Palace": { query: "Emirates Palace Mandarin Oriental, Abu Dhabi" },
+  "Abu Dhabi Corniche": { query: "Corniche Beach, Abu Dhabi" },
+  "Heritage Village": { query: "Heritage Village, Abu Dhabi" },
+  "Dates Market": { query: "Mina Zayed Dates Market, Abu Dhabi" },
+  "Dubai Frame": { query: "Dubai Frame, Zabeel Park, Dubai" },
+  "Gold Souk": { query: "Dubai Gold Souk, Deira, Dubai" },
+  "Meena Bazaar": { query: "Meena Bazaar, Bur Dubai" },
+} satisfies Record<string, MapPlace>;
+
+const maldives = {
+  "Malé Airport (MLE)": { query: "Velana International Airport, Malé, Maldives" },
+  "Island Resort": { query: "Maldives Island Resort" },
+  "Overwater Villa Deck": { query: "Maldives Water Villa" },
+} satisfies Record<string, MapPlace>;
+
+const phuQuoc = {
+  "Phu Quoc Airport (PQC)": { query: "Phu Quoc International Airport, Vietnam" },
+  "North Phu Quoc": { query: "Ganh Dau, Phu Quoc, Vietnam" },
+  "VinWonders Phu Quoc": { query: "VinWonders Phu Quoc, Vietnam" },
+  "Vinpearl Safari": { query: "Vinpearl Safari Phu Quoc, Vietnam" },
+  "Grand World Phu Quoc": { query: "Grand World Phu Quoc, Vietnam" },
+  "Pearl Cultural Area": { query: "Ngoc Hien Pearl Farm, Phu Quoc, Vietnam" },
+  "Ho Quoc Pagoda": { query: "Ho Quoc Pagoda, Phu Quoc, Vietnam" },
+  "Hon Thom Cable Car": { query: "Sun World Hon Thom Cable Car, Phu Quoc, Vietnam" },
+  "South Phu Quoc": { query: "An Thoi Sunset Town, Phu Quoc, Vietnam" },
+} satisfies Record<string, MapPlace>;
+
+const sriLanka = {
+  "Colombo Airport (CMB)": { query: "Bandaranaike International Airport, Sri Lanka" },
+  "Pinnawala Elephant Orphanage": { query: "Pinnawala Elephant Orphanage, Sri Lanka" },
+  "Kandy Lake": { query: "Kandy Lake, Sri Lanka" },
+  "Temple of the Tooth": { query: "Sri Dalada Maligawa Temple of the Tooth, Kandy" },
+  "Royal Botanical Garden": { query: "Royal Botanic Gardens, Peradeniya, Sri Lanka" },
+  "Tea Plantations": { query: "Nuwara Eliya Tea Plantations, Sri Lanka" },
+  "Gregory Lake": { query: "Lake Gregory, Nuwara Eliya, Sri Lanka" },
+  "Bentota Beach": { query: "Bentota Beach, Sri Lanka" },
+  "Galle Fort": { query: "Galle Dutch Fort, Sri Lanka" },
+  "Sigiriya": { query: "Sigiriya, Sri Lanka" },
+  "Sigiriya Lion Rock": { query: "Sigiriya The Ancient Rock Fortress, Sri Lanka" },
+  "Dambulla Cave Temple": { query: "Dambulla Royal Cave Temple, Sri Lanka" },
+  "Galle Face Green": { query: "Galle Face Green, Colombo, Sri Lanka" },
+  "Colombo": { query: "Colombo, Sri Lanka" },
+  "Nine Arch Bridge": { query: "Nine Arches Bridge, Ella, Sri Lanka" },
+  "Little Adam's Peak": { query: "Little Adam's Peak, Ella, Sri Lanka" },
+} satisfies Record<string, MapPlace>;
+
 const itineraryPlaces: Partial<Record<string, Record<string, MapPlace>>> = {
   ooty: {
     ...ooty,
@@ -151,6 +323,17 @@ const itineraryPlaces: Partial<Record<string, Record<string, MapPlace>>> = {
   kodaikanal,
   malaysia,
   "bangkok-pattaya": bangkokPattaya,
+  "alleppey-houseboat": alleppeyHouseboat,
+  andaman,
+  goa,
+  lakshadweep,
+  manali,
+  munnar,
+  bali,
+  dubai,
+  maldives,
+  "phu-quoc": phuQuoc,
+  "sri-lanka": sriLanka,
 };
 
 export function itineraryStopMapLink(packageSlug: string, stop: string): string | undefined {

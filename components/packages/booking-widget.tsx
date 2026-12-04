@@ -16,7 +16,7 @@ const TRAVELLER_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
 
 export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeTier?: ActiveTierSelection }) {
   const router = useRouter();
-  const preset = activeTier?.mode.travellerPreset;
+  const preset = activeTier?.plan.travellerPreset ?? activeTier?.mode.travellerPreset;
   const [travellerType, setTravellerType] = useState<TravellerType>(
     preset?.type ?? (pkg.styles.includes("Honeymoon") || pkg.styles.includes("Couples") ? "Couples" : "Family"),
   );

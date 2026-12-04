@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { useState, type CSSProperties } from "react";
 import {
-  ArrowDown, BedDouble, Bike, CalendarDays, Car, Check, ChevronDown, ChevronUp,
-  Flag, Heart, Info, MapPin, ShieldCheck, Sparkles, Table2, User, Users, UsersRound, Utensils, X,
+  ArrowDown, BedDouble, Bike, Building2, Bus, CalendarDays, Car, Check, ChevronDown, ChevronUp,
+  Flag, Heart, Info, MapPin, ShieldCheck, Ship, Sparkles, Table2, User, Users, UsersRound, Utensils, X,
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ImmersiveItinerary } from "@/components/packages/immersive/immersive-itinerary";
@@ -25,6 +25,9 @@ const vehicleIcons: Record<PackageVehicleKind, typeof Car> = {
   scooter: Bike,
   car: Car,
   "transfer-car": Car,
+  bus: Bus,
+  boat: Ship,
+  resort: Building2,
   solo: User,
   couple: Heart,
   family: Users,
@@ -112,6 +115,7 @@ export function PackagePlanPicker({
   modes,
   mode,
   modeSelectorLabel,
+  planSelectorLabel,
   planIndex,
   onSelectMode,
   onSelectPlanIndex,
@@ -119,6 +123,7 @@ export function PackagePlanPicker({
   modes: PackageMode[];
   mode: PackageMode;
   modeSelectorLabel?: string;
+  planSelectorLabel?: string;
   planIndex: number;
   onSelectMode: (id: string) => void;
   onSelectPlanIndex: (index: number) => void;
@@ -182,11 +187,11 @@ export function PackagePlanPicker({
       <div className="mt-5 border-t pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           {canSelectDuration ? (
-            <label htmlFor="package-duration" className="text-sm font-semibold">Trip duration</label>
+            <label htmlFor="package-duration" className="text-sm font-semibold">{planSelectorLabel || "Trip duration"}</label>
           ) : (
-            <span className="text-sm font-semibold">Trip duration</span>
+            <span className="text-sm font-semibold">{planSelectorLabel || "Trip duration"}</span>
           )}
-          <span className="text-sm font-semibold text-brand">{plan.durationLabel}</span>
+          <span className="text-sm font-semibold text-brand">{plan.tabLabel ? `${plan.tabLabel} · ${plan.durationLabel}` : plan.durationLabel}</span>
         </div>
         {canSelectDuration && (
           <>
@@ -197,27 +202,27 @@ export function PackagePlanPicker({
               max={mode.plans.length - 1}
               step={1}
               value={planIndex}
-              aria-valuetext={plan.durationLabel}
+              aria-valuetext={plan.tabLabel ? `${plan.tabLabel}, ${plan.durationLabel}` : plan.durationLabel}
               onChange={(event) => onSelectPlanIndex(Number(event.target.value))}
               className="package-duration-range mt-0.5 w-full"
               style={{ "--package-duration-progress": `${progress * 100}%` } as CSSProperties}
             />
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Duration options">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={planSelectorLabel || "Duration options"}>
               {mode.plans.map((option, index) => (
                 <button
-                  key={option.durationLabel}
+                  key={option.tabLabel ?? option.durationLabel}
                   type="button"
-                  aria-label={`${option.durationLabel}, ${formatINR(option.pricePerPerson)} per person`}
+                  aria-label={`${option.tabLabel ?? option.durationLabel}, ${formatINR(option.pricePerPerson)} per person`}
                   aria-pressed={index === planIndex}
                   onClick={() => onSelectPlanIndex(index)}
                   className={cn(
-                    "min-h-10 flex-1 rounded-xl border px-2 py-1.5 text-center text-sm font-semibold whitespace-nowrap transition-colors motion-reduce:transition-none",
+                    "min-h-10 flex-1 rounded-xl border px-2 py-1.5 text-center text-xs font-semibold whitespace-nowrap transition-colors motion-reduce:transition-none sm:text-sm",
                     focusRing,
                     index === planIndex ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/60 hover:bg-background hover:text-foreground",
                   )}
                 >
-                  <span className="block">{option.nights}N / {option.days}D</span>
-                  <span className="block text-xs font-medium tabular-nums">{formatINR(option.pricePerPerson)}</span>
+                  <span className="block">{option.tabLabel ?? `${option.nights}N / ${option.days}D`}</span>
+                  <span className="block text-[0.7rem] font-medium tabular-nums sm:text-xs">{formatINR(option.pricePerPerson)}</span>
                 </button>
               ))}
             </div>
@@ -588,8 +593,8 @@ function PlanRateMatrix({
                 Option
               </th>
               {columns.map((col) => (
-                <th key={col.durationLabel} className="px-1.5 py-1 text-center font-mono text-[0.6rem] font-extrabold tracking-[0.1em] text-muted-foreground uppercase sm:px-2 sm:text-[0.65rem]">
-                  {col.nights}N/{col.days}D
+                <th key={col.tabLabel ?? col.durationLabel} className="px-1.5 py-1 text-center font-mono text-[0.6rem] font-extrabold tracking-[0.1em] text-muted-foreground uppercase sm:px-2 sm:text-[0.65rem]">
+                  {col.tabLabel ?? `${col.nights}N/${col.days}D`}
                 </th>
               ))}
             </tr>
@@ -608,7 +613,7 @@ function PlanRateMatrix({
                   {item.plans.map((p, idx) => {
                     const isSelected = item.id === activeModeId && idx === activePlanIndex;
                     return (
-                      <td key={p.durationLabel} className="p-0">
+                      <td key={p.tabLabel ?? p.durationLabel} className="p-0">
                         <button
                           type="button"
                           aria-pressed={isSelected}
