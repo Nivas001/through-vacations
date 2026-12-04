@@ -121,7 +121,7 @@ export function CustomInquiryCard({
         Ask our Puducherry team for different dates, a hotel upgrade or another pickup city.
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Trip customisations">
+      <div className="mt-3.5 grid grid-cols-2 gap-1.5 sm:mt-4 sm:gap-2" role="group" aria-label="Trip customisations">
         {chips.map(({ label, request }) => {
           const on = selectedChips.includes(request);
           const Icon = on ? Check : Plus;
@@ -132,7 +132,7 @@ export function CustomInquiryCard({
               aria-pressed={on}
               onClick={() => toggleChip(request)}
               className={cn(
-                "flex min-h-10 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-sm leading-snug font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "flex min-h-9 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-xs leading-snug font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-10 sm:text-sm",
                 on
                   ? "border-primary/60 bg-secondary text-secondary-foreground"
                   : "bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground",

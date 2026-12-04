@@ -7,70 +7,125 @@ import type { TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { HeartButton } from "@/components/saved/heart-button";
 
-/** Inset-photo card: a white tile on the tinted page with the photo set inside it. */
-export function PackageCard({ pkg, className, priority }: { pkg: TravelPackage; className?: string; priority?: boolean }) {
+/** Inset-photo card: compact, crisp proportions across mobile 2-col grids, horizontal swipe rails, and desktop grids. */
+export function PackageCard({
+  pkg,
+  className,
+  priority,
+  compact = false,
+}: {
+  pkg: TravelPackage;
+  className?: string;
+  priority?: boolean;
+  /** Tightens padding, image ratio, and typography for dense 2-column mobile grids. */
+  compact?: boolean;
+}) {
   const price = shownPrice(pkg);
+  const totalPlans = pkg.modes?.reduce((sum, m) => sum + m.plans.length, 0) ?? 0;
+  const modeBadge =
+    pkg.modes && pkg.modes.length > 0
+      ? pkg.modes.length > 1
+        ? `${totalPlans} Plans`
+        : `${totalPlans} Durations`
+      : null;
+
   return (
-    <div className="relative h-full">
-    <Link
-      href={`/packages/${pkg.slug}`}
-      className={cn(
-        "group card-lift flex h-full flex-col rounded-[1.5rem] border bg-card p-2 transition duration-300 hover:-translate-y-1 hover:border-primary/60",
-        className,
-      )}
-    >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-[1.1rem] bg-secondary">
-        <Image
-          src={pkg.image}
-          alt={pkg.imageAlt}
-          fill
-          priority={priority}
-          sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
-          quality={85}
-          className="object-cover transition duration-700 group-hover:scale-105"
-        />
-        <span className="glass-tag absolute top-3 left-3 rounded-full px-3 py-1 text-[0.7rem] font-bold tracking-wider uppercase">
-          {pkg.region}
-        </span>
-        {pkg.modes && pkg.modes.length > 0 && (() => {
-          const totalPlans = pkg.modes.reduce((sum, m) => sum + m.plans.length, 0);
-          const badgeText = pkg.modes.length > 1
-            ? `${totalPlans} Plans · Slide Days`
-            : `${totalPlans} Durations · Slide Days`;
-          return (
-            <span className="absolute bottom-3 left-3 rounded-full bg-sun px-2.5 py-1 font-mono text-[0.62rem] font-extrabold tracking-wider text-sun-foreground uppercase shadow-sm">
-              {badgeText}
-            </span>
-          );
-        })()}
-        <span className="glass-tag absolute right-3 bottom-3 grid size-10 place-items-center rounded-full opacity-0 transition group-hover:opacity-100">
-          <ArrowUpRight className="size-5" />
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col p-4 pb-3">
-        <p className="flex items-center gap-1.5 font-mono text-[0.68rem] font-bold tracking-[0.14em] text-brand uppercase">
-          <MapPin className="size-3.5" /> {pkg.destination}
-        </p>
-        <h3 className="mt-1.5 text-[1.7rem] leading-[1.08] font-bold">{pkg.title}</h3>
-        <p className="font-editorial-italic mt-1 text-[1.08rem] leading-snug text-muted-foreground">{pkg.tagline}</p>
-        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-          <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-            <Clock className="size-4" /> {pkg.durationLabel}
+    <div className="relative h-full min-w-0">
+      <Link
+        href={`/packages/${pkg.slug}`}
+        className={cn(
+          "group card-lift flex h-full flex-col rounded-[1.25rem] border bg-card p-1.5 transition duration-300 hover:-translate-y-0.5 hover:border-primary/60 sm:rounded-[1.4rem] sm:p-2",
+          className,
+        )}
+      >
+        <div
+          className={cn(
+            "relative overflow-hidden rounded-[0.95rem] bg-secondary sm:rounded-[1.05rem]",
+            compact ? "aspect-[4/3]" : "aspect-[16/10] sm:aspect-[4/3]",
+          )}
+        >
+          <Image
+            src={pkg.image}
+            alt={pkg.imageAlt}
+            fill
+            priority={priority}
+            sizes={
+              compact
+                ? "(min-width:1280px) 25vw, (min-width:768px) 33vw, 50vw"
+                : "(min-width:1280px) 25vw, (min-width:640px) 45vw, 75vw"
+            }
+            quality={85}
+            className="object-cover transition duration-700 group-hover:scale-105"
+          />
+          <span className="glass-tag absolute top-2 left-2 rounded-full px-2 py-0.5 text-[0.58rem] font-bold tracking-wider uppercase sm:top-2.5 sm:left-2.5 sm:px-2.5 sm:py-0.5 sm:text-[0.65rem]">
+            {pkg.region}
           </span>
-          <span className="text-right tabular-nums">
-            {price ? (
-              <>
-                <span className="block font-mono text-[0.62rem] tracking-[0.16em] text-muted-foreground uppercase">From</span>
-                <span className="font-display text-3xl leading-none font-extrabold tabular-nums">{formatINR(price)}</span>
-              </>
-            ) : (
-              <span className="text-sm font-semibold text-brand">Quote on request</span>
-            )}
+          {modeBadge && (
+            <span className="absolute bottom-2 left-2 rounded-full bg-sun px-2 py-0.5 font-mono text-[0.55rem] font-extrabold tracking-wider text-sun-foreground uppercase shadow-sm sm:bottom-2.5 sm:left-2.5 sm:px-2.5 sm:text-[0.6rem]">
+              {modeBadge}
+              <span className={cn(compact ? "hidden sm:inline" : "inline")}> · Slide Days</span>
+            </span>
+          )}
+          <span className="glass-tag absolute right-2.5 bottom-2.5 hidden size-8 place-items-center rounded-full opacity-0 transition group-hover:opacity-100 sm:grid">
+            <ArrowUpRight className="size-4" />
           </span>
         </div>
-      </div>
-    </Link>
-    <HeartButton slug={pkg.slug} className="absolute top-4 right-4" />
+
+        <div className={cn("flex flex-1 flex-col", compact ? "p-2 pb-1.5 sm:p-3 sm:pb-2.5" : "p-3 pb-2.5 sm:p-3.5 sm:pb-3")}>
+          <p className="flex items-center gap-1 truncate font-mono text-[0.58rem] font-bold tracking-[0.12em] text-brand uppercase sm:text-[0.64rem]">
+            <MapPin className="size-3 shrink-0" />
+            <span className="truncate">{pkg.destination}</span>
+          </p>
+          <h3
+            className={cn(
+              "mt-1 line-clamp-2 font-display leading-[1.12] font-bold text-foreground",
+              compact ? "text-[0.95rem] sm:text-lg" : "text-lg sm:text-xl",
+            )}
+          >
+            {pkg.title}
+          </h3>
+          <p
+            className={cn(
+              "font-editorial-italic mt-0.5 line-clamp-1 text-xs leading-snug text-muted-foreground sm:line-clamp-2 sm:text-[0.9rem]",
+              compact && "hidden sm:block",
+            )}
+          >
+            {pkg.tagline}
+          </p>
+
+          <div
+            className={cn(
+              "mt-auto flex gap-1.5 pt-2.5 sm:flex-row sm:items-end sm:justify-between sm:gap-2 sm:pt-3.5",
+              compact ? "flex-col items-start" : "items-end justify-between",
+            )}
+          >
+            <span className="flex items-center gap-1 text-[0.68rem] font-medium text-muted-foreground sm:text-xs">
+              <Clock className="size-3 shrink-0 sm:size-3.5" />
+              <span className="truncate">{pkg.durationLabel}</span>
+            </span>
+            <span className={cn("tabular-nums", compact ? "text-left sm:text-right" : "text-right")}>
+              {price ? (
+                <>
+                  <span className="block font-mono text-[0.55rem] tracking-[0.14em] text-muted-foreground uppercase sm:text-[0.6rem]">
+                    From
+                  </span>
+                  <span className={cn("font-display leading-none font-extrabold text-foreground tabular-nums", compact ? "text-base sm:text-xl" : "text-xl sm:text-2xl")}>
+                    {formatINR(price)}
+                  </span>
+                </>
+              ) : (
+                <span className="text-xs font-semibold text-brand">Quote on request</span>
+              )}
+            </span>
+          </div>
+        </div>
+      </Link>
+      <HeartButton
+        slug={pkg.slug}
+        className={cn(
+          "absolute top-2.5 right-2.5 size-7 sm:top-3.5 sm:right-3.5 sm:size-9 [&_svg]:size-3.5 sm:[&_svg]:size-4",
+        )}
+      />
     </div>
   );
 }

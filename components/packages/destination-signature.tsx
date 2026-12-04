@@ -81,29 +81,29 @@ export function DestinationSignatureShowcase({
 
   return (
     <section
-      className="card-lift min-w-0 overflow-hidden rounded-3xl border bg-card p-5 sm:p-7"
+      className="card-lift min-w-0 overflow-hidden rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-7"
       aria-labelledby="destination-signature-heading"
     >
       {/* Header stamp */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[0.65rem] font-extrabold tracking-[0.14em] uppercase", palette.pill)}>
+        <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[0.6rem] font-extrabold tracking-[0.12em] uppercase sm:px-3 sm:text-[0.65rem]", palette.pill)}>
           <Sparkles aria-hidden="true" className="size-3.5" />
           {signature.epithet}
         </span>
-        <span className="font-mono text-[0.68rem] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+        <span className="font-mono text-[0.62rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase sm:text-[0.68rem]">
           {signature.telemetry}
         </span>
       </div>
 
-      <h2 id="destination-signature-heading" className="mt-3 font-display text-2xl leading-tight font-extrabold sm:text-3xl">
+      <h2 id="destination-signature-heading" className="mt-2.5 font-display text-xl leading-tight font-extrabold sm:mt-3 sm:text-3xl">
         Only in {destination}
       </h2>
-      <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
+      <p className="mt-1.5 max-w-[65ch] text-xs leading-relaxed text-muted-foreground sm:mt-2 sm:text-base">
         {signature.lead}
       </p>
 
       {/* Bespoke Geography / Place Visual */}
-      <div className="mt-6 rounded-2xl border bg-background p-4 sm:p-5">
+      <div className="mt-4 rounded-2xl border bg-background p-3.5 sm:mt-6 sm:p-5">
         {signature.visual.kind === "elevation" && (
           <ElevationProfile
             title={signature.visual.title}
@@ -146,14 +146,17 @@ export function DestinationSignatureShowcase({
         )}
       </div>
 
-      {/* Local Flavours Strip */}
-      <div className="mt-6">
-        <p className="flex items-center gap-1.5 font-mono text-[0.66rem] font-extrabold tracking-[0.16em] text-brand uppercase">
-          <UtensilsCrossed aria-hidden="true" className="size-3.5" /> Local flavours &amp; must-try
+      {/* Local Flavours Strip — horizontal swipe on mobile, 3-col on desktop */}
+      <div className="mt-5 sm:mt-6">
+        <p className="flex items-center justify-between gap-1.5 font-mono text-[0.64rem] font-extrabold tracking-[0.14em] text-brand uppercase sm:justify-start sm:text-[0.66rem]">
+          <span className="inline-flex items-center gap-1.5">
+            <UtensilsCrossed aria-hidden="true" className="size-3.5" /> Local flavours &amp; must-try
+          </span>
+          <span className="text-[0.6rem] text-muted-foreground sm:hidden">Swipe →</span>
         </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="no-scrollbar -mx-1 mt-2.5 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-3 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
           {signature.localFlavours.map((item) => (
-            <div key={item.name} className="rounded-2xl border bg-background p-3.5">
+            <div key={item.name} className="w-[68vw] max-w-[240px] shrink-0 snap-start rounded-2xl border bg-background p-3 sm:w-auto sm:max-w-none sm:p-3.5">
               <p className="font-display text-sm font-extrabold leading-snug text-foreground">{item.name}</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.detail}</p>
             </div>
@@ -205,7 +208,7 @@ function ElevationProfile({
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5" role="group" aria-label={title}>
+      <div className="no-scrollbar -mx-1 mt-3.5 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-4 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label={title}>
         {stops.map((stop, idx) => {
           const pct = Math.max(24, Math.round((stop.elevationM / maxElev) * 100));
           const isSelected = idx === selectedIdx;
@@ -216,7 +219,7 @@ function ElevationProfile({
               aria-pressed={isSelected}
               onClick={() => onSelect(idx)}
               className={cn(
-                "group flex flex-col justify-end rounded-xl border p-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "group flex w-28 shrink-0 snap-start flex-col justify-end rounded-xl border p-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto",
                 isSelected ? palette.activeBorder : "bg-card hover:border-primary/40",
               )}
             >
@@ -273,7 +276,7 @@ function CoastalZonesExplorer({
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
 
-      <div className="mt-3.5 grid gap-2 sm:grid-cols-3" role="group" aria-label={title}>
+      <div className="no-scrollbar -mx-1 mt-3 flex snap-x gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-3.5 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label={title}>
         {zones.map((zone, idx) => {
           const isSelected = idx === selectedIdx;
           return (
@@ -283,7 +286,7 @@ function CoastalZonesExplorer({
               aria-pressed={isSelected}
               onClick={() => onSelect(idx)}
               className={cn(
-                "rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "w-[66vw] max-w-[235px] shrink-0 snap-start rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto sm:max-w-none",
                 isSelected ? palette.activeBorder : "bg-card hover:border-primary/45",
               )}
             >
@@ -324,9 +327,9 @@ function KodaguPillarsGrid({
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="no-scrollbar -mx-1 mt-3.5 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-4 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
         {pillars.map((pillar) => (
-          <div key={pillar.name} className="rounded-xl border bg-card p-3.5">
+          <div key={pillar.name} className="w-[70vw] max-w-[255px] shrink-0 snap-start rounded-xl border bg-card p-3 sm:w-auto sm:max-w-none sm:p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <span className={cn("rounded-full border px-2 py-0.5 font-mono text-[0.6rem] font-bold uppercase", palette.pill)}>
                 {pillar.tag}
@@ -398,9 +401,9 @@ function TwinCitySplitVisual({
         </div>
       ) : null}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="no-scrollbar -mx-1 mt-3.5 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-4 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
         {hubs.map((hub, idx) => (
-          <div key={hub.name} className="rounded-xl border bg-card p-3.5">
+          <div key={hub.name} className="w-[74vw] max-w-[270px] shrink-0 snap-start rounded-xl border bg-card p-3 sm:w-auto sm:max-w-none sm:p-3.5">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 font-display text-base font-extrabold text-foreground">
                 {idx === 0 ? (

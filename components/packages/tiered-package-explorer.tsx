@@ -65,23 +65,23 @@ export function PackageOverview({ mode, plan }: {
   ];
 
   return (
-    <section className="min-w-0 rounded-3xl border bg-card p-5 sm:p-7 lg:col-start-1 lg:row-start-1" aria-labelledby="package-overview">
+    <section className="min-w-0 rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-7" aria-labelledby="package-overview">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="package-overview" className="font-display text-3xl leading-tight font-extrabold sm:text-4xl">
+        <h2 id="package-overview" className="font-display text-2xl leading-tight font-extrabold sm:text-4xl">
           Included at a Glance
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 font-mono text-[0.65rem] font-extrabold tracking-[0.12em] text-secondary-foreground uppercase">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 font-mono text-[0.62rem] font-extrabold tracking-[0.1em] text-secondary-foreground uppercase sm:px-3 sm:text-[0.65rem]">
           {mode.shortLabel} · {plan.nights}N/{plan.days}D
         </span>
       </div>
-      {plan.summary && <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-muted-foreground">{plan.summary}</p>}
+      {plan.summary && <p className="mt-2.5 max-w-[62ch] text-sm leading-relaxed text-muted-foreground sm:mt-3 sm:text-base">{plan.summary}</p>}
 
       {!!plan.highlights?.length && (
-        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Selected plan highlights">
+        <ul className="no-scrollbar -mx-1 mt-3.5 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:mt-4 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0" aria-label="Selected plan highlights">
           {plan.highlights.map((item) => (
             <li
               key={item}
-              className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-secondary/70 px-3 py-1 text-xs font-semibold text-secondary-foreground"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-secondary/70 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-secondary-foreground sm:px-3"
             >
               <Check aria-hidden="true" className="size-3.5 shrink-0 text-brand" />
               {item}
@@ -90,18 +90,18 @@ export function PackageOverview({ mode, plan }: {
         </ul>
       )}
 
-      <dl className="mt-5 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2">
+      <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border sm:mt-5">
         {facts.map(({ Icon, label, value }) => (
-          <div key={label} className="flex min-w-0 items-start gap-3 bg-background px-3.5 py-4 sm:px-4">
-            <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
+          <div key={label} className="flex min-w-0 items-start gap-2.5 bg-background p-3 sm:gap-3 sm:px-4 sm:py-4">
+            <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand sm:size-5" />
             <div className="min-w-0">
-              <dt className="text-sm font-semibold">{label}</dt>
-              <dd className="mt-1 text-sm leading-snug text-muted-foreground wrap-break-word">{value}</dd>
+              <dt className="text-xs font-semibold sm:text-sm">{label}</dt>
+              <dd className="mt-0.5 text-xs leading-snug text-muted-foreground wrap-break-word sm:mt-1 sm:text-sm">{value}</dd>
             </div>
           </div>
         ))}
       </dl>
-      <a href="#package-details" className={cn("mt-5 inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold text-brand underline-offset-4 hover:underline", focusRing)}>
+      <a href="#package-details" className={cn("mt-4 inline-flex min-h-9 items-center gap-2 rounded-sm text-xs font-semibold text-brand underline-offset-4 hover:underline sm:mt-5 sm:min-h-10 sm:text-sm", focusRing)}>
         View all inclusions and terms <ArrowDown aria-hidden="true" className="size-4" />
       </a>
     </section>
@@ -231,16 +231,21 @@ export function PackagePlanPicker({
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t pt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t pt-4">
         <p className="font-display text-2xl leading-none font-extrabold text-brand tabular-nums">
-          {formatINR(plan.pricePerPerson)} <span className="font-sans text-sm font-medium text-muted-foreground">/ person</span>
+          {formatINR(plan.pricePerPerson)} <span className="font-sans text-xs font-medium text-muted-foreground sm:text-sm">/ person</span>
         </p>
-        {!!plan.itinerary.length && (
-          <a href="#package-route" className={cn("inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-brand underline-offset-4 hover:underline lg:hidden", focusRing)}>
-            View itinerary <ArrowDown aria-hidden="true" className="size-3.5" />
+        <div className="flex items-center gap-2 lg:hidden">
+          {!!plan.itinerary.length && (
+            <a href="#package-route" className={cn("inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold text-foreground hover:bg-secondary", focusRing)}>
+              Route <ArrowDown aria-hidden="true" className="size-3" />
+            </a>
+          )}
+          <a href="#book-trip-panel" className={cn("inline-flex h-8 items-center gap-1 rounded-full bg-primary px-3.5 text-xs font-bold text-primary-foreground", focusRing)}>
+            Book <ArrowDown aria-hidden="true" className="size-3" />
           </a>
-        )}
-        <p className="w-full text-sm leading-snug text-muted-foreground">{plan.priceBasis}</p>
+        </div>
+        <p className="w-full text-xs leading-snug text-muted-foreground sm:text-sm">{plan.priceBasis}</p>
       </div>
     </section>
   );
@@ -481,12 +486,12 @@ export function TieredPackageExplorer({
         </section>
       )}
 
-      <section id="package-details" className="scroll-mt-24 rounded-3xl border bg-card p-5 sm:p-6" aria-labelledby="package-details-heading">
-        <h2 id="package-details-heading" className="font-display text-2xl leading-tight font-extrabold">Package details</h2>
+      <section id="package-details" className="scroll-mt-24 rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6" aria-labelledby="package-details-heading">
+        <h2 id="package-details-heading" className="font-display text-xl leading-tight font-extrabold sm:text-2xl">Package details</h2>
         {!!optionalSightseeing?.length && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="no-scrollbar -mx-1 mt-3.5 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-4 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
             {optionalSightseeing.map((item) => (
-              <div key={item.title} className="rounded-xl bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
+              <div key={item.title} className="w-[74vw] max-w-[270px] shrink-0 snap-start rounded-xl bg-accent px-3.5 py-3 text-xs leading-relaxed text-accent-foreground sm:w-auto sm:max-w-none sm:px-4 sm:text-sm">
                 <p className="font-semibold">Optional: {item.title}</p>
                 <p className="mt-1">{item.note}</p>
               </div>
@@ -566,25 +571,25 @@ function PlanRateMatrix({
   if (!columns.length) return null;
 
   return (
-    <section className="rounded-3xl border bg-card p-4 sm:p-6" aria-labelledby="compare-rates-heading">
+    <section className="rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6" aria-labelledby="compare-rates-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="compare-rates-heading" className="flex items-center gap-2 font-display text-xl leading-tight font-extrabold sm:text-2xl">
-          <Table2 aria-hidden="true" className="size-5 text-brand" />
+        <h2 id="compare-rates-heading" className="flex items-center gap-2 font-display text-lg leading-tight font-extrabold sm:text-2xl">
+          <Table2 aria-hidden="true" className="size-4 text-brand sm:size-5" />
           Compare all plans &amp; rates
         </h2>
-        <p className="text-xs font-medium text-muted-foreground">Tap any rate to switch itinerary</p>
+        <p className="text-xs font-medium text-muted-foreground">Tap any rate to switch</p>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[440px] border-separate border-spacing-1.5 text-left text-sm">
+      <div className="no-scrollbar mt-3 overflow-x-auto sm:mt-4">
+        <table className="w-full min-w-[380px] border-separate border-spacing-1 text-left text-xs sm:min-w-[440px] sm:border-spacing-1.5 sm:text-sm">
           <thead>
             <tr>
-              <th className="px-2 py-1.5 font-mono text-[0.65rem] font-extrabold tracking-[0.14em] text-muted-foreground uppercase">
+              <th className="sticky left-0 z-10 bg-card px-2 py-1 font-mono text-[0.6rem] font-extrabold tracking-[0.12em] text-muted-foreground uppercase sm:text-[0.65rem]">
                 Option
               </th>
               {columns.map((col) => (
-                <th key={col.durationLabel} className="px-2 py-1.5 text-center font-mono text-[0.65rem] font-extrabold tracking-[0.12em] text-muted-foreground uppercase">
-                  {col.nights}N / {col.days}D
+                <th key={col.durationLabel} className="px-1.5 py-1 text-center font-mono text-[0.6rem] font-extrabold tracking-[0.1em] text-muted-foreground uppercase sm:px-2 sm:text-[0.65rem]">
+                  {col.nights}N/{col.days}D
                 </th>
               ))}
             </tr>
@@ -594,9 +599,9 @@ function PlanRateMatrix({
               const Icon = vehicleIcons[item.vehicleKind] ?? Car;
               return (
                 <tr key={item.id}>
-                  <td className="rounded-xl bg-background px-3 py-2.5">
-                    <span className="flex items-center gap-2 font-semibold text-foreground">
-                      <Icon aria-hidden="true" className="size-4 shrink-0 text-brand" />
+                  <td className="sticky left-0 z-10 rounded-xl bg-background px-2.5 py-2 shadow-[4px_0_8px_-6px_rgba(0,0,0,0.18)] sm:px-3 sm:py-2.5 sm:shadow-none">
+                    <span className="flex items-center gap-1.5 font-semibold whitespace-nowrap text-foreground sm:gap-2">
+                      <Icon aria-hidden="true" className="size-3.5 shrink-0 text-brand sm:size-4" />
                       <span>{item.shortLabel}</span>
                     </span>
                   </td>
@@ -609,17 +614,17 @@ function PlanRateMatrix({
                           aria-pressed={isSelected}
                           onClick={() => onSelect(item.id, idx)}
                           className={cn(
-                            "flex w-full flex-col items-center justify-center rounded-xl border px-2.5 py-2 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                            "flex w-full flex-col items-center justify-center rounded-xl border px-2 py-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-2.5 sm:py-2",
                             isSelected
                               ? "border-primary bg-primary text-primary-foreground shadow-xs"
                               : "bg-background hover:border-primary/60 hover:bg-secondary/60",
                           )}
                         >
-                          <span className="font-display text-base font-extrabold tabular-nums">
+                          <span className="font-display text-sm font-extrabold tabular-nums sm:text-base">
                             {formatINR(p.pricePerPerson)}
                           </span>
-                          <span className={cn("text-[0.65rem] font-medium", isSelected ? "text-primary-foreground/85" : "text-muted-foreground")}>
-                            per person
+                          <span className={cn("text-[0.6rem] font-medium sm:text-[0.65rem]", isSelected ? "text-primary-foreground/85" : "text-muted-foreground")}>
+                            / person
                           </span>
                         </button>
                       </td>

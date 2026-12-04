@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CalendarClock, Sparkles, Tag } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 import { useLiveOffersList, useLivePackages } from "@/lib/data/live";
 import { formatINR, monthName } from "@/lib/site";
 import type { Offer, TravelPackage } from "@/lib/types";
@@ -127,17 +128,26 @@ export function OffersStrip() {
   const { offers, hydrated } = useLiveOffers();
   if (!hydrated || !offers.length) return null;
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6" aria-label="Current offers">
+    <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24" aria-label="Current offers">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-sun px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-sun-foreground uppercase"><Tag className="size-3.5" /> Offers</p>
-          <h2 className="text-4xl leading-[1] font-extrabold sm:text-6xl">Deals <span className="accent-word text-brand">worth</span> packing for</h2>
+          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-sun px-3 py-1 text-[0.65rem] font-bold tracking-[0.18em] text-sun-foreground uppercase sm:mb-4 sm:px-3.5 sm:py-1.5 sm:text-[0.7rem]"><Tag className="size-3.5" /> Offers</p>
+          <h2 className="text-3xl leading-[1.02] font-extrabold sm:text-5xl lg:text-6xl">Deals <span className="accent-word text-brand">worth</span> packing for</h2>
         </div>
-        <Link href="/offers" className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-foreground px-6 text-sm font-bold transition hover:bg-foreground hover:text-background">All offers <ArrowUpRight className="size-4" /></Link>
+        <Link href="/offers" className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-foreground px-5 text-xs font-bold transition hover:bg-foreground hover:text-background sm:h-11 sm:px-6 sm:text-sm">All offers <ArrowUpRight className="size-4" /></Link>
       </div>
-      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {offers.slice(0, 3).map(({ o, p }) => <OfferCard key={o.id} o={o} p={p} compact />)}
-      </div>
+      <SwipeRail
+        label="Current offers"
+        className="mt-6 sm:mt-8"
+        hint="Swipe deals"
+        desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible lg:grid-cols-3"
+      >
+        {offers.slice(0, 6).map(({ o, p }) => (
+          <div key={o.id} className="w-[74vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+            <OfferCard o={o} p={p} compact />
+          </div>
+        ))}
+      </SwipeRail>
     </section>
   );
 }

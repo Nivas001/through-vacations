@@ -3,27 +3,29 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { Reveal } from "@/components/fx/reveal";
 import { PackageCard } from "@/components/packages/package-card";
 import { DestinationRail } from "@/components/home/destination-rail";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 import { useLivePackages, useLiveStories } from "@/lib/data/live";
 import { monthName } from "@/lib/site";
 
 /** Order the published homepage picks; anything else the desk features follows. */
-const preferred = ["kashmir", "phuket-krabi", "maldives", "andaman", "munnar-alleppey", "bali"];
+const preferred = ["pondicherry", "ooty", "coorg", "chikkamagaluru", "kodaikanal", "bangkok-pattaya", "malaysia", "kashmir", "phuket-krabi", "maldives", "andaman", "bali"];
 const rank = (slug: string) => (preferred.includes(slug) ? preferred.indexOf(slug) : preferred.length);
 
 export function FeaturedHolidays() {
   const list = useLivePackages()
     .filter((p) => p.featured)
     .sort((a, b) => rank(a.slug) - rank(b.slug))
-    .slice(0, 6);
+    .slice(0, 8);
   return (
-    <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <SwipeRail label="Featured holidays" className="mt-6 sm:mt-8" hint="Swipe holidays">
       {list.map((p, i) => (
-        <Reveal key={p.id} delay={(i % 3) * 90}><PackageCard pkg={p} priority={i < 3} /></Reveal>
+        <div key={p.id} className="w-[68vw] max-w-[260px] shrink-0 snap-start sm:w-[265px] lg:w-[285px]">
+          <PackageCard pkg={p} priority={i < 3} />
+        </div>
       ))}
-    </div>
+    </SwipeRail>
   );
 }
 
@@ -31,32 +33,50 @@ export function RegionTeaser({ region }: { region: "India" | "International" }) 
   const list = useLivePackages()
     .filter((p) => p.region === region)
     .sort((a, b) => Number(b.featured) - Number(a.featured) || rank(a.slug) - rank(b.slug))
-    .slice(0, 3);
+    .slice(0, 8);
   return (
-    <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {list.map((p, i) => (
-        <Reveal key={p.id} delay={i * 90}><PackageCard pkg={p} /></Reveal>
+    <SwipeRail
+      label={region === "India" ? "Domestic tour packages" : "International tour packages"}
+      className="mt-6 sm:mt-8"
+      hint="Swipe left or right"
+    >
+      {list.map((p) => (
+        <div key={p.id} className="w-[68vw] max-w-[260px] shrink-0 snap-start sm:w-[260px] lg:w-[285px]">
+          <PackageCard pkg={p} />
+        </div>
       ))}
-    </div>
+    </SwipeRail>
   );
 }
 
 export function JournalTeaser() {
-  const stories = useLiveStories().slice(0, 3);
+  const stories = useLiveStories().slice(0, 4);
   return (
-    <div className="mt-10 grid gap-5 md:grid-cols-3">
+    <SwipeRail
+      label="Journal stories"
+      className="mt-6 sm:mt-8"
+      hint="Swipe stories"
+      desktopGridClassName="md:grid md:grid-cols-3 md:gap-5 md:overflow-visible lg:grid-cols-4"
+    >
       {stories.map((j) => (
-        <Link key={j.slug} href={`/journal/${j.slug}`} className="group card-lift block rounded-[1.5rem] border bg-card p-2">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[1.1rem] bg-secondary">
-            <Image src={j.image} alt="" fill sizes="(min-width:768px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />
+        <Link
+          key={j.slug}
+          href={`/journal/${j.slug}`}
+          className="group card-lift block w-[70vw] max-w-[265px] shrink-0 snap-start rounded-[1.25rem] border bg-card p-1.5 sm:p-2 md:w-auto"
+        >
+          <div className="relative aspect-[16/10] overflow-hidden rounded-[0.95rem] bg-secondary">
+            <Image src={j.image} alt="" fill sizes="(min-width:1024px) 25vw, (min-width:768px) 33vw, 72vw" className="object-cover transition duration-700 group-hover:scale-105" />
           </div>
-          <div className="p-4">
-            <p className="text-xs font-bold tracking-[0.2em] text-brand uppercase">{j.kicker}</p>
-            <p className="mt-1 flex items-start justify-between gap-2 font-display text-2xl leading-tight font-extrabold">{j.title}<ArrowUpRight className="mt-1 size-5 shrink-0 text-brand" /></p>
+          <div className="p-3 sm:p-3.5">
+            <p className="text-[0.65rem] font-bold tracking-[0.18em] text-brand uppercase">{j.kicker}</p>
+            <p className="mt-1 flex items-start justify-between gap-2 font-display text-base leading-snug font-extrabold sm:text-lg">
+              <span className="line-clamp-2">{j.title}</span>
+              <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-brand" />
+            </p>
           </div>
         </Link>
       ))}
-    </div>
+    </SwipeRail>
   );
 }
 

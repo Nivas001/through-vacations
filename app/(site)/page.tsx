@@ -10,7 +10,7 @@ import { SocialLinks } from "@/components/brand/social-icons";
 import { HeroShowcase, type HeroSlide } from "@/components/home/hero-showcase";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { LinkButton } from "@/components/brand/link-button";
-import { Reveal } from "@/components/fx/reveal";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 import { PhotoMarquee } from "@/components/home/photo-marquee";
 import { RouteGlobe, type GlobeStop } from "@/components/home/route-globe";
 import { FlightSteps } from "@/components/home/flight-steps";
@@ -146,27 +146,27 @@ export default async function HomePage() {
       <HeroShowcase slides={slides} destinations={destinations} />
 
       <ScrollWords
-        className="pt-24 sm:pt-32"
+        className="pt-14 sm:pt-24 lg:pt-32"
         eyebrow="Through Vacations · Travel Made Seamless"
         text="Upcoming *stranger trips,* curated *Domestic & International* tours, and personal travel services — all tracked live in your *Profile.*"
       />
 
-      {/* Core quick-access strip */}
-      <section className="mx-auto mt-10 max-w-7xl px-4 sm:px-6" aria-label="Explore Through Vacations">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Core quick-access strip — compact 2x2 grid on mobile, 4-col on desktop */}
+      <section className="mx-auto mt-8 max-w-7xl px-4 sm:mt-10 sm:px-6" aria-label="Explore Through Vacations">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           {[
-            { href: "/upcoming", icon: CalendarRange, title: "Upcoming Events", desc: "Stranger & group trips · Block seats" },
-            { href: "/domestic", icon: Compass, title: "Domestic Tours", desc: "Solo, Couples & Family across India" },
-            { href: "/international", icon: Globe2, title: "International Tours", desc: "Maldives, Bali, Thailand, Dubai & more" },
-            { href: "/services", icon: Briefcase, title: "Services We Provide", desc: "B2B DMC, Passport, Flights & Groups" },
+            { href: "/upcoming", icon: CalendarRange, title: "Upcoming Events", desc: "Stranger & group trips" },
+            { href: "/domestic", icon: Compass, title: "Domestic Tours", desc: "Solo, Couples & Family" },
+            { href: "/international", icon: Globe2, title: "International", desc: "Thailand, Malaysia, Bali…" },
+            { href: "/services", icon: Briefcase, title: "Travel Services", desc: "B2B, Passport & Flights" },
           ].map(({ href, icon: Icon, title, desc }) => (
-            <Link key={href} href={href} className="group flex items-start gap-3 rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-brand">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand transition group-hover:bg-primary group-hover:text-primary-foreground">
+            <Link key={href} href={href} className="group flex flex-col items-start gap-2 rounded-2xl border bg-card p-3 transition hover:-translate-y-0.5 hover:border-brand sm:flex-row sm:items-start sm:gap-3 sm:p-4">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand transition group-hover:bg-primary group-hover:text-primary-foreground sm:size-10">
                 <Icon className="size-4" />
               </span>
               <span className="min-w-0">
-                <span className="block font-display text-base leading-tight font-extrabold">{title}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{desc}</span>
+                <span className="block font-display text-sm leading-tight font-extrabold sm:text-base">{title}</span>
+                <span className="mt-0.5 block text-[0.7rem] leading-snug text-muted-foreground sm:text-xs">{desc}</span>
               </span>
             </Link>
           ))}
@@ -177,73 +177,80 @@ export default async function HomePage() {
       <UpcomingStrip />
 
       {/* 2. Domestic Tours Short Section + View All */}
-      <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow="Domestic tours · India" title="Across India, *done right*">
-            Kashmir, Ladakh, Andaman, Kerala, Goa, Rajasthan &amp; more — tailored for Solo, Couples, Family &amp; Groups.
+            Ooty, Pondicherry, Coorg, Chikkamagaluru, Kodaikanal, Kashmir &amp; more — tailored for Solo, Couples, Family &amp; Groups.
           </SectionHeading>
-          <LinkButton href="/domestic" variant="outline" className="h-11 border-2 border-foreground px-6">View all Domestic <ArrowUpRight /></LinkButton>
+          <LinkButton href="/domestic" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all Domestic <ArrowUpRight /></LinkButton>
         </div>
         <RegionTeaser region="India" />
       </section>
 
       {/* 3. International Tours Short Section + View All */}
-      <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow="International tours · Overseas" title="Abroad, *without the stress*">
-            Thailand, Bali, Maldives, Dubai, Singapore, Malaysia, Sri Lanka &amp; Vietnam — complete itineraries &amp; WhatsApp support.
+            Thailand, Malaysia, Bali, Maldives, Dubai, Singapore, Sri Lanka &amp; Vietnam — complete itineraries &amp; WhatsApp support.
           </SectionHeading>
-          <LinkButton href="/international" variant="outline" className="h-11 border-2 border-foreground px-6">View all International <ArrowUpRight /></LinkButton>
+          <LinkButton href="/international" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all International <ArrowUpRight /></LinkButton>
         </div>
         <RegionTeaser region="International" />
       </section>
 
       {/* 4. Travel Your Way: Solo · Couples · Family · Group */}
-      <section className="mx-auto max-w-7xl px-4 pt-28 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow="Solo · Couples · Family · Group" title="Travel *your* way">
             Whether you are flying solo, planning a honeymoon, taking the whole family, or joining a stranger trip.
           </SectionHeading>
-          <LinkButton href="/couples" variant="outline" className="h-11 border-2 border-foreground px-6">Couples &amp; Honeymoons <ArrowUpRight /></LinkButton>
+          <LinkButton href="/couples" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">Couples &amp; Honeymoons <ArrowUpRight /></LinkButton>
         </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <SwipeRail
+          label="Ways to travel"
+          className="mt-6 sm:mt-8"
+          hint="Swipe styles"
+          desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible lg:grid-cols-4"
+        >
           {travellerWays.map(({ href, badge, title, desc, image, icon: Icon }) => (
-            <Reveal key={badge}>
-              <Link href={href} className="group card-lift relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[1.5rem] bg-ink p-5 text-white">
-                <Image src={image} alt={title} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
-                <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full bg-sun px-3 py-1 text-[0.65rem] font-extrabold tracking-wider text-sun-foreground uppercase">
-                  <Icon className="size-3.5" /> {badge}
-                </span>
-                <div className="relative mt-auto">
-                  <h3 className="font-display text-2xl leading-tight font-extrabold">{title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-white/80">{desc}</p>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-extrabold text-sun">Explore <ArrowUpRight className="size-3.5" /></span>
-                </div>
-              </Link>
-            </Reveal>
+            <Link
+              key={badge}
+              href={href}
+              className="group card-lift relative flex min-h-[210px] w-[70vw] max-w-[260px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[1.35rem] bg-ink p-4 text-white sm:min-h-[250px] sm:w-auto sm:max-w-none sm:p-5"
+            >
+              <Image src={image} alt={title} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 72vw" className="object-cover transition duration-700 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/20" />
+              <span className="relative inline-flex w-fit items-center gap-1 rounded-full bg-sun px-2.5 py-0.5 text-[0.6rem] font-extrabold tracking-wider text-sun-foreground uppercase sm:px-3 sm:py-1 sm:text-[0.65rem]">
+                <Icon className="size-3 sm:size-3.5" /> {badge}
+              </span>
+              <div className="relative mt-auto">
+                <h3 className="font-display text-lg leading-tight font-extrabold sm:text-xl">{title}</h3>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/80">{desc}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-sun">Explore <ArrowUpRight className="size-3.5" /></span>
+              </div>
+            </Link>
           ))}
-        </div>
+        </SwipeRail>
       </section>
 
       {/* 5. Services We Provide Short Section + View All */}
-      <section className="mx-auto max-w-7xl px-4 pt-28 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow="Services we provide" title="Everything around the trip, *handled*">
             B2B South India ground handling, passport assistance, flight bookings, and corporate or college groups — arranged directly via WhatsApp &amp; email.
           </SectionHeading>
           <div className="flex items-end gap-4">
             <ArtSuitcase className="-mb-4 hidden w-44 shrink-0 lg:block" />
-            <LinkButton href="/services" variant="outline" className="h-11 border-2 border-foreground px-6">View all services <ArrowUpRight /></LinkButton>
+            <LinkButton href="/services" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all services <ArrowUpRight /></LinkButton>
           </div>
         </div>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-4">
           {servicesTeaser.map(({ href, icon: Icon, label, desc }) => (
-            <Link key={label} href={href} className="group card-lift flex flex-col items-start rounded-2xl border bg-card p-6 transition hover:-translate-y-1 hover:border-primary hover:bg-primary hover:text-white">
-              <span className="grid size-12 place-items-center rounded-xl bg-secondary text-brand transition group-hover:bg-sun group-hover:text-sun-foreground"><Icon className="size-6" /></span>
-              <h3 className="mt-5 font-display text-xl font-extrabold">{label}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground transition group-hover:text-white/80">{desc}</p>
-              <span className="mt-auto pt-4 inline-flex items-center gap-1 text-xs font-extrabold text-brand transition group-hover:text-sun">Read details <ArrowUpRight className="size-3.5" /></span>
+            <Link key={label} href={href} className="group card-lift flex flex-col items-start rounded-2xl border bg-card p-3.5 transition hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-white sm:p-5">
+              <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand transition group-hover:bg-sun group-hover:text-sun-foreground sm:size-11"><Icon className="size-5" /></span>
+              <h3 className="mt-3.5 font-display text-base leading-tight font-extrabold sm:mt-4 sm:text-lg">{label}</h3>
+              <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground transition group-hover:text-white/80 sm:text-sm">{desc}</p>
+              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-extrabold text-brand transition group-hover:text-sun">Details <ArrowUpRight className="size-3.5" /></span>
             </Link>
           ))}
         </div>

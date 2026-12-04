@@ -7,6 +7,7 @@ import {
   Sun, Sunrise, Sunset, Users, X,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 import { ItineraryExplorer } from "@/components/packages/itinerary-explorer";
 import { DestinationSignatureShowcase } from "@/components/packages/destination-signature";
 import { PackageOverview, PackagePlanPicker, TieredPackageExplorer, type ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
@@ -28,7 +29,7 @@ import { DepartureList } from "@/components/departures/departures";
 import { monthName } from "@/lib/site";
 import "./package-detail.css";
 
-const packageColumns = "mx-auto grid max-w-7xl gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(330px,370px)] lg:gap-7";
+const packageColumns = "mx-auto grid max-w-7xl gap-4 px-4 sm:gap-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,360px)] lg:items-start lg:gap-7";
 const galleryImage = "object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105";
 const galleryButton = "group relative isolate overflow-hidden bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -48,7 +49,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
   const whenIcon = { Morning: Sunrise, Afternoon: Sun, Sunset: Sunset, Night: Moon, "All day": Heart } as const;
   const similar = all
     .filter((p) => p.slug !== pkg.slug && (p.region === pkg.region || p.styles.some((s) => pkg.styles.includes(s))))
-    .slice(0, 3);
+    .slice(0, 6);
 
   const photos = [pkg.image, ...pkg.gallery].filter(Boolean);
   const mosaic = photos.slice(0, 4);
@@ -69,35 +70,11 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
         }
       : undefined;
 
-  const bookingPanel = (
-    <aside aria-label="Trip planning and booking" className="card-lift min-w-0 self-start rounded-3xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:row-span-full print:hidden">
-      {activeTier && (
-        <PackagePlanPicker
-          modes={modes}
-          mode={activeTier.mode}
-          modeSelectorLabel={pkg.modeSelectorLabel}
-          planIndex={safePlanIdx}
-          onSelectMode={setSelectedModeId}
-          onSelectPlanIndex={setSelectedPlanIndex}
-        />
-      )}
-      <BookingWidget key={activeTier?.mode.id ?? pkg.slug} pkg={pkg} activeTier={activeTier} />
-      <CustomInquiryCard
-        destinationTitle={pkg.title}
-        region={pkg.region}
-        modeLabel={activeTier?.mode.label}
-        durationLabel={activeTier?.plan.durationLabel ?? pkg.durationLabel}
-        optionLabel={activeTier?.optionLabel}
-        startingPrice={activeTier?.plan.pricePerPerson ?? pkg.price}
-      />
-    </aside>
-  );
-
   return (
     <>
-      <header className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <header className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-7">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
             <Link href={pkg.region === "India" ? "/domestic" : "/international"} className="hover:text-foreground">
               {pkg.region === "India" ? "Domestic" : "International"}
             </Link>
@@ -107,30 +84,59 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
           <ShareActions slug={pkg.slug} title={pkg.title} />
         </div>
 
-        <div className="mt-5 sm:mt-7">
-          <h1 className="font-display text-4xl leading-[1.05] font-extrabold text-balance sm:text-6xl">{pkg.title}</h1>
-          {pkg.tagline && <p className="mt-2 text-lg leading-snug text-muted-foreground sm:text-xl">{pkg.tagline}</p>}
+        <div className="mt-3 sm:mt-6">
+          <h1 className="font-display text-3xl leading-[1.05] font-extrabold text-balance sm:text-5xl lg:text-6xl">{pkg.title}</h1>
+          {pkg.tagline && <p className="mt-1.5 text-sm leading-snug text-muted-foreground sm:mt-2 sm:text-lg lg:text-xl">{pkg.tagline}</p>}
         </div>
       </header>
 
       {!!mosaic.length && (
-        <section className="mx-auto mt-5 max-w-7xl px-4 sm:mt-6 sm:px-6" aria-label="Destination photo gallery">
-          <div className="package-gallery grid gap-2 sm:grid-cols-4 sm:grid-rows-2">
+        <section className="mx-auto mt-4 max-w-7xl px-4 sm:mt-6 sm:px-6" aria-label="Destination photo gallery">
+          {/* Mobile: swipeable horizontal photo strip showing all gallery photos */}
+          <div className="sm:hidden">
+            <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1">
+              {mosaic.map((src, idx) => (
+                <button
+                  key={`${src}-${idx}`}
+                  type="button"
+                  onClick={() => setGalleryOpen(true)}
+                  aria-label={`View ${pkg.destination} photo ${idx + 1} of ${photos.length}`}
+                  className={`${galleryButton} aspect-[16/10] w-[85vw] shrink-0 snap-center rounded-2xl`}
+                >
+                  <Image
+                    src={src}
+                    alt=""
+                    fill
+                    preload={idx === 0}
+                    sizes="86vw"
+                    quality={85}
+                    className={galleryImage}
+                  />
+                  <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur">
+                    <Images aria-hidden="true" className="size-3.5 text-brand" /> {idx + 1}/{photos.length}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Tablet & Desktop: 4-photo mosaic */}
+          <div className="package-gallery hidden gap-2 sm:grid sm:grid-cols-4 sm:grid-rows-2">
             <button
               type="button"
               onClick={() => setGalleryOpen(true)}
-              className={`${galleryButton} aspect-[4/3] rounded-3xl sm:row-span-2 sm:aspect-auto sm:min-h-[360px] ${mosaic.length === 1 ? "sm:col-span-4" : "sm:col-span-2"}`}
+              className={`${galleryButton} rounded-3xl sm:row-span-2 sm:min-h-[300px] lg:min-h-[360px] ${mosaic.length === 1 ? "sm:col-span-4" : "sm:col-span-2"}`}
             >
               <Image
                 src={mosaic[0]}
                 alt=""
                 fill
                 preload
-                sizes={mosaic.length === 1 ? "100vw" : "(min-width: 1280px) 620px, (min-width: 640px) 50vw, 100vw"}
+                sizes={mosaic.length === 1 ? "100vw" : "(min-width: 1280px) 620px, 50vw"}
                 quality={85}
                 className={galleryImage}
               />
-              <span className="absolute right-3 bottom-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-card px-3.5 text-sm font-semibold text-foreground shadow-sm sm:right-4 sm:bottom-4">
+              <span className="absolute right-4 bottom-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-card px-3.5 text-sm font-semibold text-foreground shadow-sm">
                 <Images aria-hidden="true" className="size-4 text-brand" /> {photos.length === 1 ? "View photo" : `View all ${photos.length} photos`}
               </span>
             </button>
@@ -140,7 +146,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
                 type="button"
                 onClick={() => setGalleryOpen(true)}
                 aria-label={`View ${pkg.destination} photo gallery`}
-                className={`${galleryButton} hidden rounded-2xl sm:block ${mosaic.length === 2 ? "sm:col-span-2 sm:row-span-2" : mosaic.length === 3 || idx === 2 ? "sm:col-span-2" : ""}`}
+                className={`${galleryButton} rounded-2xl ${mosaic.length === 2 ? "sm:col-span-2 sm:row-span-2" : mosaic.length === 3 || idx === 2 ? "sm:col-span-2" : ""}`}
               >
                 <Image
                   src={src}
@@ -156,11 +162,25 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
         </section>
       )}
 
-      <div className={`${packageColumns} mt-7 sm:mt-9 ${activeTier ? "lg:grid-rows-[max-content_1fr]" : "lg:grid-rows-1"}`}>
-        {activeTier && <PackageOverview mode={activeTier.mode} plan={activeTier.plan} />}
-        {activeTier && bookingPanel}
+      <div className={`${packageColumns} mt-5 sm:mt-8 ${activeTier ? "lg:grid-rows-[max-content_1fr]" : "lg:grid-rows-1"}`}>
+        {/* Plan Picker: First on mobile/tablet so visitors pick Mode & Days right away; top of right column on desktop */}
+        {activeTier && (
+          <div className="card-lift order-1 min-w-0 rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6 lg:col-start-2 lg:row-start-1 print:hidden">
+            <PackagePlanPicker
+              modes={modes}
+              mode={activeTier.mode}
+              modeSelectorLabel={pkg.modeSelectorLabel}
+              planIndex={safePlanIdx}
+              onSelectMode={setSelectedModeId}
+              onSelectPlanIndex={setSelectedPlanIndex}
+            />
+          </div>
+        )}
 
-        <div className="min-w-0 space-y-10 lg:col-start-1">
+        {/* Main Content Column: Overview, Unique Destination Showcase, Compare Rates, Day-by-Day Route & Details */}
+        <div className="order-2 min-w-0 space-y-6 sm:space-y-8 lg:col-start-1 lg:row-start-1 lg:row-span-2">
+          {activeTier && <PackageOverview mode={activeTier.mode} plan={activeTier.plan} />}
+
           {pkg.destinationSignature && (
             <DestinationSignatureShowcase
               destination={pkg.destination}
@@ -186,46 +206,46 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
             />
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-2xl border bg-card p-3.5">
-                  <Clock className="size-5 text-brand" />
-                  <p className="mt-2 text-sm font-bold">{pkg.durationLabel}</p>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+                <div className="rounded-2xl border bg-card p-3 sm:p-3.5">
+                  <Clock className="size-4 text-brand sm:size-5" />
+                  <p className="mt-1.5 text-xs font-bold sm:mt-2 sm:text-sm">{pkg.durationLabel}</p>
                 </div>
-                <div className="rounded-2xl border bg-card p-3.5">
-                  <Users className="size-5 text-brand" />
-                  <p className="mt-2 text-sm font-bold">Who it suits</p>
-                  <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
+                <div className="rounded-2xl border bg-card p-3 sm:p-3.5">
+                  <Users className="size-4 text-brand sm:size-5" />
+                  <p className="mt-1.5 text-xs font-bold sm:mt-2 sm:text-sm">Who it suits</p>
+                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground sm:text-sm">
                     {pkg.styles.filter((s) => ["Solo", "Couples", "Honeymoon", "Family", "Friends"].includes(s)).slice(0, 3).join(" · ") || "All travellers"}
                   </p>
                 </div>
-                <div className="rounded-2xl border bg-card p-3.5">
-                  <MapPin className="size-5 text-brand" />
-                  <p className="mt-2 text-sm font-bold">{pkg.facts?.gateway || pkg.destination}</p>
-                  <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{pkg.facts?.code ? `Gateway ${pkg.facts.code}` : pkg.region}</p>
+                <div className="rounded-2xl border bg-card p-3 sm:p-3.5">
+                  <MapPin className="size-4 text-brand sm:size-5" />
+                  <p className="mt-1.5 text-xs font-bold sm:mt-2 sm:text-sm">{pkg.facts?.gateway || pkg.destination}</p>
+                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground sm:text-sm">{pkg.facts?.code ? `Gateway ${pkg.facts.code}` : pkg.region}</p>
                 </div>
-                <div className="rounded-2xl border bg-card p-3.5">
-                  <Sun className="size-5 text-brand" />
-                  <p className="mt-2 text-sm font-bold">Best season</p>
-                  <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
+                <div className="rounded-2xl border bg-card p-3 sm:p-3.5">
+                  <Sun className="size-4 text-brand sm:size-5" />
+                  <p className="mt-1.5 text-xs font-bold sm:mt-2 sm:text-sm">Best season</p>
+                  <p className="mt-0.5 text-xs leading-snug text-muted-foreground sm:text-sm">
                     {pkg.bestMonths.length ? `${monthName(pkg.bestMonths[0]).slice(0, 3)} – ${monthName(pkg.bestMonths[pkg.bestMonths.length - 1]).slice(0, 3)}` : "Year-round"}
                   </p>
                 </div>
               </div>
 
               {pkg.summary && (
-                <p className="max-w-[64ch] text-base leading-[1.7] text-muted-foreground">{pkg.summary}</p>
+                <p className="max-w-[64ch] text-sm leading-[1.7] text-muted-foreground sm:text-base">{pkg.summary}</p>
               )}
 
               {pkg.itinerary.length > 0 && (
                 <section>
                   <SectionHeading eyebrow="Itinerary" title="How the days *unfold*" />
-                  <div className="mt-6"><ItineraryExplorer days={pkg.itinerary} /></div>
+                  <div className="mt-5"><ItineraryExplorer days={pkg.itinerary} /></div>
                 </section>
               )}
 
               <section>
                 <SectionHeading eyebrow="Included" title="Your *package*" />
-                <PriceTicket pkg={pkg} className="mt-6" />
+                <PriceTicket pkg={pkg} className="mt-5" />
                 {pkg.exclusions.length > 0 && (
                   <details className="mt-4 rounded-2xl border bg-card px-4 py-3 text-sm text-muted-foreground">
                     <summary className="cursor-pointer font-semibold text-foreground">Not included ({pkg.exclusions.length})</summary>
@@ -240,7 +260,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
 
           {/* Optional Extra Details Block (Admin-controlled; renders ONLY when filled!) */}
           {pkg.extraDetailsBody?.trim() && (
-            <section className="rounded-2xl border border-amber-500/35 bg-amber-500/[0.08] p-5 sm:p-6">
+            <section className="rounded-2xl border border-amber-500/35 bg-amber-500/[0.08] p-4 sm:p-6">
               <p className="inline-flex items-center gap-1.5 font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-amber-800 uppercase dark:text-amber-300">
                 <Sparkles className="size-3.5" /> {pkg.extraDetailsTitle?.trim() || "Good to know"}
               </p>
@@ -250,48 +270,72 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
             </section>
           )}
 
-          {/* Compact Couples Date Ideas (only if destination has romance data and not tiered clutter) */}
+          {/* Compact Couples Date Ideas — swipeable on mobile, 2-col on tablet/desktop */}
           {rom && (
             <section>
               <SectionHeading variant="editorial" eyebrow="For couples" title="A day for *two*">{rom.line}</SectionHeading>
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+              <SwipeRail
+                label="Romantic date ideas"
+                className="mt-5"
+                hint="Swipe ideas"
+                desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible"
+              >
                 {rom.dates.slice(0, 4).map((d) => {
                   const Icon = whenIcon[d.when];
                   return (
-                    <li key={d.title} className="card-lift rounded-2xl border bg-card p-4">
+                    <div key={d.title} className="card-lift w-[74vw] max-w-[270px] shrink-0 snap-start rounded-2xl border bg-card p-3.5 sm:w-auto sm:max-w-none sm:p-4">
                       <p className="flex items-center gap-1.5 font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase">
                         <Icon className="size-3.5" /> {d.when}
                       </p>
-                      <p className="mt-1 font-display text-base font-bold">{d.title}</p>
-                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{d.text}</p>
-                    </li>
+                      <p className="mt-1 font-display text-sm font-bold sm:text-base">{d.title}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">{d.text}</p>
+                    </div>
                   );
                 })}
-              </ul>
+              </SwipeRail>
             </section>
           )}
 
           <DepartureList packageSlug={pkg.slug} heading />
         </div>
 
-        {!activeTier && bookingPanel}
+        {/* Booking & Customise Panel: Below itinerary on mobile (1-tap anchor from top picker); sticky right column on desktop */}
+        <aside
+          id="book-trip-panel"
+          aria-label="Trip planning and booking"
+          className="card-lift order-3 min-w-0 scroll-mt-24 self-start rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2 print:hidden"
+        >
+          <BookingWidget key={activeTier?.mode.id ?? pkg.slug} pkg={pkg} activeTier={activeTier} />
+          <CustomInquiryCard
+            destinationTitle={pkg.title}
+            region={pkg.region}
+            modeLabel={activeTier?.mode.label}
+            durationLabel={activeTier?.plan.durationLabel ?? pkg.durationLabel}
+            optionLabel={activeTier?.optionLabel}
+            startingPrice={activeTier?.plan.pricePerPerson ?? pkg.price}
+          />
+        </aside>
       </div>
 
-      <RecentlyViewed exclude={pkg.slug} className="mx-auto mt-16 max-w-7xl px-4 sm:px-6" />
+      <RecentlyViewed exclude={pkg.slug} className="mx-auto mt-12 max-w-7xl px-4 sm:mt-16 sm:px-6" />
 
       {similar.length > 0 && (
-        <section className="mx-auto mt-20 max-w-7xl px-4 sm:px-6 print:hidden">
+        <section className="mx-auto mt-14 max-w-7xl px-4 pb-8 sm:mt-20 sm:px-6 print:hidden">
           <SectionHeading eyebrow="You might also like" title="More ways to *go*" />
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {similar.map((p) => <PackageCard key={p.id} pkg={p} />)}
-          </div>
+          <SwipeRail label="Similar tour packages" className="mt-6" hint="Swipe packages">
+            {similar.map((p) => (
+              <div key={p.id} className="w-[68vw] max-w-[260px] shrink-0 snap-start sm:w-[260px] lg:w-[285px]">
+                <PackageCard pkg={p} />
+              </div>
+            ))}
+          </SwipeRail>
         </section>
       )}
 
       {/* Full Gallery Lightbox Modal */}
       <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl p-5 sm:max-w-4xl">
-          <DialogTitle className="pr-8 font-display text-2xl leading-snug font-extrabold">{pkg.title} photo gallery</DialogTitle>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl p-4 sm:max-w-4xl sm:p-5">
+          <DialogTitle className="pr-8 font-display text-xl leading-snug font-extrabold sm:text-2xl">{pkg.title} photo gallery</DialogTitle>
           <div className="grid gap-3 sm:grid-cols-2">
             {photos.map((src, i) => (
               <div key={`${src}-${i}`} className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-secondary">
@@ -309,7 +353,7 @@ function Loading() {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6" aria-busy="true">
       <Skeleton className="aspect-[16/9] w-full rounded-[1.75rem]" />
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_370px]"><Skeleton className="h-64" /><Skeleton className="h-80" /></div>
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_360px]"><Skeleton className="h-64" /><Skeleton className="h-80" /></div>
     </div>
   );
 }
@@ -318,7 +362,7 @@ function Unavailable() {
   return (
     <div className="mx-auto grid max-w-xl place-items-center px-4 py-28 text-center">
       <span className="grid size-14 place-items-center rounded-2xl bg-secondary text-brand"><Compass className="size-7" /></span>
-      <h1 className="mt-6 text-4xl font-extrabold">This holiday isn&apos;t available</h1>
+      <h1 className="mt-6 text-3xl font-extrabold sm:text-4xl">This holiday isn&apos;t available</h1>
       <p className="mt-3 text-muted-foreground">It may have been renamed or taken off the website for now. Have a look at our other journeys, or tell us where you want to go.</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <LinkButton href="/packages" className="h-11 px-6">See all holidays <ArrowUpRight /></LinkButton>

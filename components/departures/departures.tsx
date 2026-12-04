@@ -10,6 +10,7 @@ import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 import { useLiveDepartures, type LiveDeparture } from "@/lib/data/live";
 import { formatINR, whatsappLink } from "@/lib/site";
 import type { TravellerType } from "@/lib/types";
@@ -98,23 +99,33 @@ export function UpcomingStrip() {
   if (!hydrated) return null;
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
+    <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <SectionHeading eyebrow="Upcoming events · Stranger & group trips" title="Fixed departures, *seats open*">
           Inspect the full itinerary, rules, and live seats — then block your seats and finalize on WhatsApp. Open to Solo, Couples, Family &amp; Friends.
         </SectionHeading>
-        <LinkButton href="/upcoming" variant="outline" className="h-11 border-2 border-foreground px-6">View all upcoming <ArrowUpRight /></LinkButton>
+        <LinkButton href="/upcoming" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all upcoming <ArrowUpRight /></LinkButton>
       </div>
       {departures.length ? (
-        <div className="no-scrollbar -mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-          {departures.slice(0, 4).map((d, i) => (
-            <motion.div key={d.id} className="w-[82%] shrink-0 snap-start sm:w-auto"
-              initial={reduce ? false : { opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.7, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}>
+        <SwipeRail
+          label="Upcoming fixed departures"
+          className="mt-6 sm:mt-8"
+          hint="Swipe trips"
+          desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible lg:grid-cols-4"
+        >
+          {departures.slice(0, 6).map((d, i) => (
+            <motion.div
+              key={d.id}
+              className="w-[74vw] max-w-[285px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+              initial={reduce ? false : { opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+            >
               <DepartureCard d={d} className="h-full" />
             </motion.div>
           ))}
-        </div>
+        </SwipeRail>
       ) : (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] border border-dashed bg-card p-6 sm:p-8">
           <div>

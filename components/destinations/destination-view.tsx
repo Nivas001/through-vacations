@@ -50,23 +50,23 @@ export function DestinationView({ slug, initial }: { slug: string; initial: Dest
       </section>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <ul className="-mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="-mt-8 grid grid-cols-2 gap-2.5 sm:-mt-10 sm:gap-3 lg:grid-cols-4">
           {facts.map(({ icon: Icon, k, v, sub }) => (
-            <li key={k} className="card-lift relative z-10 rounded-[1.25rem] border bg-card p-5">
-              <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
-              <p className="mt-4 text-[0.65rem] font-bold tracking-[0.2em] text-muted-foreground uppercase">{k}</p>
-              <p className="font-display text-xl leading-tight font-extrabold">{v}</p>
-              {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
+            <li key={k} className="card-lift relative z-10 rounded-2xl border bg-card p-3.5 sm:rounded-[1.25rem] sm:p-5">
+              <span className="grid size-9 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
+              <p className="mt-3 text-[0.6rem] font-bold tracking-[0.18em] text-muted-foreground uppercase sm:mt-4 sm:text-[0.65rem]">{k}</p>
+              <p className="font-display text-sm leading-tight font-extrabold sm:text-xl">{v}</p>
+              {sub && <p className="mt-1 line-clamp-2 text-[0.7rem] text-muted-foreground sm:text-xs">{sub}</p>}
             </li>
           ))}
         </ul>
 
         {p.gallery.length > 0 && (
-          <div className="mt-16 grid auto-rows-[200px] gap-3 sm:auto-rows-[230px] sm:grid-cols-3">
+          <div className="no-scrollbar -mx-4 mt-10 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-14 sm:grid sm:auto-rows-[220px] sm:grid-cols-3 sm:overflow-visible sm:px-0">
             {p.gallery.slice(0, 3).map((g, i) => (
-              <Reveal key={g} delay={i * 80} className={i === 0 ? "sm:col-span-2 sm:row-span-2" : ""}>
-                <div className="relative h-full min-h-[200px] overflow-hidden rounded-[1.5rem] bg-secondary">
-                  <Image src={g} alt="" fill sizes="(min-width:640px) 40vw, 100vw" quality={85} className="object-cover" />
+              <Reveal key={g} delay={i * 80} className={i === 0 ? "w-[82vw] shrink-0 snap-start sm:col-span-2 sm:row-span-2 sm:w-auto" : "w-[74vw] shrink-0 snap-start sm:w-auto"}>
+                <div className="relative aspect-[16/10] h-full overflow-hidden rounded-2xl bg-secondary sm:aspect-auto sm:min-h-[200px] sm:rounded-[1.5rem]">
+                  <Image src={g} alt="" fill sizes="(min-width:640px) 40vw, 85vw" quality={85} className="object-cover" />
                 </div>
               </Reveal>
             ))}
@@ -74,19 +74,19 @@ export function DestinationView({ slug, initial }: { slug: string; initial: Dest
         )}
 
         {firstDay && (
-          <section className="mt-20 grid items-center gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+          <section className="mt-14 grid items-center gap-6 sm:mt-20 sm:gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <SectionHeading eyebrow="Day one" title={`How it *begins*`} />
-            <div className="card-lift rounded-[1.5rem] border bg-card p-6 sm:p-8">
-              <p className="serif text-3xl leading-none">{firstDay.title}</p>
-              <p className="mt-4 text-muted-foreground">{firstDay.description}</p>
-              {firstDay.tip && <p className="mt-4 rounded-xl bg-accent p-4 text-sm text-accent-foreground ring-1 ring-sun/60"><b>Planner&apos;s note.</b> {firstDay.tip}</p>}
+            <div className="card-lift rounded-2xl border bg-card p-5 sm:rounded-[1.5rem] sm:p-8">
+              <p className="serif text-2xl leading-none sm:text-3xl">{firstDay.title}</p>
+              <p className="mt-3 text-sm text-muted-foreground sm:mt-4 sm:text-base">{firstDay.description}</p>
+              {firstDay.tip && <p className="mt-4 rounded-xl bg-accent p-3.5 text-xs text-accent-foreground ring-1 ring-sun/60 sm:p-4 sm:text-sm"><b>Planner&apos;s note.</b> {firstDay.tip}</p>}
             </div>
           </section>
         )}
 
-        <section className="mt-24">
+        <section className="mt-16 sm:mt-24">
           <SectionHeading eyebrow="Journeys" title={`${d.name}, *planned*`} />
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{d.packages.map((x) => <PackageCard key={x.id} pkg={x} />)}</div>
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{d.packages.map((x) => <PackageCard key={x.id} pkg={x} compact />)}</div>
           <div className="mt-10 flex flex-wrap gap-3">
             <LinkButton href={`/trip-shaper?trip=${p.slug}`} size="lg" className="h-12 px-6">Shape this trip <ArrowUpRight /></LinkButton>
             <LinkButton href={`/plan?trip=${p.slug}`} variant="outline" size="lg" className="h-12 border-2 border-foreground px-6">Want something different in {d.name}?</LinkButton>

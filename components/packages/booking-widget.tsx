@@ -51,7 +51,7 @@ export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeT
   }
 
   return (
-    <section aria-labelledby="package-booking" className={cn(activeTier && "mt-5 border-t pt-5")}>
+    <section aria-labelledby="package-booking">
       <h2 id="package-booking" className="font-display text-2xl leading-tight font-extrabold">Book this trip</h2>
       {activeTier?.optionLabel && (
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{activeTier.optionLabel}</p>

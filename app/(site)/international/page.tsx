@@ -32,13 +32,13 @@ export default async function InternationalPage({ searchParams }: { searchParams
         eyebrow="International tours · Overseas holidays"
         title="Beyond borders, *sorted*"
         aside={
-          <ul className="grid grid-cols-5 gap-2 sm:gap-3" aria-label="Browse international by traveller or mood">
+          <ul className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2.5 sm:overflow-visible sm:px-0 sm:pb-0" aria-label="Browse international by traveller or mood">
             {moods.map((m, i) => (
-              <li key={m.label} className={i % 2 ? "translate-y-3" : ""}>
-                <Link href={`/international?style=${m.style}`} className="group relative block aspect-[3/5] overflow-hidden rounded-2xl">
-                  <Image src={m.img} alt="" fill sizes="(min-width:1024px) 10vw, 20vw" className="object-cover transition duration-700 group-hover:scale-110" />
+              <li key={m.label} className={i % 2 ? "w-24 shrink-0 snap-start sm:w-auto sm:translate-y-2.5" : "w-24 shrink-0 snap-start sm:w-auto"}>
+                <Link href={`/international?style=${m.style}`} className="group relative block aspect-[4/5] overflow-hidden rounded-xl sm:aspect-[3/5] sm:rounded-2xl">
+                  <Image src={m.img} alt="" fill sizes="(min-width:1024px) 10vw, 112px" className="object-cover transition duration-700 group-hover:scale-110" />
                   <span className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
-                  <span className="absolute inset-x-1 bottom-2 text-center text-[0.55rem] leading-tight font-bold text-white uppercase sm:text-[0.68rem]">{m.label}</span>
+                  <span className="absolute inset-x-1 bottom-2 text-center text-[0.6rem] leading-tight font-bold text-white uppercase sm:text-[0.68rem]">{m.label}</span>
                 </Link>
               </li>
             ))}

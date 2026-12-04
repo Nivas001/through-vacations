@@ -77,10 +77,10 @@ export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; de
       </motion.div>
       <div aria-hidden className="grain pointer-events-none absolute inset-0 -z-10" />
 
-      <motion.div style={{ y: lift, opacity: fade }} className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-10 px-5 pt-[10.5rem] pb-10 sm:px-10 lg:min-h-[44rem] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:pt-[11rem] lg:pb-12">
+      <motion.div style={{ y: lift, opacity: fade }} className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-7 px-4 pt-[6.5rem] pb-8 sm:gap-y-10 sm:px-10 sm:pt-[9.5rem] sm:pb-10 lg:min-h-[42rem] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:pt-[11rem] lg:pb-12">
         <div>
           {/* Departure board: the destination flaps over with every new photo. */}
-          <div className="fade-up flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.68rem] font-semibold tracking-[0.2em] text-white/80 uppercase">
+          <div className="fade-up flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.65rem] font-semibold tracking-[0.18em] text-white/80 uppercase sm:gap-x-3 sm:text-[0.68rem]">
             <span className="inline-flex items-center gap-2">
               <span className="relative size-2 rounded-full bg-[#5ee0ff]"><span className="absolute inset-0 animate-ping rounded-full bg-[#5ee0ff]/70" /></span>
               Now boarding · MAA
@@ -89,12 +89,12 @@ export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; de
             <SplitFlapText
               text={s.place}
               length={longest}
-              className="gap-[0.06em] text-[0.8rem] font-bold tracking-normal sm:text-sm"
+              className="gap-[0.06em] text-[0.72rem] font-bold tracking-normal sm:text-sm"
               tileClassName="bg-white/12 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] backdrop-blur-md"
             />
           </div>
 
-          <h1 className="mt-6 font-display text-[3rem] leading-[0.92] font-extrabold tracking-[-0.04em] sm:text-7xl lg:text-[6.6rem]">
+          <h1 className="mt-4 font-display text-[2.4rem] leading-[0.94] font-extrabold tracking-[-0.04em] sm:mt-6 sm:text-6xl lg:text-[6.2rem]">
             {lead.length > 0 && (
               <span className="block">
                 {lead.map((w, k) => <span key={k}><span className="word-rise" style={{ animationDelay: `${60 + k * 80}ms` }}>{w}</span>{k < lead.length - 1 && " "}</span>)}
@@ -103,15 +103,15 @@ export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; de
             {/* One gradient across the whole line, so it rises as one piece. */}
             <span className="word-rise hero-gradient-text" style={{ animationDelay: `${60 + lead.length * 80}ms` }}>{tail}</span>
           </h1>
-          <p className="fade-up mt-6 max-w-lg text-lg leading-relaxed font-medium text-white/85 sm:text-xl" style={{ animationDelay: "480ms" }}>
+          <p className="fade-up mt-4 max-w-lg text-sm leading-relaxed font-medium text-white/85 sm:mt-6 sm:text-lg lg:text-xl" style={{ animationDelay: "480ms" }}>
             {settings.intro}
           </p>
 
-          <div className="fade-up mt-9 flex flex-wrap items-center gap-3" style={{ animationDelay: "580ms" }}>
-            <Link href="/plan" className="hero-pill group inline-flex h-13 items-center gap-2 rounded-full bg-white px-7 text-base font-semibold text-[#030a2c]">
+          <div className="fade-up mt-6 flex flex-wrap items-center gap-2.5 sm:mt-9 sm:gap-3" style={{ animationDelay: "580ms" }}>
+            <Link href="/plan" className="hero-pill group inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#030a2c] sm:h-13 sm:px-7 sm:text-base">
               Plan a trip <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
-            <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className="glass-btn inline-flex h-13 items-center gap-2 rounded-full px-6 text-base font-semibold">
+            <a href={whatsapp()} target="_blank" rel="noopener noreferrer" className="glass-btn inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold sm:h-13 sm:px-6 sm:text-base">
               <MessageCircle className="size-4" /> WhatsApp us
             </a>
             <Link href="/couples#quiz" className="group ml-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-white">
