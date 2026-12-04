@@ -50,39 +50,32 @@ export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeT
   }
 
   return (
-    <div className="rounded-3xl border bg-card p-6 shadow-xl shadow-brand/5">
-      {activeTier && (
-        <div className="mb-4 rounded-2xl bg-secondary/75 px-3.5 py-2.5 text-xs">
-          <p className="font-mono text-[0.6rem] font-extrabold tracking-[0.16em] text-brand uppercase">Selected Plan</p>
-          <p className="mt-0.5 font-bold text-foreground">
-            {activeTier.mode.shortLabel} · {activeTier.plan.durationLabel}
-          </p>
-          {activeTier.optionLabel && (
-            <p className="mt-0.5 text-[0.7rem] text-muted-foreground">{activeTier.optionLabel}</p>
-          )}
-        </div>
+    <section aria-labelledby="package-booking" className={cn(activeTier && "mt-5 border-t pt-5")}>
+      <h2 id="package-booking" className="font-display text-2xl leading-tight font-extrabold">Book this trip</h2>
+      {activeTier?.optionLabel && (
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{activeTier.optionLabel}</p>
       )}
-      <div className="flex items-baseline justify-between">
-        {price ? (
-          <p className="tabular-nums">
-            <span className="font-mono text-[0.68rem] tracking-[0.16em] text-muted-foreground uppercase">From </span>
-            <span className="font-display text-4xl font-extrabold tabular-nums">{formatINR(price)}</span>
-            <span className="text-sm font-medium text-muted-foreground"> /person</span>
-          </p>
-        ) : (
-          <p className="font-display text-3xl font-extrabold">Quote on request</p>
-        )}
-      </div>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {activeTier ? `${activeTier.plan.priceBasis} · ${activeTier.mode.pickupDrop}` : pkg.priceNote}
-      </p>
+      {!activeTier && (
+        <>
+          {price ? (
+            <p className="mt-3 tabular-nums">
+              <span className="text-sm font-medium text-muted-foreground">From </span>
+              <span className="font-display text-4xl font-extrabold">{formatINR(price)}</span>
+              <span className="text-sm font-medium text-muted-foreground"> / person</span>
+            </p>
+          ) : (
+            <p className="mt-2 text-lg font-semibold">Quote on request</p>
+          )}
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{pkg.priceNote}</p>
+        </>
+      )}
 
       {/* Traveller type: Solo / Couples / Family / Group */}
       <div className="mt-5">
-        <span className="mb-2 block text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
+        <span id="package-traveller-type" className="mb-2 block text-sm font-semibold">
           Travelling as
         </span>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5 min-[390px]:grid-cols-4" role="group" aria-labelledby="package-traveller-type">
           {TRAVELLER_TYPES.map((t) => (
             <button
               key={t}
@@ -90,7 +83,7 @@ export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeT
               aria-pressed={travellerType === t}
               onClick={() => pickType(t)}
               className={cn(
-                "h-9 rounded-xl border text-xs font-bold transition",
+                "min-h-10 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 travellerType === t ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50",
               )}
             >
@@ -102,8 +95,8 @@ export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeT
 
       <div className="mt-4 space-y-3">
         <label className="block">
-          <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-            <CalendarDays className="size-3.5" /> Preferred start date
+          <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+            <CalendarDays aria-hidden="true" className="size-4 text-brand" /> Preferred start date
           </span>
           <input
             type="date"
@@ -117,7 +110,7 @@ export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeT
       </div>
 
       {total && (
-        <div className="mt-5 flex items-center justify-between rounded-xl bg-secondary px-4 py-3 text-sm tabular-nums">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-2 rounded-xl bg-secondary px-4 py-3 text-sm tabular-nums">
           <span className="font-medium text-secondary-foreground">Indicative total</span>
           <span className="font-display text-2xl font-extrabold text-secondary-foreground tabular-nums">{formatINR(total)}</span>
         </div>
@@ -135,17 +128,17 @@ export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeT
         Customise itinerary
       </LinkButton>
       <a
-        href={whatsappLink(`Hi Through Vacations! I'm interested in the ${pkg.title} tour (${pkg.durationLabel}) for ${travellerType} (${adults} adults${children ? `, ${children} children` : ""}).`)}
+        href={whatsappLink(`Hi Through Vacations! I'm interested in the ${pkg.title} tour (${[activeTier?.mode.shortLabel, activeTier?.plan.durationLabel ?? pkg.durationLabel, activeTier?.optionLabel].filter(Boolean).join(" · ")}) for ${travellerType} (${adults} adults${children ? `, ${children} children` : ""}).`)}
         target="_blank"
         rel="noreferrer"
         className="mt-4 inline-flex w-full items-center justify-center gap-1.5 text-sm font-bold text-brand underline-offset-4 hover:underline"
       >
         <MessageCircle className="size-4" /> Ask a planner on WhatsApp
       </a>
-      <p className="mt-3 text-center text-xs text-muted-foreground">
-        No online payment now. We confirm details &amp; payment over WhatsApp, then show everything live in your Profile.
+      <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
+        We confirm your trip details and payment over WhatsApp. You can follow your booking in your profile.
       </p>
-    </div>
+    </section>
   );
 }
 

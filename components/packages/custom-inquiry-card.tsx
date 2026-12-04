@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Mail, MessageCircle, Send, Sparkles } from "lucide-react";
+import { Check, CheckCircle2, Mail, MessageCircle, Plus, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,12 +10,12 @@ import { COMPANY, formatINR, whatsappLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 const CUSTOM_CHIPS = [
-  "4+ Nights / Custom Days",
-  "4★ / Resort Upgrade",
-  "Different Pickup City",
-  "Add Boating / Toy Train",
-  "Group (4+ Pax) / Tempo Traveller",
-  "Honeymoon Decor & Dinner",
+  { label: "Extra nights", request: "4+ Nights / Custom Days" },
+  { label: "Resort upgrade", request: "4★ / Resort Upgrade" },
+  { label: "Other pickup city", request: "Different Pickup City" },
+  { label: "Boating or toy train", request: "Add Boating / Toy Train" },
+  { label: "Group vehicle", request: "Group (4+ Pax) / Tempo Traveller" },
+  { label: "Honeymoon extras", request: "Honeymoon Decor & Dinner" },
 ] as const;
 
 export function CustomInquiryCard({
@@ -100,36 +100,33 @@ export function CustomInquiryCard({
   }
 
   return (
-    <div className="rounded-3xl border border-brand/25 bg-card p-6 shadow-sm">
-      <p className="inline-flex items-center gap-1.5 font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">
-        <Sparkles className="size-3.5" /> Want Something Custom?
-      </p>
-      <h3 className="mt-1 font-display text-2xl leading-tight font-extrabold">
-        Customize this {destinationTitle} plan
-      </h3>
-      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-        Want different dates, a resort upgrade, extra nights, or another pickup city? Pick your tweaks and message our Puducherry desk directly — no login required.
+    <section aria-labelledby="package-customise" className="mt-5 border-t pt-5">
+      <h2 id="package-customise" className="flex items-start gap-2 font-display text-2xl leading-tight font-extrabold">
+        <Sparkles aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand" /> Customise your trip
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Ask our Puducherry team for different dates, a hotel upgrade or another pickup city.
       </p>
 
-      {/* Quick Customization Chips */}
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {CUSTOM_CHIPS.map((chip) => {
-          const on = selectedChips.includes(chip);
+      <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Trip customisations">
+        {CUSTOM_CHIPS.map(({ label, request }) => {
+          const on = selectedChips.includes(request);
+          const Icon = on ? Check : Plus;
           return (
             <button
-              key={chip}
+              key={request}
               type="button"
               aria-pressed={on}
-              onClick={() => toggleChip(chip)}
+              onClick={() => toggleChip(request)}
               className={cn(
-                "rounded-full border px-3 py-1 text-[0.72rem] font-semibold transition",
+                "flex min-h-10 items-center gap-1.5 rounded-lg border px-2 py-1.5 text-left text-sm leading-snug font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 on
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "border-primary/60 bg-secondary text-secondary-foreground"
                   : "bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground",
               )}
             >
-              {on ? "✓ " : "+ "}
-              {chip}
+              <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", on && "text-brand")} />
+              {label}
             </button>
           );
         })}
@@ -141,7 +138,7 @@ export function CustomInquiryCard({
         onChange={(e) => setNote(e.target.value)}
         placeholder="Optional: dates, group size, hotel preference, or places to add..."
         aria-label="Custom trip notes"
-        className="mt-3 rounded-xl bg-background text-xs"
+        className="mt-3 rounded-xl bg-background text-sm"
       />
 
       <div className="mt-4 grid gap-2">
@@ -149,7 +146,7 @@ export function CustomInquiryCard({
           href={whatsappLink(whatsappText)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 text-sm font-bold text-white transition hover:bg-[#1fb85a]"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#126c42] px-4 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-[#0c5634] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <MessageCircle className="size-4" /> Customize on WhatsApp
         </a>
@@ -158,13 +155,14 @@ export function CustomInquiryCard({
           <button
             type="button"
             onClick={() => setShowEmailForm((v) => !v)}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border-2 border-foreground px-3 text-xs font-bold transition hover:bg-foreground hover:text-background"
+            aria-expanded={showEmailForm}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-2 py-1 text-center text-sm font-semibold transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Send className="size-3.5" /> {showEmailForm ? "Hide mail form" : "Send via site"}
           </button>
           <a
             href={mailtoHref}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border bg-background px-3 text-xs font-bold transition hover:border-brand hover:text-brand"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-2 py-1 text-center text-sm font-semibold transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Mail className="size-3.5" /> Open Mail app
           </a>
@@ -175,7 +173,7 @@ export function CustomInquiryCard({
       {showEmailForm && (
         <div className="mt-4 border-t pt-4">
           {sentRef ? (
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs">
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
               <p className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
                 <CheckCircle2 className="size-4" /> Request sent (Ref: {sentRef})
               </p>
@@ -185,19 +183,19 @@ export function CustomInquiryCard({
             </div>
           ) : (
             <form onSubmit={sendDirectEmail} className="space-y-2.5">
-              <p className="text-[0.72rem] font-semibold text-muted-foreground">
+              <p className="text-sm font-semibold break-all text-muted-foreground">
                 Email our desk directly right here ({COMPANY.emails.booking}):
               </p>
-              <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="h-9 text-xs" />
-              <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" className="h-9 text-xs" />
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp / phone (optional)" className="h-9 text-xs" />
-              <Button type="submit" size="sm" disabled={sending} className="h-9 w-full rounded-full text-xs font-bold">
+              <Input required autoComplete="name" aria-label="Your name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="h-10" />
+              <Input required type="email" autoComplete="email" aria-label="Your email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" className="h-10" />
+              <Input type="tel" autoComplete="tel" aria-label="WhatsApp or phone (optional)" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp / phone (optional)" className="h-10" />
+              <Button type="submit" size="sm" disabled={sending} className="min-h-10 w-full rounded-full font-semibold">
                 {sending ? "Sending custom request…" : "Send custom request by email"}
               </Button>
             </form>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

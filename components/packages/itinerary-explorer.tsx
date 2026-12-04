@@ -41,7 +41,7 @@ export function ItineraryExplorer({ days }: { days: ItineraryDay[] }) {
               key={p}
               type="button"
               onClick={() => setOnly(only === p ? null : p)}
-              className={cn("rounded-full px-3 py-1 font-medium transition", paceStyle[p], only === p && "ring-2 ring-brand")}
+              className={cn("min-h-9 rounded-full px-3 py-1 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", paceStyle[p], only === p && "ring-2 ring-brand")}
               aria-pressed={only === p}
             >
               {p} · {days.filter((d) => d.pace === p).length}
@@ -51,49 +51,49 @@ export function ItineraryExplorer({ days }: { days: ItineraryDay[] }) {
         </div>
       )}
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[64px_1fr]">
-        {/* route rail */}
-        <div className="relative hidden lg:block">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_40px]">
+        <div className="relative hidden lg:col-start-2 lg:row-start-1 lg:block">
           <div className="sticky top-28 mx-auto flex h-[min(60vh,420px)] w-10 flex-col items-center">
             <div className="relative w-0.5 flex-1 rounded-full bg-border">
               <div className="absolute inset-x-0 top-0 rounded-full bg-brand transition-[height] duration-500" style={{ height: `${pct}%` }} />
               <span
-                className="absolute left-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-brand text-xs font-bold text-primary-foreground shadow-lg shadow-brand/40 transition-[top] duration-500"
+                aria-hidden="true"
+                className="absolute left-1/2 size-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-secondary ring-1 ring-brand/30 motion-safe:transition-[top] motion-safe:duration-300"
                 style={{ top: `${pct}%` }}
-              >
-                {active + 1}
-              </span>
+              />
               {days.map((_, i) => (
                 <button
                   key={i}
                   type="button"
                   aria-label={`Jump to day ${i + 1}`}
-                  onClick={() => refs.current[i]?.scrollIntoView({ behavior: "smooth", block: "center" })}
-                  className={cn("absolute left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-background transition hover:scale-150", i <= active ? "border-brand" : "border-muted-foreground/40")}
+                  aria-current={i === active ? "step" : undefined}
+                  onClick={() => refs.current[i]?.scrollIntoView({ block: "center" })}
+                  className={cn("absolute left-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", i === active ? "border-primary bg-primary text-primary-foreground" : "border-brand/40 bg-card text-foreground hover:border-brand")}
                   style={{ top: `${days.length > 1 ? (i / (days.length - 1)) * 100 : 0}%` }}
-                />
+                >
+                  {i + 1}
+                </button>
               ))}
             </div>
           </div>
         </div>
 
-        <ol className="space-y-5">
+        <ol className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1" role="list">
           {days.map((d, i) => {
-            const dim = only !== null && d.pace !== only;
+            const highlighted = only === null ? i === active : d.pace === only;
             return (
               <li
                 key={d.title}
                 data-i={i}
                 ref={(el) => { refs.current[i] = el; }}
-                className={cn("rounded-3xl border-2 bg-card p-6 transition duration-500 sm:p-8", i === active && !dim && "border-primary shadow-2xl shadow-primary/15", dim && "scale-[0.98] opacity-35")}
+                className={cn("rounded-3xl border bg-card p-5 shadow-sm motion-safe:transition-colors sm:p-7", highlighted && "border-primary/60")}
               >
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-outline font-display text-7xl leading-none font-extrabold text-primary">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">Day {i + 1}</span>
+                  <span className="rounded-full bg-secondary px-3 py-1 text-sm font-semibold text-secondary-foreground">Day {i + 1}</span>
                   {d.pace && <span className={cn("ml-auto rounded-full px-3 py-1 text-xs font-semibold", paceStyle[d.pace])}>{d.pace}</span>}
                 </div>
-                <h3 className="mt-3 text-3xl leading-[1] font-extrabold sm:text-4xl">{d.title}</h3>
-                <p className="mt-3 max-w-2xl text-muted-foreground">{d.description}</p>
+                <h3 className="mt-3 text-2xl leading-snug font-extrabold sm:text-3xl">{d.title}</h3>
+                <p className="mt-3 max-w-[64ch] text-base leading-relaxed text-foreground">{d.description}</p>
                 {d.overnight && (
                   <p className="mt-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold text-muted-foreground">
                     <BedDouble className="size-3.5 text-brand" /> {d.overnight === "Departure" ? "Departure day" : `Overnight: ${d.overnight}`}

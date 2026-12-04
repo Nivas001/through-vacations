@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ItineraryExplorer } from "@/components/packages/itinerary-explorer";
-import { TieredPackageExplorer, type ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
+import { PackageOverview, PackagePlanPicker, TieredPackageExplorer, type ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
 import { CustomInquiryCard } from "@/components/packages/custom-inquiry-card";
 import { getRomance } from "@/lib/mock/romance";
 import { useHydrated } from "@/lib/data/store";
@@ -25,13 +25,12 @@ import { LinkButton } from "@/components/brand/link-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DepartureList } from "@/components/departures/departures";
 import { monthName } from "@/lib/site";
+import "./package-detail.css";
 
-/**
- * Idea 1 — Visual-First Holiday Page:
- * Opens immediately with an Airbnb-style Photo Mosaic, keeps the left column pictorial and low-text
- * (4-icon strip, compact switcher, photo-backed day cards, optional Admin extra notes), and keeps
- * all Booking + WhatsApp/Email Customization cleanly on the sticky right column.
- */
+const packageColumns = "mx-auto grid max-w-7xl gap-5 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(330px,370px)] lg:gap-7";
+const galleryImage = "object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105";
+const galleryButton = "group relative isolate overflow-hidden bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
 export function PackageView({ slug, initial }: { slug: string; initial: TravelPackage | null }) {
   const pkg = useLivePackage(slug, initial);
   const all = useLivePackages();
@@ -53,9 +52,9 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
   const photos = [pkg.image, ...pkg.gallery].filter(Boolean);
   const mosaic = photos.slice(0, 4);
 
-  const modes = pkg.modes?.length ? pkg.modes : null;
-  const activeMode = modes ? (modes.find((m) => m.id === selectedModeId) ?? modes[0]) : null;
-  const safePlanIdx = activeMode ? Math.max(0, Math.min(activeMode.plans.length - 1, selectedPlanIndex)) : 0;
+  const modes = pkg.modes?.filter((mode) => mode.plans.length) ?? [];
+  const activeMode = modes.find((mode) => mode.id === selectedModeId) ?? modes[0];
+  const safePlanIdx = activeMode ? Math.min(activeMode.plans.length - 1, selectedPlanIndex) : 0;
   const activePlan = activeMode ? activeMode.plans[safePlanIdx] : null;
   const optionDay = activePlan?.itinerary.find((d) => d.options?.length);
   const activeOption = optionDay?.options?.find((o) => o.id === selectedOptionId) ?? optionDay?.options?.[0];
@@ -69,135 +68,130 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
         }
       : undefined;
 
+  const bookingPanel = (
+    <aside aria-label="Trip planning and booking" className="card-lift min-w-0 self-start rounded-3xl border bg-card p-5 sm:p-6 lg:col-start-2 lg:row-start-1 lg:row-span-full print:hidden">
+      {activeTier && (
+        <PackagePlanPicker
+          modes={modes}
+          mode={activeTier.mode}
+          planIndex={safePlanIdx}
+          onSelectMode={setSelectedModeId}
+          onSelectPlanIndex={setSelectedPlanIndex}
+        />
+      )}
+      <BookingWidget pkg={pkg} activeTier={activeTier} />
+      <CustomInquiryCard
+        destinationTitle={pkg.title}
+        modeLabel={activeTier?.mode.label}
+        durationLabel={activeTier?.plan.durationLabel ?? pkg.durationLabel}
+        optionLabel={activeTier?.optionLabel}
+        startingPrice={activeTier?.plan.pricePerPerson ?? pkg.price}
+      />
+    </aside>
+  );
+
   return (
     <>
-      {/* Breadcrumb + Compact Header */}
-      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
+      <header className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Link href={pkg.region === "India" ? "/domestic" : "/international"} className="hover:text-foreground">
               {pkg.region === "India" ? "Domestic" : "International"}
             </Link>
-            <ChevronRight className="size-3.5" />
-            <span className="font-medium text-foreground">{pkg.destination}</span>
+            <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
+            <span aria-current="page" className="font-medium text-foreground">{pkg.destination}</span>
           </nav>
           <ShareActions slug={pkg.slug} title={pkg.title} />
         </div>
 
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3 py-1 font-mono text-[0.65rem] font-extrabold tracking-[0.16em] text-sun-foreground uppercase">
-              <MapPin className="size-3" /> {pkg.destination} · {pkg.region === "India" ? "Domestic" : "International"}
-            </p>
-            <h1 className="mt-2.5 text-4xl leading-[0.98] font-extrabold sm:text-6xl">{pkg.title}</h1>
-            <p className="font-editorial-italic mt-1 text-xl text-muted-foreground sm:text-2xl">{pkg.tagline}</p>
-          </div>
-          {photos.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setGalleryOpen(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-full border bg-card px-4 text-xs font-bold transition hover:border-brand hover:text-brand"
-            >
-              <Images className="size-4" /> View all {photos.length} photos
-            </button>
-          )}
+        <div className="mt-5 sm:mt-7">
+          <h1 className="font-display text-4xl leading-[1.05] font-extrabold text-balance sm:text-6xl">{pkg.title}</h1>
+          {pkg.tagline && <p className="mt-2 text-lg leading-snug text-muted-foreground sm:text-xl">{pkg.tagline}</p>}
         </div>
-      </div>
+      </header>
 
-      {/* Idea 1: Airbnb-Style 1+3 Photo Mosaic Hero */}
-      <section className="mx-auto mt-5 max-w-7xl px-4 sm:px-6" aria-label="Destination photo gallery">
-        {mosaic.length >= 3 ? (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4 sm:grid-rows-2">
+      {!!mosaic.length && (
+        <section className="mx-auto mt-5 max-w-7xl px-4 sm:mt-6 sm:px-6" aria-label="Destination photo gallery">
+          <div className="package-gallery grid gap-2 sm:grid-cols-4 sm:grid-rows-2">
             <button
               type="button"
               onClick={() => setGalleryOpen(true)}
-              className="group relative aspect-[16/10] overflow-hidden rounded-[1.5rem] bg-secondary sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:min-h-[380px]"
+              className={`${galleryButton} aspect-[4/3] rounded-3xl sm:row-span-2 sm:aspect-auto sm:min-h-[360px] ${mosaic.length === 1 ? "sm:col-span-4" : "sm:col-span-2"}`}
             >
               <Image
                 src={mosaic[0]}
-                alt={pkg.imageAlt || pkg.title}
+                alt=""
                 fill
-                priority
-                sizes="(min-width:640px) 50vw, 100vw"
+                preload
+                sizes={mosaic.length === 1 ? "100vw" : "(min-width: 1280px) 620px, (min-width: 640px) 50vw, 100vw"}
                 quality={85}
-                className="object-cover transition duration-700 group-hover:scale-105"
+                className={galleryImage}
               />
+              <span className="absolute right-3 bottom-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-card px-3.5 text-sm font-semibold text-foreground shadow-sm sm:right-4 sm:bottom-4">
+                <Images aria-hidden="true" className="size-4 text-brand" /> {photos.length === 1 ? "View photo" : `View all ${photos.length} photos`}
+              </span>
             </button>
             {mosaic.slice(1, 4).map((src, idx) => (
               <button
-                key={src}
+                key={`${src}-${idx}`}
                 type="button"
                 onClick={() => setGalleryOpen(true)}
-                className={
-                  idx === 2 && mosaic.length === 4
-                    ? "group relative hidden overflow-hidden rounded-[1.25rem] bg-secondary sm:col-span-2 sm:block sm:min-h-[184px]"
-                    : "group relative hidden overflow-hidden rounded-[1.25rem] bg-secondary sm:block sm:min-h-[184px]"
-                }
+                aria-label={`View ${pkg.destination} photo gallery`}
+                className={`${galleryButton} hidden rounded-2xl sm:block ${mosaic.length === 2 ? "sm:col-span-2 sm:row-span-2" : mosaic.length === 3 || idx === 2 ? "sm:col-span-2" : ""}`}
               >
                 <Image
                   src={src}
-                  alt={`${pkg.destination} photo ${idx + 2}`}
+                  alt=""
                   fill
-                  sizes="25vw"
+                  sizes={mosaic.length < 4 || idx === 2 ? "(min-width: 1280px) 620px, 50vw" : "(min-width: 1280px) 310px, 25vw"}
                   quality={85}
-                  className="object-cover transition duration-700 group-hover:scale-105"
+                  className={galleryImage}
                 />
-                {idx === mosaic.slice(1, 4).length - 1 && (
-                  <span className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-xs font-bold text-white backdrop-blur">
-                    <Images className="size-3.5" /> {photos.length} photos
-                  </span>
-                )}
               </button>
             ))}
           </div>
-        ) : (
-          <div className="relative aspect-[16/9] overflow-hidden rounded-[1.75rem] bg-secondary sm:aspect-[21/9]">
-            <Image src={pkg.image} alt={pkg.imageAlt || pkg.title} fill priority sizes="100vw" quality={85} className="object-cover" />
-          </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Main 2-Column Layout: Clean Visual Story Left · Booking & Customization Right */}
-      <div className="mx-auto mt-8 grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_370px]">
-        <div className="min-w-0 space-y-10">
-          {modes && activeMode ? (
+      <div className={`${packageColumns} mt-7 sm:mt-9 ${activeTier ? "lg:grid-rows-[max-content_1fr]" : "lg:grid-rows-1"}`}>
+        {activeTier && <PackageOverview mode={activeTier.mode} plan={activeTier.plan} />}
+        {activeTier && bookingPanel}
+
+        <div className="min-w-0 space-y-10 lg:col-start-1">
+          {activeTier ? (
             <TieredPackageExplorer
-              modes={modes}
+              mode={activeTier.mode}
+              plan={activeTier.plan}
               photos={photos}
-              activeModeId={activeMode.id}
-              onSelectMode={(id) => setSelectedModeId(id)}
-              activePlanIndex={safePlanIdx}
-              onSelectPlanIndex={(idx) => setSelectedPlanIndex(idx)}
+              packageSlug={pkg.slug}
               selectedOptionId={selectedOptionId}
-              onSelectOptionId={(id) => setSelectedOptionId(id)}
+              onSelectOptionId={setSelectedOptionId}
               priceNotes={pkg.priceNotes}
               optionalSightseeing={pkg.optionalSightseeing}
             />
           ) : (
             <>
-              {/* Clean 4-Icon Quick Fact Strip for standard packages too */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-2xl border bg-card p-3.5">
                   <Clock className="size-5 text-brand" />
-                  <p className="mt-2 text-xs font-bold">{pkg.durationLabel}</p>
-                  <p className="mt-0.5 text-[0.72rem] text-muted-foreground">Flexible pace</p>
+                  <p className="mt-2 text-sm font-bold">{pkg.durationLabel}</p>
                 </div>
                 <div className="rounded-2xl border bg-card p-3.5">
                   <Users className="size-5 text-brand" />
-                  <p className="mt-2 text-xs font-bold">Who It Suits</p>
-                  <p className="mt-0.5 truncate text-[0.72rem] text-muted-foreground">
+                  <p className="mt-2 text-sm font-bold">Who it suits</p>
+                  <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
                     {pkg.styles.filter((s) => ["Solo", "Couples", "Honeymoon", "Family", "Friends"].includes(s)).slice(0, 3).join(" · ") || "All travellers"}
                   </p>
                 </div>
                 <div className="rounded-2xl border bg-card p-3.5">
                   <MapPin className="size-5 text-brand" />
-                  <p className="mt-2 text-xs font-bold">{pkg.facts?.gateway || pkg.destination}</p>
-                  <p className="mt-0.5 truncate text-[0.72rem] text-muted-foreground">{pkg.facts?.code ? `Gateway ${pkg.facts.code}` : pkg.region}</p>
+                  <p className="mt-2 text-sm font-bold">{pkg.facts?.gateway || pkg.destination}</p>
+                  <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{pkg.facts?.code ? `Gateway ${pkg.facts.code}` : pkg.region}</p>
                 </div>
                 <div className="rounded-2xl border bg-card p-3.5">
                   <Sun className="size-5 text-brand" />
-                  <p className="mt-2 text-xs font-bold">Best Season</p>
-                  <p className="mt-0.5 truncate text-[0.72rem] text-muted-foreground">
+                  <p className="mt-2 text-sm font-bold">Best season</p>
+                  <p className="mt-0.5 text-sm leading-snug text-muted-foreground">
                     {pkg.bestMonths.length ? `${monthName(pkg.bestMonths[0]).slice(0, 3)} – ${monthName(pkg.bestMonths[pkg.bestMonths.length - 1]).slice(0, 3)}` : "Year-round"}
                   </p>
                 </div>
@@ -220,7 +214,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
                 {pkg.exclusions.length > 0 && (
                   <details className="mt-4 rounded-2xl border bg-card px-4 py-3 text-sm text-muted-foreground">
                     <summary className="cursor-pointer font-semibold text-foreground">Not included ({pkg.exclusions.length})</summary>
-                    <ul className="mt-3 space-y-1.5 text-xs">
+                    <ul className="mt-3 space-y-2 text-sm leading-relaxed">
                       {pkg.exclusions.map((x) => <li key={x} className="flex gap-2"><X className="mt-0.5 size-3.5 shrink-0" />{x}</li>)}
                     </ul>
                   </details>
@@ -254,7 +248,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
                         <Icon className="size-3.5" /> {d.when}
                       </p>
                       <p className="mt-1 font-display text-base font-bold">{d.title}</p>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{d.text}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{d.text}</p>
                     </li>
                   );
                 })}
@@ -265,17 +259,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
           <DepartureList packageSlug={pkg.slug} heading />
         </div>
 
-        {/* Sticky Right Column: ALL Booking & Direct Customization Here */}
-        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <BookingWidget pkg={pkg} activeTier={activeTier} />
-          <CustomInquiryCard
-            destinationTitle={pkg.title}
-            modeLabel={activeTier?.mode.label}
-            durationLabel={activeTier?.plan.durationLabel ?? pkg.durationLabel}
-            optionLabel={activeTier?.optionLabel}
-            startingPrice={activeTier?.plan.pricePerPerson ?? pkg.price}
-          />
-        </aside>
+        {!activeTier && bookingPanel}
       </div>
 
       <RecentlyViewed exclude={pkg.slug} className="mx-auto mt-16 max-w-7xl px-4 sm:px-6" />
@@ -291,12 +275,12 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
 
       {/* Full Gallery Lightbox Modal */}
       <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto p-5">
-          <DialogTitle className="font-display text-2xl font-extrabold">{pkg.title} — Photo Gallery</DialogTitle>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl p-5 sm:max-w-4xl">
+          <DialogTitle className="pr-8 font-display text-2xl leading-snug font-extrabold">{pkg.title} photo gallery</DialogTitle>
+          <div className="grid gap-3 sm:grid-cols-2">
             {photos.map((src, i) => (
               <div key={`${src}-${i}`} className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-secondary">
-                <Image src={src} alt={`${pkg.title} photo ${i + 1}`} fill sizes="(min-width:640px) 45vw, 95vw" className="object-cover" />
+                <Image src={src} alt={(i === 0 && pkg.imageAlt) || `${pkg.title} photo ${i + 1}`} fill sizes="(min-width:640px) 45vw, 95vw" className="object-cover" />
               </div>
             ))}
           </div>

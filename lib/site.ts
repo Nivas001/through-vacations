@@ -85,7 +85,8 @@ export const branchForCity = (city: string): BranchId => {
 };
 
 export const mapEmbed = (query: string) => `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
-export const mapLink = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+export const mapLink = (query: string, placeId?: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}${placeId ? `&query_place_id=${encodeURIComponent(placeId)}` : ""}`;
 
 export const tel = (phone = siteDefaults.phone) => `tel:${phone.replace(/\s/g, "")}`;
 

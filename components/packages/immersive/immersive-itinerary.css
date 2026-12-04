@@ -1,0 +1,57 @@
+.immersive-map-shell {
+  height: min(52dvh, 470px);
+  min-height: 250px;
+}
+
+.immersive-stop-list {
+  max-height: 220px;
+  scrollbar-gutter: stable;
+}
+
+@media (min-width: 768px) {
+  .immersive-stop-list { max-height: none; }
+}
+
+.immersive-map-tiles { filter: saturate(.72) contrast(.94); }
+
+.immersive-map .leaflet-control-attribution {
+  font-size: 10px;
+  color: #25324d;
+  margin: 0;
+}
+
+.immersive-map .immersive-map-stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #1d3fb2;
+  color: white;
+  font: 700 11px/1 var(--font-sans);
+  box-shadow: 0 2px 7px #172c6b55;
+}
+
+.immersive-vehicle-body {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 50px;
+  place-items: center;
+  transform-origin: center;
+  filter: drop-shadow(0 2px 3px #142f71b0) drop-shadow(0 0 1px white);
+}
+
+.immersive-vehicle-body svg {
+  width: 36px;
+  height: 50px;
+}
+
+.immersive-walker {
+  width: 18px;
+  height: 18px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #264fec;
+  box-shadow: 0 0 0 6px #264fec33;
+}
