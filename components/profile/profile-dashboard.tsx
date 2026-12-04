@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, Check, Clock, ExternalLink,
-  FileText, Heart, LayoutDashboard, LogOut, MapPin, MessageCircle, Phone, Plane, ShieldCheck,
-  Ticket, Trash2, User, Users, Wallet,
+  ArrowLeft, ArrowRight, ArrowUpRight, Building2, CalendarDays, CalendarPlus, Check, Clock, Copy,
+  ExternalLink, FileText, Heart, LayoutDashboard, LogOut, MapPin, MessageCircle, Phone, Plane,
+  Printer, Share2, ShieldCheck, Ticket, Trash2, User, Users, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { signOut, useSession } from "@/lib/auth/client";
@@ -15,7 +15,8 @@ import { Input } from "@/components/ui/input";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { useSaved } from "@/components/saved/saved-provider";
 import { useLivePackages } from "@/lib/data/live";
-import { formatINR, siteDefaults, tel, whatsappLink } from "@/lib/site";
+import { formatINR, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
+import { downloadTripIcs } from "@/lib/travel/calendar-ics";
 import { postTravel } from "@/lib/travel/client";
 import {
   indiaDate, requestStatusLabels, type TravelRequest, type UserAchievement, type UserProfileInfo,
@@ -420,11 +421,66 @@ function TripDetailView({
   const details = trip.tripDetails?.publishedToProfile ? trip.tripDetails : null;
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
 
+  function copyRef() {
+    navigator.clipboard?.writeText(trip.row.reference).then(
+      () => toast.success(`Copied ${trip.row.reference}`),
+      () => toast.info(trip.row.reference),
+    );
+  }
+
+  function addToCalendar() {
+    if (!isBooking) return;
+    const firstTransport = details?.transport?.[0];
+    const pickupInfo = firstTransport
+      ? [firstTransport.mode, firstTransport.pickupPoint, firstTransport.reportingTime].filter(Boolean).join(" · ")
+      : undefined;
+    const coordinator = details?.coordinator?.name
+      ? `${details.coordinator.name}${details.coordinator.phone ? ` (${details.coordinator.phone})` : ""}`
+      : undefined;
+    downloadTripIcs({
+      reference: trip.row.reference,
+      title,
+      startDate: trip.row.startDate,
+      nights: pkg?.nights ?? 3,
+      location: pkg?.destination || details?.hotels?.[0]?.city || title,
+      pickupInfo,
+      coordinator,
+      notes: details?.welcomeNote || trip.row.notes || undefined,
+    });
+    toast.success("Calendar invite (.ics) downloaded");
+  }
+
   return (
     <div className="space-y-6">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline">
-        <ArrowLeft className="size-4" /> Back to my trips
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline">
+          <ArrowLeft className="size-4" /> Back to my trips
+        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" className="h-9 rounded-full" onClick={copyRef}>
+            <Copy className="size-3.5" /> Copy ref
+          </Button>
+          {isBooking && !cancelled && (
+            <Button type="button" variant="outline" size="sm" className="h-9 rounded-full" onClick={addToCalendar}>
+              <CalendarPlus className="size-3.5" /> Add to Calendar
+            </Button>
+          )}
+          <Button type="button" variant="outline" size="sm" className="h-9 rounded-full" onClick={() => window.print()}>
+            <Printer className="size-3.5" /> Print / Save PDF
+          </Button>
+          {trip.departureId && !cancelled && (
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`I'm joining the ${title} trip with Through Vacations! Check the itinerary and open seats here: ${siteUrl}/upcoming/${trip.departureId}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border bg-card px-3.5 text-xs font-bold transition hover:border-brand hover:text-brand"
+            >
+              <Share2 className="size-3.5" /> Invite a friend
+            </a>
+          )}
+        </div>
+      </div>
 
       {/* Hero banner */}
       <div className="relative overflow-hidden rounded-[1.75rem] bg-primary text-white">

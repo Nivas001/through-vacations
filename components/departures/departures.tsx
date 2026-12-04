@@ -2,13 +2,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowUpRight, CalendarRange, MapPin, Plane, Users } from "lucide-react";
+import { ArrowUpRight, Bell, CalendarRange, CheckCircle2, MapPin, MessageCircle, Plane, Users } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { toast } from "sonner";
 import { SectionHeading } from "@/components/brand/section-heading";
-import { LinkButton } from "@/components/brand/link-button";
+import { ExternalButton, LinkButton } from "@/components/brand/link-button";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLiveDepartures, type LiveDeparture } from "@/lib/data/live";
-import { formatINR } from "@/lib/site";
+import { formatINR, whatsappLink } from "@/lib/site";
 import type { TravellerType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -212,15 +215,7 @@ export function UpcomingBoard() {
       </div>
 
       {!groups.length ? (
-        <div className="mt-8 rounded-[1.5rem] border border-dashed bg-card p-10 text-center">
-          <CalendarRange className="mx-auto size-8 text-brand" />
-          <p className="mt-3 text-xl font-extrabold">New dates are being planned</p>
-          <p className="mt-1 text-sm text-muted-foreground">Tell us when you&apos;d like to travel or explore our Domestic &amp; International packages.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <LinkButton href="/domestic" className="h-11 px-6">Domestic tours <ArrowUpRight /></LinkButton>
-            <LinkButton href="/international" variant="outline" className="h-11 px-6">International tours</LinkButton>
-          </div>
-        </div>
+        <StrangerWaitlistCard hasAnyDepartures={departures.length > 0} onResetFilters={() => { setRegion("All"); setTravellerType("All"); }} />
       ) : (
         groups.map(([month, list]) => (
           <section key={month} className="mt-12">
@@ -229,6 +224,88 @@ export function UpcomingBoard() {
           </section>
         ))
       )}
+    </div>
+  );
+}
+
+function StrangerWaitlistCard({ hasAnyDepartures, onResetFilters }: { hasAnyDepartures: boolean; onResetFilters: () => void }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [joined, setJoined] = useState(false);
+
+  async function joinWaitlist(e: React.FormEvent) {
+    e.preventDefault();
+    if (!email.trim() || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/services", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "subscribe", email: email.trim() }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "Enter a valid email address.");
+      setJoined(true);
+      setEmail("");
+      toast.success("You're on the Upcoming Stranger Trips alert list!");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Could not save your email right now.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-8 rounded-[1.75rem] border bg-card p-8 text-center sm:p-12">
+      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-sun text-sun-foreground">
+        <Bell className="size-6" />
+      </span>
+      <h2 className="mt-4 font-display text-2xl font-extrabold sm:text-3xl">
+        {hasAnyDepartures ? "No events match those filters" : "Next stranger trip dates dropping soon"}
+      </h2>
+      <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
+        {hasAnyDepartures
+          ? "Reset your filters to see all open departures, or drop your email for priority access to the next batch."
+          : "Drop your email to get first access to upcoming Solo, Couples & Friends fixed departures before seats fill up — or ask our Puducherry desk on WhatsApp."}
+      </p>
+
+      {hasAnyDepartures && (
+        <div className="mt-5">
+          <Button variant="outline" className="rounded-full" onClick={onResetFilters}>Show all upcoming events</Button>
+        </div>
+      )}
+
+      {joined ? (
+        <p className="mx-auto mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-5 py-2.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+          <CheckCircle2 className="size-4" /> You&apos;re on the first-access list! We&apos;ll notify you as soon as dates open.
+        </p>
+      ) : (
+        <form onSubmit={joinWaitlist} className="mx-auto mt-6 flex max-w-md flex-col gap-2.5 sm:flex-row">
+          <Input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            aria-label="Email address for upcoming trip alerts"
+            className="h-11 rounded-full bg-background px-4"
+          />
+          <Button type="submit" disabled={busy} className="h-11 shrink-0 rounded-full px-6 font-bold">
+            {busy ? "Joining…" : "Notify me first"}
+          </Button>
+        </form>
+      )}
+
+      <div className="mt-7 flex flex-wrap justify-center gap-3 border-t pt-6">
+        <ExternalButton
+          href={whatsappLink("Hi Through Vacations! Please let me know when the next Upcoming Stranger / Group Trip dates open.")}
+          className="h-11 bg-[#25D366] px-6 text-white hover:bg-[#1fb85a]"
+        >
+          <MessageCircle className="size-4" /> Ask on WhatsApp
+        </ExternalButton>
+        <LinkButton href="/domestic" variant="outline" className="h-11 px-6">Domestic tours <ArrowUpRight /></LinkButton>
+        <LinkButton href="/international" variant="outline" className="h-11 px-6">International tours</LinkButton>
+      </div>
     </div>
   );
 }

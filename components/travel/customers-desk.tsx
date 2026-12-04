@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Award, MessageCircle, Search, Sparkles } from "lucide-react";
+import { Award, Download, MessageCircle, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { formatINR } from "@/lib/site";
 import { ACHIEVEMENT_CATALOG } from "@/lib/travel/achievements";
 import { postTravel } from "@/lib/travel/client";
-import type { CustomerSummary } from "@/lib/travel/types";
+import { downloadCsv } from "@/lib/travel/csv-export";
+import { indiaDate, type CustomerSummary } from "@/lib/travel/types";
 import { cn } from "@/lib/utils";
 import { useTravelFeed } from "./use-travel-feed";
 
@@ -53,7 +54,24 @@ export function CustomersDesk() {
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="pl-9" placeholder="Search travellers by name, email, phone…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
-        <Button variant="outline" onClick={refresh}>Refresh</Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!list.length}
+            onClick={() => {
+              downloadCsv(
+                `through-vacations-customers-${indiaDate()}.csv`,
+                ["Name", "Email", "Phone", "City", "Role", "Bookings", "Completed", "Total Paid (INR)", "Badges Unlocked", "Joined"],
+                list.map((c) => [c.name, c.email, c.phone, c.city, c.role, c.bookingsCount, c.completedCount, c.totalPaid, c.achievements.length, new Date(c.createdAt).toISOString().slice(0, 10)]),
+              );
+              toast.success(`Exported ${list.length} customer(s) to CSV`);
+            }}
+          >
+            <Download className="size-3.5" /> Export CSV ({list.length})
+          </Button>
+          <Button variant="outline" size="sm" onClick={refresh}>Refresh</Button>
+        </div>
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

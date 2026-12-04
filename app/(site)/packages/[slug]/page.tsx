@@ -63,7 +63,12 @@ export default async function PackagePage({ params }: PageProps<"/packages/[slug
             "@type": "BreadcrumbList",
             itemListElement: [
               { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-              { "@type": "ListItem", position: 2, name: "Tour Packages", item: `${siteUrl}/packages` },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: pkg.region === "India" ? "Domestic Tours" : "International Tours",
+                item: `${siteUrl}/${pkg.region === "India" ? "domestic" : "international"}`,
+              },
               { "@type": "ListItem", position: 3, name: pkg.title, item: `${siteUrl}/packages/${pkg.slug}` },
             ],
           },

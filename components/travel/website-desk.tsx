@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, BellRing, CalendarDays, MessageCircle, Plus, Settings2, ShieldCheck, Unlock, Wallet } from "lucide-react";
+import { AlertTriangle, BellRing, CalendarDays, Download, MessageCircle, Plus, Search, Settings2, ShieldCheck, Unlock, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { DepartureEditor } from "@/components/admin/departures-admin";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { addDays } from "@/lib/data/live";
 import { formatINR } from "@/lib/site";
 import { postTravel, travelApi } from "@/lib/travel/client";
+import { downloadCsv } from "@/lib/travel/csv-export";
 import {
   indiaDate, requestStatusLabels, type PublishedDeparture, type TravelRequest,
 } from "@/lib/travel/types";
@@ -204,6 +206,7 @@ function RequestQueue({ packages }: { packages: TravelPackage[] }) {
 function RequestsPage({ page, setPage, packages }: PageControls & { packages: TravelPackage[] }) {
   const { data, setData, error, refresh } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>(`requests?offset=${page * 50}`);
   const [filter, setFilter] = useState<(typeof filterOptions)[number]>("all");
+  const [search, setSearch] = useState("");
   const [managing, setManaging] = useState<TravelRequest | null>(null);
   const [releasingRef, setReleasingRef] = useState<string | null>(null);
   const [checkingHolds, setCheckingHolds] = useState(false);
@@ -245,38 +248,126 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
 
   const all = data?.requests ?? [];
   const overdueCount = all.filter(isHoldExpired).length;
-  const visible = all.filter((r) => (filter === "all" ? true : filter === "overdue" ? isHoldExpired(r) : r.row.status === filter));
+  const heldCount = all.filter((r) => r.row.status === "held").length;
+  const confirmedPaidCount = all.filter((r) => ["confirmed", "paid", "completed"].includes(r.row.status)).length;
+  const totalCollected = all.reduce((sum, r) => sum + (r.payments ?? []).reduce((n, p) => n + p.amount, 0), 0);
+  const totalBalance = all
+    .filter((r) => !["cancelled", "closed"].includes(r.row.status))
+    .reduce((sum, r) => {
+      const paid = (r.payments ?? []).reduce((n, p) => n + p.amount, 0);
+      const total = r.confirmedTotal ?? (r.kind === "booking" ? r.row.estimate : null) ?? 0;
+      return sum + Math.max(0, total - paid);
+    }, 0);
+
+  const q = search.trim().toLowerCase();
+  const visible = all.filter((r) => {
+    const matchesStatus = filter === "all" ? true : filter === "overdue" ? isHoldExpired(r) : r.row.status === filter;
+    if (!matchesStatus) return false;
+    if (!q) return true;
+    const isBooking = r.kind === "booking";
+    const contact = isBooking ? r.row.lead : r.row;
+    const title = isBooking ? r.row.packageTitle : r.row.destinations;
+    return `${r.row.reference} ${title} ${contact.name} ${contact.phone} ${contact.email}`.toLowerCase().includes(q);
+  });
+
+  function exportRequestsCsv() {
+    downloadCsv(
+      `through-vacations-bookings-${indiaDate()}.csv`,
+      ["Reference", "Type", "Status", "Trip / Destination", "Start Date", "Seats", "Traveller Type", "Customer Name", "Phone", "Email", "Confirmed / Est Total (INR)", "Paid (INR)", "Balance (INR)", "Created At"],
+      visible.map((r) => {
+        const isBooking = r.kind === "booking";
+        const contact = isBooking ? r.row.lead : r.row;
+        const paid = (r.payments ?? []).reduce((n, p) => n + p.amount, 0);
+        const total = r.confirmedTotal ?? (isBooking ? r.row.estimate : null) ?? 0;
+        return [
+          r.row.reference,
+          r.departureId ? "Stranger Event Hold" : isBooking ? "Tour Booking" : "Custom Quote",
+          requestStatusLabels[r.row.status],
+          isBooking ? r.row.packageTitle : r.row.destinations,
+          isBooking ? r.row.startDate : r.row.dates || "",
+          isBooking ? r.row.adults + r.row.children : r.row.travellers,
+          isBooking ? r.row.travellerType ?? "" : "",
+          contact.name,
+          contact.phone,
+          contact.email,
+          total,
+          paid,
+          Math.max(0, total - paid),
+          r.row.createdAt,
+        ];
+      }),
+    );
+    toast.success(`Exported ${visible.length} row(s) to CSV`);
+  }
 
   return (
-    <section>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {filterOptions.map((f) => {
-            const count = f === "all" ? all.length : f === "overdue" ? overdueCount : all.filter((r) => r.row.status === f).length;
-            const isOverdueAlert = f === "overdue" && count > 0;
-            return (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                className={cn(
-                  "h-8 rounded-full border px-3 text-xs font-bold transition",
-                  filter === f
-                    ? isOverdueAlert ? "border-rose-600 bg-rose-600 text-white" : "border-primary bg-primary text-primary-foreground"
-                    : isOverdueAlert ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "bg-card text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {f === "all" ? "All" : f === "overdue" ? "Overdue holds" : requestStatusLabels[f]} ({count})
-              </button>
-            );
-          })}
+    <section className="space-y-4">
+      {/* Live Operations KPI Strip */}
+      {data && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-2xl border bg-card p-4">
+            <p className="font-mono text-[0.65rem] font-bold tracking-[0.16em] text-muted-foreground uppercase">Active Seat Holds</p>
+            <p className="mt-1.5 font-display text-3xl font-extrabold tabular-nums">
+              {heldCount}
+              {overdueCount > 0 && <span className="ml-2 text-xs font-bold text-rose-600 dark:text-rose-400">({overdueCount} overdue)</span>}
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-card p-4">
+            <p className="font-mono text-[0.65rem] font-bold tracking-[0.16em] text-muted-foreground uppercase">Confirmed &amp; Paid</p>
+            <p className="mt-1.5 font-display text-3xl font-extrabold text-brand tabular-nums">{confirmedPaidCount}</p>
+          </div>
+          <div className="rounded-2xl border bg-card p-4">
+            <p className="font-mono text-[0.65rem] font-bold tracking-[0.16em] text-muted-foreground uppercase">Collected (Page)</p>
+            <p className="mt-1.5 font-display text-2xl font-extrabold text-emerald-700 tabular-nums sm:text-3xl dark:text-emerald-400">{formatINR(totalCollected)}</p>
+          </div>
+          <div className="rounded-2xl border bg-card p-4">
+            <p className="font-mono text-[0.65rem] font-bold tracking-[0.16em] text-muted-foreground uppercase">Balance Pending</p>
+            <p className="mt-1.5 font-display text-2xl font-extrabold text-amber-700 tabular-nums sm:text-3xl dark:text-amber-300">{formatINR(totalBalance)}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="h-9 pl-9 text-sm"
+            placeholder="Search ref, customer, phone, or trip…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" disabled={!visible.length} onClick={exportRequestsCsv}>
+            <Download className="size-3.5" /> Export CSV ({visible.length})
+          </Button>
           <Button variant="outline" size="sm" disabled={checkingHolds} onClick={runHoldDigest}>
             <BellRing className="size-3.5" /> {checkingHolds ? "Checking…" : "Email hold digest"}
           </Button>
           <Button variant="outline" size="sm" onClick={refresh}>Refresh</Button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {filterOptions.map((f) => {
+          const count = f === "all" ? all.length : f === "overdue" ? overdueCount : all.filter((r) => r.row.status === f).length;
+          const isOverdueAlert = f === "overdue" && count > 0;
+          return (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={cn(
+                "h-8 rounded-full border px-3 text-xs font-bold transition",
+                filter === f
+                  ? isOverdueAlert ? "border-rose-600 bg-rose-600 text-white" : "border-primary bg-primary text-primary-foreground"
+                  : isOverdueAlert ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "bg-card text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {f === "all" ? "All" : f === "overdue" ? "Overdue holds" : requestStatusLabels[f]} ({count})
+            </button>
+          );
+        })}
       </div>
 
       <FeedStatus ready={Boolean(data)} error={error} refresh={refresh} />

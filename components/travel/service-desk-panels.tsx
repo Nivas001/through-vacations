@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { downloadCsv } from "@/lib/travel/csv-export";
+import { indiaDate } from "@/lib/travel/types";
 import { TestimonialsAdminManager } from "./testimonials-admin";
 
 type ServiceEnquiry = {
@@ -155,7 +157,19 @@ export function ReviewsAndSubscribersPanel() {
       <TestimonialsAdminManager />
 
       <section className="rounded-2xl border bg-card p-5">
-        <h2 className="font-display text-xl font-extrabold">Newsletter subscribers ({subs.length})</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="ui-heading text-lg">Newsletter &amp; Waitlist ({subs.length})</h2>
+          {subs.length > 0 && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-xs"
+              onClick={() => downloadCsv(`through-vacations-subscribers-${indiaDate()}.csv`, ["Email", "Joined Date"], subs.map((s) => [s.email, s.createdAt.slice(0, 10)]))}
+            >
+              <Download className="size-3.5" /> CSV
+            </Button>
+          )}
+        </div>
         <ul className="mt-3 divide-y text-sm">
           {subs.length === 0 ? <li className="py-3 text-muted-foreground">No subscribers yet.</li> : subs.map((s) => (
             <li key={s.id} className="flex items-center justify-between py-2">
