@@ -113,6 +113,9 @@ export type TravelPackage = {
   modes?: PackageMode[];
   priceNotes?: string[];
   optionalSightseeing?: { title: string; note: string }[];
+  /** Optional extra note added by Admin; rendered on the website only when non-empty. */
+  extraDetailsTitle?: string;
+  extraDetailsBody?: string;
   sourceUrl: string;
   facts?: TripFacts;
   featured: boolean;
