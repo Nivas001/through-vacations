@@ -6,6 +6,7 @@ import { getPackage, getPackages } from "@/lib/data/packages";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { SectionHeading } from "@/components/brand/section-heading";
+import { WindowSeatHero } from "@/components/about/window-seat-hero";
 import { Reveal } from "@/components/fx/reveal";
 import { SpotlightCard } from "@/components/fx/spotlight-card";
 import { Carousel } from "@/components/fx/carousel";
@@ -66,31 +67,12 @@ export default async function AboutPage() {
 
   return (
     <>
-      {/* hero */}
-      <section className="mx-auto max-w-7xl px-4 pt-6 pb-4 sm:px-6 sm:pt-10">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>
-            <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-sun px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-sun-foreground uppercase">About us</p>
-            <h1 className="font-editorial text-5xl leading-[1.02] sm:text-7xl lg:text-[5.2rem]">
-              We plan trips like we&apos;d plan <span className="font-editorial-italic accent-word text-brand">our own.</span>
-            </h1>
-            <p className="mt-6 max-w-[58ch] text-base leading-[1.7] text-muted-foreground sm:text-lg">Through Vacations designs holidays across India and abroad from a small base on the Coromandel coast. Slow where it should be, precise where it has to be, and always built around the people going.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <LinkButton href="/upcoming" size="lg" className="h-12 px-7">Explore upcoming events <ArrowUpRight /></LinkButton>
-              <LinkButton href="/services" variant="outline" size="lg" className="h-12 border-2 border-foreground px-6">Services we provide</LinkButton>
-            </div>
-          </div>
-          <div className="relative mx-auto w-full max-w-lg lg:max-w-none">
-            <div className="card-lift relative aspect-[4/5] overflow-hidden rounded-[2rem] border bg-secondary sm:aspect-[5/5]">
-              <Image src="/media/travel-illustration.webp" alt="Decorative paper-cut style travel illustration" fill priority sizes="(min-width:1024px) 40vw, 90vw" className="object-cover" />
-            </div>
-            <div className="absolute -bottom-5 -left-3 -rotate-6 rounded-full border-[3px] border-dashed border-primary bg-sun px-5 py-3 text-center text-sun-foreground shadow-lg sm:-left-6">
-              <p className="text-[0.6rem] font-bold tracking-[0.3em] uppercase">Based in</p>
-              <p className="font-display text-2xl leading-none font-extrabold uppercase">Pondicherry</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <WindowSeatHero
+        eyebrow="About Through Vacations"
+        description="We’re Vijay and Pagalavan. From our home in Puducherry, we plan holidays across India and abroad with the same care we give our own trips."
+        primary={{ href: "/upcoming", label: "Explore upcoming events" }}
+        secondary={{ href: "/services", label: "Services we provide" }}
+      />
 
       <SmoothScroll />
       <JourneyScroll trips={trips} />
