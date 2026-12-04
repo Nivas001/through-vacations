@@ -1,8 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowUpRight, Briefcase, Building2, CalendarRange, Compass, Globe2, GraduationCap,
-  Heart, Plane, ShieldCheck, Stamp, User, Users,
+  ArrowUpRight, Briefcase, Building2, CalendarRange, Compass, Globe2, ShieldCheck,
 } from "lucide-react";
 import { getPackage, getPackages } from "@/lib/data/packages";
 import { COMPANY, GOOGLE_REVIEW_URL, SOCIALS, monthName, siteDefaults, siteUrl } from "@/lib/site";
@@ -10,7 +8,8 @@ import { SocialLinks } from "@/components/brand/social-icons";
 import { HeroShowcase, type HeroSlide } from "@/components/home/hero-showcase";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { LinkButton } from "@/components/brand/link-button";
-import { SwipeRail } from "@/components/ui/swipe-rail";
+import { BounceCards, type BounceCardItem } from "@/components/fx/bounce-cards";
+import { MagicBentoCard, MagicBentoGrid, ServicesBento } from "@/components/fx/magic-bento";
 import { PhotoMarquee } from "@/components/home/photo-marquee";
 import { RouteGlobe, type GlobeStop } from "@/components/home/route-globe";
 import { FlightSteps } from "@/components/home/flight-steps";
@@ -26,21 +25,17 @@ import { JournalTeaser, LiveDestinationRail, RegionTeaser } from "@/components/h
 import { HomeTestimonials } from "@/components/home/testimonials-section";
 import { UpcomingStrip } from "@/components/departures/departures";
 
-const servicesTeaser = [
-  { href: "/services#b2b", icon: Briefcase, label: "B2B ground handling", desc: "South India DMC partner support across Puducherry, TN & Kerala." },
-  { href: "/services#passport", icon: Stamp, label: "Passport assistance", desc: "Fresh, renewal, reissue & PSK appointment guidance." },
-  { href: "/services#flights", icon: Plane, label: "Flight bookings", desc: "Domestic, international, multi-city & group airfares." },
-  { href: "/services#groups", icon: GraduationCap, label: "Corporate & student groups", desc: "Offsites, industrial visits & large group logistics." },
-];
-
-const travellerWays = [
+const travellerWays: BounceCardItem[] = [
   {
     href: "/domestic?style=Solo",
     badge: "Solo",
     title: "Solo explorers",
     desc: "Safe, well-paced India & overseas routes plus upcoming stranger trips to meet fellow travellers.",
     image: "/media/ladakh.webp",
-    icon: User,
+    icon: "solo",
+    meta: "Solo-friendly routes",
+    chroma: "rgba(30, 75, 230, 0.56)",
+    shadow: "rgba(30, 75, 230, 0.55)",
   },
   {
     href: "/couples",
@@ -48,7 +43,10 @@ const travellerWays = [
     title: "Two of you, one trip",
     desc: "Romantic escapes, honeymoon matches, room decor & candlelit dinners across Maldives, Bali & Kashmir.",
     image: "/media/maldives.webp",
-    icon: Heart,
+    icon: "couples",
+    meta: "Honeymoon picks",
+    chroma: "rgba(244, 63, 94, 0.50)",
+    shadow: "rgba(244, 63, 94, 0.45)",
   },
   {
     href: "/domestic?style=Family",
@@ -56,7 +54,10 @@ const travellerWays = [
     title: "Family holidays",
     desc: "Comfortable stays, thoughtful pacing, and stress-free transfers built for all ages.",
     image: "/media/munnar-alleppey-2.webp",
-    icon: Users,
+    icon: "family",
+    meta: "All-ages pacing",
+    chroma: "rgba(16, 185, 129, 0.50)",
+    shadow: "rgba(16, 185, 129, 0.45)",
   },
   {
     href: "/upcoming",
@@ -64,7 +65,10 @@ const travellerWays = [
     title: "Join a fixed departure",
     desc: "Fixed dates, live seat availability, full itinerary & instant seat blocking online.",
     image: "/media/kashmir.webp",
-    icon: CalendarRange,
+    icon: "group",
+    meta: "Live seats open",
+    chroma: "rgba(255, 210, 63, 0.52)",
+    shadow: "rgba(217, 119, 6, 0.48)",
   },
 ];
 
@@ -151,26 +155,28 @@ export default async function HomePage() {
         text="Upcoming *stranger trips,* curated *Domestic & International* tours, and personal travel services — all tracked live in your *Profile.*"
       />
 
-      {/* Core quick-access strip — compact 2x2 grid on mobile, 4-col on desktop */}
+      {/* Core quick-access strip — Magic Bento proximity glow */}
       <section className="mx-auto mt-8 max-w-7xl px-4 sm:mt-10 sm:px-6" aria-label="Explore Through Vacations">
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <MagicBentoGrid className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
           {[
             { href: "/upcoming", icon: CalendarRange, title: "Upcoming Events", desc: "Stranger & group trips" },
             { href: "/domestic", icon: Compass, title: "Domestic Tours", desc: "Solo, Couples & Family" },
             { href: "/international", icon: Globe2, title: "International", desc: "Thailand, Malaysia, Bali…" },
             { href: "/services", icon: Briefcase, title: "Travel Services", desc: "B2B, Passport & Flights" },
           ].map(({ href, icon: Icon, title, desc }) => (
-            <Link key={href} href={href} className="group flex flex-col items-start gap-2 rounded-2xl border bg-card p-3 transition hover:-translate-y-0.5 hover:border-brand sm:flex-row sm:items-start sm:gap-3 sm:p-4">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand transition group-hover:bg-primary group-hover:text-primary-foreground sm:size-10">
-                <Icon className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-display text-sm leading-tight font-extrabold sm:text-base">{title}</span>
-                <span className="mt-0.5 block text-[0.7rem] leading-snug text-muted-foreground sm:text-xs">{desc}</span>
-              </span>
-            </Link>
+            <MagicBentoCard key={href}>
+              <Link href={href} className="group flex h-full flex-col items-start gap-2 p-3 sm:flex-row sm:items-start sm:gap-3 sm:p-4">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand transition group-hover:bg-primary group-hover:text-primary-foreground sm:size-10">
+                  <Icon className="size-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-display text-sm leading-tight font-extrabold sm:text-base">{title}</span>
+                  <span className="mt-0.5 block text-[0.7rem] leading-snug text-muted-foreground sm:text-xs">{desc}</span>
+                </span>
+              </Link>
+            </MagicBentoCard>
           ))}
-        </div>
+        </MagicBentoGrid>
       </section>
 
       {/* 1. Upcoming Stranger Trips — Promoted near top */}
@@ -198,7 +204,7 @@ export default async function HomePage() {
         <RegionTeaser region="International" />
       </section>
 
-      {/* 4. Travel Your Way: Solo · Couples · Family · Group */}
+      {/* 4. Travel Your Way: Bounce Cards Fan + Chroma Spotlight */}
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow="Solo · Couples · Family · Group" title="Travel *your* way">
@@ -206,34 +212,10 @@ export default async function HomePage() {
           </SectionHeading>
           <LinkButton href="/couples" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">Couples &amp; Honeymoons <ArrowUpRight /></LinkButton>
         </div>
-        <SwipeRail
-          label="Ways to travel"
-          className="mt-6 sm:mt-8"
-          hint="Swipe styles"
-          desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible lg:grid-cols-4"
-        >
-          {travellerWays.map(({ href, badge, title, desc, image, icon: Icon }) => (
-            <Link
-              key={badge}
-              href={href}
-              className="group card-lift relative flex min-h-[210px] w-[70vw] max-w-[260px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[1.35rem] bg-ink p-4 text-white sm:min-h-[250px] sm:w-auto sm:max-w-none sm:p-5"
-            >
-              <Image src={image} alt={title} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 72vw" className="object-cover transition duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/20" />
-              <span className="relative inline-flex w-fit items-center gap-1 rounded-full bg-sun px-2.5 py-0.5 text-[0.6rem] font-extrabold tracking-wider text-sun-foreground uppercase sm:px-3 sm:py-1 sm:text-[0.65rem]">
-                <Icon className="size-3 sm:size-3.5" /> {badge}
-              </span>
-              <div className="relative mt-auto">
-                <h3 className="font-display text-lg leading-tight font-extrabold sm:text-xl">{title}</h3>
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/80">{desc}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-extrabold text-sun">Explore <ArrowUpRight className="size-3.5" /></span>
-              </div>
-            </Link>
-          ))}
-        </SwipeRail>
+        <BounceCards items={travellerWays} />
       </section>
 
-      {/* 5. Services We Provide Short Section + View All */}
+      {/* 5. Services We Provide — Magic Bento + Folder Float + Magnet */}
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading eyebrow="Services we provide" title="Everything around the trip, *handled*">
@@ -244,16 +226,7 @@ export default async function HomePage() {
             <LinkButton href="/services" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all services <ArrowUpRight /></LinkButton>
           </div>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-4">
-          {servicesTeaser.map(({ href, icon: Icon, label, desc }) => (
-            <Link key={label} href={href} className="group card-lift flex flex-col items-start rounded-2xl border bg-card p-3.5 transition hover:-translate-y-0.5 hover:border-primary hover:bg-primary hover:text-white sm:p-5">
-              <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand transition group-hover:bg-sun group-hover:text-sun-foreground sm:size-11"><Icon className="size-5" /></span>
-              <h3 className="mt-3.5 font-display text-base leading-tight font-extrabold sm:mt-4 sm:text-lg">{label}</h3>
-              <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground transition group-hover:text-white/80 sm:text-sm">{desc}</p>
-              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-extrabold text-brand transition group-hover:text-sun">Details <ArrowUpRight className="size-3.5" /></span>
-            </Link>
-          ))}
-        </div>
+        <ServicesBento />
       </section>
 
       <OffersStrip />

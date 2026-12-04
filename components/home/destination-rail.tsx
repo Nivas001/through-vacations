@@ -1,37 +1,46 @@
 "use client";
-import CarouselCards, { type RailItem } from "@/components/kokonutui/carousel-cards";
+
+import { CurvedRibbon, type RibbonItem } from "@/components/fx/curved-ribbon";
 import { useSaved } from "@/components/saved/saved-provider";
-import { Accent } from "@/components/brand/section-heading";
 
-export type RailTrip = { slug: string; title: string; destination: string; region: string; image: string; nights: number; months: string };
+export type RailTrip = {
+  slug: string;
+  title: string;
+  destination: string;
+  region: string;
+  image: string;
+  nights: number;
+  months: string;
+};
 
-/** Cover-flow rail of trips you flick with momentum; the heart writes to the site wishlist. */
+/** Homepage Midnight Curved 3D Ribbon of trips — drag, click, or arrow through; heart writes to the site wishlist. */
 export function DestinationRail({ trips }: { trips: RailTrip[] }) {
   const { saved, toggle } = useSaved();
-  const items: RailItem[] = trips.map((t) => ({
+  const items: RibbonItem[] = trips.map((t) => ({
     id: t.slug,
     title: t.title,
-    location: `${t.destination} · ${t.nights} nights`,
-    image: t.image,
+    subtitle: `${t.destination} · ${t.nights} nights`,
     badge: t.region,
-    dates: `Best ${t.months}`,
+    meta: `Best ${t.months}`,
+    image: t.image,
     href: `/packages/${t.slug}`,
+    filterKey: t.region,
   }));
 
   return (
-    <section className="mx-auto max-w-7xl pt-24 sm:px-2">
-      <CarouselCards
+    <div className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 sm:pt-28">
+      <CurvedRibbon
         items={items}
-        title="Where to next"
+        variant="midnight"
+        eyebrow="Flick through · 3D Ribbon"
+        title="Where to"
+        accentWord="next?"
+        subtitle="Drag, click any card, or filter Domestic & International — tap the heart to save trips to your wishlist."
+        filters={["India", "International"]}
+        ctaLabel="View itinerary"
         favorites={saved}
         onToggleFavorite={(id) => toggle(id)}
-        header={
-          <div className="min-w-0 sm:px-2">
-            <p className="mb-3 text-sm font-semibold tracking-[0.18em] text-brand uppercase">Flick through</p>
-            <h2 className="text-4xl leading-[1] font-extrabold tracking-[-0.03em] sm:text-6xl"><Accent text="Where to *next?*" /></h2>
-          </div>
-        }
       />
-    </section>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { PageIntro } from "@/components/layout/page-intro";
 import { ArtGlobe } from "@/components/illustrations";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { DepartureBoard } from "@/components/destinations/departure-board";
+import { CurvedRibbon, type RibbonItem } from "@/components/fx/curved-ribbon";
 import { Reveal } from "@/components/fx/reveal";
 
 export const metadata: Metadata = { title: "Destinations" };
@@ -16,6 +17,16 @@ export default async function DestinationsPage() {
   const dests = await getDestinations();
   const rows = dests.map(boardRow);
   const bento = dests.slice(0, 7);
+  const ribbonItems: RibbonItem[] = dests.map((d) => ({
+    id: d.slug,
+    title: d.name,
+    subtitle: `${d.packages.length} published ${d.packages.length === 1 ? "route" : "routes"} · ${d.region}`,
+    badge: d.region,
+    meta: d.packages[0]?.facts?.code ? `${d.packages[0].facts.code} · ${d.packages[0].facts.fromChennai}` : d.region,
+    image: d.image,
+    href: `/destinations/${d.slug}`,
+    filterKey: d.region,
+  }));
   const span = ["sm:col-span-2 sm:row-span-2", "", "", "", "sm:col-span-2", "", ""];
   return (
     <>
@@ -23,6 +34,18 @@ export default async function DestinationsPage() {
         Pick a row to see where it leads. Every place here has a published route; anywhere else, just ask.
       </PageIntro>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <CurvedRibbon
+          items={ribbonItems}
+          variant="sunlit"
+          eyebrow="Panoramic Horizon · 3D Ribbon"
+          title="Swipe through"
+          accentWord="destinations"
+          subtitle="A sunlit panoramic ribbon of every published Through Vacations destination — filter by region or drag to explore."
+          filters={["India", "International"]}
+          ctaLabel="Explore destination"
+          className="mb-14"
+        />
+
         <DepartureBoard rows={rows} />
 
         <section className="mt-28">

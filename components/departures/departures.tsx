@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwipeRail } from "@/components/ui/swipe-rail";
+import { HoloTicket } from "@/components/fx/holo-ticket";
 import { useLiveDepartures, type LiveDeparture } from "@/lib/data/live";
 import { formatINR, whatsappLink } from "@/lib/site";
 import type { TravellerType } from "@/lib/types";
@@ -29,66 +30,72 @@ function seatsLine(d: LiveDeparture) {
 
 const DEFAULT_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
 
-/** A departure as a boarding-pass card: photo stub on top, date, traveller types and live seats below the perforation. */
+/** A departure as a boarding-pass card: Holo tilt + Star Border on filling-fast batches, photo stub on top, date, traveller types and live seats below the perforation. */
 export function DepartureCard({ d, className }: { d: LiveDeparture; className?: string }) {
   const seat = seatsLine(d);
   const full = d.status === "full" || d.seatsLeft === 0;
+  const hot = !full && (d.status === "filling" || d.seatsLeft <= 5);
   const pct = d.seatsTotal ? Math.min(100, ((d.seatsBooked + d.websiteSeats) / d.seatsTotal) * 100) : 0;
   const types = d.travellerTypes?.length ? d.travellerTypes : DEFAULT_TYPES;
 
   return (
-    <article className={cn("group card-lift flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border bg-card", className)}>
-      <Link href={`/upcoming/${d.id}`} className="relative block aspect-[16/10] overflow-hidden">
-        <Image src={d.pkg.image} alt={d.pkg.imageAlt} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 90vw" className="object-cover transition duration-700 group-hover:scale-105" />
-        <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-        <span className="absolute top-3 left-3 grid min-w-14 place-items-center rounded-2xl bg-white/95 px-2.5 py-1.5 text-center text-ink shadow-sm dark:bg-black/70 dark:text-white">
-          <span className="font-display text-2xl leading-none font-extrabold">{dd(d.startDate)}</span>
-          <span className="text-[0.62rem] font-bold tracking-[0.18em]">{mon(d.startDate)}</span>
-        </span>
-        <span className="absolute top-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[0.62rem] font-extrabold tracking-wider text-sun uppercase backdrop-blur">
-          {d.pkg.region === "India" ? "Domestic" : "International"}
-        </span>
-        <span className="absolute inset-x-4 bottom-3 text-white">
-          <span className="block text-xs font-semibold text-white/80">{d.pkg.durationLabel}</span>
-          <span className="block font-display text-xl leading-tight font-extrabold">{d.title || d.pkg.title}</span>
-        </span>
-      </Link>
-      <div className="relative flex flex-1 flex-col p-4">
-        {/* perforation */}
-        <span aria-hidden className="absolute inset-x-4 top-0 border-t-2 border-dashed" />
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarRange className="size-3.5" />{range(d.startDate, d.endDate)}</p>
-        {d.from && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Plane className="size-3.5" />From {d.from}<MapPin className="ml-1 size-3.5" />{d.pkg.destination}</p>}
+    <HoloTicket hot={hot} className={className}>
+      <article className={cn("group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border bg-card", hot && "border-transparent")}>
+        <Link href={`/upcoming/${d.id}`} className="relative block aspect-[16/10] overflow-hidden">
+          <Image src={d.pkg.image} alt={d.pkg.imageAlt} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 90vw" className="object-cover transition duration-700 group-hover:scale-105" />
+          <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+          <span className="absolute top-3 left-3 grid min-w-14 place-items-center rounded-2xl bg-white/95 px-2.5 py-1.5 text-center text-ink shadow-sm dark:bg-black/70 dark:text-white">
+            <span className="font-display text-2xl leading-none font-extrabold">{dd(d.startDate)}</span>
+            <span className="text-[0.62rem] font-bold tracking-[0.18em]">{mon(d.startDate)}</span>
+          </span>
+          <span className={cn(
+            "absolute top-3 right-3 rounded-full px-2.5 py-1 text-[0.62rem] font-extrabold tracking-wider uppercase backdrop-blur",
+            hot ? "bg-sun text-sun-foreground shadow-sm" : "bg-black/60 text-sun",
+          )}>
+            {hot ? `★ ${d.seatsLeft} Left` : d.pkg.region === "India" ? "Domestic" : "International"}
+          </span>
+          <span className="absolute inset-x-4 bottom-3 text-white">
+            <span className="block text-xs font-semibold text-white/80">{d.pkg.durationLabel}</span>
+            <span className="block font-display text-xl leading-tight font-extrabold">{d.title || d.pkg.title}</span>
+          </span>
+        </Link>
+        <div className="relative flex flex-1 flex-col p-4">
+          {/* perforation */}
+          <span aria-hidden className="absolute inset-x-4 top-0 border-t-2 border-dashed" />
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarRange className="size-3.5" />{range(d.startDate, d.endDate)}</p>
+          {d.from && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Plane className="size-3.5" />From {d.from}<MapPin className="ml-1 size-3.5" />{d.pkg.destination}</p>}
 
-        {/* Traveller types */}
-        <div className="mt-2.5 flex flex-wrap gap-1">
-          {types.map((t) => (
-            <span key={t} className="rounded-full bg-secondary px-2 py-0.5 text-[0.62rem] font-bold text-secondary-foreground">{t}</span>
-          ))}
-        </div>
-
-        <div className="mt-3 flex items-center gap-2 text-xs">
-          <Users className="size-3.5 text-muted-foreground" />
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", seat.bar)} style={{ width: `${pct}%` }} /></span>
-          <span className={cn("font-bold", seat.tone)}>{seat.text}</span>
-        </div>
-        {d.note && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{d.note}</p>}
-        <div className="mt-auto flex items-end justify-between gap-3 pt-4">
-          <div>
-            <p className="text-[0.7rem] text-muted-foreground">Per person</p>
-            <p className="font-display text-xl font-extrabold text-brand">{d.price ? formatINR(d.price) : "On request"}</p>
+          {/* Traveller types */}
+          <div className="mt-2.5 flex flex-wrap gap-1">
+            {types.map((t) => (
+              <span key={t} className="rounded-full bg-secondary px-2 py-0.5 text-[0.62rem] font-bold text-secondary-foreground">{t}</span>
+            ))}
           </div>
-          <Link
-            href={`/upcoming/${d.id}`}
-            className={cn(
-              "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition",
-              full ? "border-2 border-foreground hover:bg-foreground hover:text-background" : "bg-primary text-primary-foreground hover:bg-sun hover:text-sun-foreground",
-            )}
-          >
-            {full ? "View details" : "Itinerary & seats"} <ArrowUpRight className="size-4" />
-          </Link>
+
+          <div className="mt-3 flex items-center gap-2 text-xs">
+            <Users className="size-3.5 text-muted-foreground" />
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full transition-[width] duration-700", seat.bar)} style={{ width: `${pct}%` }} /></span>
+            <span className={cn("font-bold", seat.tone)}>{seat.text}</span>
+          </div>
+          {d.note && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{d.note}</p>}
+          <div className="mt-auto flex items-end justify-between gap-3 pt-4 transition-transform duration-300 group-hover:translate-y-0.5">
+            <div>
+              <p className="text-[0.7rem] text-muted-foreground">Per person</p>
+              <p className="font-display text-xl font-extrabold text-brand">{d.price ? formatINR(d.price) : "On request"}</p>
+            </div>
+            <Link
+              href={`/upcoming/${d.id}`}
+              className={cn(
+                "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition",
+                full ? "border-2 border-foreground hover:bg-foreground hover:text-background" : "bg-primary text-primary-foreground hover:bg-sun hover:text-sun-foreground",
+              )}
+            >
+              {full ? "View details" : "Itinerary & seats"} <ArrowUpRight className="size-4" />
+            </Link>
+          </div>
         </div>
-      </div>
-    </article>
+      </article>
+    </HoloTicket>
   );
 }
 

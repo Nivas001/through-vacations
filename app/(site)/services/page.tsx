@@ -8,6 +8,7 @@ import {
 import { PageIntro } from "@/components/layout/page-intro";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
+import { MagicBentoCard, MagicBentoGrid, PassportFolder } from "@/components/fx/magic-bento";
 import { COMPANY, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -109,15 +110,17 @@ export default function ServicesPage() {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <MagicBentoGrid className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {b2bServices.map(({ icon: Icon, name, description }) => (
-              <div key={name} className="rounded-2xl border bg-background p-5">
-                <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
-                <h3 className="mt-4 font-display text-lg font-extrabold">{name}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
-              </div>
+              <MagicBentoCard key={name}>
+                <div className="p-5">
+                  <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
+                  <h3 className="mt-4 font-display text-lg font-extrabold">{name}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                </div>
+              </MagicBentoCard>
             ))}
-          </div>
+          </MagicBentoGrid>
 
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {b2bRegions.map(({ name, caption, image, places }) => (
@@ -152,15 +155,27 @@ export default function ServicesPage() {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {passportSteps.map(({ icon: Icon, name, description }) => (
-              <div key={name} className="rounded-2xl border bg-background p-5">
-                <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
-                <h3 className="mt-4 font-display text-lg font-extrabold">{name}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-secondary/40 px-5 py-4">
+            <div className="flex items-center gap-5">
+              <PassportFolder />
+              <div>
+                <p className="font-display text-base font-extrabold">Tap or hover the document folder</p>
+                <p className="text-xs text-muted-foreground">Fresh applications, renewals &amp; PSK slot checklists organized before your appointment.</p>
               </div>
-            ))}
+            </div>
           </div>
+
+          <MagicBentoGrid className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {passportSteps.map(({ icon: Icon, name, description }) => (
+              <MagicBentoCard key={name}>
+                <div className="p-5">
+                  <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
+                  <h3 className="mt-4 font-display text-lg font-extrabold">{name}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                </div>
+              </MagicBentoCard>
+            ))}
+          </MagicBentoGrid>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary/70 px-5 py-3.5 text-sm">
             <p className="flex items-center gap-2 font-bold text-foreground">

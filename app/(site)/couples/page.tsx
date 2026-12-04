@@ -9,6 +9,7 @@ import { LinkButton, ExternalButton } from "@/components/brand/link-button";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { Reveal } from "@/components/fx/reveal";
 import { SpotlightCard } from "@/components/fx/spotlight-card";
+import { CurvedRibbon, type RibbonItem } from "@/components/fx/curved-ribbon";
 import { PackageCard } from "@/components/packages/package-card";
 import { RomanceExplorer, type RomanceItem } from "@/components/couples/romance-explorer";
 import { HoneymoonQuiz, type QuizTrip } from "@/components/couples/honeymoon-quiz";
@@ -135,9 +136,27 @@ export default async function CouplesPage() {
           </ul>
         </section>
 
-        {/* trips */}
+        {/* trips — Twilight Romance Curved 3D Ribbon */}
         <section className="mt-28">
-          <SectionHeading eyebrow="Ready-made routes" title="Trips couples *love*" />
+          <CurvedRibbon
+            items={couplesTrips.map((p): RibbonItem => ({
+              id: p.slug,
+              title: p.title,
+              subtitle: `${p.destination} · ${p.durationLabel}`,
+              badge: p.region,
+              meta: p.tagline,
+              image: p.image,
+              href: `/packages/${p.slug}`,
+              filterKey: p.region,
+            }))}
+            variant="romance"
+            eyebrow="Ready-made routes · Romance Ribbon"
+            title="Trips couples"
+            accentWord="love"
+            subtitle="Swipe through our most-loved honeymoon and anniversary routes."
+            filters={["India", "International"]}
+            ctaLabel="View romantic route"
+          />
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {couplesTrips.map((p) => <PackageCard key={p.id} pkg={p} />)}
           </div>
