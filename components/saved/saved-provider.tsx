@@ -79,8 +79,15 @@ export function SavedProvider({ catalog, children }: { catalog: CatalogItem[]; c
   return <SavedCtx.Provider value={value}>{children}</SavedCtx.Provider>;
 }
 
+const FALLBACK_SAVED_CTX: Ctx = {
+  saved: [],
+  toggle: () => {},
+  has: () => false,
+  catalog: [],
+  open: false,
+  setOpen: () => {},
+};
+
 export function useSaved() {
-  const c = useContext(SavedCtx);
-  if (!c) throw new Error("useSaved must be used inside SavedProvider");
-  return c;
+  return useContext(SavedCtx) ?? FALLBACK_SAVED_CTX;
 }

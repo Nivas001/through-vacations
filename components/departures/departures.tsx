@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { HoloTicket } from "@/components/fx/holo-ticket";
+import { StrangerTripsGuide } from "@/components/departures/stranger-trips-guide";
 import { useLiveDepartures, type LiveDeparture } from "@/lib/data/live";
 import { formatINR, whatsappLink } from "@/lib/site";
 import { emailSchema } from "@/lib/validation";
@@ -41,53 +42,69 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
 
   return (
     <HoloTicket hot={hot} className={className}>
-      <article className={cn("group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border bg-card", hot && "border-transparent")}>
-        <Link href={`/upcoming/${d.id}`} className="relative block aspect-[16/10] overflow-hidden">
-          <Image src={d.pkg.image} alt={d.pkg.imageAlt} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 90vw" className="object-cover transition duration-700 group-hover:scale-105" />
-          <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-          <span className="absolute top-3 left-3 grid min-w-14 place-items-center rounded-2xl bg-white/95 px-2.5 py-1.5 text-center text-ink shadow-sm dark:bg-black/70 dark:text-white">
-            <span className="font-display text-2xl leading-none font-extrabold">{dd(d.startDate)}</span>
-            <span className="text-[0.62rem] font-bold tracking-[0.18em]">{mon(d.startDate)}</span>
+      <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border bg-card">
+        <Link href={`/upcoming/${d.id}`} className="relative block aspect-[16/10] overflow-hidden bg-muted">
+          <Image src={d.pkg.image} alt={d.pkg.imageAlt} fill sizes="(min-width:1024px) 30vw, (min-width:640px) 50vw, 90vw" className="object-cover transition duration-700 group-hover:scale-105" />
+          <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+          <span className="absolute top-3 left-3 grid min-w-13 place-items-center rounded-2xl bg-white/95 px-2.5 py-1.5 text-center text-ink shadow-sm dark:bg-black/75 dark:text-white">
+            <span className="font-display text-xl leading-none font-extrabold">{dd(d.startDate)}</span>
+            <span className="mt-0.5 text-[0.6rem] font-bold tracking-[0.16em]">{mon(d.startDate)}</span>
           </span>
           <span className={cn(
-            "absolute top-3 right-3 rounded-full px-2.5 py-1 text-[0.62rem] font-extrabold tracking-wider uppercase backdrop-blur",
-            hot ? "bg-sun text-sun-foreground shadow-sm" : "bg-black/60 text-sun",
+            "absolute top-3 right-3 rounded-full px-2.5 py-1 text-[0.62rem] font-extrabold tracking-wider uppercase shadow-sm",
+            hot ? "bg-sun text-sun-foreground" : "bg-black/65 text-sun backdrop-blur-sm",
           )}>
             {hot ? `★ ${d.seatsLeft}/${d.seatsTotal} Left` : d.pkg.region === "India" ? "Domestic" : "International"}
           </span>
           <span className="absolute inset-x-4 bottom-3 text-white">
-            <span className="block text-xs font-semibold text-white/80">{d.pkg.durationLabel}</span>
-            <span className="block font-display text-xl leading-tight font-extrabold">{d.title || d.pkg.title}</span>
+            <span className="block text-[0.72rem] font-semibold text-white/85">{d.pkg.durationLabel} · Stranger Trip</span>
+            <span className="mt-0.5 block font-display text-xl leading-snug font-extrabold">{d.title || d.pkg.title}</span>
           </span>
         </Link>
-        <div className="relative flex flex-1 flex-col p-4">
+        <div className="relative flex flex-1 flex-col p-4 sm:p-5">
           {/* perforation */}
-          <span aria-hidden className="absolute inset-x-4 top-0 border-t-2 border-dashed" />
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarRange className="size-3.5" />{range(d.startDate, d.endDate)}</p>
-          {d.from && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Plane className="size-3.5" />From {d.from}<MapPin className="ml-1 size-3.5" />{d.pkg.destination}</p>}
+          <span aria-hidden className="absolute inset-x-4 top-0 border-t-2 border-dashed border-border" />
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <p className="flex items-center gap-1.5 font-medium text-foreground/85">
+              <CalendarRange className="size-3.5 shrink-0 text-brand" />
+              <span>{range(d.startDate, d.endDate)}</span>
+            </p>
+            {d.from && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="inline-flex items-center gap-1"><Plane className="size-3.5 shrink-0" /> From {d.from}</span>
+                <span className="inline-flex items-center gap-1"><MapPin className="size-3.5 shrink-0" /> {d.pkg.destination}</span>
+              </p>
+            )}
+          </div>
 
           {/* Traveller types */}
-          <div className="mt-2.5 flex flex-wrap gap-1">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {types.map((t) => (
-              <span key={t} className="rounded-full bg-secondary px-2 py-0.5 text-[0.62rem] font-bold text-secondary-foreground">{t}</span>
+              <span key={t} className="rounded-full bg-secondary px-2.5 py-0.5 text-[0.65rem] font-bold text-secondary-foreground">{t}</span>
             ))}
           </div>
 
-          <div className="mt-3 flex items-center gap-2 text-xs">
-            <Users className="size-3.5 text-muted-foreground" />
-            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full transition-[width] duration-700", seat.bar)} style={{ width: `${pct}%` }} /></span>
-            <span className={cn("font-bold", seat.tone)}>{seat.text}</span>
+          <div className="mt-3.5 rounded-xl bg-muted/50 px-3 py-2">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="flex items-center gap-1.5 font-semibold text-foreground/80"><Users className="size-3.5 text-brand" /> Live seats</span>
+              <span className={cn("font-extrabold tabular-nums", seat.tone)}>{seat.text}</span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <span className={cn("block h-full rounded-full transition-[width] duration-700", seat.bar)} style={{ width: `${pct}%` }} />
+            </div>
           </div>
-          {d.note && <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{d.note}</p>}
-          <div className="mt-auto flex items-end justify-between gap-3 pt-4 transition-transform duration-300 group-hover:translate-y-0.5">
+
+          {d.note && <p className="mt-3 mb-4 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{d.note}</p>}
+
+          <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
             <div>
-              <p className="text-[0.7rem] text-muted-foreground">Per person</p>
-              <p className="font-display text-xl font-extrabold text-brand">{d.price ? formatINR(d.price) : "On request"}</p>
+              <p className="text-[0.68rem] font-medium text-muted-foreground">Per person</p>
+              <p className="font-display text-2xl leading-none font-extrabold text-brand">{d.price ? formatINR(d.price) : "On request"}</p>
             </div>
             <Link
               href={`/upcoming/${d.id}`}
               className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition",
+                "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold transition sm:text-sm",
                 full ? "border-2 border-foreground hover:bg-foreground hover:text-background" : "bg-primary text-primary-foreground hover:bg-sun hover:text-sun-foreground",
               )}
             >
@@ -114,33 +131,51 @@ export function UpcomingStrip() {
         </SectionHeading>
         <LinkButton href="/upcoming" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all upcoming <ArrowUpRight /></LinkButton>
       </div>
-      {departures.length ? (
-        <SwipeRail
-          label="Upcoming fixed departures"
-          className="mt-6 sm:mt-8"
-          hint="Swipe trips"
-          desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible lg:grid-cols-4"
-        >
-          {departures.slice(0, 6).map((d, i) => (
-            <motion.div
-              key={d.id}
-              className="w-[74vw] max-w-[285px] shrink-0 snap-start sm:w-auto sm:max-w-none"
-              initial={reduce ? false : { opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <DepartureCard d={d} className="h-full" />
-            </motion.div>
+      {departures.length === 1 ? (
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-8 lg:grid-cols-[370px_minmax(0,1fr)] lg:items-stretch">
+          <DepartureCard d={departures[0]} className="h-full" />
+          <StrangerTripsGuide variant="companion" />
+        </div>
+      ) : departures.length === 2 ? (
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-8 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:items-stretch">
+          {departures.map((d) => (
+            <DepartureCard key={d.id} d={d} className="h-full" />
           ))}
-        </SwipeRail>
+          <StrangerTripsGuide variant="companion" className="md:col-span-2 lg:col-span-1" />
+        </div>
+      ) : departures.length >= 3 ? (
+        <>
+          <SwipeRail
+            label="Upcoming fixed departures"
+            className="mt-6 sm:mt-8"
+            hint="Swipe trips"
+            desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible lg:grid-cols-3"
+          >
+            {departures.slice(0, 6).map((d, i) => (
+              <motion.div
+                key={d.id}
+                className="w-[78vw] max-w-[310px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                initial={reduce ? false : { opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <DepartureCard d={d} className="h-full" />
+              </motion.div>
+            ))}
+          </SwipeRail>
+          <StrangerTripsGuide variant="banner" className="mt-8" />
+        </>
       ) : (
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] border border-dashed bg-card p-6 sm:p-8">
-          <div>
-            <p className="font-display text-2xl font-extrabold">Next stranger trip dates dropping soon</p>
-            <p className="mt-1 text-sm text-muted-foreground">Want first access or a custom date for your group? Reach out on WhatsApp or explore our Domestic &amp; International tours.</p>
+        <div className="mt-8 space-y-6">
+          <StrangerTripsGuide variant="banner" />
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] border border-dashed bg-card p-6 sm:p-8">
+            <div>
+              <p className="font-display text-2xl font-extrabold">Next stranger trip dates dropping soon</p>
+              <p className="mt-1 text-sm text-muted-foreground">Want first access or a custom date for your group? Reach out on WhatsApp or explore our Domestic &amp; International tours.</p>
+            </div>
+            <LinkButton href="/upcoming" className="h-11 px-6">Check upcoming events <ArrowUpRight /></LinkButton>
           </div>
-          <LinkButton href="/upcoming" className="h-11 px-6">Check upcoming events <ArrowUpRight /></LinkButton>
         </div>
       )}
     </section>

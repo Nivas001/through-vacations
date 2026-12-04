@@ -12,11 +12,9 @@ import { BounceCards, type BounceCardItem } from "@/components/fx/bounce-cards";
 import { CardSwapShowcase, type SwapTrip } from "@/components/fx/card-swap-showcase";
 import { MagicBentoCard, MagicBentoGrid, ServicesBento } from "@/components/fx/magic-bento";
 import { PhotoMarquee } from "@/components/home/photo-marquee";
-import { RouteGlobe, type GlobeStop } from "@/components/home/route-globe";
 import { FlightSteps } from "@/components/home/flight-steps";
 import { StatsWaves } from "@/components/home/stats-waves";
 import { BoardingPassCta } from "@/components/home/boarding-pass-cta";
-import { geo } from "@/lib/mock/geo";
 import { Offices } from "@/components/contact/offices";
 import { RecentlyViewed } from "@/components/packages/recently-viewed";
 import { OffersStrip } from "@/components/offers/offers";
@@ -87,9 +85,6 @@ const gate: { slug: string; place: string; image: string; alt: string }[] = [
 export default async function HomePage() {
   const all = await getPackages();
   const destinations = [...new Set(all.map((p) => p.destination))];
-  const stops: GlobeStop[] = all
-    .filter((p) => p.facts && geo[p.slug])
-    .map((p) => ({ slug: p.slug, title: p.title, code: p.facts!.code, region: p.region, flight: p.facts!.fromChennai, months: p.bestMonths.slice(0, 4).map((m) => monthName(m).slice(0, 3)).join(", "), location: geo[p.slug] }));
   const countries = new Set(all.filter((p) => p.region === "International").map((p) => (p.slug === "phuket-krabi" || p.slug === "bangkok-pattaya" ? "Thailand" : p.destination))).size + 1;
   const stats = [
     { value: all.length, label: "Domestic & international tours" },
@@ -265,8 +260,6 @@ export default async function HomePage() {
       <LiveDestinationRail />
 
       <PhotoMarquee packages={all} />
-
-      <RouteGlobe stops={stops} />
 
       <StatsWaves stats={stats} />
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArtPassport } from "@/components/illustrations";
 import { PageIntro } from "@/components/layout/page-intro";
 import { UpcomingBoard } from "@/components/departures/departures";
+import { StrangerTripsGuide } from "@/components/departures/stranger-trips-guide";
 
 export const metadata: Metadata = {
   title: "Upcoming Events — Stranger & Group Trips",
@@ -11,10 +12,13 @@ export const metadata: Metadata = {
 export default function UpcomingPage() {
   return (
     <>
-      <PageIntro art={<ArtPassport />} eyebrow="Upcoming events · Stranger & group trips" title="Join our next *departure*">
-        Open to Solo travellers, Couples, Families, and Friends. Click any trip to inspect the full day-by-day itinerary, live available seats, and trip rules — then login when you&apos;re ready to block your seats and finalize on WhatsApp.
+      <PageIntro art={<ArtPassport />} eyebrow="Upcoming events · Stranger & group trips" title="Join our next *stranger trip*">
+        Curated limited-seat group trips for Solo travellers, Friends &amp; Couples. Click any upcoming drop to review the stranger trip rules first, check live seats, and hold your spot free for 48 hours.
       </PageIntro>
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6"><UpcomingBoard /></div>
+      <div className="mx-auto max-w-7xl space-y-12 px-4 pb-16 sm:px-6">
+        <StrangerTripsGuide variant="banner" />
+        <UpcomingBoard />
+      </div>
     </>
   );
 }

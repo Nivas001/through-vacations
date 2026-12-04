@@ -238,11 +238,46 @@ export function EventView({ id }: { id: string }) {
         </div>
       </section>
 
+      {/* Pictorial gallery + 4-step how joining works strip */}
+      <section className="mt-6 space-y-4">
+        {event.pkg.gallery && event.pkg.gallery.length > 0 && (
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+            {event.pkg.gallery.slice(0, 3).map((img, idx) => (
+              <div key={`${img}-${idx}`} className="relative aspect-[16/10] overflow-hidden rounded-2xl border bg-muted">
+                <Image
+                  src={img}
+                  alt={`${title} view ${idx + 1}`}
+                  fill
+                  sizes="(min-width:1024px) 33vw, 33vw"
+                  className="object-cover transition duration-500 hover:scale-105"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+          {[
+            { step: "01", title: "Read Trip Rules", desc: "Review batch rules & safety guidelines below" },
+            { step: "02", title: "Hold Free (48h)", desc: "Block seats online with ₹0 upfront payment" },
+            { step: "03", title: "Verify on WhatsApp", desc: "Quick ID check & advance via Puducherry desk" },
+            { step: "04", title: "Meet Your Crew", desc: "Join the WhatsApp group & board with your Captain" },
+          ].map((item) => (
+            <div key={item.step} className="rounded-2xl border bg-card p-3.5 sm:p-4">
+              <span className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">
+                Step {item.step}
+              </span>
+              <p className="mt-1 font-display text-sm font-extrabold sm:text-base">{item.title}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Main Content + Sticky Seat Blocker */}
-      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-8">
           {/* Rules & Conditions — shown prominently BEFORE applying */}
-          <section id="trip-rules" className="scroll-mt-24 rounded-3xl border-2 border-amber-500/40 bg-amber-500/[0.07] p-6 sm:p-8">
+          <section id="trip-rules" className="scroll-mt-24 rounded-3xl border-2 border-amber-500/40 bg-amber-500/[0.06] p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-amber-500/20 text-amber-700 dark:text-amber-300">
@@ -259,9 +294,9 @@ export function EventView({ id }: { id: string }) {
                 Limited {event.seatsTotal}-seat batch
               </span>
             </div>
-            <ul className="mt-5 grid gap-3 text-sm">
+            <ul className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
               {rules.map((r, i) => (
-                <li key={i} className="flex items-start gap-2.5">
+                <li key={i} className="flex items-start gap-2.5 rounded-2xl border border-amber-500/20 bg-background/85 p-3.5">
                   <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-amber-500/20 text-[0.65rem] font-extrabold text-amber-800 dark:text-amber-200">{i + 1}</span>
                   <span className="leading-relaxed text-foreground/90">{r}</span>
                 </li>
