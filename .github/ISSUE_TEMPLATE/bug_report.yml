@@ -1,0 +1,37 @@
+name: Website bug
+description: Report a reproducible problem with the Through Vacations website.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GitHub issues are public. Remove booking references, personal information and credentials from text or screenshots. For booking or account help, [contact the travel team](https://throughvacations.com/contact).
+  - type: input
+    id: page
+    attributes:
+      label: Affected page
+      placeholder: /packages
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Describe what you clicked or entered, using sample data if needed.
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Safari on iPhone
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or additional context

@@ -1,8 +1,21 @@
-# Through Vacations
+<p align="center">
+  <img src="public/icons/icon-192.png" width="64" height="64" alt="">
+</p>
 
-A travel planning and booking-request website for **Through Vacations Destinations LLP**, a travel agency based in Puducherry, India. Travellers can explore domestic and international holidays, request a tailored itinerary, or hold seats on a scheduled group trip. The travel team uses a sign-in-protected desk to manage requests, departures and published content.
+<h1 align="center">Through Vacations</h1>
 
-[Visit the live site](https://throughvacations.com/) · [Browse holidays](https://throughvacations.com/packages) · [Try Trip Shaper](https://throughvacations.com/trip-shaper)
+<p align="center">
+  The travel website and operations desk for <strong>Through Vacations Destinations LLP</strong> in Puducherry, India. Explore holidays, request a tailored itinerary or hold seats on a group trip.
+</p>
+
+<p align="center">
+  <a href="https://throughvacations.com/"><strong>Live website</strong></a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#how-it-was-built">Architecture</a> ·
+  <a href="#run-locally">Local setup</a> ·
+  <a href="#cloudflare-deployment">Deployment</a> ·
+  <a href="#copyright-and-credits">Copyright and credits</a>
+</p>
 
 [![Through Vacations homepage with the Phi Phi Islands hero and destination finder](docs/screenshots/home.webp)](https://throughvacations.com/)
 
@@ -104,6 +117,10 @@ npm run deploy:cloudflare -- --env production
 
 See the [OpenNext Cloudflare deployment guide](https://opennext.js.org/cloudflare/howtos/dev-deploy) for build and preview behaviour.
 
-## Image credits
+## Support and contributions
 
-The [site credits](https://throughvacations.com/credits) and [image source manifest](lib/mock/image-sources.json) list photography sources and licences. The site uses Through Vacations branding, illustrative destination photography and decorative travel artwork.
+For trip planning, booking or account help, [contact the travel team](https://throughvacations.com/contact). For website bugs or proposed changes, see the [contributing guide](CONTRIBUTING.md) or open a [website issue](https://github.com/Nivas001/through-vacations/issues/new/choose).
+
+## Copyright and credits
+
+Rights in the project's original code and content are reserved by their respective holders. Third-party components, fonts, photographs and map data retain their own terms. See the [copyright and permissions notice](LICENSE.md), [third-party notices](THIRD_PARTY_NOTICES.md) and [site image credits](https://throughvacations.com/credits).
