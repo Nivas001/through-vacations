@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 const moods = [
-  { label: "Solo", style: "Solo", img: "/media/vietnam.webp" },
+  { label: "Solo", style: "Solo", img: "/media/malaysia.webp" },
   { label: "Couples", style: "Couples", img: "/media/maldives.webp" },
   { label: "Honeymoon", style: "Honeymoon", img: "/media/bali.webp" },
   { label: "Family", style: "Family", img: "/media/singapore.webp" },
@@ -38,7 +38,7 @@ export default async function InternationalPage({ searchParams }: { searchParams
                 <Link href={`/international?style=${m.style}`} className="group relative block aspect-[3/5] overflow-hidden rounded-2xl">
                   <Image src={m.img} alt="" fill sizes="(min-width:1024px) 10vw, 20vw" className="object-cover transition duration-700 group-hover:scale-110" />
                   <span className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
-                  <span className="absolute inset-x-1 bottom-2 text-center text-[0.55rem] leading-tight font-bold text-white uppercase sm:text-xs">{m.label}</span>
+                  <span className="absolute inset-x-1 bottom-2 text-center text-[0.55rem] leading-tight font-bold text-white uppercase sm:text-[0.68rem]">{m.label}</span>
                 </Link>
               </li>
             ))}

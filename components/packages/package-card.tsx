@@ -32,11 +32,17 @@ export function PackageCard({ pkg, className, priority }: { pkg: TravelPackage; 
         <span className="glass-tag absolute top-3 left-3 rounded-full px-3 py-1 text-[0.7rem] font-bold tracking-wider uppercase">
           {pkg.region}
         </span>
-        {pkg.modes && pkg.modes.length > 0 && (
-          <span className="absolute bottom-3 left-3 rounded-full bg-sun px-2.5 py-1 font-mono text-[0.62rem] font-extrabold tracking-wider text-sun-foreground uppercase shadow-sm">
-            {pkg.modes.length} Modes · Slide Days
-          </span>
-        )}
+        {pkg.modes && pkg.modes.length > 0 && (() => {
+          const totalPlans = pkg.modes.reduce((sum, m) => sum + m.plans.length, 0);
+          const badgeText = pkg.modes.length > 1
+            ? `${totalPlans} Plans · Slide Days`
+            : `${totalPlans} Durations · Slide Days`;
+          return (
+            <span className="absolute bottom-3 left-3 rounded-full bg-sun px-2.5 py-1 font-mono text-[0.62rem] font-extrabold tracking-wider text-sun-foreground uppercase shadow-sm">
+              {badgeText}
+            </span>
+          );
+        })()}
         <span className="glass-tag absolute right-3 bottom-3 grid size-10 place-items-center rounded-full opacity-0 transition group-hover:opacity-100">
           <ArrowUpRight className="size-5" />
         </span>

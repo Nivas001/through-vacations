@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { getAuthEnv, getServerSession, isTeamMember } from "@/lib/auth/server";
-import { getPackage, shownPrice } from "@/lib/data/packages";
+import { getPackage, mergeWithStaticPackages, shownPrice } from "@/lib/data/packages";
 import { packages as defaultPackages } from "@/lib/mock/packages";
 import { branchForCity } from "@/lib/site";
 import type { Booking, Enquiry, TravelPackage } from "@/lib/types";
@@ -56,7 +56,7 @@ export async function GET(request: Request, { params }: Context) {
     if (resource === "departures") return output(await departures(await travelDb(), indiaDate()));
     if (resource === "packages") {
       const stored = await getStoredPackages(await travelDb());
-      return output(stored ?? defaultPackages);
+      return output(stored ? mergeWithStaticPackages(stored) : defaultPackages);
     }
     if (resource === "cms") {
       const key = url.searchParams.get("key");

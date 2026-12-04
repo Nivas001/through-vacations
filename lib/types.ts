@@ -50,6 +50,7 @@ export type PackageDurationDay = {
   day: number;
   title: string;
   subtitle?: string;
+  badge?: string;
   bullets: string[];
   stops?: string[];
   overnight?: string;
@@ -65,21 +66,73 @@ export type PackageDurationPlan = {
   minPax: number;
   priceBasis: string;
   summary: string;
+  stayBreakdown?: string;
+  mealsSummary?: string;
+  upgradeBadge?: string;
+  highlights?: string[];
   itinerary: PackageDurationDay[];
   inclusions: string[];
   exclusions: string[];
 };
 
+export type PackageVehicleKind =
+  | "scooter"
+  | "car"
+  | "transfer-car"
+  | "solo"
+  | "couple"
+  | "family"
+  | "friends"
+  | "group";
+
 export type PackageMode = {
   id: string;
   label: string;
   shortLabel: string;
-  vehicleKind: "scooter" | "car" | "transfer-car";
+  vehicleKind: PackageVehicleKind;
+  transportLabel?: string;
   pickupDrop: string;
   subtitle: string;
   idealFor: string;
+  travellerPreset?: { type: TravellerType; adults: number; children: number };
   plans: PackageDurationPlan[];
   terms: string[];
+};
+
+export type SignatureVisual =
+  | {
+      kind: "elevation";
+      title: string;
+      subtitle: string;
+      stops: { name: string; elevationM: number; tag: string }[];
+    }
+  | {
+      kind: "coastal-zones";
+      title: string;
+      subtitle: string;
+      zones: { name: string; vibe: string; timing: string; highlight: string }[];
+    }
+  | {
+      kind: "twin-city";
+      title: string;
+      subtitle: string;
+      hubs: { name: string; role: string; tag: string; highlights: string[] }[];
+    }
+  | {
+      kind: "wildlife-heritage";
+      title: string;
+      subtitle: string;
+      pillars: { name: string; area: string; note: string; tag: string }[];
+    };
+
+export type DestinationSignature = {
+  epithet: string;
+  telemetry: string;
+  lead: string;
+  accent: "emerald" | "amber" | "sky" | "rose" | "indigo" | "teal";
+  visual: SignatureVisual;
+  localFlavours: { name: string; detail: string }[];
+  insiderTip: { title: string; body: string };
 };
 
 export type TravelPackage = {
@@ -111,8 +164,10 @@ export type TravelPackage = {
   itinerary: ItineraryDay[];
   /** Optional multi-mode & duration-slider tiers supplied directly by Through Vacations. */
   modes?: PackageMode[];
+  modeSelectorLabel?: string;
   priceNotes?: string[];
   optionalSightseeing?: { title: string; note: string }[];
+  destinationSignature?: DestinationSignature;
   /** Optional extra note added by Admin; rendered on the website only when non-empty. */
   extraDetailsTitle?: string;
   extraDetailsBody?: string;

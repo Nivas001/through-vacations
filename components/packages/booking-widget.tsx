@@ -16,12 +16,13 @@ const TRAVELLER_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
 
 export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeTier?: ActiveTierSelection }) {
   const router = useRouter();
+  const preset = activeTier?.mode.travellerPreset;
   const [travellerType, setTravellerType] = useState<TravellerType>(
-    pkg.styles.includes("Honeymoon") || pkg.styles.includes("Couples") ? "Couples" : "Family",
+    preset?.type ?? (pkg.styles.includes("Honeymoon") || pkg.styles.includes("Couples") ? "Couples" : "Family"),
   );
   const [date, setDate] = useState("");
-  const [adults, setAdults] = useState(2);
-  const [children, setChildren] = useState(0);
+  const [adults, setAdults] = useState(preset?.adults ?? 2);
+  const [children, setChildren] = useState(preset?.children ?? 0);
   const price = activeTier ? activeTier.plan.pricePerPerson : shownPrice(pkg);
   const total = activeTier ? price! * (adults + children) : estimate(pkg, adults, children);
 

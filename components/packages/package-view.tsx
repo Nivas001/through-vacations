@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ItineraryExplorer } from "@/components/packages/itinerary-explorer";
+import { DestinationSignatureShowcase } from "@/components/packages/destination-signature";
 import { PackageOverview, PackagePlanPicker, TieredPackageExplorer, type ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
 import { CustomInquiryCard } from "@/components/packages/custom-inquiry-card";
 import { getRomance } from "@/lib/mock/romance";
@@ -69,19 +70,21 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
       : undefined;
 
   const bookingPanel = (
-    <aside aria-label="Trip planning and booking" className="card-lift min-w-0 self-start rounded-3xl border bg-card p-5 sm:p-6 lg:col-start-2 lg:row-start-1 lg:row-span-full print:hidden">
+    <aside aria-label="Trip planning and booking" className="card-lift min-w-0 self-start rounded-3xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:row-span-full print:hidden">
       {activeTier && (
         <PackagePlanPicker
           modes={modes}
           mode={activeTier.mode}
+          modeSelectorLabel={pkg.modeSelectorLabel}
           planIndex={safePlanIdx}
           onSelectMode={setSelectedModeId}
           onSelectPlanIndex={setSelectedPlanIndex}
         />
       )}
-      <BookingWidget pkg={pkg} activeTier={activeTier} />
+      <BookingWidget key={activeTier?.mode.id ?? pkg.slug} pkg={pkg} activeTier={activeTier} />
       <CustomInquiryCard
         destinationTitle={pkg.title}
+        region={pkg.region}
         modeLabel={activeTier?.mode.label}
         durationLabel={activeTier?.plan.durationLabel ?? pkg.durationLabel}
         optionLabel={activeTier?.optionLabel}
@@ -158,10 +161,22 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
         {activeTier && bookingPanel}
 
         <div className="min-w-0 space-y-10 lg:col-start-1">
+          {pkg.destinationSignature && (
+            <DestinationSignatureShowcase
+              destination={pkg.destination}
+              signature={pkg.destinationSignature}
+              activePlan={activePlan}
+            />
+          )}
+
           {activeTier ? (
             <TieredPackageExplorer
+              modes={modes}
               mode={activeTier.mode}
               plan={activeTier.plan}
+              planIndex={safePlanIdx}
+              onSelectMode={setSelectedModeId}
+              onSelectPlanIndex={setSelectedPlanIndex}
               photos={photos}
               packageSlug={pkg.slug}
               selectedOptionId={selectedOptionId}

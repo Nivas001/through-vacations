@@ -7,6 +7,33 @@ import { monthName } from "../site";
 
 let catalogCache: { data: TravelPackage[]; expiresAt: number } | null = null;
 
+/**
+ * Merges a D1-stored CMS package list with the static catalogue so newly shipped
+ * destinations (e.g. Chikkamagaluru, Kodaikanal) and newly upgraded tiered modes /
+ * destination signatures appear automatically while preserving admin edits.
+ */
+export function mergeWithStaticPackages(stored: TravelPackage[]): TravelPackage[] {
+  const staticBySlug = new Map(staticPackages.map((p) => [p.slug, p]));
+  const storedSlugs = new Set(stored.map((p) => p.slug));
+  const merged = stored.map((item) => {
+    const base = staticBySlug.get(item.slug);
+    if (!base) return item;
+    return {
+      ...item,
+      modes: item.modes?.length ? item.modes : base.modes,
+      modeSelectorLabel: item.modeSelectorLabel ?? base.modeSelectorLabel,
+      priceNotes: item.priceNotes?.length ? item.priceNotes : base.priceNotes,
+      optionalSightseeing: item.optionalSightseeing?.length ? item.optionalSightseeing : base.optionalSightseeing,
+      destinationSignature: item.destinationSignature ?? base.destinationSignature,
+      facts: item.facts ?? base.facts,
+    };
+  });
+  for (const pkg of staticPackages) {
+    if (!storedSlugs.has(pkg.slug)) merged.push(pkg);
+  }
+  return merged;
+}
+
 async function loadCatalog(): Promise<TravelPackage[]> {
   if (process.env.NEXT_PHASE === "phase-production-build") return staticPackages;
   const now = Date.now();
@@ -17,8 +44,9 @@ async function loadCatalog(): Promise<TravelPackage[]> {
     if (db) {
       const stored = await getStoredPackages(db);
       if (stored && stored.length > 0) {
-        catalogCache = { data: stored, expiresAt: now + 60_000 };
-        return stored;
+        const merged = mergeWithStaticPackages(stored);
+        catalogCache = { data: merged, expiresAt: now + 60_000 };
+        return merged;
       }
     }
   } catch {

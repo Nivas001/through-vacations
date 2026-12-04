@@ -131,6 +131,58 @@ export const romance: Romance[] = [
     touches: ["Heritage villa stay", "Candlelit rooftop dinner", "Bike tour for two", "A sunrise photo walk"],
     honest: "Pondicherry is small. It is perfect for a short getaway, and for a longer honeymoon it works best as the first or last stop.",
   },
+  {
+    slug: "chikkamagaluru",
+    line: "Shaded coffee slopes, silent lakes and cloud-top peaks.",
+    vibes: ["green"],
+    dates: [
+      { title: "Hirekolale Lake at golden hour", when: "Sunset", text: "Still water reflecting the Western Ghats ridges with almost no noise around you. Bring jackets and hot estate coffee." },
+      { title: "Morning mist at Mullayanagiri", when: "Morning", text: "Climb Karnataka's highest peak early before the clouds thicken — wind, green valleys, and crisp highland air." },
+      { title: "Walk an Arabica coffee estate", when: "Afternoon", text: "Stroll beneath silver oaks and pepper vines, smell freshly roasted beans, and buy a bag straight from the hills." },
+      { title: "4×4 jeep ride to Jhari Falls", when: "Afternoon", text: "A bumpy, laughing estate ride ending at a cold white cascade tucked deep inside the forest." },
+    ],
+    touches: ["Estate homestay or hill resort upgrade", "Private bonfire evening", "Guided coffee tasting", "Room flower setup"],
+    honest: "Peaks like Mullayanagiri can get foggy in monsoon afternoons. Starting mornings early gives you the clearest views.",
+  },
+  {
+    slug: "kodaikanal",
+    line: "Pine mist, cliffside walks and quiet alpine meadows.",
+    vibes: ["green"],
+    dates: [
+      { title: "Tandem cycling around Kodaikanal Lake", when: "Morning", text: "Pedal the misty 5 km star-shaped loop, stop for hot buttered corn, and take a slow rowboat onto the water." },
+      { title: "Walk Coaker's Walk above the clouds", when: "Afternoon", text: "A narrow cliffside promenade where valleys disappear into white mist and reappear minutes later." },
+      { title: "Pine Forest & Pillar Rocks", when: "Afternoon", text: "Tall silent pines, cool earth, and dramatic 122-metre granite spires rising from the gorge." },
+      { title: "Escape to Poombarai & Mannavanur", when: "All day", text: "Leave town behind for terraced garlic hillsides and peaceful alpine meadows by Mannavanur Lake." },
+    ],
+    touches: ["Valley-view room upgrade", "Bonfire night", "Homemade chocolate & artisan cheese hamper", "Private lakeside transfer"],
+    honest: "Weekends near Kodaikanal Lake get busy; the 2N/3D plan's Day 3 drive to Poombarai and Mannavanur is where the real quiet lives.",
+  },
+  {
+    slug: "malaysia",
+    line: "Glowing twin towers by night, cool highland clouds by day.",
+    vibes: ["culture", "green"],
+    dates: [
+      { title: "KLCC Park fountain show at night", when: "Night", text: "Watch the Petronas Twin Towers light up over the reflecting pool with a cool evening breeze." },
+      { title: "Glide above the rainforest to Genting", when: "Morning", text: "Take the Awana SkyWay cable car over emerald mountain canopies up to 1,760 metres." },
+      { title: "Sunset from KL Tower Observation Deck", when: "Sunset", text: "See the entire Kuala Lumpur skyline shift from gold to electric neon from 360° above the city." },
+      { title: "Lakeside walk in Putrajaya", when: "Afternoon", text: "Rose-tinted Putra Mosque mirrored across a calm lake — serene and unhurried." },
+    ],
+    touches: ["4-star Kuala Lumpur hotel upgrade", "Skyline rooftop dinner reservation", "Overnight Genting Highlands resort stay", "Private airport & city car"],
+    honest: "Every Malaysia plan is a land package (flights excluded). Book early if you want Petronas Skybridge observation slots.",
+  },
+  {
+    slug: "bangkok-pattaya",
+    line: "Turquoise island mornings, golden temples and candlelit river cruises.",
+    vibes: ["water", "culture"],
+    dates: [
+      { title: "Speedboat out to Coral Island (Koh Larn)", when: "Morning", text: "Trade city buzz for clear turquoise bays, white sand, and slow swims off Pattaya." },
+      { title: "Golden hour at the Sanctuary of Truth", when: "Afternoon", text: "An extraordinary hand-carved wooden pavilion perched right above the sea." },
+      { title: "Chao Phraya River Dinner Cruise", when: "Night", text: "Drift past glowing Wat Arun and the Grand Palace over dinner and live music on the water." },
+      { title: "Couple spa & beachside dinner in Pattaya", when: "Night", text: "Unwind with an optional Thai aromatherapy massage followed by fresh seafood by the waves." },
+    ],
+    touches: ["Romantic beachside dinner add-on", "Thai couples' spa booking", "4-star / 5-star beachfront upgrade", "Private BKK–Pattaya transfers"],
+    honest: "Traffic in Bangkok can be lively — our 4N/5D and 5N/6D splits give you far more breathing room between Pattaya and the capital.",
+  },
 ];
 
 export const getRomance = (slug: string) => romance.find((r) => r.slug === slug);

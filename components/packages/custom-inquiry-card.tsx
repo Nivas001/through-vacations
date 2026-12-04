@@ -7,30 +7,43 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { COMPANY, formatINR, whatsappLink } from "@/lib/site";
+import type { Region } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const CUSTOM_CHIPS = [
+const DOMESTIC_CHIPS = [
   { label: "Extra nights", request: "4+ Nights / Custom Days" },
   { label: "Resort upgrade", request: "4★ / Resort Upgrade" },
   { label: "Other pickup city", request: "Different Pickup City" },
-  { label: "Boating or toy train", request: "Add Boating / Toy Train" },
+  { label: "Jeep / boating / train", request: "Add 4×4 Jeep / Boating / Toy Train" },
   { label: "Group vehicle", request: "Group (4+ Pax) / Tempo Traveller" },
   { label: "Honeymoon extras", request: "Honeymoon Decor & Dinner" },
 ] as const;
 
+const INTERNATIONAL_CHIPS = [
+  { label: "Add return flights", request: "Include Return Flights" },
+  { label: "Visa & insurance", request: "Visa Assistance & Travel Insurance" },
+  { label: "4★ / 5★ upgrade", request: "4★ / 5★ Hotel Upgrade" },
+  { label: "Extra nights", request: "Extend Trip Duration" },
+  { label: "Theme parks & cruises", request: "Add Theme Park / Cruise / Water Sports" },
+  { label: "Honeymoon extras", request: "Honeymoon Decor & Romantic Dinner" },
+] as const;
+
 export function CustomInquiryCard({
   destinationTitle,
+  region,
   modeLabel,
   durationLabel,
   optionLabel,
   startingPrice,
 }: {
   destinationTitle: string;
+  region?: Region;
   modeLabel?: string;
   durationLabel: string;
   optionLabel?: string;
   startingPrice?: number | null;
 }) {
+  const chips = region === "International" ? INTERNATIONAL_CHIPS : DOMESTIC_CHIPS;
   const [selectedChips, setSelectedChips] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [showEmailForm, setShowEmailForm] = useState(false);
@@ -109,7 +122,7 @@ export function CustomInquiryCard({
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Trip customisations">
-        {CUSTOM_CHIPS.map(({ label, request }) => {
+        {chips.map(({ label, request }) => {
           const on = selectedChips.includes(request);
           const Icon = on ? Check : Plus;
           return (
