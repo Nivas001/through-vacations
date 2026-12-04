@@ -12,6 +12,8 @@ export type TestimonialItem = {
   sortOrder: number;
   published: boolean;
   createdAt: string;
+  travelerId?: string | null;
+  bookingReference?: string | null;
 };
 
 /** Verified Google Reviews & real customer trip photos supplied by Through Vacations. */

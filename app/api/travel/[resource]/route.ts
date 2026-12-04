@@ -1,22 +1,23 @@
 import type { z } from "zod";
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { getAuthEnv, getServerSession, isTeamMember } from "@/lib/auth/server";
 import { getPackage, shownPrice } from "@/lib/data/packages";
 import { packages as defaultPackages } from "@/lib/mock/packages";
 import { branchForCity } from "@/lib/site";
 import type { Booking, Enquiry, TravelPackage } from "@/lib/types";
 import { ACHIEVEMENT_SLUGS, evaluateAchievementsForUser, evaluateSeasonalCheckIn } from "@/lib/travel/achievements";
 import {
-  chatMessages, chatThreads, departures, getActiveDepartureHold, getCmsCollection, getCustomersDirectory,
-  getDeparture, getRequestByReference, getRequestTravelerId, getStoredPackages, getUserAchievements,
-  getUserProfile, getUserSaved, grantAchievement, insertRequest, mergeUserSaved, messageInsert,
-  normalizeContact, previousSubmission, readRequest, recordPayment, removePayment, requests,
-  revokeAchievement, saveCmsCollection, saveDeparture, saveStoredPackages, saveTripMeta,
-  saveUserProfile, toggleUserSaved, travelDb,
+  chatMessages, chatThreads, createCustomerReview, departures, getActiveDepartureHold, getCmsCollection,
+  getCustomersDirectory, getDeparture, getRequestByReference, getRequestTravelerId, getStoredPackages,
+  getUserAchievements, getUserProfile, getUserSaved, getUserSubmittedReviews, grantAchievement, insertRequest,
+  mergeUserSaved, messageInsert, normalizeContact, previousSubmission, readRequest, recordPayment,
+  removePayment, requests, revokeAchievement, saveCmsCollection, saveDeparture, saveStoredPackages,
+  saveTripMeta, saveUserProfile, toggleUserSaved, travelDb,
 } from "@/lib/travel/db";
-import { dispatchLeadNotifications, dispatchTripUpdateEmail } from "@/lib/travel/notify";
+import { runExpiredHoldCheck, type HoldMonitorEnv } from "@/lib/travel/hold-monitor";
+import { dispatchLeadNotifications, dispatchReviewSubmittedEmail, dispatchTripUpdateEmail } from "@/lib/travel/notify";
 import {
-  bookingInput, chatInput, departureInput, paymentCreateInput, profileUpdateInput, quoteInput,
-  referenceInput, statusInput, teamChatInput, tripMetaUpdateInput,
+  bookingInput, chatInput, customerReviewInput, departureInput, paymentCreateInput, profileUpdateInput,
+  quoteInput, referenceInput, statusInput, teamChatInput, tripMetaUpdateInput,
 } from "@/lib/travel/schemas";
 import { bookingStates, indiaDate, quoteStates, requestStatusLabels, type CmsKey, type TravelRequest } from "@/lib/travel/types";
 
@@ -25,7 +26,7 @@ const output = (data: unknown, status = 200) => Response.json(data, { status, he
 const error = (message: string, status = 400) => output({ error: message }, status);
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
-const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "customers", "inbox", "reply"];
+const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "customers", "inbox", "reply", "hold-check"];
 const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "faqs", "stories", "gallery", "settings"];
 
 function isCmsKey(v: string | null): v is CmsKey {
@@ -36,6 +37,7 @@ function failed(cause: unknown) {
   const message = cause instanceof Error ? cause.message : "";
   if (message.includes("travel_capacity")) return error("There aren't enough available seats left for this request. Refresh to see the latest availability.", 409);
   if (message.includes("travel_requests_one_active_per_departure")) return error("You already have seats blocked on this upcoming trip. Check your Profile or message us on WhatsApp to adjust your seats.", 409);
+  if (message.includes("travel_testimonials_booking_ref_uidx")) return error("You have already submitted a review for this trip.", 409);
   if (message.includes("travel_departure_in_use")) return error("This trip has requests. Add a new date or close this departure to changes.", 409);
   if (message.includes("FOREIGN KEY constraint failed")) return error("This departure has requests. Hide it to remove it from the website.", 409);
   console.error("Travel API request failed", cause);
@@ -72,12 +74,13 @@ export async function GET(request: Request, { params }: Context) {
     switch (resource) {
       case "account": {
         await evaluateSeasonalCheckIn(db, userId);
-        const [feed, profile, achievements] = await Promise.all([
+        const [feed, profile, achievements, reviewedBookings] = await Promise.all([
           requests(db, userId, offset(url), false),
           getUserProfile(db, userId),
           getUserAchievements(db, userId),
+          getUserSubmittedReviews(db, userId),
         ]);
-        return output({ ...feed, profile, achievements });
+        return output({ ...feed, profile, achievements, reviewedBookings });
       }
       case "saved": return output({ slugs: await getUserSaved(db, userId) });
       case "achievements": {
@@ -236,6 +239,52 @@ export async function POST(request: Request, { params }: Context) {
         if (!input.success || !userId) return error("Enter a valid phone number and city.");
         await saveUserProfile(db, userId, input.data.phone, input.data.city);
         return output({ ok: true, ...input.data });
+      }
+      case "review": {
+        const input = customerReviewInput.safeParse(body);
+        if (!input.success || !userId) return error(input.error?.issues[0]?.message ?? "Please complete your review rating and text.");
+        const ref = input.data.reference.toUpperCase();
+        const ownerRow = await db
+          .prepare("SELECT traveler_id, kind, status, details FROM travel_requests WHERE reference = ?")
+          .bind(ref)
+          .first<{ traveler_id: string | null; kind: string; status: string; details: string }>();
+        if (!ownerRow || ownerRow.traveler_id !== userId || ownerRow.kind !== "booking") {
+          return error("We couldn't find that booking on your account.", 404);
+        }
+        if (ownerRow.status !== "completed") {
+          return error("Reviews can be submitted once your trip is marked completed.", 409);
+        }
+        const booking = JSON.parse(ownerRow.details) as Booking;
+        const storedPkgs = await getStoredPackages(db);
+        const pkg = (storedPkgs ?? defaultPackages).find((p) => p.slug === booking.packageSlug);
+        const customerName = session?.user?.name || booking.lead.name || "Traveller";
+        const destination = pkg?.destination || booking.packageTitle;
+        const tripDuration = pkg?.durationLabel || "";
+        const created = await createCustomerReview(db, {
+          userId,
+          bookingReference: ref,
+          customerName,
+          destination,
+          tripDuration,
+          travelDate: booking.startDate || "",
+          rating: input.data.rating,
+          quote: input.data.quote,
+          photos: input.data.photos,
+        });
+        await dispatchReviewSubmittedEmail({
+          customerName,
+          destination,
+          bookingReference: ref,
+          rating: input.data.rating,
+          quote: input.data.quote,
+        });
+        return output({ ok: true, id: created.id, published: false }, 201);
+      }
+      case "hold-check": {
+        const authEnv = await getAuthEnv();
+        const forceEmail = Boolean(body && typeof body === "object" && (body as { forceEmail?: boolean }).forceEmail);
+        const result = await runExpiredHoldCheck(authEnv as unknown as HoldMonitorEnv, { forceEmail });
+        return output(result);
       }
       case "cms": {
         if (!body || typeof body !== "object") return error("Invalid CMS payload.");

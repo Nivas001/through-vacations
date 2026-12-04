@@ -209,3 +209,44 @@ export async function dispatchPasswordResetEmail(input: { email: string; name?: 
     console.error("Password reset email failed", cause);
   }
 }
+
+export async function dispatchReviewSubmittedEmail(input: {
+  customerName: string;
+  destination: string;
+  bookingReference: string;
+  rating: number;
+  quote: string;
+}) {
+  try {
+    const { apiKey, from, deskTo, ctx } = await getResendConfig();
+    if (!apiKey) {
+      console.info(JSON.stringify({ event: "customer_review_submitted", reference: input.bookingReference, emailConfigured: false }));
+      return;
+    }
+
+    const work = async () => {
+      const stars = "★".repeat(Math.max(1, Math.min(5, input.rating)));
+      const html = `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#111827">
+          <p style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1e4be6;margin:0">${COMPANY.brand} · Pending Customer Review</p>
+          <h2 style="margin:8px 0 12px;font-size:22px">${esc(input.customerName)} reviewed ${esc(input.destination)}</h2>
+          <p style="margin:0 0 8px"><strong>Booking Ref:</strong> ${esc(input.bookingReference)} · <strong>Rating:</strong> <span style="color:#d97706">${stars}</span> (${input.rating}/5)</p>
+          <blockquote style="margin:12px 0 20px;padding:12px 16px;border-left:4px solid #1e4be6;background:#f8fafc;color:#374151;line-height:1.6">${esc(input.quote)}</blockquote>
+          <p style="margin:0 0 16px;font-size:13px;color:#4b5563">Approving and publishing this review in Admin Travel Desk will automatically showcase it on the site and unlock the traveller's <strong>Trip Stories</strong> holographic badge.</p>
+          <p style="margin:0"><a href="${siteUrl}/admin/website" style="display:inline-block;background:#1e4be6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Review &amp; Approve in Travel Desk</a></p>
+        </div>
+      `;
+      await sendResend(apiKey, {
+        from,
+        to: [deskTo],
+        subject: `[REVIEW PENDING] ${input.customerName} · ${input.destination} (${input.rating}★)`,
+        html,
+      });
+    };
+
+    if (ctx?.waitUntil) ctx.waitUntil(work());
+    else void work();
+  } catch (cause) {
+    console.error("Review submitted notification failed", cause);
+  }
+}

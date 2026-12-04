@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "through-vacations-preview",
-  "main": ".open-next/worker.js",
+  "main": "custom-worker.ts",
   "compatibility_date": "2026-12-03",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": {
@@ -41,6 +41,9 @@
       "routes": [
         { "pattern": "throughvacations.com", "custom_domain": true }
       ],
+      "triggers": {
+        "crons": ["0 */6 * * *"]
+      },
       "vars": {
         "NEXT_PUBLIC_SITE_URL": "https://throughvacations.com",
         "BETTER_AUTH_URL": "https://throughvacations.com",

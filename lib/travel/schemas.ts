@@ -161,6 +161,13 @@ export const profileUpdateInput = z.object({
   city: text.max(100),
 });
 
+export const customerReviewInput = z.object({
+  reference: text.min(4).max(40),
+  rating: z.number().int().min(1).max(5),
+  quote: text.min(20, "Share at least a couple sentences about your trip (20+ characters).").max(2000),
+  photos: z.array(z.string().trim().min(1).max(600_000)).max(4).optional().default([]),
+});
+
 export const referenceInput = z.object({ reference: text.min(4).max(40), contact: text.min(7).max(254) });
 export const statusInput = z.object({ reference: text.min(4).max(40), status: z.enum([...bookingStates, ...quoteStates]) });
 export const chatInput = z.object({ id: requestKey, body: text.min(1).max(2000) });

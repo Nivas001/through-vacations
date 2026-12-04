@@ -361,6 +361,61 @@ export async function getRequestTravelerId(db: TravelDb, reference: string): Pro
   return row?.traveler_id ?? null;
 }
 
+export async function getUserSubmittedReviews(db: TravelDb, userId: string): Promise<Record<string, { id: string; published: boolean }>> {
+  try {
+    const { results } = await db
+      .prepare("SELECT id, booking_reference, published FROM travel_testimonials WHERE traveler_id = ? AND booking_reference IS NOT NULL AND booking_reference != ''")
+      .bind(userId)
+      .all<{ id: string; booking_reference: string; published: number }>();
+    const map: Record<string, { id: string; published: boolean }> = {};
+    for (const r of results) {
+      map[r.booking_reference] = { id: r.id, published: Boolean(r.published) };
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export async function createCustomerReview(
+  db: TravelDb,
+  input: {
+    userId: string;
+    bookingReference: string;
+    customerName: string;
+    destination: string;
+    tripDuration: string;
+    travelDate: string;
+    rating: number;
+    quote: string;
+    photos: string[];
+  },
+) {
+  const id = `rev-cust-${crypto.randomUUID().slice(0, 12)}`;
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO travel_testimonials
+       (id, customer_name, destination, trip_duration, travel_date, rating, quote, source, photos, featured, sort_order, published, traveler_id, booking_reference, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'Verified Traveller', ?, 0, 50, 0, ?, ?, ?)`,
+    )
+    .bind(
+      id,
+      input.customerName,
+      input.destination,
+      input.tripDuration,
+      input.travelDate,
+      input.rating,
+      input.quote,
+      JSON.stringify(input.photos),
+      input.userId,
+      input.bookingReference,
+      now,
+    )
+    .run();
+  return { id, createdAt: now };
+}
+
 export async function getCustomersDirectory(db: TravelDb): Promise<CustomerSummary[]> {
   const [usersRes, profilesRes, reqsRes, paysRes, achRes] = await Promise.all([
     db.prepare("SELECT id, name, email, role, created_at FROM user ORDER BY created_at DESC LIMIT 200")

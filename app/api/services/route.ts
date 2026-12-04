@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getServerSession, isTeamMember } from "@/lib/auth/server";
 import { branchForCity } from "@/lib/site";
-import { travelDb } from "@/lib/travel/db";
+import { grantAchievement, travelDb } from "@/lib/travel/db";
 import { dispatchLeadNotifications } from "@/lib/travel/notify";
 
 const out = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -158,6 +158,8 @@ function formatTestimonial(r: Record<string, unknown>) {
     sortOrder: Number(r.sortOrder ?? 100),
     published: Boolean(r.published ?? 1),
     createdAt: String(r.createdAt ?? ""),
+    travelerId: typeof r.travelerId === "string" && r.travelerId ? r.travelerId : null,
+    bookingReference: typeof r.bookingReference === "string" && r.bookingReference ? r.bookingReference : null,
   };
 }
 
@@ -186,7 +188,7 @@ export async function GET(request: Request) {
 
     if (kind === "all_testimonials") {
       const { results } = await db
-        .prepare("SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, created_at AS createdAt FROM travel_testimonials ORDER BY featured DESC, sort_order ASC, created_at DESC LIMIT 150")
+        .prepare("SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, traveler_id AS travelerId, booking_reference AS bookingReference, created_at AS createdAt FROM travel_testimonials ORDER BY published ASC, featured DESC, sort_order ASC, created_at DESC LIMIT 150")
         .all<Record<string, unknown>>();
       return out({ testimonials: results.map(formatTestimonial) });
     }
@@ -343,6 +345,16 @@ export async function PATCH(request: Request) {
         .prepare("UPDATE travel_testimonials SET customer_name = ?, destination = ?, trip_duration = ?, travel_date = ?, rating = ?, quote = ?, source = ?, photos = ?, featured = ?, sort_order = ?, published = ? WHERE id = ?")
         .bind(p.data.customerName, p.data.destination, p.data.tripDuration, p.data.travelDate, p.data.rating, p.data.quote, p.data.source || "Google Reviews", JSON.stringify(p.data.photos), p.data.featured ? 1 : 0, p.data.sortOrder, p.data.published ? 1 : 0, p.data.id)
         .run();
+      if (p.data.published) {
+        const linked = await db
+          .prepare("SELECT traveler_id, booking_reference FROM travel_testimonials WHERE id = ?")
+          .bind(p.data.id)
+          .first<{ traveler_id: string | null; booking_reference: string | null }>()
+          .catch(() => null);
+        if (linked?.traveler_id) {
+          await grantAchievement(db, linked.traveler_id, "trip-stories", linked.booking_reference || p.data.id, "system").catch(() => {});
+        }
+      }
       return out({ ok: true });
     }
 

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
-import { Eye, EyeOff, Home, ImagePlus, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Home, ImagePlus, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,6 +77,7 @@ export function TestimonialsAdminManager() {
   }, [version]);
 
   const featuredCount = reviews.filter((r) => r.published && r.featured).length;
+  const pendingCount = reviews.filter((r) => !r.published && Boolean(r.bookingReference)).length;
 
   async function saveDraft(e: React.FormEvent) {
     e.preventDefault();
@@ -156,9 +157,16 @@ export function TestimonialsAdminManager() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-5">
         <div>
-          <h2 className="font-display text-xl font-extrabold">Customer Testimonials ({reviews.length})</h2>
+          <h2 className="font-display text-xl font-extrabold">
+            Customer Testimonials ({reviews.length})
+            {pendingCount > 0 && (
+              <span className="ml-2 rounded-full bg-amber-500/20 px-2.5 py-0.5 align-middle text-xs font-extrabold text-amber-800 dark:text-amber-300">
+                {pendingCount} pending approval
+              </span>
+            )}
+          </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Pin up to <strong>3 testimonials</strong> to appear on the homepage ({featuredCount} pinned now). Add photos, edit copy, hide, or delete anytime.
+            Feature verified reviews in the Homepage Flex Carousel ({featuredCount} featured now). Approving a customer-submitted review automatically unlocks their <strong>Trip Stories</strong> badge.
           </p>
         </div>
         <Button onClick={() => { setError(""); setDraft({ ...emptyDraft }); }}>
@@ -235,7 +243,7 @@ export function TestimonialsAdminManager() {
           <div className="flex flex-wrap items-center gap-5 text-sm font-semibold">
             <label className="flex cursor-pointer items-center gap-2">
               <input type="checkbox" checked={draft.featured} onChange={(e) => setDraft({ ...draft, featured: e.target.checked })} className="size-4 accent-primary" />
-              Show on Homepage (top 3 featured)
+              Feature in Homepage Flex Carousel
             </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input type="checkbox" checked={draft.published} onChange={(e) => setDraft({ ...draft, published: e.target.checked })} className="size-4 accent-primary" />
@@ -254,24 +262,42 @@ export function TestimonialsAdminManager() {
 
       {/* Existing Testimonials List */}
       <ul className="grid gap-3">
-        {reviews.map((r) => (
-          <li key={r.id} className={cn("rounded-2xl border bg-card p-5 transition", !r.published && "opacity-60")}>
+        {reviews.map((r) => {
+          const isPendingCustomer = !r.published && Boolean(r.bookingReference);
+          return (
+          <li key={r.id} className={cn("rounded-2xl border bg-card p-5 transition", isPendingCustomer ? "border-amber-500/50 bg-amber-500/[0.04]" : !r.published && "opacity-60")}>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-display text-lg font-extrabold">{r.customerName}</p>
                   <span className="text-xs font-semibold text-brand">{r.destination}{r.tripDuration ? ` · ${r.tripDuration}` : ""}</span>
-                  {r.featured && <span className="rounded-full bg-sun px-2.5 py-0.5 text-[10px] font-extrabold text-sun-foreground uppercase">Homepage</span>}
-                  {!r.published && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-bold uppercase">Hidden</span>}
+                  {isPendingCustomer && (
+                    <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800 uppercase dark:text-amber-300">
+                      Pending Customer Review · {r.bookingReference}
+                    </span>
+                  )}
+                  {r.featured && r.published && <span className="rounded-full bg-sun px-2.5 py-0.5 text-[10px] font-extrabold text-sun-foreground uppercase">Homepage</span>}
+                  {!r.published && !isPendingCustomer && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-bold uppercase">Hidden</span>}
                 </div>
                 <p className="mt-1 flex items-center gap-0.5 text-amber-500">
                   {Array.from({ length: r.rating }).map((_, i) => <Star key={i} className="size-3.5 fill-amber-400" />)}
-                  <span className="ml-2 text-xs text-muted-foreground">{r.photos.length} photo{r.photos.length === 1 ? "" : "s"} · order #{r.sortOrder}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{r.photos.length} photo{r.photos.length === 1 ? "" : "s"} · {r.source} · order #{r.sortOrder}</span>
                 </p>
                 <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{r.quote}</p>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
+                {isPendingCustomer && (
+                  <Button
+                    size="sm"
+                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                    disabled={busy}
+                    onClick={() => void quickUpdate(r, { published: true, featured: true })}
+                    title="Approve, publish to site, and unlock Trip Stories badge"
+                  >
+                    <CheckCircle2 className="size-3.5" /> Approve &amp; Publish
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant={r.featured ? "default" : "outline"}
@@ -310,7 +336,8 @@ export function TestimonialsAdminManager() {
               </div>
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

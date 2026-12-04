@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CalendarDays, MessageCircle, Plus, Settings2, ShieldCheck, Unlock, Wallet } from "lucide-react";
+import { AlertTriangle, BellRing, CalendarDays, MessageCircle, Plus, Settings2, ShieldCheck, Unlock, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { DepartureEditor } from "@/components/admin/departures-admin";
 import { Button } from "@/components/ui/button";
@@ -59,9 +59,18 @@ export function WebsiteDesk({ packages }: { packages: TravelPackage[] }) {
   );
 }
 
+const DEFAULT_STRANGER_RULES = [
+  "Carry a valid government photo ID (Aadhaar / Passport) matching your booking name.",
+  "Arrive at the reporting point 20 minutes before scheduled departure; coach leaves on time.",
+  "50% advance payment confirms your blocked seats; balance is due 7 days before departure.",
+  "Respect fellow solo travellers, couples, and families — zero tolerance for misconduct.",
+  "Itinerary timings may adjust slightly for local weather or road conditions with coordinator guidance.",
+];
+
 function Schedule({ packages }: { packages: TravelPackage[] }) {
   const { data, setData, error, refresh } = useTravelFeed<PublishedDeparture[]>("schedule");
   const [editing, setEditing] = useState<Departure | null>(null);
+  const [templateSlug, setTemplateSlug] = useState(packages[0]?.slug ?? "");
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [showPast, setShowPast] = useState(false);
@@ -73,25 +82,29 @@ function Schedule({ packages }: { packages: TravelPackage[] }) {
     setEditing(date);
   }
 
-  function create() {
-    const pkg = packages[0];
+  function create(slugOverride?: string) {
+    const pkg = packages.find((p) => p.slug === (slugOverride || templateSlug)) ?? packages[0];
     if (!pkg) return;
+    const start = addDays(today, 30);
+    const end = pkg.days > 1 ? addDays(start, pkg.days - 1) : "";
     edit({
       id: crypto.randomUUID(),
       packageSlug: pkg.slug,
-      title: "",
-      startDate: addDays(today, 30),
-      endDate: "",
-      from: "Chennai",
+      title: `${pkg.title} — Stranger & Group Edition`,
+      startDate: start,
+      endDate: end,
+      from: pkg.region === "International" ? "Chennai International Airport" : "Chennai / Puducherry",
       seatsTotal: 15,
       seatsBooked: 0,
       price: pkg.price,
       status: "open",
-      note: "",
+      note: "Open to Solo travellers, Couples, Families & Friends.",
       published: false,
       travellerTypes: ["Solo", "Couples", "Family", "Group"],
       holdHours: 48,
-      rules: [],
+      meetingPoint: pkg.region === "International" ? "Chennai Airport Departure Gate (3 hrs prior)" : "Puducherry Head Office / Chennai Koyambedu",
+      cancellationNote: "50% advance confirms blocked seats. Free date shift up to 14 days before departure; standard supplier cancellation applies thereafter.",
+      rules: [...DEFAULT_STRANGER_RULES],
     });
   }
 
@@ -131,7 +144,21 @@ function Schedule({ packages }: { packages: TravelPackage[] }) {
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={showPast} onChange={(event) => setShowPast(event.target.checked)} /> Show past dates</label>
-        <Button onClick={create} disabled={!data || !packages.length}><Plus /> Add upcoming event</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Choose package template"
+            value={templateSlug}
+            onChange={(e) => setTemplateSlug(e.target.value)}
+            className="h-9 max-w-[220px] rounded-lg border bg-background px-2.5 text-xs font-semibold"
+          >
+            {packages.map((p) => (
+              <option key={p.slug} value={p.slug}>{p.title} ({p.region})</option>
+            ))}
+          </select>
+          <Button onClick={() => create(templateSlug)} disabled={!data || !packages.length}>
+            <Plus className="size-4" /> Create event from template
+          </Button>
+        </div>
       </div>
       <FeedStatus ready={Boolean(data)} error={error} refresh={refresh} />
       {dates?.length === 0 && <p className="rounded-2xl border bg-card p-6 text-muted-foreground">Add an upcoming stranger / group event and switch on visibility when ready.</p>}
@@ -163,7 +190,11 @@ function Schedule({ packages }: { packages: TravelPackage[] }) {
   );
 }
 
-const filterOptions = ["all", "held", "new", "confirmed", "paid", "completed", "cancelled"] as const;
+const filterOptions = ["all", "overdue", "held", "new", "confirmed", "paid", "completed", "cancelled"] as const;
+
+function isHoldExpired(req: TravelRequest) {
+  return req.kind === "booking" && req.row.status === "held" && Boolean(req.row.holdExpiresAt && req.row.holdExpiresAt < new Date().toISOString());
+}
 
 function RequestQueue({ packages }: { packages: TravelPackage[] }) {
   const [page, setPage] = useState(0);
@@ -175,6 +206,7 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
   const [filter, setFilter] = useState<(typeof filterOptions)[number]>("all");
   const [managing, setManaging] = useState<TravelRequest | null>(null);
   const [releasingRef, setReleasingRef] = useState<string | null>(null);
+  const [checkingHolds, setCheckingHolds] = useState(false);
 
   function update(next: TravelRequest) {
     setData((list) => list && { ...list, requests: list.requests.map((item) => item.row.reference === next.row.reference ? next : item) });
@@ -193,23 +225,58 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
     }
   }
 
+  async function runHoldDigest() {
+    setCheckingHolds(true);
+    try {
+      const res = await postTravel<{ expiredCount: number; emailSent: boolean }>("hold-check", { forceEmail: true });
+      if (res.expiredCount === 0) {
+        toast.success("No expired seat holds right now!");
+      } else if (res.emailSent) {
+        toast.success(`Emailed digest for ${res.expiredCount} overdue seat hold(s).`);
+      } else {
+        toast.info(`Found ${res.expiredCount} overdue seat hold(s). (Configure RESEND_API_KEY to email digests.)`);
+      }
+    } catch (cause) {
+      toast.error(errorMessage(cause));
+    } finally {
+      setCheckingHolds(false);
+    }
+  }
+
   const all = data?.requests ?? [];
-  const visible = all.filter((r) => filter === "all" || r.row.status === filter);
+  const overdueCount = all.filter(isHoldExpired).length;
+  const visible = all.filter((r) => (filter === "all" ? true : filter === "overdue" ? isHoldExpired(r) : r.row.status === filter));
 
   return (
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {filterOptions.map((f) => {
-            const count = f === "all" ? all.length : all.filter((r) => r.row.status === f).length;
+            const count = f === "all" ? all.length : f === "overdue" ? overdueCount : all.filter((r) => r.row.status === f).length;
+            const isOverdueAlert = f === "overdue" && count > 0;
             return (
-              <button key={f} type="button" onClick={() => setFilter(f)} className={cn("h-8 rounded-full border px-3 text-xs font-bold transition", filter === f ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground")}>
-                {f === "all" ? "All" : requestStatusLabels[f]} ({count})
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFilter(f)}
+                className={cn(
+                  "h-8 rounded-full border px-3 text-xs font-bold transition",
+                  filter === f
+                    ? isOverdueAlert ? "border-rose-600 bg-rose-600 text-white" : "border-primary bg-primary text-primary-foreground"
+                    : isOverdueAlert ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {f === "all" ? "All" : f === "overdue" ? "Overdue holds" : requestStatusLabels[f]} ({count})
               </button>
             );
           })}
         </div>
-        <Button variant="outline" onClick={refresh}>Refresh</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled={checkingHolds} onClick={runHoldDigest}>
+            <BellRing className="size-3.5" /> {checkingHolds ? "Checking…" : "Email hold digest"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={refresh}>Refresh</Button>
+        </div>
       </div>
 
       <FeedStatus ready={Boolean(data)} error={error} refresh={refresh} />

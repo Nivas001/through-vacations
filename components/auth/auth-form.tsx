@@ -81,7 +81,13 @@ export function AuthForm({ mode, googleEnabled = false }: { mode: "sign-in" | "s
     <div className="w-full max-w-[430px] rounded-3xl border border-[#dce3f7] bg-white p-7 shadow-sm sm:p-9">
       {googleEnabled && (
         <>
-          <Button type="button" variant="outline" disabled={busy} onClick={onGoogle} className="h-12 w-full rounded-xl border-[#d4dcf3] font-semibold text-[#152353]">
+          <Button type="button" variant="outline" disabled={busy} onClick={onGoogle} className="h-12 w-full gap-2.5 rounded-xl border-[#d4dcf3] font-semibold text-[#152353] hover:bg-[#f5f8ff]">
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z" />
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.88-3c-1.07.72-2.44 1.15-4.05 1.15-3.12 0-5.76-2.1-6.7-4.93H1.3v3.09A12 12 0 0 0 12 24Z" />
+              <path fill="#FBBC05" d="M5.3 14.32a7.21 7.21 0 0 1 0-4.64V6.59H1.3a12 12 0 0 0 0 10.82l4-3.09Z" />
+              <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0 7.31 0 3.25 2.69 1.3 6.59l4 3.09c.94-2.83 3.58-4.93 6.7-4.93Z" />
+            </svg>
             Continue with Google
           </Button>
           <div className="my-6 flex items-center gap-3 text-xs font-medium text-[#7080a8]">

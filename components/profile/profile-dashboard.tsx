@@ -22,6 +22,7 @@ import {
 } from "@/lib/travel/types";
 import { useTravelFeed } from "@/components/travel/use-travel-feed";
 import { AchievementsPanel } from "@/components/achievements/achievements-panel";
+import { TripReviewCard } from "./trip-review-card";
 import { cn } from "@/lib/utils";
 
 type Tab = "active" | "past" | "saved" | "achievements" | "account";
@@ -98,7 +99,13 @@ function SignedInProfile({
   isTeam: boolean;
   onSignOut: () => void;
 }) {
-  const { data, error, refresh } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean; profile: UserProfileInfo; achievements?: UserAchievement[] }>("account?offset=0");
+  const { data, error, refresh } = useTravelFeed<{
+    requests: TravelRequest[];
+    hasMore: boolean;
+    profile: UserProfileInfo;
+    achievements?: UserAchievement[];
+    reviewedBookings?: Record<string, { id: string; published: boolean }>;
+  }>("account?offset=0");
   const { saved, toggle } = useSaved();
   const packages = useLivePackages();
   const [tab, setTab] = useState<Tab>("active");
@@ -135,6 +142,8 @@ function SignedInProfile({
       <TripDetailView
         trip={selected}
         packages={packages}
+        existingReview={data?.reviewedBookings?.[selected.row.reference] ?? null}
+        onReviewSubmitted={refresh}
         onBack={() => setSelectedRef(null)}
       />
     );
@@ -388,10 +397,12 @@ function stepIndex(trip: TravelRequest, today: string): number {
 }
 
 function TripDetailView({
-  trip, packages, onBack,
+  trip, packages, existingReview, onReviewSubmitted, onBack,
 }: {
   trip: TravelRequest;
   packages: ReturnType<typeof useLivePackages>;
+  existingReview?: { id: string; published: boolean } | null;
+  onReviewSubmitted: () => void;
   onBack: () => void;
 }) {
   const isBooking = trip.kind === "booking";
@@ -466,6 +477,16 @@ function TripDetailView({
             <MessageCircle className="size-4" /> Continue on WhatsApp
           </ExternalButton>
         </div>
+      )}
+
+      {/* Post-trip verified review card (unlocks Trip Stories achievement once approved) */}
+      {isBooking && trip.row.status === "completed" && (
+        <TripReviewCard
+          reference={trip.row.reference}
+          tripTitle={title}
+          existingReview={existingReview}
+          onSubmitted={onReviewSubmitted}
+        />
       )}
 
       {/* Progress bar */}
