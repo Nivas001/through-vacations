@@ -45,6 +45,7 @@ export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeT
     if (activeTier) {
       p.set("mode", activeTier.mode.id);
       p.set("nights", String(activeTier.plan.nights));
+      if (activeTier.plan.tabLabel) p.set("tier", activeTier.plan.tabLabel);
       if (activeTier.optionId) p.set("option", activeTier.optionId);
     }
     router.push(`/book/${pkg.slug}?${p}`);
@@ -129,7 +130,7 @@ export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeT
         Customise itinerary
       </LinkButton>
       <a
-        href={whatsappLink(`Hi Through Vacations! I'm interested in the ${pkg.title} tour (${[activeTier?.mode.shortLabel, activeTier?.plan.durationLabel ?? pkg.durationLabel, activeTier?.optionLabel].filter(Boolean).join(" · ")}) for ${travellerType} (${adults} adults${children ? `, ${children} children` : ""}).`)}
+        href={whatsappLink(`Hi Through Vacations! I'm interested in the ${pkg.title} tour (${[activeTier?.mode.shortLabel, activeTier?.plan.tabLabel, activeTier?.plan.durationLabel ?? pkg.durationLabel, activeTier?.optionLabel].filter(Boolean).join(" · ")}) for ${travellerType} (${adults} adults${children ? `, ${children} children` : ""}).`)}
         target="_blank"
         rel="noreferrer"
         className="mt-4 inline-flex w-full items-center justify-center gap-1.5 text-sm font-bold text-brand underline-offset-4 hover:underline"

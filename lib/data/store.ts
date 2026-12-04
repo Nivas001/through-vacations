@@ -32,15 +32,19 @@ export type Db = {
   faqs: FaqItem[] | null;
 };
 
-/** The two promotions published on Instagram. Prices reconfirmed in every quote. */
+/** Curated launch offers aligned with published Domestic & International package rates. Prices reconfirmed in every quote. */
 const defaultOffers: Offer[] = [
-  { id: "offer-andaman", title: "Andaman for two", packageSlug: "andaman", price: 24999, was: null, badge: "Instagram offer", description: "Port Blair and Havelock with stays, meals and transfers. Published price per person for two travellers.", validUntil: null, active: true },
-  { id: "offer-bangkok", title: "Bangkok & Pattaya getaway", packageSlug: "bangkok-pattaya", price: 18999, was: null, badge: "Instagram offer", description: "City tour, Alcazar show and Coral Island. Published price per person on twin sharing.", validUntil: null, active: true },
+  { id: "offer-andaman", title: "Andaman Islands (5 hotel tiers)", packageSlug: "andaman", price: 9999, was: null, badge: "Top pick", description: "Port Blair, Havelock & Neil Island from 3N/4D to 7N/8D with AC private ferries, stays & snorkeling.", validUntil: null, active: true },
+  { id: "offer-lakshadweep", title: "Lakshadweep 3N/4D all-inclusive", packageSlug: "lakshadweep", price: 12199, was: null, badge: "Permits included", description: "Agatti & Kalpitti Islands with entry permits, all meals, glass-bottom boat, kayaking & snorkeling.", validUntil: null, active: true },
+  { id: "offer-alleppey", title: "Alleppey private houseboat", packageSlug: "alleppey-houseboat", price: 4800, was: null, badge: "All meals included", description: "1N/2D exclusive Kettuvallam backwater cruise with Kerala feasts, welcome drink & Kochi pickup option.", validUntil: null, active: true },
+  { id: "offer-bangkok", title: "Bangkok & Pattaya getaway", packageSlug: "bangkok-pattaya", price: 15999, was: null, badge: "Popular", description: "Coral Island speedboat, Alcazar Show, Safari World & Chao Phraya River Dinner Cruise across 9 tailored plans.", validUntil: null, active: true },
+  { id: "offer-bali", title: "Bali: Kuta & Ubud split stay", packageSlug: "bali", price: 25999, was: null, badge: "9 tailored plans", description: "Uluwatu Kecak sunset, Nusa Penida West Island, Kintamani volcano & Bali Swing for Couples, Families & Friends.", validUntil: null, active: true },
+  { id: "offer-maldives", title: "Maldives Beach + Water Villa", packageSlug: "maldives", price: 64999, was: null, badge: "Honeymoon split", description: "Signature Couple split stay pairing beach resort days with an overwater villa & return Malé speedboat transfers.", validUntil: null, active: true },
 ];
 
 const defaultAnnouncement: Announcement = {
   enabled: true,
-  notices: [{ id: "n-december", active: true, date: "", title: "Plan your December holidays early", detail: "Kashmir · Maldives · Thailand", cta: "Get a quote", href: "/plan" }],
+  notices: [{ id: "n-launch", active: true, date: "", title: "18+ curated Domestic & International itineraries now live", detail: "Andaman · Lakshadweep · Alleppey · Bali · Maldives · Dubai", cta: "Explore trips", href: "/packages" }],
 };
 
 /** The single banner of earlier versions becomes the first notice. */

@@ -30,7 +30,7 @@ type Draft = {
 
 export function BookingFlow({ pkg, initial, departure }: {
   pkg: TravelPackage;
-  initial: Partial<Draft> & { departureId?: string; modeId?: string; nights?: number; optionId?: string };
+  initial: Partial<Draft> & { departureId?: string; modeId?: string; nights?: number; tier?: string; optionId?: string };
   departure?: LiveDeparture;
 }) {
   const { data: session, isPending: authPending } = useSession();
@@ -38,7 +38,14 @@ export function BookingFlow({ pkg, initial, departure }: {
 
   const matchedMode = pkg.modes?.find((m) => m.id === initial.modeId) ?? (initial.modeId ? pkg.modes?.[0] : undefined);
   const matchedPlan = matchedMode
-    ? matchedMode.plans.find((p) => p.nights === initial.nights) ?? matchedMode.plans[0]
+    ? (initial.tier ? matchedMode.plans.find((p) => p.tabLabel === initial.tier) : undefined)
+      ?? matchedMode.plans.find((p) => p.nights === initial.nights)
+      ?? matchedMode.plans[0]
+    : undefined;
+  const matchedPlanDisplay = matchedPlan
+    ? matchedPlan.tabLabel
+      ? `${matchedPlan.tabLabel} · ${matchedPlan.durationLabel}`
+      : matchedPlan.durationLabel
     : undefined;
   const matchedOption = matchedPlan?.itinerary
     .flatMap((day) => day.options ?? [])
@@ -121,7 +128,7 @@ export function BookingFlow({ pkg, initial, departure }: {
         travellerType: d.travellerType,
         rulesAccepted: Boolean(departure),
         ...(matchedMode ? { selectedMode: matchedMode.label } : {}),
-        ...(matchedPlan ? { selectedDuration: matchedPlan.durationLabel } : {}),
+        ...(matchedPlanDisplay ? { selectedDuration: matchedPlanDisplay } : {}),
         ...(matchedOption ? { selectedOption: matchedOption.label } : {}),
         notes: notes.trim(),
         lead: {
@@ -160,6 +167,7 @@ export function BookingFlow({ pkg, initial, departure }: {
     ...(departure ? { departure: departure.id } : {}),
     ...(initial.modeId ? { mode: initial.modeId } : {}),
     ...(initial.nights ? { nights: String(initial.nights) } : {}),
+    ...(initial.tier ? { tier: initial.tier } : {}),
     ...(initial.optionId ? { option: initial.optionId } : {}),
   });
   const redirectTarget = `/book/${pkg.slug}?${returnQuery.toString()}`;
@@ -193,7 +201,7 @@ export function BookingFlow({ pkg, initial, departure }: {
                 <div className="mt-4 rounded-2xl border border-brand/25 bg-secondary/60 px-4 py-3 text-xs">
                   <p className="font-mono text-[0.62rem] font-extrabold tracking-[0.16em] text-brand uppercase">Selected Package Variant</p>
                   <p className="mt-0.5 text-sm font-bold text-foreground">
-                    {matchedMode.label} · {matchedPlan.durationLabel}
+                    {matchedMode.label} · {matchedPlanDisplay}
                     {matchedOption ? ` · ${matchedOption.label}` : ""}
                   </p>
                   <p className="mt-0.5 text-muted-foreground tabular-nums">
@@ -305,18 +313,23 @@ export function BookingFlow({ pkg, initial, departure }: {
         )}
       </div>
 
-      <Summary pkg={pkg} d={d} total={total} />
+      <Summary
+        pkg={pkg}
+        d={d}
+        total={total}
+        selectedLabel={matchedMode && matchedPlanDisplay ? `${matchedMode.shortLabel} · ${matchedPlanDisplay}` : undefined}
+      />
     </div>
   );
 }
 
-function Summary({ pkg, d, total }: { pkg: TravelPackage; d: Draft; total: number | null }) {
+function Summary({ pkg, d, total, selectedLabel }: { pkg: TravelPackage; d: Draft; total: number | null; selectedLabel?: string }) {
   return (
     <aside className="lg:sticky lg:top-24 lg:self-start">
       <div className="ticket bg-primary p-6 text-primary-foreground">
         <p className="text-xs tracking-[0.2em] text-white/70 uppercase">{pkg.region === "India" ? "Domestic Tour" : "International Tour"}</p>
         <p className="mt-1 font-display text-3xl leading-tight font-extrabold">{pkg.title}</p>
-        <p className="text-sm text-white/80">{pkg.durationLabel}</p>
+        <p className="text-sm text-white/80">{selectedLabel ?? pkg.durationLabel}</p>
         <div className="my-5 border-t-2 border-dashed border-white/50" />
         <p className="text-sm font-bold text-sun">{d.travellerType} trip</p>
         <p className="mt-1 text-sm">{d.date ? new Date(`${d.date}T00:00:00`).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "Date to be chosen"}</p>

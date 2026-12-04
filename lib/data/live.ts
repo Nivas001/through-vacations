@@ -31,8 +31,17 @@ function useLiveCms<T>(key: CmsKey, fallback: T): { value: T; loaded: boolean } 
 
 /** Every holiday, drafts included: for lookups that must still resolve a hidden trip. */
 export function useAllPackages(): TravelPackage[] {
-  const { value } = useLiveCms<TravelPackage[]>("packages", catalogue);
-  return value;
+  const [remote, setRemote] = useState<TravelPackage[] | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    travelApi<TravelPackage[]>("packages", { signal: controller.signal })
+      .then((rows) => { if (Array.isArray(rows) && rows.length) setRemote(rows); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  return remote ?? catalogue;
 }
 
 /** Published holidays. Reads from D1 /api/travel/packages with SSR catalogue fallback. */

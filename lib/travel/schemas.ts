@@ -48,7 +48,7 @@ export const bookingInput = z.object({
   sharingPreference: sharingPreference.optional(),
   rulesAccepted: z.boolean().optional(),
   selectedMode: text.max(120).optional(),
-  selectedDuration: text.max(60).optional(),
+  selectedDuration: text.max(100).optional(),
   selectedOption: text.max(160).optional(),
 }).refine((row) => Boolean(row.lead.email || row.pass), { message: "Enter your email address." });
 

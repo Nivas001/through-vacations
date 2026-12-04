@@ -21,6 +21,7 @@ export default async function BookPage({ params, searchParams }: PageProps<"/boo
     ...(one("children") && { children: Math.min(20, Math.max(0, Number(one("children")) || 0)) }),
     ...(one("mode") && { modeId: one("mode") }),
     ...(one("nights") && { nights: Math.min(14, Math.max(1, Number(one("nights")) || 1)) }),
+    ...(one("tier") && { tier: one("tier") }),
     ...(one("option") && { optionId: one("option") }),
   };
   return <BookView slug={slug} pkg={pkg} initial={initial} />;

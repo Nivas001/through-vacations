@@ -10,7 +10,7 @@ export const SOCIALS = [
   { id: "x", label: "X (Twitter)", href: "https://x.com/ThroughVacation" },
   { id: "whatsapp", label: "WhatsApp Channel", href: "https://whatsapp.com/channel/0029VbAWSPT5q08YDNKzce1Q" },
   { id: "threads", label: "Threads", href: "https://threads.com/@throughvacations" },
-  { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/company/throughvacations/home/?viewAsMember=true" },
+  { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/company/throughvacations/" },
   { id: "youtube", label: "YouTube", href: "https://www.youtube.com/@ThroughVacations/videos" },
 ] as const;
 

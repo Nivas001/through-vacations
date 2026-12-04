@@ -256,7 +256,8 @@ export async function POST(request: Request, { params }: Context) {
         }
         const booking = JSON.parse(ownerRow.details) as Booking;
         const storedPkgs = await getStoredPackages(db);
-        const pkg = (storedPkgs ?? defaultPackages).find((p) => p.slug === booking.packageSlug);
+        const catalog = storedPkgs ? mergeWithStaticPackages(storedPkgs) : defaultPackages;
+        const pkg = catalog.find((p) => p.slug === booking.packageSlug);
         const customerName = session?.user?.name || booking.lead.name || "Traveller";
         const destination = pkg?.destination || booking.packageTitle;
         const tripDuration = pkg?.durationLabel || "";
@@ -308,7 +309,9 @@ export async function POST(request: Request, { params }: Context) {
         const input = departureInput.safeParse(body);
         if (!input.success) return error(input.error.issues[0]?.message ?? "Check the departure dates, capacity and price.");
         const storedPkgs = await getStoredPackages(db);
-        const foundPkg = storedPkgs ? storedPkgs.find((p) => p.slug === input.data.packageSlug) : await getPackage(input.data.packageSlug);
+        const foundPkg = storedPkgs
+          ? mergeWithStaticPackages(storedPkgs).find((p) => p.slug === input.data.packageSlug)
+          : await getPackage(input.data.packageSlug);
         if (!foundPkg) return error("Choose a valid holiday package.");
         await saveDeparture(db, input.data);
         return output(await getDeparture(db, input.data.id));
@@ -447,7 +450,9 @@ async function makeBooking(input: z.infer<typeof bookingInput>, db: Awaited<Retu
   const { requestKey: _key, departureId, lead, rulesAccepted, ...details } = input;
   void _key;
   const storedPkgs = await getStoredPackages(db);
-  const pkg = storedPkgs ? storedPkgs.find((p) => p.slug === details.packageSlug && p.published) ?? null : await getPackage(details.packageSlug);
+  const pkg = storedPkgs
+    ? mergeWithStaticPackages(storedPkgs).find((p) => p.slug === details.packageSlug && p.published) ?? null
+    : await getPackage(details.packageSlug);
   if (!pkg) return error("This holiday is unavailable. Ask us for a custom trip.", 404);
   const today = indiaDate();
   if (details.startDate < today) return error("Choose an upcoming date.");
@@ -459,7 +464,16 @@ async function makeBooking(input: z.infer<typeof bookingInput>, db: Awaited<Retu
     !departureId && details.selectedMode && pkg.modes?.length
       ? pkg.modes
           .find((m) => m.label === details.selectedMode || m.id === details.selectedMode)
-          ?.plans.find((p) => p.durationLabel === details.selectedDuration)
+          ?.plans.find((p) => {
+            if (!details.selectedDuration) return false;
+            if (p.tabLabel) {
+              return (
+                details.selectedDuration === `${p.tabLabel} · ${p.durationLabel}` ||
+                details.selectedDuration === p.tabLabel
+              );
+            }
+            return p.durationLabel === details.selectedDuration;
+          })
       : undefined;
   const price = group ? group.price : matchedTierPlan ? matchedTierPlan.pricePerPerson : shownPrice(pkg, today);
   const id = crypto.randomUUID();
