@@ -1,55 +1,109 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Through Vacations
 
-## Getting Started
+A travel planning and booking-request website for **Through Vacations Destinations LLP**, a travel agency based in Puducherry, India. Travellers can explore domestic and international holidays, request a tailored itinerary, or hold seats on a scheduled group trip. The travel team uses a sign-in-protected desk to manage requests, departures and published content.
 
-First, run the development server:
+[Visit the live site](https://throughvacations.com/) · [Browse holidays](https://throughvacations.com/packages) · [Try Trip Shaper](https://throughvacations.com/trip-shaper)
+
+[![Through Vacations homepage with the Phi Phi Islands hero and destination finder](docs/screenshots/home.webp)](https://throughvacations.com/)
+
+## What the site does
+
+| Feature | What you can do |
+| --- | --- |
+| [Holiday catalogue](https://throughvacations.com/packages) | Filter trips by destination, travel style, duration or month. Open an itinerary to explore day plans, available package tiers, inclusions and maps. |
+| [Trip Shaper](https://throughvacations.com/trip-shaper) and [custom quotes](https://throughvacations.com/plan) | Choose a departure airport, dates, travellers and pace, then send the planning team a request for an itinerary and price. |
+| [Upcoming departures](https://throughvacations.com/upcoming) | View published group trips and live seat availability. Sign in to hold seats and coordinate payment and confirmation with the team. |
+| [My Trip](https://throughvacations.com/my-trip) and [Profile](https://throughvacations.com/profile) | Track requests, review trip details, save holidays and message the team. Guests can look up a request using its reference and the contact information they submitted. |
+| Travel desk | Publish departures, review bookings and quotes, reply to travellers, record payments arranged with the team, and manage website content. The live operations desk is at `/admin/website`. |
+| [Travel services](https://throughvacations.com/services) and [journal](https://throughvacations.com/journal) | Explore flight, passport and ground-handling services, travel stories and destination guides. |
+
+## Screenshots
+
+The screenshots show public pages from the live site. Select an image to open its page.
+
+| Holiday catalogue | Package detail |
+| --- | --- |
+| [![Desktop holiday catalogue with trip cards and region, style, duration and month filters](docs/screenshots/packages.webp)](https://throughvacations.com/packages) | [![Shimla, Manali and Amritsar package with destination photography and trip facts](docs/screenshots/itinerary.webp)](https://throughvacations.com/packages/shimla-manali-amritsar) |
+
+| Trip Shaper | Mobile catalogue |
+| --- | --- |
+| [![Trip Shaper's departure airport selector on a map of India](docs/screenshots/trip-shaper.webp)](https://throughvacations.com/trip-shaper) | [![Mobile holiday catalogue with trip cards, filters and bottom navigation](docs/screenshots/mobile.webp)](https://throughvacations.com/packages) |
+
+## How it was built
+
+- **Frontend.** Next.js 16 App Router, React 19 and TypeScript. Tailwind CSS 4 and shadcn/ui provide the shared interface. Motion, Leaflet and WebGL support the animated pages, maps and globe.
+- **Catalogue and content.** The public site uses a bundled catalogue for prerendering. At runtime, the catalogue and content APIs read published edits from D1. The package repository merges stored edits with bundled destinations and itinerary defaults by slug.
+- **Requests and availability.** The travel API validates submissions with Zod and stores references in Cloudflare D1. A D1 view calculates availability from capacity, offline bookings and active website holds or bookings. Database constraints enforce capacity during seat allocation.
+- **Accounts and notifications.** Better Auth stores sessions and accounts in D1 through Drizzle ORM. It supports Google sign-in and one-time email codes. Resend handles email delivery when configured. The scheduled Worker checks expired holds and can notify the travel desk.
+- **Hosting.** OpenNext runs the app on Cloudflare Workers. Wrangler configures the `TRAVEL_DB` binding, static assets, image handling, custom domain and scheduled job.
+
+### Repository guide
+
+| Path | Responsibility |
+| --- | --- |
+| [`app/(site)/`](app/%28site%29/) | Public pages, package and destination routes, trip planning and traveller accounts |
+| [`app/admin/`](app/admin/) | Protected travel desk, content tools and invoice views |
+| [`app/api/`](app/api/) | Auth, travel operations and service enquiry endpoints |
+| [`components/`](components/) | Shared UI, catalogue, trip planner, forms and account screens |
+| [`lib/data/`](lib/data/) and [`lib/mock/`](lib/mock/) | Catalogue and CMS access, bundled itineraries and editorial content |
+| [`lib/travel/`](lib/travel/) and [`lib/auth/`](lib/auth/) | D1 queries, travel rules, request validation, notifications and authentication |
+| [`migrations/`](migrations/) | D1 schema and migration history |
+| [`wrangler.jsonc`](wrangler.jsonc), [`open-next.config.ts`](open-next.config.ts), [`custom-worker.ts`](custom-worker.ts) | Worker bindings, build adapter, cache and scheduled tasks |
+
+## Run locally
+
+Use **Node.js 22.12 or newer** and npm. From a fresh clone, install the locked dependencies and apply the D1 migrations to the local database.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/Nivas001/through-vacations.git
+cd through-vacations
+npm ci
+npx wrangler d1 migrations apply TRAVEL_DB --local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create an ignored `.env.local` file in the repository root. Use your own development account email if you need access to the live desk on your local machine.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```dotenv
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+BETTER_AUTH_URL=http://localhost:3000
+TRAVEL_TEAM_EMAILS=desk@example.test
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Start the server with `npm run dev` and open [localhost:3000](http://localhost:3000). Visit `/plan` to try a guest quote or `/sign-in` to try account features. In local development, when Resend is unset, the email code is printed in the terminal running Next.js. A fresh database starts with no live group departures. Sign in with an approved email and publish a test departure from `/admin/website` to populate `/upcoming`.
 
-## Learn More
+### Common commands
 
-To learn more about Next.js, take a look at the following resources:
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Run Next.js with local Cloudflare bindings |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Build the Next.js app |
+| `npm run build:cloudflare` | Build the OpenNext Worker and static assets |
+| `npm run preview:cloudflare` | Preview the Cloudflare build locally |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Cloudflare deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Use an account-specific Worker, custom domain and D1 database in [`wrangler.jsonc`](wrangler.jsonc). Keep a separate D1 database for each deployed environment. The public URL must be available to Next.js at build time. Put secrets in Worker secrets and use the same canonical origin for `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL`.
 
-## Deploy on Vercel
+| Setting | Purpose |
+| --- | --- |
+| `TRAVEL_DB` | D1 binding for accounts, requests, content and departures |
+| `BETTER_AUTH_SECRET` | Secret required by Better Auth in production |
+| `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL` | Auth origin and public site URL |
+| `TRAVEL_TEAM_EMAILS`, `TRAVEL_TEAM_USER_IDS` | Comma-separated lists of approved team emails or user IDs |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Enable Google sign-in. Register `/api/auth/callback/google` on the site's origin as an authorised redirect URI. |
+| `RESEND_API_KEY`, `RESEND_FROM`, `DESK_NOTIFY_EMAIL` | Enable email codes and notifications, set the verified sender and choose the desk notification address |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+After configuring the intended production environment, apply its migrations, build the Worker, then deploy it.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx wrangler d1 migrations apply TRAVEL_DB --env production --remote
+NEXT_PUBLIC_SITE_URL=https://throughvacations.com npm run build:cloudflare
+npm run deploy:cloudflare -- --env production
+```
 
-## Traveler accounts and website travel desk
+See the [OpenNext Cloudflare deployment guide](https://opennext.js.org/cloudflare/howtos/dev-deploy) for build and preview behaviour.
 
-The public site uses Clerk accounts. Signed-in travelers can find their bookings and custom trip requests at `/my-trip`. Guest submissions can be found by entering the reference and original contact details. Chat requires an account and saves replies in the website conversation.
+## Image credits
 
-At `/admin/website`, the team can publish departures, review requests and reply to chats. A booking starts as a request. Confirming it allocates seats, and cancelling releases them. Arrange prices and payments directly with the traveler. Existing demo records are still available in the original desk and browser.
-
-### Run locally
-
-1. Set the Clerk development publishable and secret keys in `.env.local`, with Clerk sign-in and sign-up paths set to `/sign-in` and `/sign-up`.
-2. Add approved Clerk user IDs to `TRAVEL_TEAM_USER_IDS` in `.env.local` as a comma-separated list.
-3. Run `npx wrangler d1 migrations apply TRAVEL_DB --local`, then `npm run dev`.
-4. Sign in at `/admin/website` and publish a real departure to make it appear on `/upcoming`.
-
-### Deploy to Cloudflare
-
-Create a D1 database in the same Cloudflare account as the Worker. In `wrangler.jsonc`, set a `TRAVEL_DB` D1 binding with the real database name, database ID and `"migrations_dir": "migrations"` in each deployed environment. The top-level database ID is for local development. Use separate databases for preview and production.
-
-Apply the migrations to the intended remote environment (for production, `npx wrangler d1 migrations apply TRAVEL_DB --env production --remote`). Set the approved production Clerk user IDs in the Worker secret `TRAVEL_TEAM_USER_IDS`, and configure the matching production Clerk keys before deploying. Use the production publishable key at build time and the secret key in Worker configuration.
+The [site credits](https://throughvacations.com/credits) and [image source manifest](lib/mock/image-sources.json) list photography sources and licences. The site uses Through Vacations branding, illustrative destination photography and decorative travel artwork.
