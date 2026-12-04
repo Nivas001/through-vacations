@@ -97,6 +97,38 @@ export async function getFeaturedPackages(): Promise<TravelPackage[]> {
   return list.filter((p) => p.published && p.featured);
 }
 
+let shellCache: {
+  source: TravelPackage[];
+  catalog: { slug: string; title: string; destination: string; image: string; nights: number }[];
+  packageSearchItems: { kind: "Holiday"; title: string; sub: string; href: string; image: string; keywords: string }[];
+  destinationSearchItems: { kind: "Destination"; title: string; sub: string; href: string; image: string }[];
+} | null = null;
+
+/** Cached layout search/saved catalog derived from published packages. */
+export async function getSiteShellData() {
+  const raw = await loadCatalog();
+  if (shellCache && shellCache.source === raw) return shellCache;
+  const published = raw.filter((p) => p.published);
+  const catalog = published.map((p) => ({ slug: p.slug, title: p.title, destination: p.destination, image: p.image, nights: p.nights }));
+  const packageSearchItems = published.map((p) => ({
+    kind: "Holiday" as const,
+    title: p.title,
+    sub: `${p.durationLabel} · ${p.region === "India" ? "Domestic" : "International"}`,
+    href: `/packages/${p.slug}`,
+    image: p.image,
+    keywords: `${p.destination} ${p.tagline} ${p.styles.join(" ")} ${p.highlights.join(" ")}`,
+  }));
+  const destinationSearchItems = groupDestinations(published).map((d) => ({
+    kind: "Destination" as const,
+    title: d.name,
+    sub: `${d.packages.length} holiday${d.packages.length > 1 ? "s" : ""} · ${d.region}`,
+    href: `/destinations/${d.slug}`,
+    image: d.image,
+  }));
+  shellCache = { source: raw, catalog, packageSearchItems, destinationSearchItems };
+  return shellCache;
+}
+
 export type Destination = { name: string; slug: string; region: Region; image: string; packages: TravelPackage[] };
 
 export async function getDestinations(): Promise<Destination[]> {

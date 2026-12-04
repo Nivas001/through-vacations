@@ -9,35 +9,48 @@ import { SavedSheet } from "@/components/saved/saved-sheet";
 import { SiteSearch, type SearchItem } from "@/components/search/site-search";
 import { CallbackDialog } from "@/components/contact/callback-dialog";
 import { ContactSync } from "@/components/layout/contact-sync";
-import { getDestinations, getPackages } from "@/lib/data/packages";
+import { getSiteShellData } from "@/lib/data/packages";
 import { stories } from "@/lib/mock/stories";
 import { footerLinks, legalLinks, nav } from "@/lib/site";
 
-export default async function SiteLayout({ children }: LayoutProps<"/">) {
-  const packages = await getPackages();
-  const catalog = packages.map((p) => ({ slug: p.slug, title: p.title, destination: p.destination, image: p.image, nights: p.nights }));
+const STATIC_PAGE_ITEMS: SearchItem[] = (() => {
   const pageLinks = new Map([...footerLinks, ...legalLinks, ...nav].map((item) => [item.href, item]));
+  const keywordsMap: Record<string, string> = {
+    "/domestic": "india domestic tours solo couples family",
+    "/international": "abroad overseas international tours solo couples family",
+    "/upcoming": "stranger trips group departures block seats",
+    "/services": "b2b ground handling passport assistance flight bookings corporate groups",
+    "/profile": "my trip booking status payment receipts itinerary vouchers login",
+    "/faq": "questions visa payment cancel refund",
+    "/contact": "office address phone whatsapp pondicherry puducherry",
+    "/terms": "cancellation refund policy rules",
+    "/offers": "deals discount price sale",
+  };
+  return Array.from(pageLinks.values(), (n) => ({
+    kind: "Page" as const,
+    title: n.label,
+    sub: "Page",
+    href: n.href,
+    keywords: keywordsMap[n.href] ?? "",
+  }));
+})();
+
+const STORY_ITEMS: SearchItem[] = stories.map((s) => ({
+  kind: "Story" as const,
+  title: s.title,
+  sub: `${s.kicker} · ${s.read}`,
+  href: `/journal/${s.slug}`,
+  image: s.image,
+  keywords: s.category,
+}));
+
+export default async function SiteLayout({ children }: LayoutProps<"/">) {
+  const { catalog, packageSearchItems, destinationSearchItems } = await getSiteShellData();
   const searchItems: SearchItem[] = [
-    ...packages.map((p) => ({ kind: "Holiday" as const, title: p.title, sub: `${p.durationLabel} · ${p.region === "India" ? "Domestic" : "International"}`, href: `/packages/${p.slug}`, image: p.image, keywords: `${p.destination} ${p.tagline} ${p.styles.join(" ")} ${p.highlights.join(" ")}` })),
-    ...(await getDestinations()).map((d) => ({ kind: "Destination" as const, title: d.name, sub: `${d.packages.length} holiday${d.packages.length > 1 ? "s" : ""} · ${d.region}`, href: `/destinations/${d.slug}`, image: d.image })),
-    ...stories.map((s) => ({ kind: "Story" as const, title: s.title, sub: `${s.kicker} · ${s.read}`, href: `/journal/${s.slug}`, image: s.image, keywords: s.category })),
-    ...Array.from(pageLinks.values(), (n) => ({
-      kind: "Page" as const,
-      title: n.label,
-      sub: "Page",
-      href: n.href,
-      keywords: ({
-        "/domestic": "india domestic tours solo couples family",
-        "/international": "abroad overseas international tours solo couples family",
-        "/upcoming": "stranger trips group departures block seats",
-        "/services": "b2b ground handling passport assistance flight bookings corporate groups",
-        "/profile": "my trip booking status payment receipts itinerary vouchers login",
-        "/faq": "questions visa payment cancel refund",
-        "/contact": "office address phone whatsapp pondicherry puducherry",
-        "/terms": "cancellation refund policy rules",
-        "/offers": "deals discount price sale",
-      } as Record<string, string>)[n.href] ?? "",
-    })),
+    ...packageSearchItems,
+    ...destinationSearchItems,
+    ...STORY_ITEMS,
+    ...STATIC_PAGE_ITEMS,
   ];
   return (
     <SavedProvider catalog={catalog}>

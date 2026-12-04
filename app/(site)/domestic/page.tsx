@@ -21,9 +21,7 @@ const moods = [
   { label: "Culture", style: "Culture", img: "/media/udaipur-jaipur.webp" },
 ];
 
-export default async function DomesticPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const sp = await searchParams;
-  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]) as string | undefined;
+export default async function DomesticPage() {
   const packages = await getPackages({ region: "India" });
 
   return (
@@ -49,17 +47,7 @@ export default async function DomesticPage({ searchParams }: { searchParams: Pro
       </PageIntro>
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-        <PackageBrowser
-          packages={packages}
-          lockedRegion="India"
-          initial={{
-            q: one("q") ?? "",
-            style: (one("style") as never) ?? "",
-            maxNights: Number(one("maxNights")) || 0,
-            maxPrice: Number(one("maxPrice")) || 0,
-            month: Number(one("month")) || 0,
-          }}
-        />
+        <PackageBrowser packages={packages} lockedRegion="India" />
       </div>
     </>
   );

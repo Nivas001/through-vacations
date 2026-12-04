@@ -16,9 +16,7 @@ const moods = [
   { label: "Culture", style: "Culture", img: "/media/udaipur-jaipur.webp" },
 ];
 
-export default async function PackagesPage({ searchParams }: PageProps<"/packages">) {
-  const sp = await searchParams;
-  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]) as string | undefined;
+export default async function PackagesPage() {
   const packages = await getPackages();
   const india = packages.filter((p) => p.region === "India").length;
   return (
@@ -44,17 +42,7 @@ export default async function PackagesPage({ searchParams }: PageProps<"/package
       </PageIntro>
       <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
         <RecentlyViewed className="mb-10" />
-        <PackageBrowser
-          packages={packages}
-          initial={{
-            q: one("q") ?? "",
-            region: (one("region") as "India" | "International") ?? "",
-            style: (one("style") as never) ?? "",
-            maxNights: Number(one("maxNights")) || 0,
-            maxPrice: Number(one("maxPrice")) || 0,
-            month: Number(one("month")) || 0,
-          }}
-        />
+        <PackageBrowser packages={packages} />
       </div>
     </>
   );

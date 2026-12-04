@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { CalendarDays, ChevronDown, GalleryHorizontalEnd, LayoutGrid, Search, SlidersHorizontal, Sparkles, Timer, X } from "lucide-react";
 import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { Button } from "@/components/ui/button";
@@ -30,9 +31,43 @@ const MAX_NIGHTS = 10;
 type State = { q: string; region: Region | ""; style: TravelStyle | ""; maxNights: number; maxPrice: number; month: number; sort: NonNullable<PackageFilters["sort"]> };
 const empty: State = { q: "", region: "", style: "", maxNights: 0, maxPrice: 0, month: 0, sort: "featured" };
 
-export function PackageBrowser({ packages: published, initial, lockedRegion }: { packages: TravelPackage[]; initial: Partial<State>; lockedRegion?: Region }) {
+export function PackageBrowser({
+  packages: published,
+  initial = {},
+  lockedRegion,
+}: {
+  packages: TravelPackage[];
+  initial?: Partial<State>;
+  lockedRegion?: Region;
+}) {
+  return (
+    <Suspense fallback={<div className="min-h-[28rem]" aria-busy="true" />}>
+      <PackageBrowserInner packages={published} initial={initial} lockedRegion={lockedRegion} />
+    </Suspense>
+  );
+}
+
+function PackageBrowserInner({
+  packages: published,
+  initial,
+  lockedRegion,
+}: {
+  packages: TravelPackage[];
+  initial: Partial<State>;
+  lockedRegion?: Region;
+}) {
   const packages = useLivePackages(published);
-  const [s, setS] = useState<State>({ ...empty, ...initial, ...(lockedRegion ? { region: lockedRegion } : {}) });
+  const sp = useSearchParams();
+  const [s, setS] = useState<State>(() => ({
+    ...empty,
+    q: sp.get("q") ?? initial.q ?? "",
+    style: ((sp.get("style") as TravelStyle | null) ?? initial.style ?? "") as TravelStyle | "",
+    maxNights: Number(sp.get("maxNights")) || initial.maxNights || 0,
+    maxPrice: Number(sp.get("maxPrice")) || initial.maxPrice || 0,
+    month: Number(sp.get("month")) || initial.month || 0,
+    region: lockedRegion ?? ((sp.get("region") as Region | null) ?? initial.region ?? ""),
+    sort: initial.sort ?? "featured",
+  }));
   const [view, setView] = useState<"grid" | "swipe">("grid");
 
   const effectiveRegion = lockedRegion ?? s.region;
