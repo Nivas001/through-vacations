@@ -1,10 +1,3 @@
-@font-face {
-  font-family: "Inter Reviews";
-  src: url("/fonts/inter-testimonials.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-
 .tv-testimonials-hero {
   background:
     radial-gradient(ellipse at 49% 63%, #213e72 0%, transparent 62%),
@@ -19,12 +12,15 @@
 
 .tv-testimonials-title {
   margin-top: 10px;
-  font-size: clamp(2.8rem, 6.6vw, 5.7rem);
-  line-height: .98;
-  letter-spacing: -.045em;
+  font-family: var(--font-editorial), Georgia, ui-serif, serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(2.8rem, 6.4vw, 5.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
 }
 
 .tv-testimonials-title span {
+  font-style: italic;
   color: #bad1ff;
 }
 
@@ -120,9 +116,10 @@
 }
 
 .tv-review-text {
-  font-family: "Inter Reviews", Inter, system-ui, sans-serif;
-  font-size: clamp(15px, 1.25vw, 18px);
-  line-height: 1.56;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(15px, 1.2vw, 17.5px);
+  line-height: 1.64;
+  letter-spacing: -0.006em;
 }
 
 .tv-review-excerpt p {

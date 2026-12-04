@@ -61,10 +61,10 @@ export default async function CouplesPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-transparent to-transparent" />
           <div className="relative flex min-h-[inherit] flex-col justify-end px-5 pt-28 pb-12 sm:px-12 sm:pb-16">
             <p className="fade-up inline-flex w-fit items-center gap-2 rounded-full bg-sun px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-sun-foreground uppercase"><Heart className="size-3.5 fill-current" /> Couples and honeymoons</p>
-            <h1 className="fade-up mt-5 max-w-4xl font-display text-[2.6rem] leading-[0.95] font-extrabold sm:text-7xl lg:text-8xl" style={{ animationDelay: "80ms" }}>
-              Two of you.<br /><span className="text-sun">One trip.</span>
+            <h1 className="fade-up mt-5 max-w-4xl font-editorial text-[3rem] leading-[1.02] sm:text-7xl lg:text-[5.75rem]" style={{ animationDelay: "80ms" }}>
+              Two of you.<br /><span className="font-editorial-italic text-sun">One trip.</span>
             </h1>
-            <p className="fade-up mt-6 max-w-xl text-lg text-white/90" style={{ animationDelay: "160ms" }}>Honeymoons, anniversaries and first trips together, planned slowly and personally from Pondicherry.</p>
+            <p className="fade-up mt-6 max-w-xl text-base leading-[1.65] text-white/90 sm:text-lg" style={{ animationDelay: "160ms" }}>Honeymoons, anniversaries and first trips together, planned slowly and personally from Pondicherry.</p>
             <div className="fade-up mt-8 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
               <LinkButton href="#quiz" variant="sun" size="lg" className="h-12 px-7 text-base">Find our honeymoon match <ArrowDown /></LinkButton>
               <LinkButton href="/plan?occasion=honeymoon" variant="outline" size="lg" className="h-12 border-2 border-white bg-transparent px-6 text-base text-white hover:bg-white hover:text-ink">Plan for two <ArrowUpRight /></LinkButton>
@@ -79,14 +79,14 @@ export default async function CouplesPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {/* intro */}
         <Reveal>
-          <p className="mx-auto mt-20 max-w-3xl text-center font-display text-3xl leading-[1.05] font-extrabold sm:text-5xl">
-            A good couples&apos; trip is not about <span className="accent-word text-brand">more.</span> It is about the right <span className="accent-word text-brand">pace</span> and a few moments you will talk about for years.
+          <p className="mx-auto mt-20 max-w-3xl text-center font-editorial text-3xl leading-[1.15] sm:text-5xl">
+            A good couples&apos; trip is not about <span className="font-editorial-italic accent-word text-brand">more.</span> It is about the right <span className="font-editorial-italic accent-word text-brand">pace</span> and a few moments you will talk about for years.
           </p>
         </Reveal>
 
         {/* explorer */}
         <section className="mt-24">
-          <SectionHeading eyebrow="Date ideas" title="How a romantic day could *feel*">
+          <SectionHeading variant="editorial" eyebrow="Date ideas" title="How a romantic day could *feel*">
             Pick a place and see what a day for two looks like there, written the way we would describe it to a friend.
           </SectionHeading>
           <div className="mt-10"><RomanceExplorer items={items} /></div>
@@ -94,13 +94,13 @@ export default async function CouplesPage() {
 
         {/* quiz */}
         <section id="quiz" className="mt-28 scroll-mt-28">
-          <SectionHeading eyebrow="Honeymoon match" title="Five questions, three *places*">Answer quickly. We rank our trips for your mood, season, time and occasion.</SectionHeading>
+          <SectionHeading variant="editorial" eyebrow="Honeymoon match" title="Five questions, three *places*">Answer quickly. We rank our trips for your mood, season, time and occasion.</SectionHeading>
           <div className="mt-10"><HoneymoonQuiz trips={trips} /></div>
         </section>
 
         {/* touches */}
         <section className="mt-28">
-          <SectionHeading eyebrow="Little touches" title="The small things that make it *yours*">Ask for any of these when you enquire. Availability and charges are confirmed in your quote.</SectionHeading>
+          <SectionHeading variant="editorial" eyebrow="Little touches" title="The small things that make it *yours*">Ask for any of these when you enquire. Availability and charges are confirmed in your quote.</SectionHeading>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {touches.map(({ icon: Icon, t, d }, i) => (
               <Reveal key={t} delay={(i % 3) * 80}>

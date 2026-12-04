@@ -71,10 +71,10 @@ export default async function AboutPage() {
         <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
             <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-sun px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-sun-foreground uppercase">About us</p>
-            <h1 className="text-5xl leading-[0.95] font-extrabold sm:text-7xl lg:text-[5.5rem]">
-              We plan trips like we&apos;d plan <span className="accent-word text-brand">our own.</span>
+            <h1 className="font-editorial text-5xl leading-[1.02] sm:text-7xl lg:text-[5.2rem]">
+              We plan trips like we&apos;d plan <span className="font-editorial-italic accent-word text-brand">our own.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg text-muted-foreground">Through Vacations designs holidays across India and abroad from a small base on the Coromandel coast. Slow where it should be, precise where it has to be, and always built around the people going.</p>
+            <p className="mt-6 max-w-[58ch] text-base leading-[1.7] text-muted-foreground sm:text-lg">Through Vacations designs holidays across India and abroad from a small base on the Coromandel coast. Slow where it should be, precise where it has to be, and always built around the people going.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <LinkButton href="/upcoming" size="lg" className="h-12 px-7">Explore upcoming events <ArrowUpRight /></LinkButton>
               <LinkButton href="/services" variant="outline" size="lg" className="h-12 border-2 border-foreground px-6">Services we provide</LinkButton>
@@ -100,7 +100,7 @@ export default async function AboutPage() {
 
         {/* beliefs */}
         <section className="mt-28">
-          <SectionHeading eyebrow="What we believe" title="Four ideas behind *every trip*" />
+          <SectionHeading variant="editorial" eyebrow="What we believe" title="Four ideas behind *every trip*" />
           <ul className="mt-10 grid gap-4 sm:grid-cols-2">
             {beliefs.map((b, i) => (
               <li key={b.t} className="list-none">

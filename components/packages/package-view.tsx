@@ -63,7 +63,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
               {pkg.styles.map((s) => <li key={s} className="rounded-full bg-secondary px-4 py-2 text-secondary-foreground">{s}</li>)}
               {pkg.bestMonths.length > 0 && <li className="rounded-full border bg-card px-4 py-2">Best: {pkg.bestMonths.map(monthName).map((m) => m.slice(0, 3)).join(", ")}</li>}
             </ul>
-            <p className="mt-6 text-xl leading-relaxed text-muted-foreground">{pkg.summary}</p>
+            <p className="mt-6 max-w-[65ch] text-lg leading-[1.7] text-muted-foreground sm:text-[1.15rem]">{pkg.summary}</p>
             <ul className="mt-8 grid gap-3 sm:grid-cols-2">
               {pkg.highlights.map((h) => (
                 <li key={h} className="card-lift flex items-center gap-3 rounded-2xl border bg-card p-4 font-medium">
@@ -118,7 +118,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
 
           {rom && (
             <section>
-              <SectionHeading eyebrow="For couples" title="A day for *two*">{rom.line}</SectionHeading>
+              <SectionHeading variant="editorial" eyebrow="For couples" title="A day for *two*">{rom.line}</SectionHeading>
               <ul className="mt-8 grid gap-3 sm:grid-cols-2">
                 {rom.dates.slice(0, 4).map((d) => {
                   const Icon = whenIcon[d.when];

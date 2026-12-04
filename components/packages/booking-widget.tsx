@@ -47,10 +47,10 @@ export function BookingWidget({ pkg }: { pkg: TravelPackage }) {
     <div className="rounded-3xl border bg-card p-6 shadow-xl shadow-brand/5">
       <div className="flex items-baseline justify-between">
         {price ? (
-          <p>
-            <span className="text-xs tracking-widest text-muted-foreground uppercase">From </span>
-            <span className="font-display text-4xl font-extrabold">{formatINR(price)}</span>
-            <span className="text-sm text-muted-foreground"> /person</span>
+          <p className="tabular-nums">
+            <span className="font-mono text-[0.68rem] tracking-[0.16em] text-muted-foreground uppercase">From </span>
+            <span className="font-display text-4xl font-extrabold tabular-nums">{formatINR(price)}</span>
+            <span className="text-sm font-medium text-muted-foreground"> /person</span>
           </p>
         ) : (
           <p className="font-display text-3xl font-extrabold">Quote on request</p>
@@ -98,9 +98,9 @@ export function BookingWidget({ pkg }: { pkg: TravelPackage }) {
       </div>
 
       {total && (
-        <div className="mt-5 flex items-center justify-between rounded-xl bg-secondary px-4 py-3 text-sm">
-          <span className="text-secondary-foreground">Indicative total</span>
-          <span className="font-display text-2xl font-extrabold text-secondary-foreground">{formatINR(total)}</span>
+        <div className="mt-5 flex items-center justify-between rounded-xl bg-secondary px-4 py-3 text-sm tabular-nums">
+          <span className="font-medium text-secondary-foreground">Indicative total</span>
+          <span className="font-display text-2xl font-extrabold text-secondary-foreground tabular-nums">{formatINR(total)}</span>
         </div>
       )}
 

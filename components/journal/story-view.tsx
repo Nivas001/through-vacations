@@ -42,14 +42,14 @@ export function StoryView({ slug }: { slug: string }) {
         <p className="mt-3 text-center text-xs text-muted-foreground">Swipe or drag to see more photos from this route.</p>
       </div>
       <div className="mx-auto mt-14 grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_300px]">
-        <div className="max-w-2xl space-y-6 text-lg leading-relaxed">
+        <div className="prose-editorial space-y-6 text-[1.0625rem] sm:text-[1.125rem]">
           {s.body.map((p, k) =>
             p.startsWith("## ") ? (
-              <Reveal key={k}><h2 className="pt-8 text-3xl font-extrabold">{p.slice(3)}</h2></Reveal>
+              <Reveal key={k}><h2 className="font-editorial pt-8 text-3xl sm:text-4xl">{p.slice(3)}</h2></Reveal>
             ) : p.startsWith("> ") ? (
-              <Reveal key={k}><blockquote className="border-l-4 border-sun pl-6 font-display text-3xl leading-tight font-bold tracking-[-0.025em] text-brand">{p.slice(2)}</blockquote></Reveal>
+              <Reveal key={k}><blockquote className="font-editorial-italic border-l-4 border-sun pl-6 text-2xl leading-snug text-brand sm:text-3xl">{p.slice(2)}</blockquote></Reveal>
             ) : (
-              <Reveal key={k}><p className={k === 0 ? "drop-cap text-xl leading-snug text-foreground" : "text-muted-foreground"}>{p}</p></Reveal>
+              <Reveal key={k}><p className={k === 0 ? "drop-cap text-lg leading-[1.7] text-foreground sm:text-xl" : "text-muted-foreground"}>{p}</p></Reveal>
             ),
           )}
           <p className="border-t pt-6 text-xs text-muted-foreground">

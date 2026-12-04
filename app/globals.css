@@ -7,10 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
   --font-heading: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-editorial), Georgia, ui-serif, serif;
+  --font-editorial: var(--font-editorial), Georgia, ui-serif, serif;
   --font-logo: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --color-sun: var(--sun);
   --color-sun-foreground: var(--sun-foreground);
@@ -149,7 +151,10 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
     overflow-x: clip;
   }
   html {
@@ -157,7 +162,30 @@
   }
 }
 @layer base {
-  h1, h2, h3, .font-display { font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.028em; line-height: 1; font-optical-sizing: auto; text-wrap: balance; }
+  h1, .font-display {
+    font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.032em;
+    line-height: 0.98;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+  h2 {
+    font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.024em;
+    line-height: 1.08;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+  h3 {
+    font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.016em;
+    line-height: 1.2;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -203,7 +231,8 @@
 .arrow-link:hover svg { transform: translate(3px, -3px); }
 
 /* Accent type. .accent-word: the *word* in headings, brand colour over a hand-drawn sun stroke.
-   .serif / .serif-i are legacy names: Bricolage titles and Jakarta italic taglines. */
+   .serif / .font-editorial: DM Serif Display for Couples, Journal, Reviews, About & pull-quotes.
+   .serif-i / .font-editorial-italic: True DM Serif Display Italic for poetic taglines & accents. */
 .accent-word {
   font-style: normal; font-weight: inherit; padding: 0 .04em .1em; margin: 0 -.04em;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M3 11C40 4 92 3 197 7' fill='none' stroke='%23ffd23f' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E") left 100% / 100% .3em no-repeat;
@@ -211,10 +240,31 @@
 }
 .accent-word.text-sun, .text-sun .accent-word, .accent-word.accent-light { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M3 11C40 4 92 3 197 7' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E"); }
 .accent-plain { background: none; }
-.serif { font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
-.serif-i { font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif; font-style: italic; font-weight: 500; letter-spacing: -0.01em; }
+.serif, .font-editorial {
+  font-family: var(--font-editorial), Georgia, ui-serif, serif !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.018em;
+  line-height: 1.06;
+}
+.serif-i, .font-editorial-italic {
+  font-family: var(--font-editorial), Georgia, ui-serif, serif !important;
+  font-style: italic;
+  font-weight: 400 !important;
+  letter-spacing: -0.008em;
+  line-height: 1.25;
+}
+.ui-heading {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.prose-editorial {
+  max-width: 65ch;
+  line-height: 1.75;
+}
 .font-logo { font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif; font-style: italic; font-weight: 800; letter-spacing: -0.035em; }
-.drop-cap::first-letter { font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif; font-weight: 800; float: left; font-size: 4.6em; line-height: .8; padding: .06em .12em 0 0; color: var(--brand); }
+.drop-cap::first-letter { font-family: var(--font-editorial), Georgia, ui-serif, serif; font-weight: 400; float: left; font-size: 4.5em; line-height: .82; padding: .04em .14em 0 0; color: var(--brand); }
 .card-lift { box-shadow: 0 1px 0 rgb(7 11 36 / .04), 0 10px 28px -14px rgb(7 11 36 / .22); }
 .dark .card-lift { box-shadow: 0 1px 0 rgb(255 255 255 / .04), 0 10px 28px -14px rgb(0 0 0 / .6); }
 

@@ -322,9 +322,9 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                       </span>
                     )}
                   </div>
-                  <h3 className="font-display text-xl font-extrabold">{title}</h3>
+                  <h3 className="ui-heading text-lg">{title}</h3>
                   <p className="text-sm text-muted-foreground">
-                    <strong>{contact.name}</strong> · {contact.phone}{contact.email ? ` · ${contact.email}` : ""}
+                    <strong className="text-foreground">{contact.name}</strong> · <span className="tabular-nums">{contact.phone}</span>{contact.email ? ` · ${contact.email}` : ""}
                   </p>
                   {isBooking ? (
                     <p className="text-xs text-muted-foreground">

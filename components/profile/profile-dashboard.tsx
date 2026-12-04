@@ -516,7 +516,7 @@ function TripDetailView({
 
           {/* Core Booking Summary */}
           <section className="rounded-2xl border bg-card p-5 sm:p-6">
-            <h3 className="font-display text-xl font-extrabold">Booking summary</h3>
+            <h3 className="ui-heading text-lg">Booking summary</h3>
             <dl className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               {isBooking ? (
                 <>
@@ -540,7 +540,7 @@ function TripDetailView({
               {/* Hotels */}
               {details.hotels.length > 0 && (
                 <section className="rounded-2xl border bg-card p-5 sm:p-6">
-                  <h3 className="flex items-center gap-2 font-display text-xl font-extrabold"><Building2 className="size-5 text-brand" /> Confirmed stays &amp; hotels</h3>
+                  <h3 className="ui-heading flex items-center gap-2 text-lg"><Building2 className="size-5 text-brand" /> Confirmed stays &amp; hotels</h3>
                   <ul className="mt-4 grid gap-3">
                     {details.hotels.map((h, i) => (
                       <li key={`${h.name}-${i}`} className="rounded-xl border bg-background p-4 text-sm">
@@ -568,7 +568,7 @@ function TripDetailView({
               {/* Transport & Pickup */}
               {details.transport.length > 0 && (
                 <section className="rounded-2xl border bg-card p-5 sm:p-6">
-                  <h3 className="flex items-center gap-2 font-display text-xl font-extrabold"><Plane className="size-5 text-brand" /> Pickup, transport &amp; flights</h3>
+                  <h3 className="ui-heading flex items-center gap-2 text-lg"><Plane className="size-5 text-brand" /> Pickup, transport &amp; flights</h3>
                   <ul className="mt-4 grid gap-3">
                     {details.transport.map((t, i) => (
                       <li key={`${t.mode}-${i}`} className="rounded-xl border bg-background p-4 text-sm">
@@ -593,7 +593,7 @@ function TripDetailView({
               {/* Final Confirmed Itinerary */}
               {details.finalItinerary.length > 0 && (
                 <section className="rounded-2xl border bg-card p-5 sm:p-6">
-                  <h3 className="font-display text-xl font-extrabold">Your confirmed day-by-day itinerary</h3>
+                  <h3 className="ui-heading text-lg">Your confirmed day-by-day itinerary</h3>
                   <ol className="mt-4 grid gap-4">
                     {details.finalItinerary.map((d, i) => (
                       <li key={`${d.title}-${i}`} className="flex gap-3.5">
@@ -656,7 +656,7 @@ function TripDetailView({
         <div className="space-y-6">
           {/* Payment Summary (Live D1) */}
           <section className="rounded-2xl border bg-card p-5 sm:p-6">
-            <h3 className="flex items-center gap-2 font-display text-xl font-extrabold"><Wallet className="size-5 text-brand" /> Payment status</h3>
+            <h3 className="ui-heading flex items-center gap-2 text-lg"><Wallet className="size-5 text-brand" /> Payment status</h3>
             {totalAmount !== null ? (
               <>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">

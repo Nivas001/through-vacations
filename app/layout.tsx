@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Archivo, Bricolage_Grotesque, DM_Serif_Display, Inter, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
@@ -7,11 +7,12 @@ import { COMPANY, siteUrl } from "@/lib/site";
 import { paletteScript } from "@/components/layout/appearance";
 import "./globals.css";
 
-// Headings: Bricolage Grotesque. Body: Plus Jakarta Sans. Archivo italic is kept only for the wordmark, which echoes the slanted logo.
-const display = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], axes: ["opsz", "wdth"] });
-const sans = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], style: ["normal", "italic"] });
-const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
-const logo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], style: ["italic"] });
+// Brand Display: Bricolage Grotesque. Body & UI everywhere: Inter. Editorial/Romance Serif: DM Serif Display (Regular + Italic). Boarding-pass codes: JetBrains Mono. Wordmark: Archivo italic.
+const display = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], axes: ["opsz", "wdth"], display: "swap" });
+const sans = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+const editorial = DM_Serif_Display({ variable: "--font-editorial", subsets: ["latin"], weight: "400", style: ["normal", "italic"], display: "swap" });
+const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
+const logo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], style: ["italic"], display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -33,7 +34,7 @@ export const viewport: Viewport = { themeColor: "#1e4be6" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${sans.variable} ${mono.variable} ${logo.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${sans.variable} ${editorial.variable} ${mono.variable} ${logo.variable} h-full antialiased`}>
       <body className="min-h-full">
         <Script id="palette" strategy="beforeInteractive">{paletteScript}</Script>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>

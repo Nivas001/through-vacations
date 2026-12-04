@@ -267,7 +267,7 @@ export default async function HomePage() {
       {/* 7. Journal Short Section + View All */}
       <section className="mx-auto max-w-7xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading eyebrow="Journal & Guides" title="The journey starts *before* you go" />
+          <SectionHeading variant="editorial" eyebrow="Journal & Guides" title="The journey starts *before* you go" />
           <LinkButton href="/journal" variant="outline" className="h-11 border-2 border-foreground px-6">View all stories <ArrowUpRight /></LinkButton>
         </div>
         <JournalTeaser />
@@ -276,7 +276,7 @@ export default async function HomePage() {
       {/* 8. About & Puducherry Head Office */}
       <section className="mx-auto max-w-7xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading eyebrow="About & Head Office" title="Based in *Puducherry,* planning worldwide">
+          <SectionHeading variant="editorial" eyebrow="About & Head Office" title="Based in *Puducherry,* planning worldwide">
             {COMPANY.legalName} — established {COMPANY.established}. Plan over WhatsApp from anywhere, or visit our Puducherry head office.
           </SectionHeading>
           <div className="flex flex-wrap gap-2.5">

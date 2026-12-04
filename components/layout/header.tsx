@@ -111,10 +111,10 @@ export function Header() {
                             : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground",
                       )}
                     >
-                      <span className={cn("font-mono text-[0.58rem] font-extrabold tracking-[0.18em]", active ? "text-brand" : over ? "text-sun" : "text-foreground/60")}>
+                      <span className={cn("font-mono text-[0.58rem] font-bold tracking-[0.18em]", active ? "text-brand" : over ? "text-sun" : "text-foreground/60")}>
                         {String(i + 1).padStart(2, "0")}
                       </span>
-                      <span className="text-[0.92rem] leading-tight font-bold whitespace-nowrap">{n.label}</span>
+                      <span className="text-[0.9rem] leading-tight font-semibold tracking-[-0.01em] whitespace-nowrap">{n.label}</span>
                     </Link>
                   );
                 })}
