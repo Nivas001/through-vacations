@@ -38,6 +38,50 @@ export type ItineraryDay = {
   overnight?: string;
 };
 
+export type PackageDayOption = {
+  id: string;
+  label: string;
+  badge?: string;
+  bullets: string[];
+  stops?: string[];
+};
+
+export type PackageDurationDay = {
+  day: number;
+  title: string;
+  subtitle?: string;
+  bullets: string[];
+  stops?: string[];
+  overnight?: string;
+  /** Optional selectable sightseeing branches for the day (e.g., Option A: Mahabalipuram vs Option B: Chidambaram). */
+  options?: PackageDayOption[];
+};
+
+export type PackageDurationPlan = {
+  nights: number;
+  days: number;
+  durationLabel: string;
+  pricePerPerson: number;
+  minPax: number;
+  priceBasis: string;
+  summary: string;
+  itinerary: PackageDurationDay[];
+  inclusions: string[];
+  exclusions: string[];
+};
+
+export type PackageMode = {
+  id: string;
+  label: string;
+  shortLabel: string;
+  vehicleKind: "scooter" | "car" | "transfer-car";
+  pickupDrop: string;
+  subtitle: string;
+  idealFor: string;
+  plans: PackageDurationPlan[];
+  terms: string[];
+};
+
 export type TravelPackage = {
   id: string;
   slug: string;
@@ -65,6 +109,10 @@ export type TravelPackage = {
   inclusions: string[];
   exclusions: string[];
   itinerary: ItineraryDay[];
+  /** Optional multi-mode & duration-slider tiers supplied directly by Through Vacations. */
+  modes?: PackageMode[];
+  priceNotes?: string[];
+  optionalSightseeing?: { title: string; note: string }[];
   sourceUrl: string;
   facts?: TripFacts;
   featured: boolean;
@@ -218,6 +266,12 @@ export type Booking = {
   rulesAcceptedAt?: string;
   /** ISO timestamp indicating temporary seat hold expiry guidance. */
   holdExpiresAt?: string;
+  /** Selected package mode/tier when booked from a multi-mode destination page. */
+  selectedMode?: string;
+  /** Selected duration label (e.g., "2 Nights / 3 Days"). */
+  selectedDuration?: string;
+  /** Selected sightseeing branch option (e.g., "Option A – Mahabalipuram"). */
+  selectedOption?: string;
 };
 
 export type EnquiryStatus = "new" | "contacted" | "quoted" | "won" | "closed";

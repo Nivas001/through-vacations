@@ -30,11 +30,19 @@ type Draft = {
 
 export function BookingFlow({ pkg, initial, departure }: {
   pkg: TravelPackage;
-  initial: Partial<Draft> & { departureId?: string };
+  initial: Partial<Draft> & { departureId?: string; modeId?: string; nights?: number; optionId?: string };
   departure?: LiveDeparture;
 }) {
   const { data: session, isPending: authPending } = useSession();
   const user = session?.user;
+
+  const matchedMode = pkg.modes?.find((m) => m.id === initial.modeId) ?? (initial.modeId ? pkg.modes?.[0] : undefined);
+  const matchedPlan = matchedMode
+    ? matchedMode.plans.find((p) => p.nights === initial.nights) ?? matchedMode.plans[0]
+    : undefined;
+  const matchedOption = matchedPlan?.itinerary
+    .flatMap((day) => day.options ?? [])
+    .find((o) => o.id === initial.optionId);
 
   const [d, setD] = useState<Draft>({
     date: departure?.startDate ?? initial.date ?? "",
@@ -70,7 +78,7 @@ export function BookingFlow({ pkg, initial, departure }: {
     return () => { active = false; };
   }, [user]);
 
-  const rate = departure ? departure.price : shownPrice(pkg, indiaDate());
+  const rate = departure ? departure.price : matchedPlan ? matchedPlan.pricePerPerson : shownPrice(pkg, indiaDate());
   const total = rate === null ? null : rate * (d.adults + d.children);
   const full = departure && (departure.status === "full" || departure.seatsLeft === 0);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
@@ -112,6 +120,9 @@ export function BookingFlow({ pkg, initial, departure }: {
         addOns: d.addOns,
         travellerType: d.travellerType,
         rulesAccepted: Boolean(departure),
+        ...(matchedMode ? { selectedMode: matchedMode.label } : {}),
+        ...(matchedPlan ? { selectedDuration: matchedPlan.durationLabel } : {}),
+        ...(matchedOption ? { selectedOption: matchedOption.label } : {}),
         notes: notes.trim(),
         lead: {
           name: name.trim(),
@@ -147,6 +158,9 @@ export function BookingFlow({ pkg, initial, departure }: {
     children: String(d.children),
     ...(d.date ? { date: d.date } : {}),
     ...(departure ? { departure: departure.id } : {}),
+    ...(initial.modeId ? { mode: initial.modeId } : {}),
+    ...(initial.nights ? { nights: String(initial.nights) } : {}),
+    ...(initial.optionId ? { option: initial.optionId } : {}),
   });
   const redirectTarget = `/book/${pkg.slug}?${returnQuery.toString()}`;
 
@@ -175,6 +189,18 @@ export function BookingFlow({ pkg, initial, departure }: {
               <p className="font-mono text-xs font-extrabold tracking-[0.18em] text-brand uppercase">Quick Seat Booking</p>
               <h2 className="mt-1 font-display text-3xl font-extrabold">Share a few details</h2>
               <p className="mt-1 text-sm text-muted-foreground">No online payment is taken here. After booking, we continue on WhatsApp / call / email to customize and confirm everything.</p>
+              {matchedMode && matchedPlan && (
+                <div className="mt-4 rounded-2xl border border-brand/25 bg-secondary/60 px-4 py-3 text-xs">
+                  <p className="font-mono text-[0.62rem] font-extrabold tracking-[0.16em] text-brand uppercase">Selected Package Variant</p>
+                  <p className="mt-0.5 text-sm font-bold text-foreground">
+                    {matchedMode.label} · {matchedPlan.durationLabel}
+                    {matchedOption ? ` · ${matchedOption.label}` : ""}
+                  </p>
+                  <p className="mt-0.5 text-muted-foreground tabular-nums">
+                    Starting rate: <strong>{formatINR(matchedPlan.pricePerPerson)}/person</strong> ({matchedPlan.priceBasis})
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Traveller Type */}

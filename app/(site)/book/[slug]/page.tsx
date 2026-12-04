@@ -19,6 +19,9 @@ export default async function BookPage({ params, searchParams }: PageProps<"/boo
     ...(rawType && TYPES.includes(rawType as TravellerType) && { travellerType: rawType as TravellerType }),
     ...(one("adults") && { adults: Math.min(30, Math.max(1, Number(one("adults")) || 2)) }),
     ...(one("children") && { children: Math.min(20, Math.max(0, Number(one("children")) || 0)) }),
+    ...(one("mode") && { modeId: one("mode") }),
+    ...(one("nights") && { nights: Math.min(14, Math.max(1, Number(one("nights")) || 1)) }),
+    ...(one("option") && { optionId: one("option") }),
   };
   return <BookView slug={slug} pkg={pkg} initial={initial} />;
 }

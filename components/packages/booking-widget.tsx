@@ -9,11 +9,12 @@ import { toast } from "sonner";
 import { formatINR, whatsappLink } from "@/lib/site";
 import { shownPrice } from "@/lib/data/packages";
 import type { TravelPackage, TravellerType } from "@/lib/types";
+import type { ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
 import { cn } from "@/lib/utils";
 
 const TRAVELLER_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
 
-export function BookingWidget({ pkg }: { pkg: TravelPackage }) {
+export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeTier?: ActiveTierSelection }) {
   const router = useRouter();
   const [travellerType, setTravellerType] = useState<TravellerType>(
     pkg.styles.includes("Honeymoon") || pkg.styles.includes("Couples") ? "Couples" : "Family",
@@ -21,8 +22,8 @@ export function BookingWidget({ pkg }: { pkg: TravelPackage }) {
   const [date, setDate] = useState("");
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
-  const total = estimate(pkg, adults, children);
-  const price = shownPrice(pkg);
+  const price = activeTier ? activeTier.plan.pricePerPerson : shownPrice(pkg);
+  const total = activeTier ? price! * (adults + children) : estimate(pkg, adults, children);
 
   function pickType(t: TravellerType) {
     setTravellerType(t);
@@ -40,11 +41,27 @@ export function BookingWidget({ pkg }: { pkg: TravelPackage }) {
       children: String(children),
     });
     if (date) p.set("date", date);
+    if (activeTier) {
+      p.set("mode", activeTier.mode.id);
+      p.set("nights", String(activeTier.plan.nights));
+      if (activeTier.optionId) p.set("option", activeTier.optionId);
+    }
     router.push(`/book/${pkg.slug}?${p}`);
   }
 
   return (
     <div className="rounded-3xl border bg-card p-6 shadow-xl shadow-brand/5">
+      {activeTier && (
+        <div className="mb-4 rounded-2xl bg-secondary/75 px-3.5 py-2.5 text-xs">
+          <p className="font-mono text-[0.6rem] font-extrabold tracking-[0.16em] text-brand uppercase">Selected Plan</p>
+          <p className="mt-0.5 font-bold text-foreground">
+            {activeTier.mode.shortLabel} · {activeTier.plan.durationLabel}
+          </p>
+          {activeTier.optionLabel && (
+            <p className="mt-0.5 text-[0.7rem] text-muted-foreground">{activeTier.optionLabel}</p>
+          )}
+        </div>
+      )}
       <div className="flex items-baseline justify-between">
         {price ? (
           <p className="tabular-nums">
@@ -56,7 +73,9 @@ export function BookingWidget({ pkg }: { pkg: TravelPackage }) {
           <p className="font-display text-3xl font-extrabold">Quote on request</p>
         )}
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">{pkg.priceNote}</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {activeTier ? `${activeTier.plan.priceBasis} · ${activeTier.mode.pickupDrop}` : pkg.priceNote}
+      </p>
 
       {/* Traveller type: Solo / Couples / Family / Group */}
       <div className="mt-5">

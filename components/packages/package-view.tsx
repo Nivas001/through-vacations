@@ -1,8 +1,11 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { ArrowUpRight, Check, ChevronRight, Clock, MapPin, X, Heart, Sunrise, Sun, Sunset, Moon, Compass } from "lucide-react";
 import { ItineraryExplorer } from "@/components/packages/itinerary-explorer";
+import { TieredPackageExplorer, type ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
+import { CustomInquiryCard } from "@/components/packages/custom-inquiry-card";
 import { monthName } from "@/lib/site";
 import { getRomance } from "@/lib/mock/romance";
 import { useHydrated } from "@/lib/data/store";
@@ -24,11 +27,30 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
   const pkg = useLivePackage(slug, initial);
   const all = useLivePackages();
   const hydrated = useHydrated();
+  const [selectedModeId, setSelectedModeId] = useState<string>("");
+  const [selectedPlanIndex, setSelectedPlanIndex] = useState<number>(0);
+  const [selectedOptionId, setSelectedOptionId] = useState<string>("mahabalipuram");
   usePageTitle(pkg ? `${pkg.destination}: ${pkg.tagline || pkg.title}` : null);
   if (!pkg) return hydrated || initial ? <Unavailable /> : <Loading />;
   const rom = getRomance(pkg.slug);
   const whenIcon = { Morning: Sunrise, Afternoon: Sun, Sunset: Sunset, Night: Moon, "All day": Heart } as const;
   const similar = all.filter((p) => p.slug !== pkg.slug && (p.region === pkg.region || p.styles.some((s) => pkg.styles.includes(s)))).slice(0, 3);
+
+  const modes = pkg.modes?.length ? pkg.modes : null;
+  const activeMode = modes ? (modes.find((m) => m.id === selectedModeId) ?? modes[0]) : null;
+  const safePlanIdx = activeMode ? Math.max(0, Math.min(activeMode.plans.length - 1, selectedPlanIndex)) : 0;
+  const activePlan = activeMode ? activeMode.plans[safePlanIdx] : null;
+  const optionDay = activePlan?.itinerary.find((d) => d.options?.length);
+  const activeOption = optionDay?.options?.find((o) => o.id === selectedOptionId) ?? optionDay?.options?.[0];
+  const activeTier: ActiveTierSelection | undefined =
+    activeMode && activePlan
+      ? {
+          mode: activeMode,
+          plan: activePlan,
+          optionId: activeOption?.id ?? "",
+          optionLabel: activeOption?.label,
+        }
+      : undefined;
 
   return (
     <>
@@ -135,32 +157,48 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
             </section>
           )}
 
-          <section>
-            <SectionHeading eyebrow="What's included" title="Your *package*" />
-            <PriceTicket pkg={pkg} className="mt-8" />
-            {pkg.exclusions.length > 0 && <details className="mt-6 text-sm text-muted-foreground">
-              <summary className="cursor-pointer font-medium text-foreground">Not included</summary>
-              <ul className="mt-3 space-y-2">
-                {pkg.exclusions.map((x) => <li key={x} className="flex gap-2"><X className="mt-0.5 size-4 shrink-0" />{x}</li>)}
-              </ul>
-            </details>}
-          </section>
+          {modes && activeMode ? (
+            <TieredPackageExplorer
+              modes={modes}
+              activeModeId={activeMode.id}
+              onSelectMode={(id) => setSelectedModeId(id)}
+              activePlanIndex={safePlanIdx}
+              onSelectPlanIndex={(idx) => setSelectedPlanIndex(idx)}
+              selectedOptionId={selectedOptionId}
+              onSelectOptionId={(id) => setSelectedOptionId(id)}
+              priceNotes={pkg.priceNotes}
+              optionalSightseeing={pkg.optionalSightseeing}
+            />
+          ) : (
+            <>
+              <section>
+                <SectionHeading eyebrow="What's included" title="Your *package*" />
+                <PriceTicket pkg={pkg} className="mt-8" />
+                {pkg.exclusions.length > 0 && <details className="mt-6 text-sm text-muted-foreground">
+                  <summary className="cursor-pointer font-medium text-foreground">Not included</summary>
+                  <ul className="mt-3 space-y-2">
+                    {pkg.exclusions.map((x) => <li key={x} className="flex gap-2"><X className="mt-0.5 size-4 shrink-0" />{x}</li>)}
+                  </ul>
+                </details>}
+              </section>
+
+              <section>
+                <SectionHeading eyebrow="Itinerary" title="How the days could *unfold*">A route built from our published plans. Scroll through it, or tap a pace to see only those days. Your real plan is confirmed in the quote.</SectionHeading>
+                {pkg.itinerary.length ? (
+                  <>
+                  <div className="mt-8"><ItineraryExplorer days={pkg.itinerary} /></div>
+                  <Link href={`/trip-shaper?trip=${pkg.slug}`} className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand underline-offset-4 hover:underline">Fewer days than this? Shape the trip <ArrowUpRight className="size-4" /></Link>
+                  </>
+                ) : (
+                  <div className="mt-6 rounded-2xl border border-dashed p-6 text-muted-foreground">
+                    The day-by-day plan is built around you. Share your dates and interests and your planner will send a personal itinerary with your quote.
+                  </div>
+                )}
+              </section>
+            </>
+          )}
 
           <DepartureList packageSlug={pkg.slug} heading />
-
-          <section>
-            <SectionHeading eyebrow="Itinerary" title="How the days could *unfold*">A route built from our published plans. Scroll through it, or tap a pace to see only those days. Your real plan is confirmed in the quote.</SectionHeading>
-            {pkg.itinerary.length ? (
-              <>
-              <div className="mt-8"><ItineraryExplorer days={pkg.itinerary} /></div>
-              <Link href={`/trip-shaper?trip=${pkg.slug}`} className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-brand underline-offset-4 hover:underline">Fewer days than this? Shape the trip <ArrowUpRight className="size-4" /></Link>
-              </>
-            ) : (
-              <div className="mt-6 rounded-2xl border border-dashed p-6 text-muted-foreground">
-                The day-by-day plan is built around you. Share your dates and interests and your planner will send a personal itinerary with your quote.
-              </div>
-            )}
-          </section>
 
           <p className="text-xs text-muted-foreground">
             {pkg.sourceUrl.includes("/p/") || pkg.sourceUrl.includes("/reel/") ? "Based on a published Through Vacations promotion. " : "Planned by Through Vacations. "}
@@ -168,8 +206,15 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
           </p>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <BookingWidget pkg={pkg} />
+        <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+          <BookingWidget pkg={pkg} activeTier={activeTier} />
+          <CustomInquiryCard
+            destinationTitle={pkg.title}
+            modeLabel={activeTier?.mode.label}
+            durationLabel={activeTier?.plan.durationLabel ?? pkg.durationLabel}
+            optionLabel={activeTier?.optionLabel}
+            startingPrice={activeTier?.plan.pricePerPerson ?? pkg.price}
+          />
         </aside>
       </div>
 

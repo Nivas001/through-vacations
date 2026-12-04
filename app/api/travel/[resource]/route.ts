@@ -455,17 +455,24 @@ async function makeBooking(input: z.infer<typeof bookingInput>, db: Awaited<Retu
   if (departureId && (!group || group.packageSlug !== pkg.slug || group.startDate !== details.startDate || !group.published)) {
     return error("This departure has changed. Check the latest dates before booking.", 409);
   }
-  const price = group ? group.price : shownPrice(pkg, today);
+  const matchedTierPlan =
+    !departureId && details.selectedMode && pkg.modes?.length
+      ? pkg.modes
+          .find((m) => m.label === details.selectedMode || m.id === details.selectedMode)
+          ?.plans.find((p) => p.durationLabel === details.selectedDuration)
+      : undefined;
+  const price = group ? group.price : matchedTierPlan ? matchedTierPlan.pricePerPerson : shownPrice(pkg, today);
   const id = crypto.randomUUID();
   const now = new Date();
   const holdHours = group?.holdHours ?? 48;
   const holdExpiresAt = departureId ? new Date(now.getTime() + holdHours * 3600_000).toISOString() : undefined;
+  const tierSuffix = details.selectedMode ? ` (${details.selectedMode}${details.selectedDuration ? ` · ${details.selectedDuration}` : ""}${details.selectedOption ? ` · ${details.selectedOption}` : ""})` : "";
 
   const row: Booking = {
     ...details,
     id,
     reference: reference("TV", id),
-    packageTitle: group?.title || pkg.title,
+    packageTitle: group?.title || `${pkg.title}${tierSuffix}`,
     lead,
     estimate: price === null ? null : price * (details.adults + details.children),
     branch: details.branch ?? branchForCity(lead.city),
