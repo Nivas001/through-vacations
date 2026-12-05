@@ -1,0 +1,9 @@
+/* Blue outside the existing light navbar on the About page. */
+.about-header-spacer,
+.about-header {
+  background: linear-gradient(115deg, #123bb5 0%, #1745c4 55%, #102b86 100%);
+}
+
+.about-header .nav-glass.lg-light > .lg-lens {
+  background: var(--card);
+}

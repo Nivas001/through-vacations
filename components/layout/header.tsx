@@ -22,8 +22,9 @@ import { useSaved } from "@/components/saved/saved-provider";
 import { nav } from "@/lib/site";
 import { useContactLinks } from "@/lib/data/live";
 import { cn } from "@/lib/utils";
+import "./about-navigation.css";
 
-/** The five primary navbar links, in exact order. */
+/** The primary navbar links, in display order. */
 const primary = ["/", "/domestic", "/international", "/upcoming", "/about"];
 
 /** How far the home page scrolls before the headline nears the bar and clear glass stops being readable. */
@@ -51,7 +52,8 @@ export function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { saved, setOpen } = useSaved();
 
-  /** Clear glass with white text while the home hero is behind it; nearly solid everywhere else. */
+  const aboutHeader = path === "/about";
+  /** Clear glass with white text while the home hero is behind it. */
   const over = path === "/" && !pastHero;
   const loginHref = path && path !== "/" && !path.startsWith("/sign-")
     ? `/sign-in?redirect_url=${encodeURIComponent(path)}`
@@ -81,8 +83,8 @@ export function Header() {
 
   return (
     <>
-      <div className="h-[calc(76px+var(--banner-h,0px))] lg:h-[calc(88px+var(--banner-h,0px))]" aria-hidden />
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 transition-transform duration-500 ease-out print:hidden" style={scrolled ? { transform: "translateY(calc(-1 * var(--banner-h, 0px)))" } : undefined}>
+      <div className={cn("h-[calc(76px+var(--banner-h,0px))] lg:h-[calc(88px+var(--banner-h,0px))]", aboutHeader && "about-header-spacer")} aria-hidden />
+      <header className={cn("pointer-events-none fixed inset-x-0 top-0 z-40 transition-transform duration-500 ease-out print:hidden", aboutHeader && "about-header")} style={scrolled ? { transform: "translateY(calc(-1 * var(--banner-h, 0px)))" } : undefined}>
         <div className="pointer-events-auto">
           <DeparturesTicker />
         </div>
@@ -95,7 +97,7 @@ export function Header() {
               </div>
               <Perf over={over} />
 
-              {/* links: Home, Domestic, International, Upcoming, About */}
+              {/* links: Home, Domestic, International, Upcoming, About, Contact */}
               <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
                 {primaryItems.map((n, i) => {
                   const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
@@ -238,10 +240,7 @@ export function Header() {
                   </div>
 
                   <nav aria-label="Mobile" className="mt-5 flex flex-col">
-                    {[
-                      ...nav,
-                      { href: "/contact", label: "Contact", sub: "Puducherry head office", img: "/media/pondicherry-2.webp" },
-                    ].map((n) => (
+                    {[...nav, { href: "/contact", label: "Contact", sub: "Puducherry head office", img: "/media/pondicherry-2.webp" }].map((n) => (
                       <SheetClose key={n.href} nativeButton={false} render={<Link href={n.href} />} className="group flex items-center gap-4 border-b border-white/20 py-2.5">
                         <Image src={n.img} alt="" width={64} height={64} className="size-12 rounded-xl object-cover" />
                         <span className="flex-1">

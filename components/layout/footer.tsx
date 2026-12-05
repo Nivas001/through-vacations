@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { ElectricBrandMark } from "@/components/brand/electric-brand-mark";
 import SlideTextButton from "@/components/kokonutui/slide-text-button";
 import { legalLinks } from "@/lib/site";
 import { Newsletter } from "./newsletter";
@@ -52,13 +53,14 @@ export async function Footer() {
 
       <div className="mx-auto max-w-7xl px-5 sm:px-10">
         {/* Invitation */}
-        <div data-sr className="flex flex-col gap-6 border-b border-white/10 py-10 sm:py-12 lg:flex-row lg:items-end lg:justify-between">
+        <div data-sr className="flex flex-col gap-6 border-b border-white/10 py-10 sm:py-12 lg:flex-row lg:items-end lg:justify-between xl:items-center">
           <div>
             <FooterGreeting />
             <h2 className="mt-2 font-display text-3xl leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-[2.6rem]">
               Until your next <span className="hero-gradient-text">departure.</span>
             </h2>
           </div>
+          <ElectricBrandMark className="size-32 opacity-65 lg:hidden xl:block" />
           <div className="flex flex-wrap items-center gap-3">
             <SlideTextButton href="/upcoming" text="Upcoming events" hoverText="Block seats →" animateIn={false} className="h-11 rounded-full bg-white px-7 text-[#030a2c] hover:bg-white/90 md:min-w-44" />
             <SlideTextButton href="/services" text="Our services" hoverText="See what we do" variant="ghost" animateIn={false} className="h-11 rounded-full border-white/25 px-6 text-white hover:bg-white/10 md:min-w-44" />

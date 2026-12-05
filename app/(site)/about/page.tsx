@@ -1,23 +1,21 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowUpRight, Briefcase, CalendarRange, Heart, MapPin, Sun, User, Users } from "lucide-react";
+import { ArrowUpRight, Briefcase, CalendarRange, Heart, MapPin, User, Users } from "lucide-react";
 import { COMPANY, GOOGLE_REVIEW_URL, IG, about, whatsappLink } from "@/lib/site";
-import { getPackage, getPackages } from "@/lib/data/packages";
+import { getPackage } from "@/lib/data/packages";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { Reveal } from "@/components/fx/reveal";
 import { GlareCard } from "@/components/fx/glare-card";
 import { MagicBentoCard, MagicBentoGrid } from "@/components/fx/magic-bento";
-import { WindowSeatHero } from "@/components/about/window-seat-hero";
+import { AboutHero } from "@/components/about/about-hero";
 import { Carousel } from "@/components/fx/carousel";
 import { Wave } from "@/components/brand/wave";
 import { JourneyStepper } from "@/components/about/journey-stepper";
 import { Offices } from "@/components/contact/offices";
-import { JourneyScroll } from "@/components/about/journey-scroll";
-import { DestinationRing } from "@/components/about/destination-ring";
-import { SmoothScroll } from "@/components/fx/smooth-scroll";
 import { BrandFilm } from "@/components/about/brand-film";
+import { AboutPageReveal } from "@/components/about/about-page-reveal";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 
 export const metadata: Metadata = {
@@ -61,23 +59,11 @@ const faqs = [
 export default async function AboutPage() {
   const pondy = await getPackage("pondicherry");
   const pondySlides = [pondy?.image ?? "/media/pondicherry.webp", ...(pondy?.gallery ?? [])].map((src) => ({ src }));
-  const all = await getPackages();
-  // The journey follows Munnar & Alleppey; the other holidays fill the "website" screen.
-  const order = ["munnar-alleppey", "andaman", "kashmir", "bali", "goa", "maldives"];
-  const trips = order.map((slug) => all.find((p) => p.slug === slug)).filter((p) => !!p).map((p) => ({ slug: p.slug, title: p.title, image: p.image, durationLabel: p.durationLabel }));
-  const ring = all.slice(0, 12).map((p) => ({ slug: p.slug, title: p.title, image: p.image, sub: `${p.durationLabel} · ${p.region}` }));
 
   return (
-    <>
-      <WindowSeatHero
-        eyebrow="About Through Vacations"
-        description="We’re Vijay and Pagalavan. From our home in Puducherry, we plan holidays across India and abroad with the same care we give our own trips."
-        primary={{ href: "/upcoming", label: "Explore upcoming events" }}
-        secondary={{ href: "/services", label: "Services we provide" }}
-      />
-
-      <SmoothScroll />
-      <JourneyScroll trips={trips} />
+    <AboutPageReveal>
+      <AboutHero />
+      {/* JourneyScroll is parked for a future revision. See components/about/FUTURE.md. */}
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <BrandFilm />
@@ -170,16 +156,19 @@ export default async function AboutPage() {
           </SwipeRail>
         </section>
 
-        <DestinationRing items={ring} />
 
         {/* people */}
-        <section className="mt-28">
+        <section id="meet-the-founders" className="mt-28 scroll-mt-32">
           <div className="card-lift grid overflow-hidden rounded-[1.75rem] border bg-card lg:grid-cols-[0.8fr_1.2fr]">
-            <div className="grain relative flex min-h-[260px] flex-col justify-end bg-[#070b24] p-8 text-white">
-              <Sun className="absolute top-6 right-6 size-10 text-sun" />
+            <div className="founder-portrait-panel">
+              <div className="founder-portrait-image">
+                <Image src="/media/about/founders-portrait.webp" alt="Vijay and Pagalavan, co-founders of Through Vacations" fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover object-top" />
+              </div>
+              <div className="founder-portrait-copy">
               <p className="text-xs font-bold tracking-[0.2em] text-sun uppercase">Est. {COMPANY.established} · Puducherry</p>
               <p className="mt-2 font-display text-4xl leading-[1] font-extrabold">{about.founder}</p>
               <p className="mt-2 text-sm text-white/75">Managing Partners · BCA &amp; MBA (Tourism)</p>
+              </div>
             </div>
             <div className="p-8 sm:p-12">
               <p className="text-xl leading-snug">{about.founderStory}</p>
@@ -225,6 +214,6 @@ export default async function AboutPage() {
           <Offices className="mt-10" />
         </section>
       </div>
-    </>
+    </AboutPageReveal>
   );
 }
