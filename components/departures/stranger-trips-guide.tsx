@@ -61,11 +61,11 @@ export function StrangerTripsGuide({
     return (
       <div
         className={cn(
-          "flex h-full flex-col justify-between overflow-hidden rounded-[1.5rem] border bg-card p-5 shadow-sm sm:p-7",
+          "grid h-full gap-6 overflow-hidden rounded-[1.5rem] border bg-card p-5 sm:p-7 lg:grid-cols-[.95fr_1.05fr] lg:gap-9",
           className,
         )}
       >
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 font-mono text-[0.65rem] font-extrabold tracking-[0.16em] text-brand uppercase">
               <Sparkles className="size-3.5" /> What is a Stranger Trip?
@@ -76,11 +76,10 @@ export function StrangerTripsGuide({
           </div>
 
           <h3 className="mt-3 font-display text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl">
-            Travel with a curated group of{" "}
-            <span className="text-brand">20–30 fellow explorers</span>
+            A shared trip, with a group that feels right.
           </h3>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            Our Upcoming Events feature limited-seat stranger trips to surprise &amp; seasonal destinations. Click any trip to read the rules first, see live seats, and hold your spot free for 48 hours.
+            Join 20–30 fellow travellers on a seasonal route, with the itinerary, group size and joining rules clear before you reserve a seat.
           </p>
 
           {/* 3-photo pictorial strip */}
@@ -103,22 +102,23 @@ export function StrangerTripsGuide({
           </div>
 
           {/* 4 clean visual highlight tiles */}
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-2.5">
-            {PICTORIAL_PILLARS.map(({ title, desc, icon: Icon }) => (
-              <div key={title} className="flex flex-col gap-2 rounded-2xl border bg-muted/35 p-3 sm:flex-row sm:items-start sm:gap-3 sm:p-3.5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand sm:size-9">
-                  <Icon className="size-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs leading-snug font-bold text-foreground sm:text-sm">{title}</p>
-                  <p className="mt-0.5 line-clamp-2 text-[0.7rem] leading-relaxed text-muted-foreground sm:line-clamp-none sm:text-xs">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <div className="divide-y rounded-xl border bg-background px-4 sm:px-5">
+          {PICTORIAL_PILLARS.map(({ title, desc, icon: Icon }) => (
+            <div key={title} className="flex gap-3 py-3.5 first:pt-4 last:pb-4 sm:gap-4 sm:py-4">
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-brand">
+                <Icon className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm leading-snug font-bold text-foreground">{title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-[0.82rem]">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 lg:col-span-2">
           <p className="text-xs text-muted-foreground">
             Same-gender sharing for solo travellers · Private rooms for couples
           </p>
@@ -126,7 +126,7 @@ export function StrangerTripsGuide({
             href="/upcoming"
             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-xs font-extrabold text-secondary-foreground transition hover:bg-primary hover:text-primary-foreground"
           >
-            How stranger trips work <ArrowUpRight className="size-3.5" />
+            View upcoming trips <ArrowUpRight className="size-3.5" />
           </Link>
         </div>
       </div>

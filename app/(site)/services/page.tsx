@@ -10,6 +10,7 @@ import { SectionHeading } from "@/components/brand/section-heading";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { MagicBentoCard, MagicBentoGrid, PassportFolder } from "@/components/fx/magic-bento";
 import { SwipeRail } from "@/components/ui/swipe-rail";
+import { StrangerTripsGuide } from "@/components/departures/stranger-trips-guide";
 import { COMPANY, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -71,6 +72,7 @@ const groupOfferings = [
 ];
 
 const anchors = [
+  { href: "#stranger-trips", label: "Stranger Trips" },
   { href: "#b2b", label: "B2B Ground Handling" },
   { href: "#passport", label: "Passport Assistance" },
   { href: "#flights", label: "Flight Bookings" },
@@ -94,6 +96,10 @@ export default function ServicesPage() {
             </a>
           ))}
         </nav>
+
+        <section id="stranger-trips" aria-label="Stranger trip service" className="mb-8 scroll-mt-28 sm:mb-12">
+          <StrangerTripsGuide variant="companion" />
+        </section>
 
         {/* 1. B2B Ground Handling */}
         <section id="b2b" className="scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:rounded-[2rem] sm:p-10">

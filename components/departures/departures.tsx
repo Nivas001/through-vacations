@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { HoloTicket } from "@/components/fx/holo-ticket";
-import { StrangerTripsGuide } from "@/components/departures/stranger-trips-guide";
 import { useLiveDepartures, type LiveDeparture } from "@/lib/data/live";
 import { formatINR, whatsappLink } from "@/lib/site";
 import { emailSchema } from "@/lib/validation";
@@ -35,6 +34,7 @@ const DEFAULT_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
 /** A departure as a boarding-pass card: Holo tilt + Star Border on filling-fast batches, photo stub on top, date, traveller types and live seats below the perforation. */
 export function DepartureCard({ d, className }: { d: LiveDeparture; className?: string }) {
   const seat = seatsLine(d);
+  const reduce = useReducedMotion();
   const full = d.status === "full" || d.seatsLeft === 0;
   const hot = !full && (d.status === "filling" || d.seatsLeft <= 5);
   const pct = d.seatsTotal ? Math.min(100, ((d.seatsBooked + d.websiteSeats) / d.seatsTotal) * 100) : 0;
@@ -42,8 +42,9 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
 
   return (
     <HoloTicket hot={hot} className={className}>
-      <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.35rem] border bg-card sm:rounded-[1.5rem]">
-        <Link href={`/upcoming/${d.id}`} className="relative block aspect-[16/9] overflow-hidden bg-muted sm:aspect-[16/10]">
+      <article className="group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-[1.35rem] border bg-card sm:rounded-[1.5rem]">
+        <Link href={`/upcoming/${d.id}`} aria-label={`View ${d.title || d.pkg.title}`} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-brand" />
+        <div className="relative block aspect-[16/9] overflow-hidden bg-muted sm:aspect-[16/10]">
           <Image src={d.pkg.image} alt={d.pkg.imageAlt} fill sizes="(min-width:1024px) 30vw, (min-width:640px) 50vw, 76vw" className="object-cover transition duration-700 group-hover:scale-105" />
           <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
           <span className="absolute top-2.5 left-2.5 grid min-w-11 place-items-center rounded-xl bg-white/95 px-2 py-1 text-center text-ink shadow-sm sm:top-3 sm:left-3 sm:min-w-13 sm:rounded-2xl sm:px-2.5 sm:py-1.5 dark:bg-black/75 dark:text-white">
@@ -60,7 +61,7 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
             <span className="block text-[0.65rem] font-semibold text-white/85 sm:text-[0.72rem]">{d.pkg.durationLabel} · Stranger Trip</span>
             <span className="mt-0.5 block line-clamp-1 font-display text-base leading-snug font-extrabold sm:line-clamp-none sm:text-xl">{d.title || d.pkg.title}</span>
           </span>
-        </Link>
+        </div>
         <div className="relative flex flex-1 flex-col p-3.5 sm:p-5">
           {/* perforation */}
           <span aria-hidden className="absolute inset-x-3.5 top-0 border-t-2 border-dashed border-border sm:inset-x-4" />
@@ -69,32 +70,39 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
               <CalendarRange className="size-3.5 shrink-0 text-brand" />
               <span className="truncate">{range(d.startDate, d.endDate)}</span>
             </p>
-            {d.from && (
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="inline-flex items-center gap-1"><Plane className="size-3 shrink-0 sm:size-3.5" /> From {d.from}</span>
-                <span className="inline-flex items-center gap-1"><MapPin className="size-3 shrink-0 sm:size-3.5" /> {d.pkg.destination}</span>
-              </p>
-            )}
+            <p className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              {d.from && <span className="inline-flex items-center gap-1"><Plane className="size-3 shrink-0 sm:size-3.5" /> From {d.from}</span>}
+              <span className="inline-flex items-center gap-1"><MapPin className="size-3 shrink-0 text-brand sm:size-3.5" /> {d.pkg.destination}</span>
+            </p>
           </div>
 
-          {/* Traveller types */}
-          <div className="mt-2.5 flex flex-wrap gap-1 sm:mt-3 sm:gap-1.5">
-            {types.map((t) => (
-              <span key={t} className="rounded-full bg-secondary px-2 py-0.5 text-[0.6rem] font-bold text-secondary-foreground sm:px-2.5 sm:text-[0.65rem]">{t}</span>
-            ))}
-          </div>
-
-          <div className="mt-2.5 rounded-xl bg-muted/50 px-2.5 py-1.5 sm:mt-3.5 sm:px-3 sm:py-2">
+          <div className="mt-4 rounded-xl border border-border/70 bg-muted/30 px-3 py-3">
             <div className="flex items-center justify-between gap-2 text-[0.7rem] sm:text-xs">
               <span className="flex items-center gap-1.5 font-semibold text-foreground/80"><Users className="size-3.5 text-brand" /> Live seats</span>
               <span className={cn("font-extrabold tabular-nums", seat.tone)}>{seat.text}</span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <span className={cn("block h-full rounded-full transition-[width] duration-700", seat.bar)} style={{ width: `${pct}%` }} />
+            <div
+              className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-foreground/10"
+              role="progressbar"
+              aria-label="Seats booked"
+              aria-valuemin={0}
+              aria-valuemax={d.seatsTotal}
+              aria-valuenow={Math.min(d.seatsTotal, d.seatsBooked + d.websiteSeats)}
+            >
+              <motion.span
+                className={cn("block h-full origin-left rounded-full", seat.bar)}
+                initial={reduce ? false : { scaleX: 0 }}
+                animate={{ scaleX: pct / 100 }}
+                transition={reduce ? { duration: 0 } : { duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              />
             </div>
           </div>
 
           {d.note && <p className="mt-2.5 mb-3 hidden line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:mt-3 sm:mb-4 sm:block">{d.note}</p>}
+
+          <div className="mt-auto flex flex-wrap gap-1.5 pb-3 pt-3">
+            {types.map((t) => <span key={t} className="rounded-full bg-secondary px-2.5 py-1 text-[0.65rem] font-bold text-secondary-foreground">{t}</span>)}
+          </div>
 
           <div className="mt-auto flex items-end justify-between gap-2 border-t pt-3 sm:gap-3 sm:pt-4">
             <div>
@@ -104,7 +112,7 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
             <Link
               href={`/upcoming/${d.id}`}
               className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-xs font-extrabold transition sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm",
+                "relative z-20 inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-xs font-extrabold transition sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm",
                 full ? "border-2 border-foreground hover:bg-foreground hover:text-background" : "bg-primary text-primary-foreground hover:bg-sun hover:text-sun-foreground",
               )}
             >
@@ -131,19 +139,7 @@ export function UpcomingStrip() {
         </SectionHeading>
         <LinkButton href="/upcoming" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all upcoming <ArrowUpRight /></LinkButton>
       </div>
-      {departures.length === 1 ? (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-8 lg:grid-cols-[370px_minmax(0,1fr)] lg:items-stretch">
-          <DepartureCard d={departures[0]} className="h-full" />
-          <StrangerTripsGuide variant="companion" />
-        </div>
-      ) : departures.length === 2 ? (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:mt-8 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:items-stretch">
-          {departures.map((d) => (
-            <DepartureCard key={d.id} d={d} className="h-full" />
-          ))}
-          <StrangerTripsGuide variant="companion" className="md:col-span-2 lg:col-span-1" />
-        </div>
-      ) : departures.length >= 3 ? (
+      {departures.length > 0 ? (
         <>
           <SwipeRail
             label="Upcoming fixed departures"
@@ -151,7 +147,7 @@ export function UpcomingStrip() {
             hint="Swipe trips"
             desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible lg:grid-cols-3"
           >
-            {departures.slice(0, 6).map((d, i) => (
+            {departures.slice(0, 3).map((d, i) => (
               <motion.div
                 key={d.id}
                 className="w-[74vw] max-w-[280px] shrink-0 snap-start sm:w-auto sm:max-w-none"
@@ -164,11 +160,9 @@ export function UpcomingStrip() {
               </motion.div>
             ))}
           </SwipeRail>
-          <StrangerTripsGuide variant="banner" className="mt-8" />
         </>
       ) : (
         <div className="mt-8 space-y-6">
-          <StrangerTripsGuide variant="banner" />
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-[1.5rem] border border-dashed bg-card p-6 sm:p-8">
             <div>
               <p className="font-display text-2xl font-extrabold">Next stranger trip dates dropping soon</p>

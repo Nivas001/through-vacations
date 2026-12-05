@@ -32,8 +32,55 @@ import { cn } from "@/lib/utils";
 const day = (iso: string) => new Date(`${iso}T00:00:00`);
 const long = (iso: string) => day(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
 
-function daysUntil(iso: string) {
-  return Math.round((day(iso).getTime() - day(indiaDate()).getTime()) / 86_400_000);
+type CountdownParts = { days: number; hours: number; minutes: number; seconds: number; state: "counting" | "today" | "departed" };
+
+function DepartureCountdown({ startDate }: { startDate: string }) {
+  const [remaining, setRemaining] = useState<CountdownParts | null>(null);
+
+  useEffect(() => {
+    const target = new Date(`${startDate}T00:00:00+05:30`).getTime();
+    const update = () => {
+      const ms = target - Date.now();
+      if (ms <= 0) {
+        setRemaining({ days: 0, hours: 0, minutes: 0, seconds: 0, state: indiaDate() === startDate ? "today" : "departed" });
+        return;
+      }
+      const totalSeconds = Math.floor(ms / 1000);
+      setRemaining({
+        days: Math.floor(totalSeconds / 86_400),
+        hours: Math.floor((totalSeconds % 86_400) / 3_600),
+        minutes: Math.floor((totalSeconds % 3_600) / 60),
+        seconds: totalSeconds % 60,
+        state: "counting",
+      });
+    };
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [startDate]);
+
+  const label = !remaining ? "Loading countdown" : remaining.state === "today" ? "Departure day" : remaining.state === "departed" ? "Departure passed" : "Until departure day";
+  const units = remaining?.state === "counting" ? [
+    ["Days", remaining.days], ["Hours", remaining.hours], ["Mins", remaining.minutes], ["Secs", remaining.seconds],
+  ] as const : [];
+
+  return (
+    <div role="timer" aria-live="off" className="min-w-56 rounded-2xl border border-white/20 bg-[#08132d]/75 px-3.5 py-3 shadow-lg backdrop-blur-md sm:px-4 sm:py-3.5" aria-label={label}>
+      <p className="mb-2 text-[0.62rem] font-bold tracking-[0.14em] text-white/75 uppercase">{label}</p>
+      {units.length ? (
+        <div className="grid grid-cols-4 gap-2" aria-live="off">
+          {units.map(([unit, value]) => (
+            <div key={unit} className="min-w-0 text-center">
+              <span key={`${unit}-${value}`} className="countdown-value block font-display text-xl leading-none font-extrabold tabular-nums sm:text-2xl">{String(value).padStart(2, "0")}</span>
+              <span className="mt-1 block text-[0.55rem] font-semibold text-white/65 sm:text-[0.6rem]">{unit}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="font-display text-xl font-extrabold">{remaining?.state === "today" ? "Today" : remaining?.state === "departed" ? "Have a good trip" : "— — — —"}</p>
+      )}
+    </div>
+  );
 }
 
 const TRAVELLER_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
@@ -111,8 +158,6 @@ export function EventView({ id }: { id: string }) {
   const full = event.status === "full" || event.seatsLeft === 0;
   const maxSeats = Math.max(1, event.seatsLeft);
   const safeSeats = Math.min(seats, maxSeats);
-  const left = daysUntil(event.startDate);
-  const countdown = left > 1 ? `Departs in ${left} days` : left === 1 ? "Departs tomorrow" : left === 0 ? "Departs today" : "Departed";
   const pct = event.seatsTotal ? Math.min(100, ((event.seatsBooked + event.websiteSeats) / event.seatsTotal) * 100) : 0;
   const more = departures.filter((d) => d.id !== event.id).slice(0, 3);
   const title = event.title || event.pkg.title;
@@ -207,10 +252,13 @@ export function EventView({ id }: { id: string }) {
           <section className="relative isolate flex min-h-56 flex-1 flex-col justify-between gap-8 overflow-hidden rounded-[inherit] bg-[#0b1739] p-5 text-white sm:min-h-80 sm:gap-16 sm:p-9">
             <Image src={event.pkg.image} alt={event.pkg.imageAlt} fill priority sizes="(min-width:768px) 58vw, 100vw" className="-z-20 object-cover" />
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#08132d] via-[#08132d]/55 to-transparent" />
-            <span className="inline-flex items-center gap-2 self-start rounded-full bg-sun px-3 py-1 text-xs font-bold text-sun-foreground sm:py-1.5"><Clock className="size-3.5 sm:size-4" />{countdown}</span>
+            <span className="inline-flex items-center gap-2 self-start rounded-full bg-sun px-3 py-1 text-xs font-bold text-sun-foreground sm:py-1.5"><Clock className="size-3.5 sm:size-4" />Fixed departure</span>
             <div>
               <p className="mb-2 flex items-center gap-2 text-xs font-bold sm:mb-3 sm:text-sm"><MapPin className="size-3.5 text-sun sm:size-4" />{event.pkg.destination} · Stranger &amp; group trip</p>
-              <h1 className="max-w-[19ch] font-display text-3xl leading-[1.02] font-extrabold text-balance sm:text-5xl">{title}</h1>
+              <div className="flex flex-wrap items-end justify-between gap-5">
+                <h1 className="max-w-[19ch] flex-1 font-display text-3xl leading-[1.02] font-extrabold text-balance sm:text-5xl">{title}</h1>
+                <DepartureCountdown startDate={event.startDate} />
+              </div>
               <p className="mt-2 max-w-xl text-xs leading-relaxed text-white/90 sm:mt-3 sm:text-sm">{event.note || event.pkg.summary}</p>
               <div className="mt-4 flex flex-wrap gap-1.5 sm:mt-5 sm:gap-2">{allowedTypes.map((t) => <span key={t} className="rounded-full border border-white/40 px-2.5 py-0.5 text-[0.68rem] sm:px-3 sm:py-1 sm:text-xs">{t} friendly</span>)}</div>
             </div>

@@ -706,3 +706,10 @@ html.palette-swap, html.palette-swap * { transition: background-color .5s ease, 
   .destination-track { animation: none; }
   .destination-track > ul[aria-hidden="true"] { display: none; }
 }
+
+.countdown-value { animation: countdown-step 180ms ease-out both; }
+@keyframes countdown-step {
+  from { opacity: .35; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) { .countdown-value { animation: none; } }
