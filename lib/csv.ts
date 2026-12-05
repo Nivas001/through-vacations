@@ -4,7 +4,7 @@ export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
   // Prefix formula-leading characters so spreadsheets do not execute user-entered text.
   const cell = (v: unknown) => {
     let s = String(v ?? "");
-    if (/^[=+\-@]/.test(s)) s = `'${s}`;
+    if (/^[\t\r =+\-@]/.test(s)) s = `'${s}`;
     return `"${s.replace(/"/g, '""')}"`;
   };
   const csv = [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\n");

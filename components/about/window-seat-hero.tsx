@@ -32,7 +32,7 @@ export function WindowSeatHero({ eyebrow, description, primary, secondary }: Win
       </figure>
       <div className="window-seat-copy">
         <p className="window-seat-eyebrow"><Waves size={18} aria-hidden />{eyebrow}</p>
-        <h1 id="window-seat-title">Take the <br />window seat.</h1>
+        <h1 id="window-seat-title">Take the <br /><span className="marker-highlight hero-marker">window</span> <span className="marker-highlight hero-marker">seat.</span></h1>
         <p className="window-seat-description">{description}</p>
         <div className="window-seat-actions">
           <Link className="window-seat-primary" href={primary.href}>{primary.label}</Link>

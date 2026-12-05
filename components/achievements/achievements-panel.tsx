@@ -1,18 +1,45 @@
 "use client";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Lock, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { ACHIEVEMENT_CATALOG } from "@/lib/travel/achievements";
 import type { UserAchievement } from "@/lib/travel/types";
 import { cn } from "@/lib/utils";
 import { AchievementCard } from "./achievement-card";
+import { ScratchAchievementCard } from "./scratch-achievement-card";
+import { postTravel } from "@/lib/travel/client";
+import { useTravelFeed } from "@/components/travel/use-travel-feed";
 
 type GroupFilter = "all" | "milestones" | "destinations" | "specials";
 
 export function AchievementsPanel({ earned }: { earned: UserAchievement[] }) {
+  const { data: latest } = useTravelFeed<{ achievements: UserAchievement[] }>("achievements");
+  const currentEarned = latest?.achievements ?? earned;
   const [group, setGroup] = useState<GroupFilter>("all");
-  const [activeSlug, setActiveSlug] = useState<string | null>(earned[0]?.slug ?? null);
-  const earnedMap = new Map(earned.map((a) => [a.slug, a]));
+  const [activeSlug, setActiveSlug] = useState<string | null>(currentEarned[0]?.slug ?? null);
+  const [revealedNow, setRevealedNow] = useState<Set<string>>(() => new Set());
+  const searchParams = useSearchParams();
+  const focusSlug = searchParams.get("achievement");
+  const earnedMap = new Map(currentEarned.map((a) => [a.slug, a]));
+
+  useEffect(() => {
+    if (!focusSlug || !currentEarned.some((item) => item.slug === focusSlug)) return;
+    const timer = window.setTimeout(() => document.getElementById(`achievement-${focusSlug}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
+    return () => window.clearTimeout(timer);
+  }, [focusSlug, currentEarned]);
+
+  async function reveal(slug: string) {
+    try {
+      await postTravel("achievement-seen", { action: "reveal", slug });
+      setRevealedNow((current) => new Set(current).add(slug));
+      toast.success("Achievement revealed!");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "Could not save your reveal. Try again.");
+      throw cause;
+    }
+  }
 
   const visible = ACHIEVEMENT_CATALOG.filter((c) => group === "all" || c.group === group);
   const sorted = [...visible].sort((a, b) => Number(earnedMap.has(b.slug)) - Number(earnedMap.has(a.slug)));
@@ -25,10 +52,10 @@ export function AchievementsPanel({ earned }: { earned: UserAchievement[] }) {
             <Sparkles className="size-3.5" /> Collectible Holographic Cards
           </p>
           <h3 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
-            {earned.length} of {ACHIEVEMENT_CATALOG.length} unlocked
+            {currentEarned.length} of {ACHIEVEMENT_CATALOG.length} unlocked
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Hover or tap any unlocked card to tilt its holographic foil. Earn more by confirming trips, exploring new destinations, and checking in on special days.
+            Scratch new cards to reveal them, then hover or tap to explore their holographic foil. Earn more by confirming trips, exploring new destinations, and checking in on special days.
           </p>
         </div>
 
@@ -58,20 +85,25 @@ export function AchievementsPanel({ earned }: { earned: UserAchievement[] }) {
         {sorted.map((card) => {
           const award = earnedMap.get(card.slug);
           const unlocked = Boolean(award);
-          const isHoloActive = unlocked && (activeSlug === card.slug || (!activeSlug && earned[0]?.slug === card.slug));
+          const isHoloActive = unlocked && (activeSlug === card.slug || (!activeSlug && currentEarned[0]?.slug === card.slug));
 
           return (
             <li
               key={card.slug}
+              id={`achievement-${card.slug}`}
               onMouseEnter={() => unlocked && setActiveSlug(card.slug)}
               onClick={() => unlocked && setActiveSlug(card.slug)}
               className="flex flex-col"
             >
               {unlocked ? (
                 <div className="relative">
-                  <AchievementCard card={card} active={isHoloActive} />
+                  {award!.revealedAt || revealedNow.has(card.slug) ? (
+                    <AchievementCard card={card} active={isHoloActive} />
+                  ) : (
+                    <ScratchAchievementCard card={card} onReveal={() => reveal(card.slug)} />
+                  )}
                   <div className="mt-2 flex items-center justify-between gap-2 px-1">
-                    <span className="truncate text-xs font-extrabold text-foreground">{card.name}</span>
+                    <span className="truncate text-xs font-extrabold text-foreground">{award!.revealedAt || revealedNow.has(card.slug) ? card.name : "New mystery card"}</span>
                     <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.62rem] font-bold text-emerald-700 dark:text-emerald-300">
                       {new Date(award!.awardedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                     </span>

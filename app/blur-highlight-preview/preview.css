@@ -1,0 +1,12 @@
+.bh-page { min-height: 100svh; background: #f1f3fa; color: #070b24; font-family: var(--font-inter), Arial, sans-serif; }
+.bh-header { display: flex; min-height: 86px; align-items: center; justify-content: space-between; gap: 20px; padding: 14px clamp(20px, 4vw, 72px); }
+.bh-header > span { border: 1px solid #cbd4ed; border-radius: 999px; padding: 8px 13px; color: #354576; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.bh-review { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px clamp(20px, 4vw, 72px); }
+.bh-review strong { font-size: .95rem; }
+.bh-review p { max-width: 50ch; margin-top: 4px; color: #4a5075; font-size: .78rem; line-height: 1.5; }
+.bh-review-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.bh-review-actions > * { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 9px; border: 1px solid #bdc8e5; border-radius: 9px; background: white; padding: 10px 15px; color: #163b9f; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.bh-review-actions > *:hover { background: #e8eeff; }
+.bh-page :focus-visible { outline: 3px solid #f5a800; outline-offset: 3px; }
+.bh-page .bh-scene { margin-top: 0; }
+@media (max-width: 600px) { .bh-header { min-height: 72px; } .bh-header > span { font-size: .6rem; } .bh-review { align-items: flex-start; flex-direction: column; } }

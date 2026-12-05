@@ -1,6 +1,7 @@
 "use client";
+import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Eye, EyeOff, Home, ImagePlus, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { TestimonialItem } from "@/lib/data/testimonials";
+import { isSafeTestimonialPhoto } from "@/lib/url-safety";
 import { cn } from "@/lib/utils";
 
 type Draft = {
@@ -55,6 +57,8 @@ async function compressImage(file: File): Promise<string> {
 }
 
 export function TestimonialsAdminManager() {
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [reviews, setReviews] = useState<TestimonialItem[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [photoUrlInput, setPhotoUrlInput] = useState("");
@@ -68,11 +72,14 @@ export function TestimonialsAdminManager() {
     const controller = new AbortController();
     fetch("/api/services?kind=all_testimonials", { cache: "no-store", signal: controller.signal })
       .then(async (res) => {
-        if (!res.ok || controller.signal.aborted) return;
+        if (!res.ok) throw new Error("Could not load testimonials.");
+        if (controller.signal.aborted) return;
         const d = (await res.json()) as { testimonials?: TestimonialItem[] };
         setReviews(d.testimonials ?? []);
+        setLoadError("");
       })
-      .catch(() => {});
+      .catch(() => { if (!controller.signal.aborted) setLoadError("Could not load testimonials. Please try again."); })
+      .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
     return () => controller.abort();
   }, [version]);
 
@@ -174,6 +181,8 @@ export function TestimonialsAdminManager() {
         </Button>
       </div>
 
+      {!loaded && <ListSkeleton label="Loading testimonials…" />}
+      {loadError && <div role="alert" className="text-sm text-destructive">{loadError} <button type="button" onClick={reload} className="underline">Try again</button></div>}
       {/* Add / Edit Form */}
       {draft && (
         <form onSubmit={saveDraft} className="space-y-5 rounded-3xl border-2 border-primary/30 bg-card p-6 shadow-sm">
@@ -225,7 +234,11 @@ export function TestimonialsAdminManager() {
               <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                 {draft.photos.map((src, idx) => (
                   <div key={`${src.slice(0, 32)}-${idx}`} className="group relative aspect-[4/3] overflow-hidden rounded-xl border bg-muted">
-                    <Image src={src} alt={`Photo ${idx + 1}`} fill unoptimized={src.startsWith("data:")} sizes="140px" className="object-cover" />
+                    {isSafeTestimonialPhoto(src) ? (
+                      <Image src={src} alt={`Photo ${idx + 1}`} fill unoptimized={src.startsWith("data:")} sizes="140px" className="object-cover" />
+                    ) : (
+                      <span className="grid size-full place-items-center p-2 text-center text-[11px] font-semibold text-destructive">Blocked invalid photo</span>
+                    )}
                     <button
                       type="button"
                       aria-label={`Remove photo ${idx + 1}`}

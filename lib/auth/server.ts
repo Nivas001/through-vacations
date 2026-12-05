@@ -33,7 +33,8 @@ export async function getAuth() {
   const d1 = env.TRAVEL_DB;
   if (!d1) throw new Error("TRAVEL_DB binding is missing");
 
-  const secret = env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET || (process.env.NODE_ENV === "development" ? DEV_FALLBACK_SECRET : "");
+  const isDev = process.env.NODE_ENV === "development";
+  const secret = env.BETTER_AUTH_SECRET || (isDev ? process.env.BETTER_AUTH_SECRET || DEV_FALLBACK_SECRET : "");
   if (!secret) throw new Error("BETTER_AUTH_SECRET is required in production");
 
   const googleClientId = env.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
@@ -60,10 +61,33 @@ export async function getAuth() {
             google: {
               clientId: googleClientId,
               clientSecret: googleClientSecret,
+              requireEmailVerification: true,
             },
           },
         }
       : {}),
+    advanced: {
+      ipAddress: {
+        ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"],
+      },
+    },
+    disabledPaths: [
+      "/email-otp/request-password-reset",
+      "/forget-password/email-otp",
+      "/email-otp/reset-password",
+    ],
+    databaseHooks: {
+      user: {
+        update: {
+          before: async (user) => {
+            if (typeof user.image === "string" && user.image.length > 0 && !isAllowedUserImage(user.image)) {
+              throw new Error("Invalid profile image format.");
+            }
+            return { data: user };
+          },
+        },
+      },
+    },
     user: {
       additionalFields: {
         role: { type: "string", defaultValue: "traveler", input: false },
@@ -71,10 +95,14 @@ export async function getAuth() {
       },
     },
     trustedOrigins: [
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-      "http://localhost:3124",
-      "http://127.0.0.1:3124",
+      ...(isDev
+        ? [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:3124",
+            "http://127.0.0.1:3124",
+          ]
+        : []),
       "https://throughvacations.com",
       "https://www.throughvacations.com",
       "https://website.throughvacations.com",
@@ -85,6 +113,7 @@ export async function getAuth() {
         otpLength: 6,
         expiresIn: 300,
         allowedAttempts: 5,
+        storeOTP: "hashed",
         disableSignUp: false,
         sendVerificationOTP: async ({ email, otp, type }) => {
           await dispatchOtpEmail({ email, otp, type });
@@ -109,8 +138,21 @@ export async function getServerSession() {
   }
 }
 
-export async function isTeamMember(user: { id: string; email?: string | null; role?: string | null } | null | undefined): Promise<boolean> {
-  if (!user) return false;
+function isAllowedUserImage(raw: string): boolean {
+  if (raw.length > 250_000) return false;
+  if (/^https:\/\//i.test(raw) && raw.length <= 1000) return true;
+  if (/^data:image\/(webp|jpeg|png|avif);base64,[A-Za-z0-9+/=]+$/i.test(raw)) return true;
+  if (/^data:image\/svg\+xml;utf8,/i.test(raw) && raw.length <= 4096) {
+    const decoded = decodeURIComponent(raw.slice("data:image/svg+xml;utf8,".length));
+    return !/<script|on[a-z]+\s*=|foreignObject|javascript:/i.test(decoded);
+  }
+  return false;
+}
+
+export async function isTeamMember(
+  user: { id: string; email?: string | null; emailVerified?: boolean | null; role?: string | null } | null | undefined,
+): Promise<boolean> {
+  if (!user || user.emailVerified !== true) return false;
   const email = user.email?.trim().toLowerCase() ?? "";
   if (!email) return false;
   const env = await getAuthEnv().catch(() => ({} as AuthEnv));

@@ -1,4 +1,5 @@
 "use client";
+import { FormSkeleton } from "@/components/ui/loading-skeletons";
 
 import Image from "next/image";
 import { useState } from "react";
@@ -36,7 +37,7 @@ function makeBannerId(depId: string) {
 }
 
 export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
-  const { data, refresh } = useTravelFeed<{ key: string; data: FloatingBannerConfig | null }>("cms?key=floating_banner");
+  const { data, error, refresh } = useTravelFeed<{ key: string; data: FloatingBannerConfig | null }>("cms?key=floating_banner");
   const { data: departures } = useTravelFeed<PublishedDeparture[]>("schedule");
   const [draft, setDraft] = useState<FloatingBannerConfig | null>(null);
   const [saving, setSaving] = useState(false);
@@ -96,6 +97,8 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
       setSaving(false);
     }
   }
+
+  if (!data) return error ? <div role="alert" className="space-y-3 p-6"><p>{error}</p><Button onClick={refresh}>Try again</Button></div> : <FormSkeleton label="Loading banner settings…" />;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">

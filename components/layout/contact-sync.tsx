@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useLiveSettings } from "@/lib/data/live";
 import { siteDefaults } from "@/lib/site";
+import { isSafeHttpUrl } from "@/lib/url-safety";
 
 const digits = (s: string) => s.replace(/\D/g, "");
 
@@ -25,7 +26,7 @@ export function ContactSync() {
         if (h.startsWith(`https://wa.me/${siteDefaults.whatsapp}`)) a.setAttribute("href", h.replace(`https://wa.me/${siteDefaults.whatsapp}`, `https://wa.me/${wa}`));
         else if (h === defTel) a.setAttribute("href", tel);
         else if (h.startsWith(`mailto:${siteDefaults.email}`)) a.setAttribute("href", h.replace(`mailto:${siteDefaults.email}`, `mailto:${s.email}`));
-        else if (h === siteDefaults.instagram) a.setAttribute("href", s.instagram);
+        else if (h === siteDefaults.instagram && isSafeHttpUrl(s.instagram)) a.setAttribute("href", s.instagram);
       });
     };
     fix(document);

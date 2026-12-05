@@ -1,4 +1,6 @@
 "use client";
+import { FormSkeleton } from "@/components/ui/loading-skeletons";
+
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -54,7 +56,7 @@ async function saveCms(key: CmsKey, data: unknown, label: string) {
 }
 
 function SettingsCms() {
-  const { data } = useTravelFeed<{ key: string; data: SiteSettings | null }>("cms?key=settings");
+  const { data, error, refresh } = useTravelFeed<{ key: string; data: SiteSettings | null }>("cms?key=settings");
   const [draft, setDraft] = useState<SiteSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const v = draft ?? data?.data ?? siteDefaults;
@@ -66,6 +68,8 @@ function SettingsCms() {
     catch { toast.error("Failed to save settings."); }
     finally { setSaving(false); }
   }
+
+  if (!data) return error ? <CmsLoadError error={error} retry={refresh} /> : <FormSkeleton label="Loading website settings…" />;
 
   return (
     <form onSubmit={onSave} className="max-w-2xl space-y-4 rounded-2xl border bg-card p-6">
@@ -89,7 +93,7 @@ const DEFAULT_ANN: Announcement = {
 };
 
 function AnnouncementCms() {
-  const { data } = useTravelFeed<{ key: string; data: Announcement | null }>("cms?key=announcement");
+  const { data, error, refresh } = useTravelFeed<{ key: string; data: Announcement | null }>("cms?key=announcement");
   const [draft, setDraft] = useState<Announcement | null>(null);
   const [saving, setSaving] = useState(false);
   const v = draft ?? data?.data ?? DEFAULT_ANN;
@@ -101,6 +105,8 @@ function AnnouncementCms() {
     catch { toast.error("Failed to save ticker."); }
     finally { setSaving(false); }
   }
+
+  if (!data) return error ? <CmsLoadError error={error} retry={refresh} /> : <FormSkeleton label="Loading website settings…" />;
 
   return (
     <form onSubmit={onSave} className="max-w-3xl space-y-4 rounded-2xl border bg-card p-6">
@@ -134,7 +140,7 @@ function AnnouncementCms() {
 }
 
 function OffersCms({ packages }: { packages: TravelPackage[] }) {
-  const { data } = useTravelFeed<{ key: string; data: Offer[] | null }>("cms?key=offers");
+  const { data, error, refresh } = useTravelFeed<{ key: string; data: Offer[] | null }>("cms?key=offers");
   const [draft, setDraft] = useState<Offer[] | null>(null);
   const [saving, setSaving] = useState(false);
   const list = draft ?? data?.data ?? [];
@@ -146,6 +152,8 @@ function OffersCms({ packages }: { packages: TravelPackage[] }) {
     catch { toast.error("Failed to save offers."); }
     finally { setSaving(false); }
   }
+
+  if (!data) return error ? <CmsLoadError error={error} retry={refresh} /> : <FormSkeleton label="Loading website settings…" />;
 
   return (
     <form onSubmit={onSave} className="space-y-4 rounded-2xl border bg-card p-6">
@@ -180,7 +188,7 @@ function OffersCms({ packages }: { packages: TravelPackage[] }) {
 }
 
 function FaqsCms() {
-  const { data } = useTravelFeed<{ key: string; data: FaqItem[] | null }>("cms?key=faqs");
+  const { data, error, refresh } = useTravelFeed<{ key: string; data: FaqItem[] | null }>("cms?key=faqs");
   const [draft, setDraft] = useState<FaqItem[] | null>(null);
   const [saving, setSaving] = useState(false);
   const list = draft ?? data?.data ?? defaultFaqs;
@@ -192,6 +200,8 @@ function FaqsCms() {
     catch { toast.error("Failed to save FAQs."); }
     finally { setSaving(false); }
   }
+
+  if (!data) return error ? <CmsLoadError error={error} retry={refresh} /> : <FormSkeleton label="Loading website settings…" />;
 
   return (
     <form onSubmit={onSave} className="space-y-4 rounded-2xl border bg-card p-6">
@@ -222,7 +232,7 @@ function FaqsCms() {
 }
 
 function GalleryCms() {
-  const { data } = useTravelFeed<{ key: string; data: GalleryPhoto[] | null }>("cms?key=gallery");
+  const { data, error, refresh } = useTravelFeed<{ key: string; data: GalleryPhoto[] | null }>("cms?key=gallery");
   const [draft, setDraft] = useState<GalleryPhoto[] | null>(null);
   const [saving, setSaving] = useState(false);
   const list = draft ?? data?.data ?? [];
@@ -234,6 +244,8 @@ function GalleryCms() {
     catch { toast.error("Failed to save gallery."); }
     finally { setSaving(false); }
   }
+
+  if (!data) return error ? <CmsLoadError error={error} retry={refresh} /> : <FormSkeleton label="Loading website settings…" />;
 
   return (
     <form onSubmit={onSave} className="space-y-4 rounded-2xl border bg-card p-6">
@@ -269,4 +281,8 @@ function GalleryCms() {
       <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save gallery to D1"}</Button>
     </form>
   );
+}
+
+function CmsLoadError({ error, retry }: { error: string; retry: () => void }) {
+  return <div role="alert" className="rounded-2xl border border-destructive/30 p-6 text-sm"><p>{error}</p><Button variant="outline" onClick={retry} className="mt-3">Try again</Button></div>;
 }

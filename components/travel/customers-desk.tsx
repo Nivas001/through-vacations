@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
 import { useMemo, useState } from "react";
 import {
@@ -279,7 +280,7 @@ export function CustomersDesk() {
               {!data && !error && (
                 <TableRow>
                   <TableCell colSpan={10} className="h-24 text-center text-sm text-muted-foreground">
-                    Loading registered users…
+                    <ListSkeleton label="Loading registered users…" />
                   </TableCell>
                 </TableRow>
               )}

@@ -7,7 +7,7 @@ export function Accent({ text, className }: { text: string; className?: string }
     <>
       {text.split(/(\*[^*]+\*)/g).map((part, i) =>
         part.startsWith("*") ? (
-          <em key={i} className={cn("accent-word text-brand", className)}>{part.slice(1, -1)}</em>
+          <em key={i} className={cn("marker-highlight", className)}>{part.slice(1, -1)}</em>
         ) : (
           part
         ),

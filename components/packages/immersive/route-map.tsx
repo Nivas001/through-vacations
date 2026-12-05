@@ -1,4 +1,6 @@
 "use client";
+import { LoadingRegion } from "@/components/ui/loading-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap, Marker, Polyline } from "leaflet";
@@ -154,7 +156,7 @@ export function RouteMap({ day, stop, progress, vehicle, onReady }: {
       {failed ? (
         <div role="status" className="absolute inset-x-3 top-3 rounded-lg bg-white p-3 text-sm">Map unavailable. You can still use the itinerary timeline.</div>
       ) : (
-        !loaded && <div role="status" className="absolute inset-x-3 top-3 text-sm font-semibold">Loading route map…</div>
+        !loaded && <LoadingRegion label="Loading route map…" className="absolute inset-0 z-10"><Skeleton className="h-full min-h-72 w-full rounded-none" /></LoadingRegion>
       )}
       {loaded && !reduceMotion && (
         <Button

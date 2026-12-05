@@ -1,9 +1,7 @@
 function escapeCsvCell(value: unknown): string {
   const raw = value === null || value === undefined ? "" : String(value);
-  if (/[",\r\n]/.test(raw)) {
-    return `"${raw.replaceAll('"', '""')}"`;
-  }
-  return raw;
+  const neutralized = /^[\t\r =+\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${neutralized.replaceAll('"', '""')}"`;
 }
 
 /**

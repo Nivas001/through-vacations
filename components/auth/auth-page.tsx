@@ -1,3 +1,4 @@
+import { FormSkeleton } from "@/components/ui/loading-skeletons";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -33,7 +34,7 @@ export function AuthPage({ children, mode }: AuthPageProps) {
               <p className="text-sm font-bold tracking-[0.14em] uppercase text-[#2450d9]">{mode === "sign-in" ? "Welcome back" : "Join Through Vacations"}</p>
               <p className="mt-2 text-sm leading-relaxed text-[#52618a]">{mode === "sign-in" ? "Sign in securely with Google (Gmail) to manage bookings and saved trips." : "Create your Through Vacations account in seconds with Google (Gmail)."}</p>
             </div>
-            <Suspense fallback={<p className="py-12 text-sm text-[#52618a]" role="status">Loading your account…</p>}>
+            <Suspense fallback={<FormSkeleton label="Loading your account…" />}>
               {children}
             </Suspense>
           </div>

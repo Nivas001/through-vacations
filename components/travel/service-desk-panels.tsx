@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
 import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
@@ -60,7 +61,7 @@ export function ServiceEnquiriesPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {kinds.map((k) => (
-            <Button key={k} size="sm" variant={filter === k ? "default" : "outline"} onClick={() => setFilter(k)} className="uppercase text-xs">
+            <Button key={k} size="sm" variant={filter === k ? "default" : "outline"} onClick={() => { if (k !== filter) { setItems(null); setError(""); setFilter(k); } }} className="uppercase text-xs">
               {k === "all" ? "All Services" : k}
             </Button>
           ))}
@@ -69,7 +70,7 @@ export function ServiceEnquiriesPanel() {
       </div>
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {items === null && !error && <p className="text-sm text-muted-foreground">Loading live D1 service enquiries…</p>}
+      {items === null && !error && <ListSkeleton label="Loading service enquiries…" />}
       {items?.length === 0 && <p className="rounded-2xl border bg-card p-6 text-sm text-muted-foreground">No {filter === "all" ? "service" : filter.toUpperCase()} enquiries yet.</p>}
 
       <ul className="grid gap-3">
@@ -137,20 +138,26 @@ function EnquiryRow({ item, onSaved }: { item: ServiceEnquiry; onSaved: () => vo
 }
 
 export function ReviewsAndSubscribersPanel() {
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [version, setVersion] = useState(0);
   const [subs, setSubs] = useState<SubscriberRow[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/services?kind=subscribers", { cache: "no-store", signal: controller.signal })
       .then(async (sRes) => {
-        if (!controller.signal.aborted && sRes.ok) {
+        if (!sRes.ok) throw new Error("Could not load subscribers.");
+        if (!controller.signal.aborted) {
           const d = (await sRes.json()) as { subscribers?: SubscriberRow[] };
           setSubs(d.subscribers ?? []);
+          setLoadError("");
         }
       })
-      .catch(() => {});
+      .catch(() => { if (!controller.signal.aborted) setLoadError("Could not load subscribers."); })
+      .finally(() => { if (!controller.signal.aborted) setLoaded(true); });
     return () => controller.abort();
-  }, []);
+  }, [version]);
 
   return (
     <div className="grid gap-8 xl:grid-cols-[1.35fr_0.65fr] xl:items-start">
@@ -170,8 +177,10 @@ export function ReviewsAndSubscribersPanel() {
             </Button>
           )}
         </div>
+        {!loaded && <ListSkeleton count={3} label="Loading subscribers…" className="mt-3" />}
+        {loadError && <p role="alert" className="mt-3 text-sm text-destructive">{loadError} <button type="button" onClick={() => setVersion(v => v + 1)} className="underline">Try again</button></p>}
         <ul className="mt-3 divide-y text-sm">
-          {subs.length === 0 ? <li className="py-3 text-muted-foreground">No subscribers yet.</li> : subs.map((s) => (
+          {!loaded || loadError ? null : subs.length === 0 ? <li className="py-3 text-muted-foreground">No subscribers yet.</li> : subs.map((s) => (
             <li key={s.id} className="flex items-center justify-between py-2">
               <span className="truncate font-medium">{s.email}</span>
               <span className="text-xs text-muted-foreground">{s.createdAt.slice(0, 10)}</span>

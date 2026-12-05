@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import { ArrowUpRight, CalendarDays, Compass, FileCheck2, Plane, Timer } from "lucide-react";
 import { groupDestinations, type Destination } from "@/lib/data/packages";
 import { useDb, useHydrated } from "@/lib/data/store";

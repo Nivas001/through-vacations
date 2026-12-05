@@ -1,4 +1,7 @@
 "use client";
+import { LoadingRegion } from "@/components/ui/loading-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
+
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "next-themes";
@@ -49,7 +52,7 @@ export function WorldClock() {
     const id = setInterval(tick, 1000);
     return () => { clearTimeout(first); clearInterval(id); };
   }, []);
-  if (now === null) return <div className="mx-auto h-[640px] w-full max-w-2xl animate-pulse rounded-[2rem] bg-muted" aria-busy="true" />;
+  if (now === null) return <LoadingRegion label="Loading world clock…" className="mx-auto max-w-2xl"><Skeleton className="h-[640px] w-full rounded-[2rem]" /></LoadingRegion>;
   return <ClockApp now={now} />;
 }
 

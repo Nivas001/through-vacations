@@ -1,0 +1,17 @@
+.stranger-story { scroll-margin-top: 8rem; }
+.stranger-portal-runway { position: relative; height: 340svh; }
+.stranger-portal-stage { position: sticky; top: 0; height: 100svh; min-height: 580px; overflow: hidden; background: #08132d; color: white; isolation: isolate; }
+.stranger-portal-frames { position: absolute; inset: 0; overflow: hidden; perspective: 1000px; }
+.stranger-portal-frame { position: absolute; inset: 0; overflow: hidden; border: 1px solid rgb(255 255 255 / .45); border-radius: 24px; transform-origin: 73% 46%; will-change: transform, opacity; box-shadow: 0 0 0 12px rgb(8 19 45 / .18), 0 24px 70px rgb(0 0 0 / .25); }
+.stranger-portal-shade { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(90deg, rgb(5 13 30 / .91), rgb(5 13 30 / .65) 38%, rgb(5 13 30 / .12) 75%), linear-gradient(0deg, rgb(5 13 30 / .85), transparent 40%); }
+.stranger-portal-copy { position: absolute; top: 20%; bottom: 24%; left: max(2rem, calc((100vw - 1216px) / 2)); width: min(48%, 580px); z-index: 7; }
+.stranger-portal-scene-copy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.stranger-portal-progress { position: absolute; z-index: 8; bottom: 10%; left: max(2rem, calc((100vw - 1216px) / 2)); right: max(2rem, calc((100vw - 1216px) / 2)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+.stranger-portal-step { position: relative; display: flex; min-height: 54px; align-items: center; gap: .7rem; padding: .75rem 0 1rem; text-align: left; font-size: .85rem; font-weight: 700; color: rgb(255 255 255 / .7); cursor: pointer; }
+.stranger-portal-step:hover, .stranger-portal-step.is-active { color: #ffd23f; }
+.stranger-portal-step:focus-visible { outline: 2px solid #ffd23f; outline-offset: 6px; border-radius: 4px; }
+.stranger-portal-track { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: rgb(255 255 255 / .3); }
+.stranger-portal-track > span { display: block; width: 0; height: 100%; background: #ffd23f; transition: width 180ms ease; }
+.stranger-portal-track > .is-filled { width: 100%; }
+.stranger-portal-scroll { position: absolute; bottom: 4%; left: max(2rem, calc((100vw - 1216px) / 2)); z-index: 8; display: flex; align-items: center; gap: .5rem; font-size: .7rem; color: rgb(255 255 255 / .7); }
+@media (max-height: 700px) { .stranger-portal-copy { top: 10%; bottom: 29%; } .stranger-portal-scene-copy h3 { font-size: 2.7rem; } .stranger-portal-scene-copy p { margin-top: .75rem; } }

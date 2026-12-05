@@ -3,15 +3,16 @@ import { getAuthEnv, getServerSession, isTeamMember } from "@/lib/auth/server";
 import { getPackage, mergeWithStaticPackages, shownPrice } from "@/lib/data/packages";
 import { packages as defaultPackages } from "@/lib/mock/packages";
 import { branchForCity } from "@/lib/site";
-import type { Booking, Enquiry, TravelPackage } from "@/lib/types";
+import type { Booking, Enquiry } from "@/lib/types";
 import { ACHIEVEMENT_SLUGS, evaluateAchievementsForUser, evaluateSeasonalCheckIn } from "@/lib/travel/achievements";
+import { cmsWriteInput, packagesWriteInput } from "@/lib/travel/admin-schemas";
 import {
   chatMessages, chatThreads, createCustomerReview, departures, getActiveDepartureHold, getCmsCollection,
   getCustomersDirectory, getDeparture, getRequestByReference, getRequestTravelerId, getStoredPackages,
-  getUserAchievements, getUserProfile, getUserSaved, getUserSubmittedReviews, grantAchievement, insertRequest,
+  getUserAchievements, getUserProfile, getUserSaved, getUserSubmittedReviews, grantAchievement, insertRequest, markAchievementSeen,
   mergeUserSaved, messageInsert, normalizeContact, previousSubmission, readRequest, recordPayment,
   removePayment, requests, revokeAchievement, saveCmsCollection, saveDeparture, saveStoredPackages,
-  saveTripMeta, saveUserProfile, toggleUserSaved, travelDb,
+  saveTripMeta, saveUserProfile, toggleUserSaved, travelDb, updateRequestStatus,
 } from "@/lib/travel/db";
 import { runExpiredHoldCheck, type HoldMonitorEnv } from "@/lib/travel/hold-monitor";
 import { dispatchLeadNotifications, dispatchReviewSubmittedEmail, dispatchTripUpdateEmail } from "@/lib/travel/notify";
@@ -19,7 +20,7 @@ import {
   bookingInput, chatInput, customerReviewInput, departureInput, paymentCreateInput, profileUpdateInput,
   quoteInput, referenceInput, statusInput, teamChatInput, tripMetaUpdateInput,
 } from "@/lib/travel/schemas";
-import { bookingStates, indiaDate, quoteStates, requestStatusLabels, type CmsKey, type TravelRequest } from "@/lib/travel/types";
+import { indiaDate, requestStatusLabels, type CmsKey, type TravelRequest } from "@/lib/travel/types";
 
 type Context = RouteContext<"/api/travel/[resource]">;
 const output = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -49,20 +50,46 @@ function offset(url: URL) {
   return Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
 
+// Both endpoints store an entire collection in one D1 row.
+const maxAdminWriteBytes = 1_500_000;
+
+async function readAdminWrite(request: Request): Promise<unknown> {
+  if (!request.body) return null;
+  let size = 0;
+  const limited = request.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      size += chunk.byteLength;
+      if (size > maxAdminWriteBytes) {
+        controller.error(new RangeError("CMS payload exceeds 1.5 MB."));
+        return;
+      }
+      controller.enqueue(chunk);
+    },
+  }));
+  try {
+    return await new Response(limited).json();
+  } catch (cause) {
+    return cause instanceof RangeError ? error(cause.message, 413) : null;
+  }
+}
+
 export async function GET(request: Request, { params }: Context) {
   const { resource } = await params;
   const url = new URL(request.url);
   try {
     if (resource === "departures") return output(await departures(await travelDb(), indiaDate()));
     if (resource === "packages") {
+      const team = await isTeamMember((await getServerSession())?.user);
       const stored = await getStoredPackages(await travelDb());
-      return output(stored ? mergeWithStaticPackages(stored) : defaultPackages);
+      const all = stored ? mergeWithStaticPackages(stored) : defaultPackages;
+      return output(team ? all : all.filter((p) => p.published));
     }
     if (resource === "cms") {
       const key = url.searchParams.get("key");
       if (!isCmsKey(key)) return error("Invalid CMS collection key.");
       const data = await getCmsCollection(await travelDb(), key);
-      return output({ key, data });
+      const team = await isTeamMember((await getServerSession())?.user);
+      return output({ key, data: team ? data : filterPublicCms(key, data) });
     }
 
     const session = await getServerSession();
@@ -104,7 +131,7 @@ export async function GET(request: Request, { params }: Context) {
         const found = await getRequestByReference(db, ref, true);
         return found ? output(found) : notFound();
       }
-      case "customers": return output({ customers: await getCustomersDirectory(db) });
+      case "customers": return output(await getCustomersDirectory(db, offset(url)));
       case "inbox": return output(await chatThreads(db, offset(url)));
       case "reply": {
         const travelerId = url.searchParams.get("traveler");
@@ -120,7 +147,8 @@ export async function GET(request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   const { resource } = await params;
   if (!request.headers.get("content-type")?.startsWith("application/json")) return error("Send a JSON request.", 415);
-  const body: unknown = await request.json().catch(() => null);
+  const adminWrite = resource === "cms" || resource === "packages";
+  let body: unknown = adminWrite ? null : await request.json().catch(() => null);
 
   try {
     if (resource === "lookup") {
@@ -144,14 +172,34 @@ export async function POST(request: Request, { params }: Context) {
     if (teamOnly.includes(resource) && (!userId || !(await isTeamMember(session?.user)))) {
       return error("This page is for the Through Vacations team.", 403);
     }
+    if (adminWrite) {
+      body = await readAdminWrite(request);
+      if (body instanceof Response) return body;
+    }
 
     const db = await travelDb();
     switch (resource) {
+      case "achievement-seen": {
+        if (!body || typeof body !== "object") return error("Invalid achievement action.");
+        const { action, slug } = body as { action?: string; slug?: string };
+        if ((action !== "notify" && action !== "reveal") || !slug || !ACHIEVEMENT_SLUGS.has(slug)) {
+          return error("Invalid achievement action.");
+        }
+        return (await markAchievementSeen(db, userId!, slug, action)) ? output({ ok: true }) : notFound();
+      }
       case "booking": {
         const input = bookingInput.safeParse(body);
         if (!input.success) return error(input.error.issues[0]?.message ?? "Check the booking details.");
         if (input.data.departureId && !input.data.rulesAccepted) {
           return error("Please agree to the trip rules & conditions before blocking seats.");
+        }
+        const verifiedCustomerEmail =
+          session?.user?.email && session.user.emailVerified ? session.user.email : undefined;
+        if (
+          input.data.lead.email &&
+          (!verifiedCustomerEmail || input.data.lead.email.toLowerCase() !== verifiedCustomerEmail.toLowerCase())
+        ) {
+          return error("Booking contact email must match your signed-in account email.");
         }
         const previous = await previousSubmission(db, input.data.requestKey, userId, "booking");
         if (previous) return output(previous.row);
@@ -161,14 +209,27 @@ export async function POST(request: Request, { params }: Context) {
           if (activeHold) {
             return error("You already have seats blocked on this upcoming trip. View your booking in Profile or message us on WhatsApp.", 409);
           }
+        } else if (userId) {
+          const activeCustomCount = await db
+            .prepare("SELECT COUNT(*) AS cnt FROM travel_requests WHERE traveler_id = ? AND departure_id IS NULL AND status IN ('new', 'contacted')")
+            .bind(userId)
+            .first<{ cnt: number }>();
+          if ((activeCustomCount?.cnt ?? 0) >= 5) {
+            return error("You already have several open trip requests. Please wait for our desk to follow up before submitting another.", 429);
+          }
         }
 
         const booking = await makeBooking(input.data, db);
         if (booking instanceof Response) return booking;
         const created = await insertRequest(db, booking, input.data.requestKey, userId, indiaDate());
         if (created.meta.changes) {
-          if (userId && (input.data.lead.phone || input.data.lead.city)) {
-            await saveUserProfile(db, userId, input.data.lead.phone, input.data.lead.city).catch(() => {});
+          if (userId && !input.data.pass && (input.data.lead.phone || input.data.lead.city)) {
+            const existingProfile = await getUserProfile(db, userId);
+            const nextPhone = existingProfile.phone || input.data.lead.phone;
+            const nextCity = existingProfile.city || input.data.lead.city;
+            if (nextPhone !== existingProfile.phone || nextCity !== existingProfile.city) {
+              await saveUserProfile(db, userId, nextPhone, nextCity).catch(() => {});
+            }
           }
           const seats = booking.row.adults + booking.row.children;
           const isSeatHold = Boolean(booking.departureId);
@@ -183,7 +244,7 @@ export async function POST(request: Request, { params }: Context) {
             kind: isSeatHold ? "seat_hold" : "booking",
             reference: booking.row.reference,
             customerName: booking.row.lead.name,
-            customerEmail: booking.row.lead.email || undefined,
+            customerEmail: verifiedCustomerEmail,
             customerPhone: booking.row.lead.phone,
             summary: isSeatHold
               ? `${seats} seat${seats > 1 ? "s" : ""} blocked for ${booking.row.packageTitle} (${booking.row.startDate})`
@@ -288,10 +349,10 @@ export async function POST(request: Request, { params }: Context) {
         return output(result);
       }
       case "cms": {
-        if (!body || typeof body !== "object") return error("Invalid CMS payload.");
-        const { key, data } = body as { key?: string; data?: unknown };
-        if (!isCmsKey(key ?? null)) return error("Invalid CMS collection key.");
-        await saveCmsCollection(db, key as CmsKey, data);
+        const input = cmsWriteInput.safeParse(body);
+        if (!input.success) return error("Check the CMS collection and its fields.");
+        const { key, data } = input.data;
+        await saveCmsCollection(db, key, data);
         return output({ ok: true, key });
       }
       case "achievements": {
@@ -320,25 +381,19 @@ export async function POST(request: Request, { params }: Context) {
         const input = statusInput.safeParse(body);
         if (!input.success) return error("Choose a valid request status.");
         const { reference: ref, status } = input.data;
-        const kind = bookingStates.some((state) => state === status) && !quoteStates.some((state) => state === status) ? "booking"
-          : quoteStates.some((state) => state === status) && !bookingStates.some((state) => state === status) ? "quote" : null;
-        const updated = await db.prepare("UPDATE travel_requests SET status = ? WHERE reference = ? AND (? IS NULL OR kind = ?)")
-          .bind(status, ref, kind, kind).run();
-        if (updated.meta.changes && ["confirmed", "paid", "completed"].includes(status)) {
+        const updated = await updateRequestStatus(db, ref, status);
+        if (updated && ["confirmed", "paid", "completed"].includes(status)) {
           const tid = await getRequestTravelerId(db, ref);
           if (tid) await evaluateAchievementsForUser(db, tid);
         }
-        return updated.meta.changes ? output({ ok: true }) : notFound();
+        return updated ? output({ ok: true }) : notFound();
       }
       case "trip-details": {
         const input = tripMetaUpdateInput.safeParse(body);
         if (!input.success) return error(input.error.issues[0]?.message ?? "Check the trip details fields.");
         const existing = await getRequestByReference(db, input.data.reference, true);
         if (!existing) return notFound();
-        if (input.data.status) {
-          await db.prepare("UPDATE travel_requests SET status = ? WHERE reference = ?")
-            .bind(input.data.status, input.data.reference).run();
-        }
+        if (input.data.status && !(await updateRequestStatus(db, input.data.reference, input.data.status))) return notFound();
         await saveTripMeta(db, input.data.reference, {
           confirmedTotal: input.data.confirmedTotal,
           internalNotes: input.data.internalNotes,
@@ -372,25 +427,35 @@ export async function POST(request: Request, { params }: Context) {
         if (!input.success) return error(input.error.issues[0]?.message ?? "Check the payment amount and method.");
         const existing = await getRequestByReference(db, input.data.reference, true);
         if (!existing) return notFound();
+        const bookingStatus = existing.kind === "booking"
+          ? input.data.markPaid ? "paid" : input.data.confirmBooking ? "confirmed" : undefined
+          : undefined;
         const payment = await recordPayment(db, {
           reference: input.data.reference,
           amount: input.data.amount,
           method: input.data.method,
           note: input.data.note,
           recordedBy: session?.user?.name || session?.user?.email || "Staff",
+          bookingStatus,
+          confirmedTotal: input.data.confirmedTotal,
         });
-        if (input.data.markPaid && existing.kind === "booking") {
-          await db.prepare("UPDATE travel_requests SET status = 'paid' WHERE reference = ?").bind(input.data.reference).run();
+        if (!payment) return error("This booking can no longer be confirmed from the payment form. Refresh and check its status and seat availability before recording the payment.", 409);
+        if (bookingStatus) {
           const tid = await getRequestTravelerId(db, input.data.reference);
-          if (tid) await evaluateAchievementsForUser(db, tid);
+          if (tid) await evaluateAchievementsForUser(db, tid).catch((cause) => console.error("Could not update booking achievements", cause));
         }
         const updated = await getRequestByReference(db, input.data.reference, true);
         return output({ payment, request: updated }, 201);
       }
       case "packages": {
-        if (!Array.isArray(body)) return error("Expected a list of packages.");
-        await saveStoredPackages(db, body as TravelPackage[]);
-        return output({ ok: true, count: body.length });
+        const input = packagesWriteInput.safeParse(body);
+        if (!input.success) {
+          const issue = input.error.issues[0];
+          const field = issue?.path.join(".");
+          return error(field ? `Invalid package field ${field}. ${issue?.message}` : issue?.message ?? "Check the package list.");
+        }
+        await saveStoredPackages(db, input.data);
+        return output({ ok: true, count: input.data.length });
       }
       case "chat": {
         const input = chatInput.safeParse(body);
@@ -460,21 +525,32 @@ async function makeBooking(input: z.infer<typeof bookingInput>, db: Awaited<Retu
   if (departureId && (!group || group.packageSlug !== pkg.slug || group.startDate !== details.startDate || !group.published)) {
     return error("This departure has changed. Check the latest dates before booking.", 409);
   }
-  const matchedTierPlan =
+  const pax = details.adults + details.children;
+  if (departureId && pax > 10) {
+    return error("Online seat holds are capped at 10 seats per booking. Please send a custom quote for larger groups.");
+  }
+  if (departureId && group?.travellerTypes?.length && (!details.travellerType || !group.travellerTypes.includes(details.travellerType))) {
+    return error("Selected traveller type is not available for this departure.");
+  }
+  const priceValid = !pkg.validUntil || pkg.validUntil >= today;
+  const matchedMode =
     !departureId && details.selectedMode && pkg.modes?.length
-      ? pkg.modes
-          .find((m) => m.label === details.selectedMode || m.id === details.selectedMode)
-          ?.plans.find((p) => {
-            if (!details.selectedDuration) return false;
-            if (p.tabLabel) {
-              return (
-                details.selectedDuration === `${p.tabLabel} · ${p.durationLabel}` ||
-                details.selectedDuration === p.tabLabel
-              );
-            }
-            return p.durationLabel === details.selectedDuration;
-          })
+      ? pkg.modes.find((m) => m.label === details.selectedMode || m.id === details.selectedMode)
       : undefined;
+  const requestedPlan = matchedMode?.plans.find((p) => {
+    if (!details.selectedDuration) return false;
+    if (p.tabLabel) {
+      return (
+        details.selectedDuration === `${p.tabLabel} · ${p.durationLabel}` ||
+        details.selectedDuration === p.tabLabel
+      );
+    }
+    return p.durationLabel === details.selectedDuration;
+  });
+  if (requestedPlan && pax < requestedPlan.minPax) {
+    return error(`Selected tier requires at least ${requestedPlan.minPax} travellers.`);
+  }
+  const matchedTierPlan = priceValid ? requestedPlan : undefined;
   const price = group ? group.price : matchedTierPlan ? matchedTierPlan.pricePerPerson : shownPrice(pkg, today);
   const id = crypto.randomUUID();
   const now = new Date();
@@ -502,4 +578,22 @@ async function makeBooking(input: z.infer<typeof bookingInput>, db: Awaited<Retu
 
 function reference(prefix: string, id: string) {
   return `${prefix}-${id.replaceAll("-", "").slice(0, 12).toUpperCase()}`;
+}
+
+function filterPublicCms(key: CmsKey, data: unknown): unknown {
+  if (data === null || data === undefined) return data;
+  if (key === "packages" && Array.isArray(data)) {
+    return data.filter((p) => Boolean(p && typeof p === "object" && (p as { published?: boolean }).published));
+  }
+  if (key === "offers" && Array.isArray(data)) {
+    return data.filter((o) => Boolean(o && typeof o === "object" && (o as { active?: boolean }).active));
+  }
+  if (key === "faqs" && Array.isArray(data)) {
+    return data.filter((f) => Boolean(f && typeof f === "object" && (f as { published?: boolean }).published));
+  }
+  if ((key === "floating_banner" || key === "announcement") && typeof data === "object") {
+    const obj = data as { enabled?: boolean };
+    return obj.enabled ? data : null;
+  }
+  return data;
 }

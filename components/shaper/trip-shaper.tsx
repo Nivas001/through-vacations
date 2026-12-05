@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, CircleAlert, CloudSun, Plane, Ticket, X } from "lucide-react";

@@ -19,7 +19,16 @@ export type LeadNotice = {
 };
 
 function esc(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function cleanSubject(value: string) {
+  return value.replace(/[\r\n]+/g, " ").trim();
 }
 
 async function sendResend(apiKey: string, payload: { from: string; to: string[]; reply_to?: string; subject: string; html: string }) {
@@ -29,7 +38,7 @@ async function sendResend(apiKey: string, payload: { from: string; to: string[];
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, subject: cleanSubject(payload.subject) }),
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
@@ -209,7 +218,7 @@ export async function dispatchOtpEmail(input: { email: string; otp: string; type
       from,
       to: [input.email],
       reply_to: COMPANY.emails.general,
-      subject: `${input.otp} is your Through Vacations sign-in code`,
+      subject: "Your Through Vacations sign-in verification code",
       html,
     }),
   });

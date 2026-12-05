@@ -22,6 +22,10 @@ function writeLocal(next: string[]) {
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
 }
 
+function clearLocal() {
+  try { localStorage.removeItem(KEY); } catch {}
+}
+
 /** Cross-device wishlist: synced with Cloudflare D1 when logged in, localStorage for guests. */
 export function SavedProvider({ catalog, children }: { catalog: CatalogItem[]; children: React.ReactNode }) {
   const { data: session } = useSession();
@@ -31,15 +35,19 @@ export function SavedProvider({ catalog, children }: { catalog: CatalogItem[]; c
   const syncedUserRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const local = readLocal();
     if (!userId) {
-      syncedUserRef.current = null;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSaved(local);
+      if (syncedUserRef.current !== null) {
+        syncedUserRef.current = null;
+        clearLocal();
+        setSaved([]);
+        return;
+      }
+      setSaved(readLocal());
       return;
     }
     if (syncedUserRef.current === userId) return;
     syncedUserRef.current = userId;
+    const local = readLocal();
     let active = true;
     const op = local.length
       ? postTravel<{ slugs: string[] }>("saved", { merge: local })
@@ -47,7 +55,7 @@ export function SavedProvider({ catalog, children }: { catalog: CatalogItem[]; c
     op.then((res) => {
       if (!active || !Array.isArray(res?.slugs)) return;
       setSaved(res.slugs);
-      writeLocal(res.slugs);
+      if (local.length) clearLocal();
     }).catch(() => {
       if (active) setSaved(local);
     });
@@ -57,7 +65,7 @@ export function SavedProvider({ catalog, children }: { catalog: CatalogItem[]; c
   const toggle = useCallback((slug: string) => {
     setSaved((cur) => {
       const next = cur.includes(slug) ? cur.filter((s) => s !== slug) : [...cur, slug];
-      writeLocal(next);
+      if (!userId) writeLocal(next);
       return next;
     });
     if (userId) {
@@ -65,7 +73,6 @@ export function SavedProvider({ catalog, children }: { catalog: CatalogItem[]; c
         .then((res) => {
           if (Array.isArray(res?.slugs)) {
             setSaved(res.slugs);
-            writeLocal(res.slugs);
           }
         })
         .catch(() => {});

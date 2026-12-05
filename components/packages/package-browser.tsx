@@ -1,4 +1,6 @@
 "use client";
+import { CardGridSkeleton } from "@/components/ui/loading-skeletons";
+
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarDays, ChevronDown, GalleryHorizontalEnd, LayoutGrid, Search, SlidersHorizontal, Sparkles, Timer, X } from "lucide-react";
@@ -41,7 +43,7 @@ export function PackageBrowser({
   lockedRegion?: Region;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-[28rem]" aria-busy="true" />}>
+    <Suspense fallback={<CardGridSkeleton count={6} />}>
       <PackageBrowserInner packages={published} initial={initial} lockedRegion={lockedRegion} />
     </Suspense>
   );

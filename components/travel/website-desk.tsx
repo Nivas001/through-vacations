@@ -1,4 +1,5 @@
 "use client";
+import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -834,7 +835,7 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
       <Pagination page={page} setPage={setPage} hasMore={data?.hasMore} />
 
       <Sheet open={Boolean(managing)} onOpenChange={(o) => !o && setManaging(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+        <SheetContent side="top" className="h-dvh w-full overflow-y-auto data-[side=top]:h-dvh">
           {managing && (
             <TripManagerSheet
               key={managing.row.reference}
@@ -863,7 +864,7 @@ function Pagination({ page, setPage, hasMore }: PageControls & { hasMore?: boole
 
 function FeedStatus({ ready, error, refresh }: { ready: boolean; error: string; refresh: () => void }) {
   if (error) return <p role="alert" className="mb-4 text-sm text-destructive">{error} <button type="button" onClick={refresh} className="underline">Try again</button></p>;
-  return ready ? null : <p role="status" className="p-4 text-sm text-muted-foreground">Loading…</p>;
+  return ready ? null : <ListSkeleton label="Loading Travel Desk records…" />;
 }
 
 function errorMessage(cause: unknown) {

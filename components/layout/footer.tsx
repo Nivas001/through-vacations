@@ -47,7 +47,7 @@ export async function Footer() {
   ];
 
   return (
-    <footer className="ft relative isolate mx-2 mt-24 mb-2 overflow-clip rounded-[1.75rem] text-white sm:mx-4 sm:mb-4 print:hidden">
+    <footer data-sr-skip="" className="ft relative isolate mx-2 mt-24 mb-2 overflow-clip rounded-[1.75rem] text-white sm:mx-4 sm:mb-4 print:hidden">
       <div aria-hidden className="ft-glow -z-10" />
       <div aria-hidden className="grain pointer-events-none absolute inset-0 -z-10" />
 

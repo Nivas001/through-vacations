@@ -110,6 +110,8 @@ export type UserAchievement = {
   awardedAt: string;
   sourceRef: string | null;
   awardedBy: string;
+  revealedAt: string | null;
+  notifiedAt: string | null;
 };
 
 export type CustomerSummary = {
@@ -165,7 +167,7 @@ export function emptyTripDetails(): ConfirmedTripDetails {
     finalItinerary: [],
     hotels: [],
     transport: [],
-    coordinator: { name: "Vijay & Pagalavan", phone: "+91 80159 50987", whatsapp: "918015950987", role: "Trip Desk Coordinator" },
+    coordinator: { name: "", phone: "", whatsapp: "", role: "" },
     rulesAndNotes: [],
     packingChecklist: [],
     vouchers: [],

@@ -21,11 +21,11 @@ export function Newsletter({ compact }: { compact?: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: "subscribe", email: parsed.data }),
       });
-      const data = (await res.json().catch(() => ({}))) as { added?: boolean; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Could not subscribe right now.");
       setState("done");
       setEmail("");
-      toast.success(data.added ? "You're on the list" : "You're already subscribed");
+      toast.success("You're on the list — thanks for subscribing");
     } catch (cause) {
       setState("idle");
       setError(cause instanceof Error ? cause.message : "Could not subscribe right now.");

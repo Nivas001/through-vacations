@@ -1,9 +1,10 @@
 "use client";
-import Image from "next/image";
+import { CardGridSkeleton } from "@/components/ui/loading-skeletons";
+
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CalendarClock, Sparkles, Tag } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { useLiveOffersList, useLivePackages } from "@/lib/data/live";
 import { formatINR, monthName } from "@/lib/site";
@@ -59,7 +60,7 @@ export function OfferCard({ o, p, compact }: { o: Offer; p: TravelPackage; compa
 
 export function OffersGrid() {
   const { offers, hydrated } = useLiveOffers();
-  if (!hydrated) return <div className="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64 rounded-[1.5rem] sm:h-[28rem]" />)}</div>;
+  if (!hydrated) return <CardGridSkeleton label="Loading offers…" />;
   if (!offers.length)
     return (
       <div className="rounded-[1.5rem] border border-dashed bg-card p-10 text-center">
@@ -130,7 +131,8 @@ export function SeasonalPicks() {
 /** Compact strip for the homepage; hidden when there are no live offers. */
 export function OffersStrip() {
   const { offers, hydrated } = useLiveOffers();
-  if (!hydrated || !offers.length) return null;
+  if (!hydrated) return <CardGridSkeleton label="Loading offers…" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />;
+  if (!offers.length) return null;
   return (
     <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24" aria-label="Current offers">
       <div className="flex flex-wrap items-end justify-between gap-4">

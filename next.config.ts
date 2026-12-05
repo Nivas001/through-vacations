@@ -3,8 +3,26 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const cloudflareBuild = process.env.CLOUDFLARE_BUILD === "1";
+const development = process.env.NODE_ENV === "development";
 
-if (process.env.NODE_ENV === "development") void initOpenNextCloudflareForDev({ remoteBindings: false });
+if (development) void initOpenNextCloudflareForDev({ remoteBindings: false });
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // Next's prerendered bootstrap, next-themes, and paletteScript use inline script elements.
+  `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}`,
+  "script-src-attr 'none'",
+  "style-src 'self' 'unsafe-inline'",
+  // HTTPS covers OpenStreetMap tiles and externally hosted CMS and account images.
+  "img-src 'self' data: blob: https:",
+  "font-src 'self'",
+  `connect-src 'self'${development ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
+  "frame-src 'self' https://www.google.com",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
@@ -17,6 +35,7 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

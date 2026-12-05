@@ -1,4 +1,6 @@
 "use client";
+import { PageSkeleton } from "@/components/ui/loading-skeletons";
+
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,8 +17,8 @@ type CalendarItem = {
 };
 
 export function CalendarDesk() {
-  const { data: schedule } = useTravelFeed<PublishedDeparture[]>("schedule");
-  const { data: reqFeed } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>("requests?offset=0");
+  const { data: schedule, error: scheduleError, refresh: refreshSchedule } = useTravelFeed<PublishedDeparture[]>("schedule");
+  const { data: reqFeed, error: requestsError, refresh: refreshRequests } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>("requests?offset=0");
   const [cursor, setCursor] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -66,6 +68,10 @@ export function CalendarDesk() {
     const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     cells.push({ day: d, iso });
   }
+
+  const loadError = scheduleError || requestsError;
+  if (loadError && (!schedule || !reqFeed)) return <div role="alert" className="space-y-3 rounded-2xl border p-6"><p>{loadError}</p><Button onClick={() => { refreshSchedule(); refreshRequests(); }}>Try again</Button></div>;
+  if (!schedule || !reqFeed) return <PageSkeleton variant="calendar" contained />;
 
   return (
     <section className="space-y-4">

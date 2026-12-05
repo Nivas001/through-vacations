@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Booking, Departure, Enquiry, PaymentMethod, TravelPackage } from "@/lib/types";
+import { bookingStates, quoteStates } from "./types";
 import type {
   ChatMessage, ChatThread, CmsKey, ConfirmedTripDetails, CustomerSummary, PublishedDeparture,
   RequestPayment, TravelRequest, UserAchievement, UserProfileInfo,
@@ -15,7 +16,7 @@ interface Statement {
 
 export async function travelDb() {
   const { env } = await getCloudflareContext({ async: true });
-  const db = (env as CloudflareEnv & { TRAVEL_DB?: { prepare(sql: string): Statement; batch(commands: Statement[]): Promise<unknown> } }).TRAVEL_DB;
+  const db = (env as CloudflareEnv & { TRAVEL_DB?: { prepare(sql: string): Statement; batch(commands: Statement[]): Promise<{ meta: { changes: number } }[]> } }).TRAVEL_DB;
   if (!db) throw new Error("TRAVEL_DB binding is missing");
   return db;
 }
@@ -43,7 +44,22 @@ type PaymentRow = {
   created_at: string;
 };
 
+export async function expireStaleHolds(db: TravelDb) {
+  await db
+    .prepare(
+      `UPDATE travel_requests
+       SET status = 'cancelled'
+       WHERE kind = 'booking'
+         AND status = 'held'
+         AND unixepoch(COALESCE(json_extract(details, '$.holdExpiresAt'), datetime(created_at, '+48 hours'))) < unixepoch('now')`,
+    )
+    .bind()
+    .run()
+    .catch(() => {});
+}
+
 export async function departures(db: TravelDb, since?: string): Promise<PublishedDeparture[]> {
+  await expireStaleHolds(db);
   const sql = "SELECT details, website_seats FROM travel_departure_availability";
   const rows = since
     ? db.prepare(sql + " WHERE published = 1 AND status <> 'closed' AND start_date >= ? ORDER BY start_date, id").bind(since)
@@ -156,7 +172,17 @@ export async function getRequestByReference(db: TravelDb, reference: string, inc
   return enriched ?? null;
 }
 
+export async function updateRequestStatus(db: TravelDb, reference: string, status: TravelRequest["row"]["status"]) {
+  const booking = bookingStates.some((state) => state === status);
+  const quote = quoteStates.some((state) => state === status);
+  const updated = await db.prepare(
+    "UPDATE travel_requests SET status = ? WHERE reference = ? AND ((kind = 'booking' AND ?) OR (kind = 'quote' AND ?))",
+  ).bind(status, reference, Number(booking), Number(quote)).run();
+  return updated.meta.changes > 0;
+}
+
 export async function getActiveDepartureHold(db: TravelDb, travelerId: string, departureId: string) {
+  await expireStaleHolds(db);
   const row = await db
     .prepare("SELECT * FROM travel_requests WHERE traveler_id = ? AND departure_id = ? AND status IN ('held', 'confirmed', 'paid') LIMIT 1")
     .bind(travelerId, departureId)
@@ -177,6 +203,7 @@ export async function insertRequest(db: TravelDb, request: TravelRequest, key: s
   const values = [row.reference, key, travelerId, request.kind, request.departureId, size, row.status, normalizeContact(contact.email), normalizeContact(contact.phone), row.createdAt, JSON.stringify(row)];
   const insert = "INSERT INTO travel_requests (reference, request_key, traveler_id, kind, departure_id, party_size, status, email, phone, created_at, details)";
   if (request.kind === "booking" && request.departureId) {
+    await expireStaleHolds(db);
     return db.prepare(`${insert} SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM travel_departure_availability
       WHERE id = ? AND package_slug = ? AND start_date = ? AND start_date >= ?
       AND published = 1 AND status IN ('open', 'filling') AND ? <= seats_total - seats_booked - website_seats
@@ -196,41 +223,73 @@ export async function saveTripMeta(
     tripDetails?: ConfirmedTripDetails;
   },
 ) {
-  const existing = await db
-    .prepare("SELECT reference, internal_notes, follow_up, confirmed_total, trip_details_json FROM travel_request_meta WHERE reference = ?")
-    .bind(reference)
-    .first<MetaRow>();
+  if (payload.confirmedTotal === undefined && payload.internalNotes === undefined
+    && payload.followUp === undefined && payload.tripDetails === undefined) return;
 
   const now = new Date().toISOString();
-  const nextTotal = payload.confirmedTotal !== undefined ? payload.confirmedTotal : (existing?.confirmed_total ?? null);
-  const nextNotes = payload.internalNotes !== undefined ? payload.internalNotes : (existing?.internal_notes ?? "");
-  const nextFollowUp = payload.followUp !== undefined ? payload.followUp : (existing?.follow_up ?? null);
-  const nextDetails = payload.tripDetails !== undefined
-    ? JSON.stringify({ ...payload.tripDetails, updatedAt: now })
-    : (existing?.trip_details_json ?? null);
+  const details = payload.tripDetails === undefined ? null : JSON.stringify({ ...payload.tripDetails, updatedAt: now });
 
   await db.prepare(`
     INSERT INTO travel_request_meta (reference, workflow_stage, branch, internal_notes, follow_up, confirmed_total, trip_details_json, updated_at)
     VALUES (?, 'confirmed', 'pondicherry', ?, ?, ?, ?, ?)
     ON CONFLICT(reference) DO UPDATE SET
-      internal_notes = excluded.internal_notes,
-      follow_up = excluded.follow_up,
-      confirmed_total = excluded.confirmed_total,
-      trip_details_json = excluded.trip_details_json,
+      internal_notes = CASE WHEN ? THEN excluded.internal_notes ELSE travel_request_meta.internal_notes END,
+      follow_up = CASE WHEN ? THEN excluded.follow_up ELSE travel_request_meta.follow_up END,
+      confirmed_total = CASE WHEN ? THEN excluded.confirmed_total ELSE travel_request_meta.confirmed_total END,
+      trip_details_json = CASE WHEN ? THEN excluded.trip_details_json ELSE travel_request_meta.trip_details_json END,
       updated_at = excluded.updated_at
-  `).bind(reference, nextNotes, nextFollowUp, nextTotal, nextDetails, now).run();
+  `).bind(
+    reference, payload.internalNotes ?? "", payload.followUp ?? null, payload.confirmedTotal ?? null, details, now,
+    Number(payload.internalNotes !== undefined), Number(payload.followUp !== undefined),
+    Number(payload.confirmedTotal !== undefined), Number(payload.tripDetails !== undefined),
+  ).run();
 }
 
 export async function recordPayment(
   db: TravelDb,
-  input: { reference: string; amount: number; method: PaymentMethod; note: string; recordedBy: string },
-): Promise<RequestPayment> {
+  input: {
+    reference: string;
+    amount: number;
+    method: PaymentMethod;
+    note: string;
+    recordedBy: string;
+    bookingStatus?: "confirmed" | "paid";
+    confirmedTotal?: number | null;
+  },
+): Promise<RequestPayment | null> {
   const id = crypto.randomUUID();
   const createdAt = new Date().toISOString();
-  await db.prepare(`
+  // Keep seat confirmation, the receipt and any price adjustment in one D1 transaction.
+  const commands = [db.prepare(`
     INSERT INTO travel_payments (id, request_reference, amount, method, note, recorded_by, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).bind(id, input.reference, input.amount, input.method, input.note, input.recordedBy, createdAt).run();
+    SELECT ?, reference, ?, ?, ?, ?, ? FROM travel_requests
+    WHERE reference = ? AND (
+      ? IS NULL OR (kind = 'booking' AND (
+        status IN ('new', 'contacted', 'confirmed', 'paid')
+        OR (status = 'held'
+          AND unixepoch(COALESCE(json_extract(details, '$.holdExpiresAt'), datetime(created_at, '+48 hours'))) >= unixepoch('now'))
+      ))
+    )
+  `).bind(id, input.amount, input.method, input.note, input.recordedBy, createdAt,
+    input.reference, input.bookingStatus ?? null)];
+
+  if (input.bookingStatus) {
+    commands.push(db.prepare(`
+      UPDATE travel_requests SET status = ?
+      WHERE reference = ? AND (? = 'paid' OR status <> 'paid')
+        AND EXISTS (SELECT 1 FROM travel_payments WHERE id = ?)
+    `).bind(input.bookingStatus, input.reference, input.bookingStatus, id));
+  }
+  if (input.confirmedTotal !== undefined) {
+    commands.push(db.prepare(`
+      INSERT INTO travel_request_meta (reference, confirmed_total, updated_at)
+      SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM travel_payments WHERE id = ?)
+      ON CONFLICT(reference) DO UPDATE SET confirmed_total = excluded.confirmed_total, updated_at = excluded.updated_at
+    `).bind(input.reference, input.confirmedTotal, createdAt, id));
+  }
+  const [insert] = await db.batch(commands);
+  if (!insert.meta.changes) return null;
+
   return {
     id,
     requestReference: input.reference,
@@ -336,13 +395,20 @@ export async function mergeUserSaved(db: TravelDb, userId: string, slugs: string
 export async function getUserAchievements(db: TravelDb, userId: string): Promise<UserAchievement[]> {
   try {
     const { results } = await db
-      .prepare("SELECT slug, awarded_at AS awardedAt, source_ref AS sourceRef, awarded_by AS awardedBy FROM travel_user_achievements WHERE user_id = ? ORDER BY awarded_at DESC")
+      .prepare("SELECT slug, awarded_at AS awardedAt, source_ref AS sourceRef, awarded_by AS awardedBy, revealed_at AS revealedAt, notified_at AS notifiedAt FROM travel_user_achievements WHERE user_id = ? ORDER BY awarded_at DESC")
       .bind(userId)
       .all<UserAchievement>();
     return results;
   } catch {
     return [];
   }
+}
+
+export async function markAchievementSeen(db: TravelDb, userId: string, slug: string, action: "notify" | "reveal") {
+  const column = action === "notify" ? "notified_at" : "revealed_at";
+  const result = await db.prepare(`UPDATE travel_user_achievements SET ${column} = COALESCE(${column}, ?) WHERE user_id = ? AND slug = ?`)
+    .bind(new Date().toISOString(), userId, slug).run();
+  return result.meta.changes > 0;
 }
 
 export async function grantAchievement(db: TravelDb, userId: string, slug: string, sourceRef: string | null, awardedBy = "system") {
@@ -416,60 +482,33 @@ export async function createCustomerReview(
   return { id, createdAt: now };
 }
 
-export async function getCustomersDirectory(db: TravelDb): Promise<CustomerSummary[]> {
-  const [usersRes, profilesRes, reqsRes, paysRes, achRes] = await Promise.all([
-    db.prepare("SELECT id, name, email, role, created_at FROM user ORDER BY created_at DESC LIMIT 200")
-      .all<{ id: string; name: string; email: string; role: string; created_at: number }>(),
-    db.prepare("SELECT user_id, phone, city FROM travel_user_profiles")
-      .all<{ user_id: string; phone: string; city: string }>()
-      .catch(() => ({ results: [] as { user_id: string; phone: string; city: string }[] })),
-    db.prepare("SELECT reference, traveler_id, status FROM travel_requests WHERE traveler_id IS NOT NULL")
-      .all<{ reference: string; traveler_id: string; status: string }>(),
-    db.prepare("SELECT request_reference, amount FROM travel_payments")
-      .all<{ request_reference: string; amount: number }>()
-      .catch(() => ({ results: [] as { request_reference: string; amount: number }[] })),
-    db.prepare("SELECT user_id, slug FROM travel_user_achievements")
-      .all<{ user_id: string; slug: string }>()
-      .catch(() => ({ results: [] as { user_id: string; slug: string }[] })),
-  ]);
+export async function getCustomersDirectory(db: TravelDb, offset = 0): Promise<{ customers: CustomerSummary[]; hasMore: boolean }> {
+  const pageSize = 200;
+  const { results } = await db.prepare(`
+    WITH customer_page AS (
+      SELECT id, name, email, role, created_at FROM user
+      ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?
+    )
+    SELECT u.id, u.name, u.email, u.role, u.created_at AS createdAt,
+      COALESCE(p.phone, '') AS phone, COALESCE(p.city, '') AS city,
+      (SELECT COUNT(*) FROM travel_requests r WHERE r.traveler_id = u.id) AS bookingsCount,
+      (SELECT COUNT(*) FROM travel_requests r WHERE r.traveler_id = u.id AND r.status = 'completed') AS completedCount,
+      COALESCE((
+        SELECT SUM(payment.amount)
+        FROM travel_requests r
+        JOIN travel_payments payment ON payment.request_reference = r.reference
+        WHERE r.traveler_id = u.id
+      ), 0) AS totalPaid,
+      (SELECT json_group_array(a.slug ORDER BY a.slug) FROM travel_user_achievements a WHERE a.user_id = u.id) AS achievements
+    FROM customer_page u
+    LEFT JOIN travel_user_profiles p ON p.user_id = u.id
+    ORDER BY u.created_at DESC, u.id DESC
+  `).bind(pageSize + 1, offset).all<Omit<CustomerSummary, "achievements"> & { achievements: string }>();
 
-  const profMap = new Map(profilesRes.results.map((p) => [p.user_id, p]));
-  const refToUser = new Map<string, string>();
-  const bookCount = new Map<string, number>();
-  const compCount = new Map<string, number>();
-  for (const r of reqsRes.results) {
-    refToUser.set(r.reference, r.traveler_id);
-    bookCount.set(r.traveler_id, (bookCount.get(r.traveler_id) ?? 0) + 1);
-    if (r.status === "completed") compCount.set(r.traveler_id, (compCount.get(r.traveler_id) ?? 0) + 1);
-  }
-  const paidByUser = new Map<string, number>();
-  for (const p of paysRes.results) {
-    const uid = refToUser.get(p.request_reference);
-    if (uid) paidByUser.set(uid, (paidByUser.get(uid) ?? 0) + p.amount);
-  }
-  const achByUser = new Map<string, string[]>();
-  for (const a of achRes.results) {
-    const arr = achByUser.get(a.user_id) ?? [];
-    arr.push(a.slug);
-    achByUser.set(a.user_id, arr);
-  }
-
-  return usersRes.results.map((u) => {
-    const prof = profMap.get(u.id);
-    return {
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      role: u.role,
-      phone: prof?.phone ?? "",
-      city: prof?.city ?? "",
-      createdAt: u.created_at,
-      bookingsCount: bookCount.get(u.id) ?? 0,
-      completedCount: compCount.get(u.id) ?? 0,
-      totalPaid: paidByUser.get(u.id) ?? 0,
-      achievements: achByUser.get(u.id) ?? [],
-    };
-  });
+  return {
+    customers: results.slice(0, pageSize).map((row) => ({ ...row, achievements: JSON.parse(row.achievements) as string[] })),
+    hasMore: results.length > pageSize,
+  };
 }
 
 export async function chatMessages(db: TravelDb, travelerId: string) {

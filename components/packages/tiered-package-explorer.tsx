@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import { useState, type CSSProperties } from "react";
 import {
   ArrowDown, BedDouble, Bike, Building2, Bus, CalendarDays, Car, Check, ChevronDown, ChevronUp,

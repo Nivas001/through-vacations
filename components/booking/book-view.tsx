@@ -5,7 +5,7 @@ import type { TravelPackage } from "@/lib/types";
 import { BookingFlow } from "@/components/booking/booking-flow";
 import { PageIntro } from "@/components/layout/page-intro";
 import { LinkButton } from "@/components/brand/link-button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageSkeleton } from "@/components/ui/loading-skeletons";
 
 type Initial = Parameters<typeof BookingFlow>[0]["initial"];
 
@@ -17,7 +17,7 @@ export function BookView({ slug, pkg: published, initial }: { slug: string; pkg:
   const pkg = departure?.pkg ?? livePackage;
   const hydrated = useHydrated();
   if (initial.departureId && !departure) {
-    if (!datesLoaded) return <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6"><Skeleton className="h-96 rounded-[1.5rem]" /></div>;
+    if (!datesLoaded) return <PageSkeleton variant="form" />;
     return (
       <>
         <PageIntro eyebrow="Group trip" title={error ? "We couldn’t load this date" : "This departure is unavailable"} />
@@ -29,7 +29,7 @@ export function BookView({ slug, pkg: published, initial }: { slug: string; pkg:
     );
   }
   if (!pkg) {
-    if (!hydrated && !published) return <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6"><Skeleton className="h-96 rounded-[1.5rem]" /></div>;
+    if (!hydrated && !published) return <PageSkeleton variant="form" />;
     return (
       <>
         <PageIntro eyebrow="Reserve" title="This holiday isn't *available*">It may have been renamed or taken off the website. Tell us where you want to go and we will plan it.</PageIntro>

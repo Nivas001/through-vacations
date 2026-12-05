@@ -1,5 +1,7 @@
 "use client";
-import Image from "next/image";
+import { ListSkeleton } from "@/components/ui/loading-skeletons";
+
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CalendarRange, ChevronDown, MapPin } from "lucide-react";
@@ -21,7 +23,7 @@ function seatsBadge(d: LiveDeparture) {
 /** Each departure the desk publishes, linking to its own event page. */
 export function UpcomingList({ limit = 5, onNavigate, dark }: { limit?: number; onNavigate?: () => void; dark?: boolean }) {
   const { departures, hydrated } = useLiveDepartures();
-  if (!hydrated) return <p className={cn("px-3 py-3 text-xs", dark ? "text-white/70" : "text-muted-foreground")}>Loading dates…</p>;
+  if (!hydrated) return <ListSkeleton count={2} label="Loading upcoming dates…" className="p-3" />;
   if (!departures.length) {
     return <p className={cn("px-3 py-3 text-xs leading-relaxed", dark ? "text-white/75" : "text-muted-foreground")}>New stranger trip dates are being planned. Ask us for your own dates.</p>;
   }

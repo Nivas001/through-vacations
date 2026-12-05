@@ -317,11 +317,12 @@ export function BookingFlow({ pkg, initial, departure }: {
                 <Input
                   type="email"
                   required
+                  readOnly={Boolean(user?.email)}
                   value={email}
-                  onChange={(e) => { setEmailInput(e.target.value); clearFieldError("email"); }}
+                  onChange={(e) => { if (!user?.email) { setEmailInput(e.target.value); clearFieldError("email"); } }}
                   autoComplete="email"
                   aria-invalid={Boolean(fieldErrors.email)}
-                  className={cn("h-11", fieldErrors.email && "border-destructive ring-2 ring-destructive/20")}
+                  className={cn("h-11", user?.email && "bg-muted text-muted-foreground", fieldErrors.email && "border-destructive ring-2 ring-destructive/20")}
                 />
                 {fieldErrors.email && <span role="alert" className="block text-xs font-medium text-destructive">{fieldErrors.email}</span>}
               </label>

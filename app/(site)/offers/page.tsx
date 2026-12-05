@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import { ArrowUpRight, BadgeCheck, Heart, MessageCircle, Users } from "lucide-react";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtTag } from "@/components/illustrations";

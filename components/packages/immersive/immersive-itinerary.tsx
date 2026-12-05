@@ -1,4 +1,7 @@
 "use client";
+import { LoadingRegion } from "@/components/ui/loading-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
+
 
 import dynamic from "next/dynamic";
 import { Route } from "lucide-react";
@@ -9,7 +12,7 @@ import "./immersive-itinerary.css";
 
 const RoutePlayer = dynamic(() => import("./route-player"), {
   ssr: false,
-  loading: () => <p className="grid min-h-72 place-items-center p-6 text-sm text-muted-foreground" role="status">Loading route preview…</p>,
+  loading: () => <LoadingRegion label="Loading route preview…"><Skeleton className="min-h-72 w-full rounded-2xl" /></LoadingRegion>,
 });
 
 export function ImmersiveItinerary({ route }: { route: ImmersiveRoute }) {

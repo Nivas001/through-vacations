@@ -18,6 +18,7 @@ const eslintConfig = defineConfig([
     "custom-worker.ts",
     // Vendored UI animation libraries
     "components/kokonutui/**",
+    "components/react-bits/counter.tsx",
     "components/achievements/HoloCard.tsx",
   ]),
 ]);

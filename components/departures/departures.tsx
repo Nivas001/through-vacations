@@ -1,5 +1,7 @@
 "use client";
-import Image from "next/image";
+import { CardGridSkeleton, ListSkeleton } from "@/components/ui/loading-skeletons";
+
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpRight, Bell, CalendarRange, CheckCircle2, MapPin, MessageCircle, Plane, Users } from "lucide-react";
@@ -9,7 +11,6 @@ import { SectionHeading } from "@/components/brand/section-heading";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { HoloTicket } from "@/components/fx/holo-ticket";
 import { useLiveDepartures, type LiveDeparture } from "@/lib/data/live";
@@ -129,7 +130,7 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
 export function UpcomingStrip() {
   const { departures, hydrated } = useLiveDepartures();
   const reduce = useReducedMotion();
-  if (!hydrated) return null;
+  if (!hydrated) return <CardGridSkeleton gridClassName="grid-cols-1 sm:grid-cols-2" label="Loading upcoming trips…" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" />;
 
   return (
     <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
@@ -179,7 +180,8 @@ export function UpcomingStrip() {
 /** Dates for one holiday, on its package page. */
 export function DepartureList({ packageSlug, heading }: { packageSlug: string; heading?: boolean }) {
   const { departures, hydrated } = useLiveDepartures(packageSlug);
-  if (!hydrated || !departures.length) return null;
+  if (!hydrated) return <ListSkeleton label="Loading departure dates…" className="mt-8" />;
+  if (!departures.length) return null;
   return (
     <section>
       {heading && <SectionHeading eyebrow="Upcoming group dates" title="Join a *fixed departure*">Travel on one of these upcoming stranger &amp; group trip dates, or book your own private dates.</SectionHeading>}
@@ -234,7 +236,7 @@ export function UpcomingBoard() {
     return [...map.entries()];
   }, [departures, region, travellerType]);
 
-  if (!hydrated) return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-96 rounded-[1.5rem]" />)}</div>;
+  if (!hydrated) return <CardGridSkeleton gridClassName="grid-cols-1 sm:grid-cols-2" label="Loading upcoming trips…" />;
   if (error) return (
     <div className="rounded-2xl border bg-card p-6">
       <p role="alert">{error}</p>

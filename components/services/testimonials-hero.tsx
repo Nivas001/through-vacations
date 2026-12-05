@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, Star } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { TestimonialItem } from "@/lib/data/testimonials";
+import { isSafeTestimonialPhoto } from "@/lib/url-safety";
 import type { FlexCarouselItem, FlexCarouselProps } from "./flex-carousel/FlexCarousel";
 import { TestimonialPhotos } from "./testimonial-photos";
 import "./testimonials-hero.css";
@@ -30,7 +31,7 @@ type CarouselSlide = {
  * curved Flex Carousel always shows unique real customer photos without adjacent repetition.
  */
 function buildCarouselSlides(reviews: TestimonialItem[]): CarouselSlide[] {
-  const validPhoto = (src: string) => /^(\/(?!\/)|https?:\/\/|data:image\/)/i.test(src);
+  const validPhoto = (src: string) => isSafeTestimonialPhoto(src);
   const photosFor = (review: TestimonialItem): string[] => {
     const preferred = (coverChoices[review.id] ?? []).filter((src) => review.photos.includes(src) && validPhoto(src));
     const rest = review.photos.filter((src) => validPhoto(src) && !preferred.includes(src));
@@ -207,7 +208,7 @@ export function TestimonialsHero({ reviews, pageHeading = false }: { reviews: Te
             <span className="size-1.5 rounded-full bg-sun" aria-hidden="true" /> Traveller reviews
           </p>
           <Heading id={heading} className="tv-testimonials-title font-display font-extrabold">
-            Real trips. <span>Real stories.</span>
+            Real trips. <span className="marker-highlight hero-marker">Real stories.</span>
           </Heading>
           <p className="mx-auto mt-3 max-w-[52ch] text-sm text-blue-100">
             Browse the moments travellers brought back and hear how their trips went.

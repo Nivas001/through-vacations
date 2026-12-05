@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/ui/loading-skeletons";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -9,7 +10,7 @@ import { travelTeamAccess } from "@/lib/travel/access";
 
 export default function WebsiteDeskPage() {
   return (
-    <Suspense fallback={<p className="p-8 text-sm text-muted-foreground" role="status">Opening the Travel Desk…</p>}>
+    <Suspense fallback={<PageSkeleton variant="dashboard" />}>
       <ProtectedDesk />
     </Suspense>
   );

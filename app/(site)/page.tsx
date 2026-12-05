@@ -20,7 +20,7 @@ import { Offices } from "@/components/contact/offices";
 import { RecentlyViewed } from "@/components/packages/recently-viewed";
 import { OffersStrip } from "@/components/offers/offers";
 import { ArtSuitcase } from "@/components/illustrations";
-import { ScrollWords } from "@/components/home/scroll-words";
+import { BlurHighlightIntro } from "@/components/home/blur-highlight-intro";
 import { JournalTeaser, LiveDestinationRail, RegionTeaser } from "@/components/home/live-sections";
 import { HomeTestimonials } from "@/components/home/testimonials-section";
 import { UpcomingStrip } from "@/components/departures/departures";
@@ -176,11 +176,7 @@ export default async function HomePage() {
       <HeroShowcase slides={slides} destinations={destinations} />
       <Marquee items={marqueeItems} />
 
-      <ScrollWords
-        className="pt-14 sm:pt-24 lg:pt-32"
-        eyebrow="Through Vacations · Travel Made Seamless"
-        text="Upcoming *stranger trips,* curated *Domestic & International* tours, and personal travel services — all tracked live in your *Profile.*"
-      />
+      <BlurHighlightIntro />
 
       {/* Core quick-access strip — Magic Bento proximity glow */}
       <section className="mx-auto mt-8 max-w-7xl px-4 sm:mt-10 sm:px-6" aria-label="Explore Through Vacations">

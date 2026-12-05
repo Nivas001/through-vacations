@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { boardRow, getDestinations } from "@/lib/data/packages";

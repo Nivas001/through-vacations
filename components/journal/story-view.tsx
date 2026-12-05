@@ -1,9 +1,10 @@
 "use client";
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Clock } from "lucide-react";
 import type { Story } from "@/lib/mock/stories";
 import { useLivePackages, useLiveStories } from "@/lib/data/live";
+import { isSafeHttpUrl } from "@/lib/url-safety";
 import { useHydrated } from "@/lib/data/store";
 import { usePageTitle } from "@/lib/use-page-title";
 import { LinkButton } from "@/components/brand/link-button";
@@ -54,7 +55,7 @@ export function StoryView({ slug }: { slug: string }) {
           )}
           <p className="border-t pt-6 text-xs text-muted-foreground">
             Written from the itinerary we publish, not a customer review. Details are confirmed in your quote.{" "}
-            {(s.sourceUrl.includes("/p/") || s.sourceUrl.includes("/reel/")) && <a className="underline underline-offset-4" href={s.sourceUrl} target="_blank" rel="noreferrer">Original on Instagram <ArrowUpRight className="inline size-3" /></a>}
+            {isSafeHttpUrl(s.sourceUrl) && (s.sourceUrl.includes("/p/") || s.sourceUrl.includes("/reel/")) && <a className="underline underline-offset-4" href={s.sourceUrl} target="_blank" rel="noreferrer">Original on Instagram <ArrowUpRight className="inline size-3" /></a>}
           </p>
         </div>
         {pkg && (

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { indiaPhoneSchema, optionalIndiaPhoneSchema } from "@/lib/phone";
+import { isSafeHttpUrl, isSafeTestimonialPhoto } from "@/lib/url-safety";
 import { leadSchema, quoteSchema } from "@/lib/validation";
 import { bookingStates, quoteStates } from "./types";
 
@@ -116,7 +117,7 @@ export const tripDetailsSchema = z.object({
     checkOut: text.max(40).default(""),
     roomType: text.max(120).default(""),
     confirmationNo: text.max(120).optional(),
-    mapUrl: text.max(500).optional(),
+    mapUrl: text.max(500).refine((v) => !v || isSafeHttpUrl(v), "Invalid map URL.").optional(),
   })).max(20).default([]),
   transport: z.array(z.object({
     mode: text.min(1).max(80),
@@ -135,7 +136,7 @@ export const tripDetailsSchema = z.object({
   packingChecklist: z.array(text.min(1).max(200)).max(40).default([]),
   vouchers: z.array(z.object({
     label: text.min(1).max(160),
-    url: text.min(1).max(1000),
+    url: text.min(1).max(1000).refine((v) => isSafeHttpUrl(v, true), "Voucher URL must start with https://, http://, or /."),
     category: z.enum(["ticket", "hotel", "itinerary", "invoice", "other"]).default("other"),
   })).max(25).default([]),
   publishedToProfile: z.boolean().default(false),
@@ -158,6 +159,8 @@ export const paymentCreateInput = z.object({
   method: z.enum(["upi", "cash", "bank", "card"]),
   note: text.max(300).default(""),
   markPaid: z.boolean().optional(),
+  confirmBooking: z.boolean().optional(),
+  confirmedTotal: tripMetaUpdateInput.shape.confirmedTotal,
 });
 
 export const profileUpdateInput = z.object({
@@ -165,11 +168,26 @@ export const profileUpdateInput = z.object({
   city: text.max(100),
 });
 
+export const safePhotoDataOrPath = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200_000)
+  .refine(isSafeTestimonialPhoto, "Photos must be compressed raster images or /media/ paths.");
+
 export const customerReviewInput = z.object({
   reference: text.min(4).max(40),
   rating: z.number().int().min(1).max(5),
   quote: text.min(20, "Share at least a couple sentences about your trip (20+ characters).").max(2000),
-  photos: z.array(z.string().trim().min(1).max(600_000)).max(4).optional().default([]),
+  photos: z
+    .array(safePhotoDataOrPath)
+    .max(4)
+    .optional()
+    .default([])
+    .refine(
+      (arr) => new TextEncoder().encode(JSON.stringify(arr)).length <= 500_000,
+      "Total photo payload exceeds 500 KB limit.",
+    ),
 });
 
 export const referenceInput = z.object({ reference: text.min(4).max(40), contact: text.min(7).max(254) });

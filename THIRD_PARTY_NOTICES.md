@@ -2,6 +2,7 @@
 
 | Material | Licence or attribution |
 | --- | --- |
+| React Bits Counter | Copyright © 2026 David Haz. The bundled component carries the [MIT + Commons Clause terms](components/react-bits/LICENSE.md). |
 | React Bits Flex Carousel | Copyright © 2026 David Haz. The bundled component carries the [MIT + Commons Clause terms](components/services/flex-carousel/LICENSE.txt). |
 | Inter and Inter Variable fonts | Copyright © 2016 The Inter Project Authors. See the bundled [SIL Open Font License 1.1](public/fonts/INTER-LICENSE.txt). |
 | Instrument Serif Italic font | Copyright © 2022 The Instrument Serif Project Authors. See the bundled [SIL Open Font License 1.1](public/media/achievements/fonts/InstrumentSerif-OFL.txt). |

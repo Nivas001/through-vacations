@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:security": "node --experimental-test-module-mocks --test tests/security.test.mjs",
     "build:cloudflare": "CLOUDFLARE_BUILD=1 opennextjs-cloudflare build --config wrangler.jsonc && node -e \"const fs=require('fs');if(fs.existsSync('.open-next/cache'))fs.cpSync('.open-next/cache','.open-next/assets/cdn-cgi/_next_cache',{recursive:true});\"",
     "preview:cloudflare": "opennextjs-cloudflare preview --config wrangler.jsonc",
     "deploy:cloudflare": "opennextjs-cloudflare deploy --config wrangler.jsonc"

@@ -1,5 +1,7 @@
 "use client";
-import Image from "next/image";
+import { ProfileSkeleton, ListSkeleton } from "@/components/ui/loading-skeletons";
+
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -33,6 +35,20 @@ import { cn } from "@/lib/utils";
 
 type Tab = "active" | "past" | "saved" | "achievements" | "account";
 
+function tripPayment(trip: TravelRequest) {
+  const paid = (trip.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0);
+  const total = trip.confirmedTotal ?? (trip.kind === "booking" ? trip.row.estimate : null);
+  const balance = total === null ? null : Math.max(0, total - paid);
+  const confirmed = trip.kind === "booking" && ["confirmed", "paid", "completed"].includes(trip.row.status);
+  const paymentLabel = balance === 0 && trip.confirmedTotal != null ? "Paid in full" : "Advance received";
+  return { paid, total, balance, confirmed, paymentLabel };
+}
+
+function paymentChatLink(reference: string, title: string, balance: number | null) {
+  const amount = balance === null ? "" : ` of ${formatINR(balance)}`;
+  return whatsappLink(`Hi Through Vacations! I'd like to pay the remaining balance${amount} for ${title} (Ref: ${reference}). Please share the payment details.`);
+}
+
 const longDate = (iso: string) =>
   new Date(iso.includes("T") ? iso : `${iso}T00:00:00`).toLocaleDateString("en-IN", {
     weekday: "short", day: "numeric", month: "long", year: "numeric",
@@ -57,7 +73,7 @@ export function ProfileDashboard() {
   const user = session?.user;
 
   if (isPending) {
-    return <div className="rounded-3xl border bg-card p-10 text-center text-muted-foreground" role="status">Loading your profile…</div>;
+    return <ProfileSkeleton />;
   }
 
   if (!user) {
@@ -220,6 +236,8 @@ function SignedInProfile({
     );
   }
 
+  if (!data && !error) return <ProfileSkeleton />;
+
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "active", label: "Active trips", count: activeTrips.length },
     { id: "past", label: "Past trips", count: pastTrips.length },
@@ -339,7 +357,7 @@ function SignedInProfile({
       {(tab === "active" || tab === "past") && (
         <section>
           {!data && !error ? (
-            <p role="status" className="rounded-2xl border bg-card p-8 text-muted-foreground">Loading your trips…</p>
+            <ListSkeleton label="Loading your trips…" />
           ) : (tab === "active" ? activeTrips : pastTrips).length === 0 ? (
             <div className="rounded-[1.75rem] border border-dashed bg-card p-10 text-center">
               <Ticket className="mx-auto size-10 text-brand" />
@@ -361,16 +379,15 @@ function SignedInProfile({
                 const isBooking = trip.kind === "booking";
                 const title = isBooking ? trip.row.packageTitle : trip.row.destinations;
                 const pkg = isBooking ? packages.find((p) => p.slug === trip.row.packageSlug) : null;
-                const paid = (trip.payments ?? []).reduce((sum, p) => sum + p.amount, 0);
-                const total = trip.confirmedTotal ?? (isBooking ? trip.row.estimate : null);
-                const hasConfirmedDetails = Boolean(trip.tripDetails?.publishedToProfile);
+                const { paid, balance, confirmed, paymentLabel } = tripPayment(trip);
+                const details = trip.tripDetails?.publishedToProfile ? trip.tripDetails : null;
 
                 return (
-                  <li key={trip.row.reference}>
+                  <li key={trip.row.reference} className="flex flex-col overflow-hidden rounded-[1.5rem] border bg-card">
                     <button
                       type="button"
                       onClick={() => setSelectedRef(trip.row.reference)}
-                      className="group card-lift flex h-full w-full flex-col overflow-hidden rounded-[1.5rem] border bg-card text-left transition hover:border-brand"
+                      className="group flex w-full flex-1 cursor-pointer flex-col overflow-hidden text-left transition hover:bg-muted/30"
                     >
                       {pkg && (
                         <div className="relative h-36 w-full overflow-hidden bg-muted">
@@ -405,23 +422,30 @@ function SignedInProfile({
 
                         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
                           {trip.departureId && <span className="rounded-full bg-sun/25 px-2.5 py-1 font-bold text-foreground">Stranger / Group Event</span>}
-                          {hasConfirmedDetails && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 font-bold text-emerald-700 dark:text-emerald-300">
-                              <ShieldCheck className="size-3.5" /> Confirmed details ready
-                            </span>
-                          )}
-                          {paid > 0 && (
-                            <span className="rounded-full bg-secondary px-2.5 py-1 font-bold text-secondary-foreground">
-                              Paid {formatINR(paid)}{total ? ` / ${formatINR(total)}` : ""}
-                            </span>
-                          )}
+                          {details?.hotels.length ? <span className="rounded-full bg-secondary px-2.5 py-1 font-semibold">Hotel details ready</span> : null}
+                          {details?.transport.length ? <span className="rounded-full bg-secondary px-2.5 py-1 font-semibold">Transport details ready</span> : null}
                         </div>
 
-                        <span className="mt-auto flex items-center justify-between border-t pt-4 text-sm font-bold text-brand">
+                        {paid > 0 && (
+                          <div className="mt-3 space-y-1 pb-4 text-sm">
+                            <p className="font-bold text-emerald-700 dark:text-emerald-300">{paymentLabel} · {formatINR(paid)}</p>
+                            {confirmed && trip.departureId && <p className="text-muted-foreground">Seats reserved</p>}
+                            {balance !== null && balance > 0 && <p className="text-muted-foreground">{trip.confirmedTotal == null ? "Estimated balance" : "Balance due"} · {formatINR(balance)}</p>}
+                          </div>
+                        )}
+
+                        <span className="mt-auto flex items-center justify-between border-t pt-3 text-sm font-bold text-brand">
                           View full trip details <ArrowRight className="size-4 transition group-hover:translate-x-1" />
                         </span>
                       </div>
                     </button>
+                    {tab === "active" && confirmed && balance !== 0 && (balance !== null || paid > 0) && (
+                      <div className="border-t px-5 py-3">
+                        <ExternalButton href={paymentChatLink(trip.row.reference, title, trip.confirmedTotal == null ? null : balance)} variant="outline" className="h-10 gap-2 px-4 text-xs">
+                          <MessageCircle className="size-4" /> Pay balance on WhatsApp
+                        </ExternalButton>
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -569,9 +593,7 @@ function TripDetailView({
   const daysLeft = isBooking ? Math.ceil((new Date(`${trip.row.startDate}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000) : null;
 
   const payments = trip.payments ?? [];
-  const totalPaid = payments.reduce((n, p) => n + p.amount, 0);
-  const totalAmount = trip.confirmedTotal ?? (isBooking ? trip.row.estimate : null);
-  const due = totalAmount !== null ? Math.max(0, totalAmount - totalPaid) : null;
+  const { paid: totalPaid, total: totalAmount, balance: due, confirmed, paymentLabel } = tripPayment(trip);
   const details = trip.tripDetails?.publishedToProfile ? trip.tripDetails : null;
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
 
@@ -862,7 +884,7 @@ function TripDetailView({
             <section className="rounded-2xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
               <p className="font-display text-lg font-extrabold text-foreground">Confirmed trip details will appear here</p>
               <p className="mt-1.5 leading-relaxed">
-                Once our team confirms your booking and payment over WhatsApp / call / email, we&apos;ll upload your final day-by-day itinerary, hotel confirmations, pickup schedule, coordinator contact, and vouchers directly to this page.
+                Your planner will share hotel, transport and itinerary details here as they become available.
               </p>
             </section>
           )}
@@ -873,6 +895,11 @@ function TripDetailView({
           {/* Payment Summary (Live D1) */}
           <section className="rounded-2xl border bg-card p-5 sm:p-6">
             <h3 className="ui-heading flex items-center gap-2 text-lg"><Wallet className="size-5 text-brand" /> Payment status</h3>
+            {totalPaid > 0 && (
+              <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                {paymentLabel}{confirmed && trip.departureId && !cancelled ? " · Seats reserved" : ""}
+              </p>
+            )}
             {totalAmount !== null ? (
               <>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -886,7 +913,7 @@ function TripDetailView({
                   </div>
                   <div className={cn("rounded-xl px-2 py-3", due && due > 0 ? "bg-amber-500/12" : "bg-emerald-500/12")}>
                     <p className="truncate text-sm font-extrabold tabular-nums">{due && due > 0 ? formatINR(due) : "Nil"}</p>
-                    <p className="text-[0.7rem] text-muted-foreground">Balance</p>
+                    <p className="text-[0.7rem] text-muted-foreground">{trip.confirmedTotal == null ? "Estimated balance" : "Balance due"}</p>
                   </div>
                 </div>
                 {totalAmount > 0 && (
@@ -916,12 +943,12 @@ function TripDetailView({
               </div>
             )}
 
-            {due !== null && due > 0 && !cancelled && (
+            {!cancelled && trip.row.status !== "completed" && (due !== null ? due > 0 : confirmed && totalPaid > 0) && (
               <ExternalButton
-                href={whatsappLink(`Hi Through Vacations! I'd like to pay the balance of ${formatINR(due)} for ${trip.row.reference} (${title}). Please share payment details.`)}
-                className="mt-4 h-10 w-full bg-primary text-sm text-primary-foreground"
+                href={paymentChatLink(trip.row.reference, title, trip.confirmedTotal == null ? null : due)}
+                className="mt-4 h-10 w-full gap-2 bg-primary text-sm text-primary-foreground"
               >
-                Ask for payment details on WhatsApp
+                <MessageCircle className="size-4" /> Pay balance on WhatsApp
               </ExternalButton>
             )}
           </section>

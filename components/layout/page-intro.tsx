@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Splits "Find the trip that *fits*" into words; accented words keep the brand stroke. */
+/** Splits "Find the trip that *fits*" into words for the heading reveal. */
 function words(title: string) {
   return title.split(/(\*[^*]+\*)/g).flatMap((part) => {
     const accent = part.startsWith("*") && part.endsWith("*") && part.length > 2;
@@ -10,7 +10,7 @@ function words(title: string) {
 
 /**
  * The shared page header on the paper background, with the same entrance as the homepage hero:
- * the title rises in word by word, the accent stroke draws under its *word*, then the intro and art follow.
+ * the title rises in word by word, the highlighted phrase fills in, then the intro and art follow.
  */
 export function PageIntro({
   eyebrow,
@@ -50,7 +50,7 @@ export function PageIntro({
                 <span
                   className={cn(
                     "pi-word word-rise",
-                    accent && (isEditorial ? "font-editorial-italic accent-word text-brand" : "accent-word text-brand"),
+                    accent && (isEditorial ? "font-editorial-italic marker-highlight" : "marker-highlight"),
                   )}
                   style={{ "--d": `${80 + i * 70}ms` } as React.CSSProperties}
                 >

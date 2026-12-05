@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import "./about-navigation.css";
 
 /** The primary navbar links, in display order. */
-const primary = ["/", "/domestic", "/international", "/upcoming", "/about"];
+const primary = ["/", "/domestic", "/international", "/upcoming", "/about", "/contact"];
 
 /** How far the home page scrolls before the headline nears the bar and clear glass stops being readable. */
 const CLEAR_GLASS_PX = 96;
@@ -240,7 +240,7 @@ export function Header() {
                   </div>
 
                   <nav aria-label="Mobile" className="mt-5 flex flex-col">
-                    {[...nav, { href: "/contact", label: "Contact", sub: "Puducherry head office", img: "/media/pondicherry-2.webp" }].map((n) => (
+                    {nav.map((n) => (
                       <SheetClose key={n.href} nativeButton={false} render={<Link href={n.href} />} className="group flex items-center gap-4 border-b border-white/20 py-2.5">
                         <Image src={n.img} alt="" width={64} height={64} className="size-12 rounded-xl object-cover" />
                         <span className="flex-1">

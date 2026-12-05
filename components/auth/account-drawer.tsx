@@ -1,6 +1,8 @@
 "use client";
+import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingRegion } from "@/components/ui/loading-skeletons";
 
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -269,9 +271,9 @@ export function AccountDrawer({
                   className="rounded-xl px-1 py-1 text-left transition hover:bg-secondary/70"
                 >
                   <span className="block text-[0.68rem] font-medium text-muted-foreground">{stat.label}</span>
-                  <span className="mt-0.5 block font-display text-lg font-extrabold text-foreground tabular-nums">
-                    {stat.value}
-                  </span>
+                  <div className="mt-0.5 block font-display text-lg font-extrabold text-foreground tabular-nums">
+                    {stat.value === "…" ? <LoadingRegion label={`Loading ${stat.label.toLowerCase()}…`}><Skeleton className="h-6 w-8" /></LoadingRegion> : stat.value}
+                  </div>
                 </button>
               ))}
             </div>

@@ -99,6 +99,7 @@ export const nav = [
   { href: "/international", label: "International", sub: "Overseas holidays", img: "/media/maldives.webp" },
   { href: "/upcoming", label: "Upcoming", sub: "Stranger & group trips", img: "/media/ladakh.webp" },
   { href: "/about", label: "About", sub: "Our founders & story", img: "/media/pondicherry.webp" },
+  { href: "/contact", label: "Contact", sub: "Puducherry head office", img: "/media/pondicherry-2.webp" },
   { href: "/services", label: "Services", sub: "B2B, passport, flights & groups", img: "/media/munnar-alleppey.webp" },
   { href: "/couples", label: "Couples", sub: "Honeymoons and getaways", img: "/media/bali.webp" },
   { href: "/destinations", label: "Destinations", sub: "India & international", img: "/media/andaman.webp" },

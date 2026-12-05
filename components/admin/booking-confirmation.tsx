@@ -1,4 +1,6 @@
 "use client";
+import { PageSkeleton } from "@/components/ui/loading-skeletons";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -23,7 +25,7 @@ export function BookingConfirmation() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <div className="p-10 text-center text-muted-foreground">Loading booking confirmation…</div>;
+  if (loading) return <PageSkeleton variant="article" />;
   if (error || !req) {
     return (
       <div className="mx-auto max-w-xl p-10 text-center">

@@ -8,4 +8,13 @@ export const authClient = createAuthClient({
   plugins: [emailOTPClient()],
 });
 
-export const { useSession, signIn, signOut, emailOtp } = authClient;
+export const { useSession, signIn, emailOtp } = authClient;
+
+export function signOut(
+  ...args: Parameters<typeof authClient.signOut>
+): ReturnType<typeof authClient.signOut> {
+  try {
+    localStorage.removeItem("tv-saved");
+  } catch {}
+  return authClient.signOut(...args);
+}

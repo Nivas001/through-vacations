@@ -1,0 +1,48 @@
+.couples-skew {
+  overflow: hidden;
+  background: radial-gradient(ellipse at 25% 20%, #f43f5e35, transparent 58%), radial-gradient(ellipse at 78% 75%, #ffd23f20, transparent 58%), #18102b;
+}
+.couples-skew__stage {
+  --card-width: 210px;
+  --card-step: 185px;
+  position: relative;
+  height: 340px;
+  margin-top: 24px;
+  perspective: 800px;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+}
+.couples-skew__stage:active { cursor: grabbing; }
+.couples-skew__card {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: var(--card-width);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 22px 44px -24px #000a;
+  border: 1px solid #ffffff25;
+  background: #241b33;
+  transform: translate(-50%, -50%) translateX(calc(var(--offset) * var(--card-step))) rotateY(var(--rotation)) scale(var(--scale));
+  transition: transform 700ms cubic-bezier(.22,.68,0,1), opacity 700ms;
+  cursor: pointer;
+}
+.couples-skew__caption { filter: blur(2px); opacity: 0; transition: filter 500ms, opacity 500ms; }
+.couples-skew__card.is-active .couples-skew__caption { filter: blur(0); opacity: 1; }
+.couples-skew__arrow { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #ffffff40; border-radius: 50%; }
+.couples-skew__arrow:hover:not(:disabled) { background: #ffffff20; }
+.couples-skew__arrow:disabled { opacity: .25; }
+.couples-skew button:focus-visible, .couples-skew a:focus-visible, .couples-skew__stage:focus-visible { outline: 2px solid #ffd23f; outline-offset: 5px; }
+@media (min-width: 640px) {
+  .couples-skew__stage { --card-width: 280px; --card-step: 260px; height: 450px; margin-top: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .couples-skew * { transition: none !important; }
+}
+
+.couples-skew__card.is-active { border-color: #ffd23f80; box-shadow: 0 24px 60px -24px #000b, 0 0 32px -14px #ffd23f50; }
+@media (prefers-reduced-motion: no-preference) {
+  .couples-skew__arrow { transition: background 180ms, border-color 180ms; }
+}
+.couples-skew__arrow:hover:not(:disabled) { border-color: #ffd23f; }

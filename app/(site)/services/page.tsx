@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import {
-  ArrowUpRight, Briefcase, Bus, CalendarCheck, Compass, FileCheck2, FileText, Globe,
-  GraduationCap, Hotel, Luggage, Mail, MapPin, MessageCircle, Phone, Plane, RefreshCw,
-  Route, ShieldCheck, Ticket, Users, Utensils,
+  ArrowUpRight, Mail, MapPin, MessageCircle, Phone, ShieldCheck,
 } from "lucide-react";
 import { PageIntro } from "@/components/layout/page-intro";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
-import { MagicBentoCard, MagicBentoGrid, PassportFolder } from "@/components/fx/magic-bento";
+import { PassportFolder } from "@/components/fx/magic-bento";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { StrangerTripsGuide } from "@/components/departures/stranger-trips-guide";
+import { ServiceArt, ServiceFeature } from "@/components/services/service-art";
+import "@/components/services/services.css";
+import { serviceStyles as styles } from "@/components/services/service-art";
 import { COMPANY, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,11 +22,11 @@ export const metadata: Metadata = {
 };
 
 const b2bServices = [
-  { icon: Hotel, name: "Stays", description: "Budget to 5-star hotels, beach resorts, villas, homestays, and group accommodations." },
-  { icon: Bus, name: "Fleet & Transfers", description: "Sedans, SUVs, Innova Crysta, Tempo Travellers, mini buses, 35-seater coaches, plus Chennai, Puducherry, Coimbatore, Kochi, and Madurai airport/rail transfers." },
-  { icon: Compass, name: "Local Tours & Guides", description: "Experienced local guides, itinerary coordination, entry tickets, jeep safaris, and boat cruises." },
-  { icon: Utensils, name: "Group Meals", description: "Coordinated group restaurant bookings and meal plans matched to your schedule." },
-  { icon: Briefcase, name: "Dedicated B2B Desk", description: "Custom net quotes detailing vehicle capacity, km limits, driver allowances, tolls, parking, and on-ground partner support." },
+  { illustration: "hotel" as const, name: "Stays", description: "Budget to 5-star hotels, beach resorts, villas, homestays, and group accommodations." },
+  { illustration: "transfer" as const, name: "Fleet & Transfers", description: "Sedans, SUVs, Innova Crysta, Tempo Travellers, mini buses, 35-seater coaches, plus Chennai, Puducherry, Coimbatore, Kochi, and Madurai airport/rail transfers." },
+  { illustration: "guide" as const, name: "Local Tours & Guides", description: "Experienced local guides, itinerary coordination, entry tickets, jeep safaris, and boat cruises." },
+  { illustration: "dining" as const, name: "Group Meals", description: "Coordinated group restaurant bookings and meal plans matched to your schedule." },
+  { illustration: "desk" as const, name: "Dedicated B2B Desk", description: "Custom net quotes detailing vehicle capacity, km limits, driver allowances, tolls, parking, and on-ground partner support." },
 ];
 
 const b2bRegions = [
@@ -50,25 +51,25 @@ const b2bRegions = [
 ];
 
 const passportSteps = [
-  { icon: FileCheck2, name: "Document verification", description: "Address, date-of-birth, and ECNR checks aligned with current Passport Seva requirements before booking a slot." },
-  { icon: FileText, name: "Application preparation", description: "Careful form guidance to avoid spelling, address, or annexure errors that delay PSK processing." },
-  { icon: CalendarCheck, name: "PSK / POPSK slots", description: "Assistance selecting convenient Passport Seva Kendra appointments across Puducherry, Chennai, and Tamil Nadu." },
-  { icon: RefreshCw, name: "Renewals & reissues", description: "Fresh passports, Tatkaal guidance, expiring booklets, exhausted pages, minor passports, and damaged/lost reissues." },
+  { illustration: "verification" as const, name: "Document verification", description: "Address, date-of-birth, and ECNR checks aligned with current Passport Seva requirements before booking a slot." },
+  { illustration: "application" as const, name: "Application preparation", description: "Careful form guidance to avoid spelling, address, or annexure errors that delay PSK processing." },
+  { illustration: "appointment" as const, name: "PSK / POPSK slots", description: "Assistance selecting convenient Passport Seva Kendra appointments across Puducherry, Chennai, and Tamil Nadu." },
+  { illustration: "renewal" as const, name: "Renewals & reissues", description: "Fresh passports, Tatkaal guidance, expiring booklets, exhausted pages, minor passports, and damaged/lost reissues." },
 ];
 
 const flightCapabilities = [
-  { icon: Plane, name: "Domestic flights", description: "All major Indian carriers for one-way, round-trip, and connecting journeys with clear fare breakdowns." },
-  { icon: Globe, name: "International airfares", description: "Seamless connections to Southeast Asia, the Middle East, Europe, and worldwide with transit & layover guidance." },
-  { icon: Users, name: "Family & group fares", description: "Coordinated ticketing for weddings, corporate offsites, and college groups so everyone travels together." },
-  { icon: Ticket, name: "Multi-city routings", description: "Multi-stop domestic or overseas flights planned carefully to minimise misconnection risk." },
-  { icon: Luggage, name: "Pre-flight support", description: "Seat selection, meal preferences, extra baggage options, and clear airline reschedule/cancellation terms." },
+  { illustration: "domestic" as const, name: "Domestic flights", description: "All major Indian carriers for one-way, round-trip, and connecting journeys with clear fare breakdowns." },
+  { illustration: "international" as const, name: "International airfares", description: "Seamless connections to Southeast Asia, the Middle East, Europe, and worldwide with transit & layover guidance." },
+  { illustration: "family-fares" as const, name: "Family & group fares", description: "Coordinated ticketing for weddings, corporate offsites, and college groups so everyone travels together." },
+  { illustration: "multi-city" as const, name: "Multi-city routings", description: "Multi-stop domestic or overseas flights planned carefully to minimise misconnection risk." },
+  { illustration: "baggage" as const, name: "Pre-flight support", description: "Seat selection, meal preferences, extra baggage options, and clear airline reschedule/cancellation terms." },
 ];
 
 const groupOfferings = [
-  { icon: Briefcase, name: "Corporate offsites & team trips", description: "Resort retreats, transport, conference setups, team activities, and single-point coordination." },
-  { icon: GraduationCap, name: "College & student industrial visits", description: "Safe coaches, verified stays, educational stopovers, and clear teacher/coordinator supervision schedules." },
-  { icon: Users, name: "Family reunions & club groups", description: "Multi-generation holidays with paced sightseeing, comfortable vehicles, and tailored meal arrangements." },
-  { icon: Route, name: "Custom Solo, Couples & Family trips", description: "Need a completely bespoke route? Tell us your dates and preferences and we craft it around you." },
+  { illustration: "offsite" as const, name: "Corporate offsites & team trips", description: "Resort retreats, transport, conference setups, team activities, and single-point coordination." },
+  { illustration: "students" as const, name: "College & student industrial visits", description: "Safe coaches, verified stays, educational stopovers, and clear teacher/coordinator supervision schedules." },
+  { illustration: "reunion" as const, name: "Family reunions & club groups", description: "Multi-generation holidays with paced sightseeing, comfortable vehicles, and tailored meal arrangements." },
+  { illustration: "custom" as const, name: "Custom Solo, Couples & Family trips", description: "Need a completely bespoke route? Tell us your dates and preferences and we craft it around you." },
 ];
 
 const anchors = [
@@ -82,9 +83,9 @@ const anchors = [
 
 export default function ServicesPage() {
   return (
-    <>
-      <PageIntro eyebrow="Services we provide" title="Everything around your *journey*">
-        Beyond our Domestic, International, and Upcoming Stranger Trips, Through Vacations handles B2B South India ground arrangements, passport guidance, flight bookings, and group logistics. Reach out directly on WhatsApp or email — no lengthy forms needed.
+    <div className={styles.page}>
+      <PageIntro eyebrow="Travel, taken care of" title="Our Services" art={<div className={styles.heroArt}><ServiceArt theme="ground" /><span className={styles.heroNote}>You go. We handle the details.</span></div>}>
+        From the first passport stamp to the last ride home. Explore our travel services, each with a dedicated desk to help you get going.
       </PageIntro>
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
@@ -98,13 +99,13 @@ export default function ServicesPage() {
         </nav>
 
         <section id="stranger-trips" aria-label="Stranger trip service" className="mb-8 scroll-mt-28 sm:mb-12">
-          <StrangerTripsGuide variant="companion" />
+          <StrangerTripsGuide variant="companion" className={`${styles.panel} ${styles.adventure}`} />
         </section>
 
         {/* 1. B2B Ground Handling */}
-        <section id="b2b" className="scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:rounded-[2rem] sm:p-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading eyebrow="01 · B2B Partner DMC" title="South India *B2B* ground handling">
+        <section id="b2b" className={`${styles.panel} ${styles.ground} scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:rounded-[2rem] sm:p-10`}>
+          <div className={styles.sectionTop}><div><div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading eyebrow="B2B Partner DMC" title="South India *B2B* ground handling">
               Reliable ground arrangements across Puducherry, Tamil Nadu, and Kerala for travel agencies, tour operators, and DMCs.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
@@ -116,18 +117,13 @@ export default function ServicesPage() {
               </a>
             </div>
           </div>
+          </div><div className={styles.sectionArt}><ServiceArt theme="ground" /></div></div>
 
-          <MagicBentoGrid className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
-            {b2bServices.map(({ icon: Icon, name, description }) => (
-              <MagicBentoCard key={name}>
-                <div className="p-3.5 sm:p-5">
-                  <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
-                  <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-4 sm:text-lg">{name}</h3>
-                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-sm">{description}</p>
-                </div>
-              </MagicBentoCard>
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+            {b2bServices.map((item, index) => (
+              <ServiceFeature key={item.name} {...item} theme="ground" index={index} />
             ))}
-          </MagicBentoGrid>
+          </div>
 
           <SwipeRail
             label="B2B South India regions"
@@ -152,9 +148,9 @@ export default function ServicesPage() {
         </section>
 
         {/* 2. Passport Assistance */}
-        <section id="passport" className="mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading eyebrow="02 · Passport Desk" title="Passport application *assistance*">
+        <section id="passport" className={`${styles.panel} ${styles.passport} mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10`}>
+          <div className={styles.sectionTop}><div><div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading eyebrow="Passport Desk" title="Passport application *assistance*">
               Fresh passports, renewals, reissues, minor passports, and PSK slot guidance for travellers across Puducherry and Tamil Nadu.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
@@ -166,6 +162,7 @@ export default function ServicesPage() {
               </a>
             </div>
           </div>
+          </div><div className={styles.sectionArt}><ServiceArt theme="passport" /></div></div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-secondary/40 px-4 py-3.5 sm:mt-6 sm:px-5 sm:py-4">
             <div className="flex items-center gap-4 sm:gap-5">
@@ -177,17 +174,11 @@ export default function ServicesPage() {
             </div>
           </div>
 
-          <MagicBentoGrid className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:gap-4 lg:grid-cols-4">
-            {passportSteps.map(({ icon: Icon, name, description }) => (
-              <MagicBentoCard key={name}>
-                <div className="p-3.5 sm:p-5">
-                  <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
-                  <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-4 sm:text-lg">{name}</h3>
-                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-sm">{description}</p>
-                </div>
-              </MagicBentoCard>
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-6 sm:gap-4 lg:grid-cols-4">
+            {passportSteps.map((item, index) => (
+              <ServiceFeature key={item.name} {...item} theme="passport" index={index} />
             ))}
-          </MagicBentoGrid>
+          </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary/70 px-4 py-3 text-xs sm:mt-6 sm:px-5 sm:py-3.5 sm:text-sm">
             <p className="flex items-center gap-2 font-bold text-foreground">
@@ -198,9 +189,9 @@ export default function ServicesPage() {
         </section>
 
         {/* 3. Flight Bookings */}
-        <section id="flights" className="mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading eyebrow="03 · Air Ticketing" title="Domestic &amp; international *flights*">
+        <section id="flights" className={`${styles.panel} ${styles.flight} mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10`}>
+          <div className={styles.sectionTop}><div><div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading eyebrow="Air Ticketing" title="Domestic &amp; international *flights*">
               One-way, round-trip, multi-city, and coordinated family or group airfares with transparent fare breakdowns before ticketing.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
@@ -212,22 +203,19 @@ export default function ServicesPage() {
               </a>
             </div>
           </div>
+          </div><div className={styles.sectionArt}><ServiceArt theme="flight" /></div></div>
 
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
-            {flightCapabilities.map(({ icon: Icon, name, description }) => (
-              <div key={name} className="rounded-2xl border bg-background p-3.5 sm:p-5">
-                <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
-                <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-4 sm:text-lg">{name}</h3>
-                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-sm">{description}</p>
-              </div>
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+            {flightCapabilities.map((item, index) => (
+              <ServiceFeature key={item.name} {...item} theme="flight" index={index} />
             ))}
           </div>
         </section>
 
         {/* 4. Groups, Corporate & Custom Planning */}
-        <section id="groups" className="mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading eyebrow="04 · Groups & Custom" title="Corporate, student &amp; *tailored* trips">
+        <section id="groups" className={`${styles.panel} ${styles.group} mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10`}>
+          <div className={styles.sectionTop}><div><div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading eyebrow="Groups & Custom" title="Corporate, student &amp; *tailored* trips">
               Whether it is a 40-student industrial visit, a company retreat, or a bespoke honeymoon or family vacation, our planners coordinate everything end-to-end.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
@@ -239,14 +227,11 @@ export default function ServicesPage() {
               </LinkButton>
             </div>
           </div>
+          </div><div className={styles.sectionArt}><ServiceArt theme="group" /></div></div>
 
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-4">
-            {groupOfferings.map(({ icon: Icon, name, description }) => (
-              <div key={name} className="rounded-2xl border bg-background p-3.5 sm:p-5">
-                <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
-                <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-4 sm:text-lg">{name}</h3>
-                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-sm">{description}</p>
-              </div>
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-4">
+            {groupOfferings.map((item, index) => (
+              <ServiceFeature key={item.name} {...item} theme="group" index={index} />
             ))}
           </div>
         </section>
@@ -293,6 +278,6 @@ export default function ServicesPage() {
           </div>
         </section>
       </div>
-    </>
+    </div>
   );
 }

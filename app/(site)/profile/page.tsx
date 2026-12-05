@@ -1,3 +1,4 @@
+import { ProfileSkeleton } from "@/components/ui/loading-skeletons";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageIntro } from "@/components/layout/page-intro";
@@ -16,7 +17,7 @@ export default function ProfilePage() {
         Track active bookings, blocked seats on upcoming stranger trips, confirmed itineraries, hotels, payments, and vouchers.
       </PageIntro>
       <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
-        <Suspense fallback={<div className="min-h-[24rem]" aria-busy="true" />}>
+        <Suspense fallback={<ProfileSkeleton />}>
           <ProfileDashboard />
         </Suspense>
       </div>

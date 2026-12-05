@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import { ArrowUpRight, Briefcase, CalendarRange, Heart, MapPin, User, Users } from "lucide-react";
 import { COMPANY, GOOGLE_REVIEW_URL, IG, about, whatsappLink } from "@/lib/site";
 import { getPackage } from "@/lib/data/packages";

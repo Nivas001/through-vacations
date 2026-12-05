@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import { useState } from "react";
 import { CheckCircle2, Clock, Sparkles, Star, Upload, X } from "lucide-react";
 import { toast } from "sonner";

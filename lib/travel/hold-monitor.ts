@@ -47,7 +47,12 @@ export type HoldCheckResult = {
 };
 
 function esc(value: string) {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 /**
@@ -202,6 +207,19 @@ export async function runExpiredHoldCheck(
   } else if (toAlert.length > 0) {
     console.info(JSON.stringify({ event: "expired_holds_detected", count: toAlert.length, emailConfigured: false }));
   }
+
+  // Automatically cancel all expired unpaid holds so seats return to availability
+  await db
+    .prepare(
+      `UPDATE travel_requests
+       SET status = 'cancelled'
+       WHERE kind = 'booking'
+         AND status = 'held'
+         AND unixepoch(COALESCE(json_extract(details, '$.holdExpiresAt'), datetime(created_at, '+48 hours'))) < unixepoch('now')`,
+    )
+    .bind()
+    .run()
+    .catch(() => {});
 
   return {
     checkedAt,

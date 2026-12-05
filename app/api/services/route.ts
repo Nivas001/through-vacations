@@ -4,6 +4,8 @@ import { indiaPhoneSchema, optionalIndiaPhoneSchema } from "@/lib/phone";
 import { branchForCity } from "@/lib/site";
 import { grantAchievement, travelDb } from "@/lib/travel/db";
 import { dispatchLeadNotifications } from "@/lib/travel/notify";
+import { safePhotoDataOrPath } from "@/lib/travel/schemas";
+import { isSafeTestimonialPhoto } from "@/lib/url-safety";
 
 const out = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 const err = (message: string, status = 400) => out({ error: message }, status);
@@ -79,7 +81,15 @@ const subscribeSchema = z.object({
   email: z.string().trim().email().max(160),
 });
 
-const photoListSchema = z.array(z.string().trim().min(1).max(600_000)).max(8).optional().default([]);
+const photoListSchema = z
+  .array(safePhotoDataOrPath)
+  .max(8)
+  .optional()
+  .default([])
+  .refine(
+    (arr) => new TextEncoder().encode(JSON.stringify(arr)).length <= 800_000,
+    "Total testimonial photo payload exceeds 800 KB limit.",
+  );
 
 const testimonialSchema = z.object({
   action: z.literal("create_testimonial"),
@@ -142,7 +152,7 @@ function formatTestimonial(r: Record<string, unknown>) {
   if (typeof r.photos === "string") {
     try {
       const parsed = JSON.parse(r.photos);
-      if (Array.isArray(parsed)) photos = parsed.filter((x): x is string => typeof x === "string" && x.length > 0);
+      if (Array.isArray(parsed)) photos = parsed.filter((x): x is string => isSafeTestimonialPhoto(x));
     } catch {}
   }
   return {
@@ -224,11 +234,11 @@ export async function POST(request: Request) {
       const parsed = subscribeSchema.safeParse(body);
       if (!parsed.success) return err("Enter a valid email address.");
       const clean = parsed.data.email.toLowerCase();
-      const res = await db
+      await db
         .prepare("INSERT OR IGNORE INTO travel_subscribers (id, email, created_at) VALUES (?, ?, ?)")
         .bind(crypto.randomUUID(), clean, new Date().toISOString())
         .run();
-      return out({ ok: true, added: res.meta.changes > 0 }, res.meta.changes > 0 ? 201 : 200);
+      return out({ ok: true }, 200);
     }
 
     const id = crypto.randomUUID();
@@ -310,6 +320,7 @@ export async function PATCH(request: Request) {
   const session = await getServerSession();
   if (!session?.user) return err("Sign in to continue.", 401);
   if (!(await isTeamMember(session.user))) return err("Team access required.", 403);
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return err("Send a JSON request.", 415);
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return err("Invalid request body.");

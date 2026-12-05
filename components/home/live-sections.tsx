@@ -1,6 +1,6 @@
 "use client";
 // Homepage sections that follow the travel desk: featured holidays, the journal and the trip rail.
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PackageCard } from "@/components/packages/package-card";
@@ -43,7 +43,11 @@ export function FeaturedHolidays() {
   return (
     <SwipeRail label="Featured holidays" className="mt-6 sm:mt-8" hint="Swipe holidays">
       {list.map((p, i) => (
-        <div key={p.id} className="w-[68vw] max-w-[260px] shrink-0 snap-start sm:w-[265px] lg:w-[285px]">
+        <div
+          key={p.id}
+          data-sr-skip=""
+          className="w-full shrink-0 snap-start sm:w-[calc((100%_-_1rem)/2)] md:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]"
+        >
           <PackageCard pkg={p} priority={i < 3} />
         </div>
       ))}
@@ -63,7 +67,11 @@ export function RegionTeaser({ region }: { region: "India" | "International" }) 
       hint="Swipe left or right"
     >
       {list.map((p) => (
-        <div key={p.id} className="w-[68vw] max-w-[260px] shrink-0 snap-start sm:w-[260px] lg:w-[285px]">
+        <div
+          key={p.id}
+          data-sr-skip=""
+          className="w-full shrink-0 snap-start sm:w-[calc((100%_-_1rem)/2)] md:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]"
+        >
           <PackageCard pkg={p} />
         </div>
       ))}

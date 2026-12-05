@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { ArrowUpRight, Compass, Flame, ShieldCheck, Sparkles, TicketCheck, Users } from "lucide-react";
 import { cn } from "@/lib/utils";

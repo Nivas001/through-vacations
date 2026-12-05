@@ -1,3 +1,5 @@
+import { HeaderSkeleton } from "@/components/ui/loading-skeletons";
+import { SitePageLoader } from "@/components/ui/site-page-loader";
 import { Suspense } from "react";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -10,6 +12,7 @@ import { SiteSearch, type SearchItem } from "@/components/search/site-search";
 import { CallbackDialog } from "@/components/contact/callback-dialog";
 import { ContactSync } from "@/components/layout/contact-sync";
 import { FloatingEventBanner } from "@/components/layout/floating-event-banner";
+import { FloatingAchievementBanner } from "@/components/layout/floating-achievement-banner";
 import { getSiteShellData } from "@/lib/data/packages";
 import { stories } from "@/lib/mock/stories";
 import { footerLinks, legalLinks, nav } from "@/lib/site";
@@ -58,17 +61,18 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
         Skip to content
       </a>
-      <Suspense fallback={<div className="h-[84px]" />}>
+      <Suspense fallback={<HeaderSkeleton />}>
         <Header />
       </Suspense>
       <main id="main">
-        <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>{children}</Suspense>
+        <Suspense fallback={<SitePageLoader />}>{children}</Suspense>
       </main>
       <Footer />
       <Suspense fallback={null}><ScrollFX /></Suspense>
       <div className="scroll-progress" aria-hidden />
       <ContactFab />
       <FloatingEventBanner />
+      <FloatingAchievementBanner />
       <BackToTop />
       <SavedSheet />
       <SiteSearch items={searchItems} />

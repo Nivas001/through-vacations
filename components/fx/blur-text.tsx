@@ -22,7 +22,7 @@ export function BlurText({
       <>
         {segments.map((part, i) =>
           part.startsWith("*") ? (
-            <em key={i} className={cn("accent-word text-brand", accentClassName)}>
+            <em key={i} className={cn("marker-highlight", accentClassName)}>
               {part.slice(1, -1)}
             </em>
           ) : (
@@ -50,17 +50,13 @@ export function BlurText({
           const node = (
             <motion.span
               key={`${segIdx}-${tokIdx}`}
-              className="inline-block will-change-[transform,opacity,filter]"
+              className={cn("inline-block will-change-[transform,opacity,filter]", isAccent && "marker-highlight", isAccent && accentClassName)}
               initial={{ opacity: 0, y: 8, filter: "blur(3px)" }}
               whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               viewport={{ once: true, amount: "some" }}
-              transition={{ duration: 0.34, delay: Math.min(idx * 0.035, 0.24), ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: isAccent ? 0.65 : 0.34, delay: Math.min(idx * 0.035, 0.24), ease: [0.22, 1, 0.36, 1] }}
             >
-              {isAccent ? (
-                <em className={cn("accent-word text-brand", accentClassName)}>{tok}</em>
-              ) : (
-                tok
-              )}
+              {tok}
             </motion.span>
           );
           return node;

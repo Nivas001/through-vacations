@@ -1,4 +1,5 @@
 "use client";
+import { PageSkeleton } from "@/components/ui/loading-skeletons";
 
 import { useMemo } from "react";
 import {
@@ -30,9 +31,9 @@ export type AdminSectionId =
   | "enquiries";
 
 export function OverviewDesk({ onNavigate }: { onNavigate: (section: AdminSectionId) => void }) {
-  const { data: reqData } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>("requests?offset=0");
-  const { data: custData } = useTravelFeed<{ customers: CustomerSummary[] }>("customers");
-  const { data: depData } = useTravelFeed<PublishedDeparture[]>("schedule");
+  const { data: reqData, error: reqDataError, refresh: refreshreqData } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>("requests?offset=0");
+  const { data: custData, error: custDataError, refresh: refreshcustData } = useTravelFeed<{ customers: CustomerSummary[] }>("customers");
+  const { data: depData, error: depDataError, refresh: refreshdepData } = useTravelFeed<PublishedDeparture[]>("schedule");
   const { data: bannerData } = useTravelFeed<{ key: string; data: FloatingBannerConfig | null }>("cms?key=floating_banner");
 
   const requests = useMemo(() => reqData?.requests ?? [], [reqData?.requests]);
@@ -93,6 +94,10 @@ export function OverviewDesk({ onNavigate }: { onNavigate: (section: AdminSectio
 
   const recentRequests = requests.slice(0, 6);
   const activeBanner = bannerData?.data?.enabled ? bannerData.data : null;
+
+  const loadError = reqDataError || custDataError || depDataError;
+  if (loadError && (!reqData || !custData || !depData)) return <div role="alert" className="space-y-3 rounded-2xl border p-6"><p>{loadError}</p><Button onClick={() => { refreshreqData(); refreshcustData(); refreshdepData(); }}>Try again</Button></div>;
+  if (!reqData || !custData || !depData) return <PageSkeleton variant="dashboard" contained />;
 
   return (
     <div className="space-y-6">

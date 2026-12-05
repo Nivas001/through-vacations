@@ -11,8 +11,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 function safeRedirect(raw: string | null, fallback = "/profile") {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return fallback;
-  return raw;
+  if (
+    !raw ||
+    !raw.startsWith("/") ||
+    raw.startsWith("//") ||
+    raw.includes("\\") ||
+    /[\u0000-\u001f\u007f-\u009f]/.test(raw)
+  ) {
+    return fallback;
+  }
+  const pathOnly = raw.split(/[?#]/)[0] ?? "";
+  if (/%2[fF]|%5[cC]/.test(pathOnly)) return fallback;
+  try {
+    const resolved = new URL(raw, "https://throughvacations.invalid");
+    if (
+      resolved.origin !== "https://throughvacations.invalid" ||
+      !resolved.pathname.startsWith("/") ||
+      resolved.pathname.startsWith("//")
+    ) {
+      return fallback;
+    }
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 export function AuthForm({

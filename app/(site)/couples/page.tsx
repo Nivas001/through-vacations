@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import { ArrowDown, ArrowUpRight, Cake, Camera, Flower2, Gift, Heart, Sparkles, Utensils, Waves } from "lucide-react";
 import { getPackages } from "@/lib/data/packages";
 import { occasions, romance } from "@/lib/mock/romance";
@@ -9,7 +9,7 @@ import { LinkButton, ExternalButton } from "@/components/brand/link-button";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { Reveal } from "@/components/fx/reveal";
 import { SpotlightCard } from "@/components/fx/spotlight-card";
-import { CurvedRibbon, type RibbonItem } from "@/components/fx/curved-ribbon";
+import { SkewedCarousel, type SkewedCarouselItem } from "@/components/fx/skewed-carousel";
 import { PackageCard } from "@/components/packages/package-card";
 import { RomanceExplorer, type RomanceItem } from "@/components/couples/romance-explorer";
 import { HoneymoonQuiz, type QuizTrip } from "@/components/couples/honeymoon-quiz";
@@ -50,6 +50,14 @@ export default async function CouplesPage() {
     const p = all.find((x) => x.slug === i.slug)!;
     return { slug: i.slug, title: p.title, destination: p.destination, image: p.image, region: p.region, nights: p.nights, bestMonths: p.bestMonths, vibes: i.vibes, line: i.line, tagline: p.tagline, notBabymoon: ["ladakh", "kashmir"].includes(i.slug) ? true : undefined };
   });
+  const couplesCovers: Record<string, string> = {
+    "phuket-krabi": "/media/thailand.webp",
+    "bangkok-pattaya": "/media/bangkok-pattaya-2.webp",
+    andaman: "/media/andaman.webp",
+    bali: "/media/bali-4.webp",
+    malaysia: "/media/malaysia-4.webp",
+    dubai: "/media/dubai-2.webp",
+  };
   const couplesTrips = all.filter((p) => p.styles.includes("Honeymoon") || p.styles.includes("Couples")).slice(0, 6);
 
   return (
@@ -63,7 +71,7 @@ export default async function CouplesPage() {
           <div className="relative flex w-full flex-col justify-end px-5 pt-24 pb-9 sm:px-12 sm:pt-28 sm:pb-16">
             <p className="fade-up inline-flex w-fit items-center gap-2 rounded-full bg-sun px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-sun-foreground uppercase"><Heart className="size-3.5 fill-current" /> Couples and honeymoons</p>
             <h1 className="fade-up mt-5 max-w-4xl font-editorial text-[3rem] leading-[1.02] sm:text-7xl lg:text-[5.75rem]" style={{ animationDelay: "80ms" }}>
-              Two of you.<br /><span className="font-editorial-italic text-sun">One trip.</span>
+              Two of you.<br /><span className="font-editorial-italic marker-highlight hero-marker">One trip.</span>
             </h1>
             <p className="fade-up mt-6 max-w-xl text-base leading-[1.65] text-white/90 sm:text-lg" style={{ animationDelay: "160ms" }}>Honeymoons, anniversaries and first trips together, planned slowly and personally from Pondicherry.</p>
             <div className="fade-up mt-8 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
@@ -136,21 +144,20 @@ export default async function CouplesPage() {
           </ul>
         </section>
 
-        {/* trips — Twilight Romance Curved 3D Ribbon */}
+        {/* trips — Skewed destination carousel */}
         <section className="mt-16 sm:mt-28">
-          <CurvedRibbon
-            items={couplesTrips.map((p): RibbonItem => ({
+          <SkewedCarousel
+            items={couplesTrips.map((p): SkewedCarouselItem => ({
               id: p.slug,
               title: p.title,
               subtitle: `${p.destination} · ${p.durationLabel}`,
               badge: p.region,
               meta: p.tagline,
-              image: p.image,
+              image: couplesCovers[p.slug] ?? p.image,
               href: `/packages/${p.slug}`,
               filterKey: p.region,
             }))}
-            variant="romance"
-            eyebrow="Ready-made routes · Romance Ribbon"
+            eyebrow="Ready-made routes"
             title="Trips couples"
             accentWord="love"
             subtitle="Swipe through our most-loved honeymoon and anniversary routes."

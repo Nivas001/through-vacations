@@ -76,7 +76,7 @@ export function FloatingEventBanner() {
       data-floating-banner={visible ? "true" : undefined}
       className={cn(
         "fixed right-3 bottom-[4.85rem] z-40 w-[calc(100vw-1.5rem)] max-w-[430px] transition-all duration-300 ease-out sm:right-6 sm:bottom-[5.25rem] print:hidden",
-        "max-lg:[body:has([data-hide-fab])_&]:hidden",
+        "max-lg:[body:has([data-hide-fab])_&]:hidden [body:has([data-achievement-banner])_&]:hidden",
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
       )}
     >
