@@ -25,13 +25,13 @@ export default async function PackagesPage() {
         eyebrow="Holidays"
         title="Find the trip that *fits*"
         aside={
-          <ul className="grid grid-cols-5 gap-2 sm:gap-3" aria-label="Start with a mood">
+          <ul className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0" aria-label="Start with a mood">
             {moods.map((m, i) => (
-              <li key={m.label} className={i % 2 ? "translate-y-3" : ""}>
-                <Link href={`/packages?style=${m.style}`} className="group relative block aspect-[3/5] overflow-hidden rounded-2xl">
-                  <Image src={m.img} alt="" fill sizes="(min-width:1024px) 10vw, 20vw" className="object-cover transition duration-700 group-hover:scale-110" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                  <span className="absolute inset-x-1 bottom-2 text-center text-[0.55rem] leading-tight font-bold text-white uppercase [overflow-wrap:anywhere] min-[400px]:text-[0.62rem] sm:text-xs sm:tracking-wide lg:text-[0.62rem] lg:tracking-normal xl:text-xs">{m.label}</span>
+              <li key={m.label} className={i % 2 ? "w-24 shrink-0 snap-start sm:w-auto sm:translate-y-3" : "w-24 shrink-0 snap-start sm:w-auto"}>
+                <Link href={`/packages?style=${m.style}`} className="group relative block aspect-[4/5] overflow-hidden rounded-xl sm:aspect-[3/5] sm:rounded-2xl">
+                  <Image src={m.img} alt="" fill sizes="(min-width:1024px) 10vw, 112px" className="object-cover transition duration-700 group-hover:scale-110" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
+                  <span className="absolute inset-x-1 bottom-2 text-center text-[0.6rem] leading-tight font-bold text-white uppercase sm:text-xs sm:tracking-wide lg:text-[0.62rem] lg:tracking-normal xl:text-xs">{m.label}</span>
                 </Link>
               </li>
             ))}

@@ -103,15 +103,15 @@ export function StrangerTripsGuide({
           </div>
 
           {/* 4 clean visual highlight tiles */}
-          <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-2.5">
             {PICTORIAL_PILLARS.map(({ title, desc, icon: Icon }) => (
-              <div key={title} className="flex items-start gap-3 rounded-2xl border bg-muted/35 p-3.5">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand">
+              <div key={title} className="flex flex-col gap-2 rounded-2xl border bg-muted/35 p-3 sm:flex-row sm:items-start sm:gap-3 sm:p-3.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand sm:size-9">
                   <Icon className="size-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm leading-snug font-bold text-foreground">{title}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{desc}</p>
+                  <p className="text-xs leading-snug font-bold text-foreground sm:text-sm">{title}</p>
+                  <p className="mt-0.5 line-clamp-2 text-[0.7rem] leading-relaxed text-muted-foreground sm:line-clamp-none sm:text-xs">{desc}</p>
                 </div>
               </div>
             ))}
@@ -149,28 +149,28 @@ export function StrangerTripsGuide({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         {PICTORIAL_PILLARS.map(({ title, desc, image, alt, tag, icon: Icon }) => (
           <article
             key={title}
-            className="group overflow-hidden rounded-[1.35rem] border bg-card transition hover:-translate-y-0.5 hover:shadow-md"
+            className="group overflow-hidden rounded-[1.15rem] border bg-card transition hover:-translate-y-0.5 hover:shadow-md sm:rounded-[1.35rem]"
           >
             <div className="relative aspect-[16/10] overflow-hidden bg-muted">
               <Image
                 src={image}
                 alt={alt}
                 fill
-                sizes="(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw"
+                sizes="(min-width:1024px) 25vw, 50vw"
                 className="object-cover transition duration-500 group-hover:scale-105"
               />
               <span className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-              <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[0.65rem] font-bold text-white backdrop-blur-sm">
-                <Icon className="size-3 text-sun" /> {tag}
+              <span className="absolute top-2 right-2 left-2 inline-flex w-fit max-w-[calc(100%-1rem)] items-center gap-1 truncate rounded-full bg-black/65 px-2 py-0.5 text-[0.54rem] font-bold text-white backdrop-blur-sm sm:top-2.5 sm:right-auto sm:left-2.5 sm:max-w-none sm:px-2.5 sm:py-1 sm:text-[0.65rem]">
+                <Icon className="size-2.5 shrink-0 text-sun sm:size-3" /> <span className="truncate">{tag}</span>
               </span>
             </div>
-            <div className="p-4">
-              <h3 className="font-display text-base leading-snug font-extrabold text-foreground">{title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{desc}</p>
+            <div className="p-2.5 sm:p-4">
+              <h3 className="font-display text-xs leading-snug font-extrabold text-foreground sm:text-base">{title}</h3>
+              <p className="mt-1 line-clamp-2 text-[0.7rem] leading-snug text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-xs sm:leading-relaxed">{desc}</p>
             </div>
           </article>
         ))}

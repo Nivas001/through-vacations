@@ -9,6 +9,7 @@ import {
   Printer, Share2, ShieldCheck, Ticket, Trash2, User, Users, Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { MagicBentoCard, MagicBentoGrid } from "@/components/fx/magic-bento";
 import { authClient, signOut, useSession } from "@/lib/auth/client";
 import { AvatarPicker, UserAvatar } from "./avatar-picker";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { useSaved } from "@/components/saved/saved-provider";
 import { useLivePackages } from "@/lib/data/live";
 import { formatINR, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
+import { isSafeHttpUrl } from "@/lib/url-safety";
 import { downloadTripIcs } from "@/lib/travel/calendar-ics";
 import { postTravel } from "@/lib/travel/client";
 import {
@@ -442,19 +444,19 @@ function SignedInProfile({
               </div>
             </div>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
               {savedPackages.map((p) => (
-                <li key={p.slug} className="overflow-hidden rounded-[1.5rem] border bg-card">
+                <li key={p.slug} className="flex flex-col overflow-hidden rounded-[1.25rem] border bg-card sm:rounded-[1.5rem]">
                   <Link href={`/packages/${p.slug}`} className="relative block aspect-[16/10] overflow-hidden">
                     <Image src={p.image} alt={p.imageAlt} fill sizes="(min-width:1024px) 33vw, 50vw" className="object-cover" />
                   </Link>
-                  <div className="p-4">
-                    <p className="text-xs font-bold text-brand uppercase">{p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}</p>
-                    <Link href={`/packages/${p.slug}`} className="mt-1 block font-display text-xl font-extrabold hover:text-brand">{p.title}</Link>
-                    <div className="mt-3 flex items-center justify-between">
-                      <Link href={`/packages/${p.slug}`} className="text-sm font-bold text-brand hover:underline">View tour →</Link>
-                      <button type="button" onClick={() => toggle(p.slug)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive">
-                        <Trash2 className="size-3.5" /> Remove
+                  <div className="flex flex-1 flex-col p-2.5 sm:p-4">
+                    <p className="truncate text-[0.6rem] font-bold text-brand uppercase sm:text-xs">{p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}</p>
+                    <Link href={`/packages/${p.slug}`} className="mt-1 line-clamp-2 font-display text-sm leading-tight font-extrabold hover:text-brand sm:line-clamp-none sm:text-xl">{p.title}</Link>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 sm:pt-3">
+                      <Link href={`/packages/${p.slug}`} className="text-xs font-bold text-brand hover:underline sm:text-sm">View tour →</Link>
+                      <button type="button" onClick={() => toggle(p.slug)} className="inline-flex items-center gap-1 text-[0.7rem] text-muted-foreground hover:text-destructive sm:text-xs">
+                        <Trash2 className="size-3 sm:size-3.5" /> <span className="hidden sm:inline">Remove</span>
                       </button>
                     </div>
                   </div>
@@ -634,58 +636,63 @@ function TripDetailView({
         </div>
       </div>
 
-      {/* Hero banner */}
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-primary text-white">
-        {pkg && <Image src={pkg.image} alt="" fill priority sizes="100vw" className="object-cover opacity-40" />}
-        <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/85 to-primary/30" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 sm:p-10">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-sun px-3 py-1 text-xs font-extrabold text-sun-foreground uppercase">
-                {requestStatusLabels[trip.row.status]}
-              </span>
-              <span className="font-mono text-xs text-white/80">{trip.row.reference}</span>
-            </div>
-            <h2 className="mt-3 font-display text-4xl leading-none font-extrabold sm:text-5xl">{title}</h2>
-            {isBooking && (
-              <p className="mt-3 text-sm text-white/85">
-                {longDate(trip.row.startDate)} · {trip.row.adults + trip.row.children} traveller{trip.row.adults + trip.row.children > 1 ? "s" : ""}
-                {trip.row.travellerType ? ` (${trip.row.travellerType}${trip.row.sharingPreference ? ` · ${trip.row.sharingPreference}` : ""})` : ""}
-              </p>
-            )}
-          </div>
-          {!cancelled && daysLeft !== null && (
-            <div className="rounded-2xl bg-white/15 px-5 py-4 text-center backdrop-blur">
-              {daysLeft > 0 ? (
-                <>
-                  <p className="font-display text-4xl leading-none font-extrabold">{daysLeft}</p>
-                  <p className="mt-1 text-[0.65rem] font-bold tracking-widest uppercase">days to go</p>
-                </>
-              ) : (
-                <p className="font-display text-xl font-extrabold">{step >= 4 ? "Welcome back" : "Have a great trip!"}</p>
+      <MagicBentoGrid className="grid gap-3 lg:grid-cols-12">
+        <MagicBentoCard className={trip.row.status === "held" ? "lg:col-span-8" : "lg:col-span-12"}>
+          <div className="relative flex flex-1 flex-col justify-end overflow-hidden rounded-[inherit] bg-[#102b55] text-white">
+            {pkg && <Image src={pkg.image} alt="" fill priority sizes="100vw" className="object-cover" />}
+            <div className="absolute inset-0 bg-gradient-to-tr from-[#06122d] via-[#0a1d40]/75 to-transparent" />
+            <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 sm:p-10">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-sun px-3 py-1 text-xs font-extrabold text-sun-foreground uppercase">
+                    {requestStatusLabels[trip.row.status]}
+                  </span>
+                  <span className="font-mono text-xs text-white/80">{trip.row.reference}</span>
+                </div>
+                <h2 className="mt-3 font-display text-4xl leading-none font-extrabold sm:text-5xl">{title}</h2>
+                {isBooking && (
+                  <p className="mt-3 text-sm text-white/85">
+                    {longDate(trip.row.startDate)} · {trip.row.adults + trip.row.children} traveller{trip.row.adults + trip.row.children > 1 ? "s" : ""}
+                    {trip.row.travellerType ? ` (${trip.row.travellerType}${trip.row.sharingPreference ? ` · ${trip.row.sharingPreference}` : ""})` : ""}
+                  </p>
+                )}
+              </div>
+              {!cancelled && daysLeft !== null && (
+                <div className="rounded-2xl bg-white/15 px-5 py-4 text-center backdrop-blur">
+                  {daysLeft > 0 ? (
+                    <>
+                      <p className="font-display text-4xl leading-none font-extrabold">{daysLeft}</p>
+                      <p className="mt-1 text-[0.65rem] font-bold tracking-widest uppercase">days to go</p>
+                    </>
+                  ) : (
+                    <p className="font-display text-xl font-extrabold">{step >= 4 ? "Welcome back" : "Have a great trip!"}</p>
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Hold notice */}
-      {trip.row.status === "held" && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5">
-          <div>
-            <p className="font-display text-lg font-extrabold text-amber-900 dark:text-amber-200">Seats temporarily blocked — finalize on WhatsApp</p>
-            <p className="mt-0.5 text-sm text-amber-900/80 dark:text-amber-200/80">
-              Complete your discussion &amp; advance payment on WhatsApp so our team can confirm your booking and publish your full trip details here.
-            </p>
           </div>
-          <ExternalButton
-            href={whatsappLink(`Hi Through Vacations! Following up on my blocked seats for ${title} (Ref: ${trip.row.reference}).`)}
-            className="h-10 bg-[#25D366] px-5 text-white hover:bg-[#1fb85a]"
-          >
-            <MessageCircle className="size-4" /> Continue on WhatsApp
-          </ExternalButton>
-        </div>
-      )}
+        </MagicBentoCard>
+        {/* Hold notice */}
+        {trip.row.status === "held" && (
+          <MagicBentoCard className="lg:col-span-4">
+            <div className="flex h-full flex-col items-start justify-between gap-5 rounded-[inherit] bg-[#ffedb8] p-6 text-[#412e0d]">
+              <Clock className="size-6" />
+              <div>
+                <p className="font-display text-lg font-extrabold text-[#412e0d]">Finalize your seat hold</p>
+                <p className="mt-0.5 text-sm text-[#5f481b]">
+                  Complete your discussion &amp; advance payment on WhatsApp so our team can confirm your booking and publish your full trip details here.
+                </p>
+              </div>
+              <ExternalButton
+                href={whatsappLink(`Hi Through Vacations! Following up on my blocked seats for ${title} (Ref: ${trip.row.reference}).`)}
+                className="h-10 bg-[#124a37] px-5 text-white hover:bg-[#093b2a]"
+              >
+                <MessageCircle className="size-4" /> Continue on WhatsApp
+              </ExternalButton>
+            </div>
+          </MagicBentoCard>
+        )}
+      </MagicBentoGrid>
 
       {/* Post-trip verified review card (unlocks Trip Stories achievement once approved) */}
       {isBooking && trip.row.status === "completed" && (
@@ -699,10 +706,11 @@ function TripDetailView({
 
       {/* Progress bar */}
       {!cancelled && (
-        <ol className="grid grid-cols-5 gap-1 rounded-2xl border bg-card p-3 sm:p-4" aria-label="Trip progress">
+        <ol className="grid grid-cols-5 rounded-2xl border bg-card p-3 sm:p-4" aria-label="Trip progress">
           {progressSteps.map((s, i) => (
-            <li key={s} aria-current={i === step ? "step" : undefined} className="flex flex-col items-center gap-1.5 text-center">
-              <span className={cn("grid size-8 place-items-center rounded-full text-xs font-bold transition sm:size-9", i < step ? "bg-emerald-500 text-white" : i === step ? "bg-primary text-primary-foreground ring-4 ring-primary/20" : "bg-muted text-muted-foreground")}>
+            <li key={s} aria-current={i === step ? "step" : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
+              {i < progressSteps.length - 1 && <span aria-hidden="true" className={cn("absolute top-4 left-1/2 h-0.5 w-full overflow-hidden sm:top-[1.125rem]", i < step ? "bg-emerald-500" : "bg-border", i === step && "booking-beam")} />}
+              <span className={cn("relative grid size-8 place-items-center rounded-full text-xs font-bold transition sm:size-9", i < step ? "bg-emerald-500 text-white" : i === step ? "bg-primary text-primary-foreground ring-4 ring-primary/20" : "bg-muted text-muted-foreground")}>
                 {i < step ? <Check className="size-4" /> : i + 1}
               </span>
               <span className={cn("text-[0.6rem] font-semibold sm:text-xs", i > step && "text-muted-foreground")}>{s}</span>
@@ -762,7 +770,7 @@ function TripDetailView({
                         {(h.checkIn || h.checkOut) && (
                           <p className="mt-2 text-xs text-muted-foreground">Check-in: <strong className="text-foreground">{h.checkIn || "TBA"}</strong> · Check-out: <strong className="text-foreground">{h.checkOut || "TBA"}</strong></p>
                         )}
-                        {h.mapUrl && (
+                        {isSafeHttpUrl(h.mapUrl) && (
                           <a href={h.mapUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline">
                             Open on Google Maps <ExternalLink className="size-3" />
                           </a>
@@ -923,19 +931,19 @@ function TripDetailView({
             <section className="rounded-2xl border bg-card p-5 sm:p-6">
               <h3 className="flex items-center gap-2 font-display text-xl font-extrabold"><FileText className="size-5 text-brand" /> Vouchers &amp; documents</h3>
               <ul className="mt-4 grid gap-2.5">
-                {details.vouchers.map((v, i) => (
-                  <li key={`${v.label}-${i}`}>
-                    <a
-                      href={v.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between gap-3 rounded-xl border bg-background px-4 py-3 text-sm font-bold transition hover:border-brand hover:text-brand"
-                    >
-                      <span className="min-w-0 truncate">{v.label}</span>
-                      <span className="inline-flex shrink-0 items-center gap-1 text-xs uppercase text-muted-foreground">{v.category} <ExternalLink className="size-3.5" /></span>
-                    </a>
-                  </li>
-                ))}
+                  {details.vouchers.filter((v) => isSafeHttpUrl(v.url, true)).map((v, i) => (
+                    <li key={`${v.label}-${i}`}>
+                      <a
+                        href={v.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-between gap-3 rounded-xl border bg-background px-4 py-3 text-sm font-bold transition hover:border-brand hover:text-brand"
+                      >
+                        <span className="min-w-0 truncate">{v.label}</span>
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs uppercase text-muted-foreground">{v.category} <ExternalLink className="size-3.5" /></span>
+                      </a>
+                    </li>
+                  ))}
               </ul>
             </section>
           )}

@@ -84,7 +84,7 @@ export function JourneyScroll({ trips }: { trips: JourneyTrip[] }) {
   if (reduce) return <StaticJourney />;
 
   return (
-    <section ref={ref} data-sr-skip className="relative mt-24 h-[1100vh]" aria-label="How a trip with us goes">
+    <section ref={ref} data-sr-skip className="relative mt-16 h-[720vh] sm:mt-24 sm:h-[1100vh]" aria-label="How a trip with us goes">
       <motion.div className="sticky top-0 h-dvh overflow-hidden" style={{ background }}>
         <div className="absolute inset-0">
           <SceneBoundary>{near && <Journey3D x={x} active={near} images={trips.map((t) => t.image)} screenEl={screenEl} chatEl={chatEl} />}</SceneBoundary>
@@ -101,8 +101,8 @@ export function JourneyScroll({ trips }: { trips: JourneyTrip[] }) {
           <Rail x={x} />
         </div>
         {/* the words ride on a card over the scene */}
-        <div className="absolute inset-x-3 bottom-24 sm:inset-x-6 lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))] lg:w-[min(30rem,38vw)] lg:-translate-y-1/2">
-          <div className="grid rounded-[1.75rem] bg-background/85 p-5 shadow-[0_30px_60px_-30px_rgb(7_11_36/0.5)] ring-1 ring-border backdrop-blur-md sm:p-7">
+        <div className="absolute inset-x-3 bottom-[5.5rem] sm:inset-x-6 lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))] lg:w-[min(30rem,38vw)] lg:-translate-y-1/2">
+          <div className="grid rounded-[1.45rem] bg-background/85 p-4 shadow-[0_30px_60px_-30px_rgb(7_11_36/0.5)] ring-1 ring-border backdrop-blur-md sm:rounded-[1.75rem] sm:p-7">
             {STEPS.map((s, i) => <Words key={s.k} s={s} i={i} x={x} />)}
           </div>
         </div>

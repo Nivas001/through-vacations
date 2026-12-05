@@ -35,15 +35,15 @@ export function SectionHeading({
   return (
     <div className={cn("max-w-3xl", align === "center" && "mx-auto text-center", className)}>
       {eyebrow && (
-        <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-secondary px-3.5 py-1.5 font-mono text-[0.68rem] font-bold tracking-[0.18em] text-secondary-foreground uppercase">
+        <p className="mb-2.5 inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 font-mono text-[0.62rem] font-bold tracking-[0.18em] text-secondary-foreground uppercase sm:mb-4 sm:px-3.5 sm:py-1.5 sm:text-[0.68rem]">
           <span className="size-2 rounded-full bg-sun ring-2 ring-sun/40" />
           {eyebrow}
         </p>
       )}
-      <h2 className={cn("text-4xl sm:text-6xl", isEditorial ? "font-editorial leading-[1.04] tracking-[-0.02em]" : "leading-[1.02] font-extrabold")}>
+      <h2 className={cn("text-3xl sm:text-6xl", isEditorial ? "font-editorial leading-[1.04] tracking-[-0.02em]" : "leading-[1.02] font-extrabold")}>
         <BlurText text={title} accentClassName={isEditorial ? "font-editorial-italic" : undefined} />
       </h2>
-      {children && <p className="mt-4 max-w-[60ch] text-base leading-[1.65] text-muted-foreground sm:text-lg">{children}</p>}
+      {children && <p className="mt-2.5 max-w-[60ch] text-sm leading-[1.6] text-muted-foreground sm:mt-4 sm:text-lg sm:leading-[1.65]">{children}</p>}
     </div>
   );
 }

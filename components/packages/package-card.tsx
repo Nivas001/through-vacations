@@ -59,8 +59,15 @@ export function PackageCard({
             quality={85}
             className="object-cover transition duration-700 group-hover:scale-105"
           />
-          <span className="glass-tag absolute top-2 left-2 rounded-full px-2 py-0.5 text-[0.58rem] font-bold tracking-wider uppercase sm:top-2.5 sm:left-2.5 sm:px-2.5 sm:py-0.5 sm:text-[0.65rem]">
-            {pkg.region}
+          <span className="glass-tag absolute top-1.5 left-1.5 max-w-[calc(100%-2.6rem)] truncate rounded-full px-2 py-0.5 text-[0.55rem] font-bold tracking-wider uppercase sm:top-2.5 sm:left-2.5 sm:max-w-none sm:px-2.5 sm:text-[0.65rem]">
+            {compact && pkg.region === "International" ? (
+              <>
+                <span className="min-[400px]:hidden">Intl</span>
+                <span className="hidden min-[400px]:inline">{pkg.region}</span>
+              </>
+            ) : (
+              pkg.region
+            )}
           </span>
           {modeBadge && (
             <span className="absolute bottom-2 left-2 rounded-full bg-sun px-2 py-0.5 font-mono text-[0.55rem] font-extrabold tracking-wider text-sun-foreground uppercase shadow-sm sm:bottom-2.5 sm:left-2.5 sm:px-2.5 sm:text-[0.6rem]">
@@ -127,7 +134,7 @@ export function PackageCard({
       <HeartButton
         slug={pkg.slug}
         className={cn(
-          "absolute top-2.5 right-2.5 z-10 size-7 sm:top-3.5 sm:right-3.5 sm:size-9 [&_svg]:size-3.5 sm:[&_svg]:size-4",
+          "absolute top-2 right-2 z-10 size-7 sm:top-3.5 sm:right-3.5 sm:size-9 [&_svg]:size-3.5 sm:[&_svg]:size-4",
         )}
       />
       </div>

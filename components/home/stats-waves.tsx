@@ -32,19 +32,19 @@ function Waves({ className, color, dur, opacity = 1 }: { className?: string; col
 /** Sand-and-sea band with honest numbers (counted from the catalogue) and rolling waves. */
 export function StatsWaves({ stats }: { stats: { value: number; label: string; suffix?: string }[] }) {
   return (
-    <section className="relative mt-28 overflow-hidden bg-[linear-gradient(180deg,#fff6dc_0%,#ffe9a8_100%)] pt-20 pb-36 text-[#3b2a05] dark:bg-[linear-gradient(180deg,#2b2410_0%,#3a2f0c_100%)] dark:text-[#ffe9a8]">
+    <section className="relative mt-14 overflow-hidden bg-[linear-gradient(180deg,#fff6dc_0%,#ffe9a8_100%)] pt-12 pb-24 text-[#3b2a05] sm:mt-28 sm:pt-20 sm:pb-36 dark:bg-[linear-gradient(180deg,#2b2410_0%,#3a2f0c_100%)] dark:text-[#ffe9a8]">
       <svg aria-hidden viewBox="0 0 120 160" className="bob absolute top-10 right-[6%] hidden h-40 opacity-25 md:block" fill="currentColor">
         <path d="M58 160c2-40 6-80 18-110l6 2c-11 30-15 69-16 108z" />
         <path d="M78 52c-18-22-46-24-62-14 20-2 40 4 58 20zM80 50c6-26-6-46-22-50 10 14 14 30 18 50zM82 52c20-16 34-12 38-2-14-6-26-4-36 6zM80 52c26-6 36 6 38 22-10-12-22-18-38-18z" />
       </svg>
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
         <p className="text-xs font-bold tracking-[0.25em] uppercase opacity-70">Sun, sand and a plan</p>
-        <h2 className="mt-3 max-w-2xl text-4xl leading-[1] font-extrabold sm:text-6xl">Holidays that feel like holidays.</h2>
-        <dl className="mt-12 grid grid-cols-2 gap-6 lg:grid-cols-4">
+        <h2 className="mt-2.5 max-w-2xl text-3xl leading-[1] font-extrabold sm:mt-3 sm:text-6xl">Holidays that feel like holidays.</h2>
+        <dl className="mt-7 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-6 lg:grid-cols-4">
           {stats.map((s) => (
-            <div key={s.label} className="rounded-3xl border border-[#3b2a05]/10 bg-white/50 p-5 backdrop-blur sm:p-6 dark:border-white/10 dark:bg-white/5">
-              <dd className="font-display text-5xl font-extrabold sm:text-7xl"><NumberTicker to={s.value} />{s.suffix}</dd>
-              <dt className="mt-2 text-sm font-semibold opacity-80">{s.label}</dt>
+            <div key={s.label} className="rounded-2xl border border-[#3b2a05]/10 bg-white/50 p-4 backdrop-blur sm:rounded-3xl sm:p-6 dark:border-white/10 dark:bg-white/5">
+              <dd className="font-display text-4xl font-extrabold sm:text-7xl"><NumberTicker to={s.value} />{s.suffix}</dd>
+              <dt className="mt-1.5 text-xs font-semibold opacity-80 sm:mt-2 sm:text-sm">{s.label}</dt>
             </div>
           ))}
         </dl>

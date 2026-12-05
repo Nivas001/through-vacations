@@ -18,6 +18,7 @@ import { JourneyScroll } from "@/components/about/journey-scroll";
 import { DestinationRing } from "@/components/about/destination-ring";
 import { SmoothScroll } from "@/components/fx/smooth-scroll";
 import { BrandFilm } from "@/components/about/brand-film";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 
 export const metadata: Metadata = {
   title: "About Us",
@@ -82,16 +83,16 @@ export default async function AboutPage() {
         <BrandFilm />
 
         {/* beliefs — Magic Bento */}
-        <section className="mt-28">
+        <section className="mt-16 sm:mt-28">
           <SectionHeading variant="editorial" eyebrow="What we believe" title="Four ideas behind *every trip*" />
-          <MagicBentoGrid className="mt-10 grid gap-4 sm:grid-cols-2">
+          <MagicBentoGrid className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-4">
             {beliefs.map((b, i) => (
               <Reveal key={b.t} delay={i * 70} className="h-full">
                 <MagicBentoCard className="h-full">
-                  <div className="p-7">
-                    <span className="font-display text-6xl leading-none font-extrabold text-brand">{String(i + 1).padStart(2, "0")}</span>
-                    <h3 className="mt-5 text-3xl leading-none font-extrabold">{b.t}</h3>
-                    <p className="mt-3 text-muted-foreground">{b.d}</p>
+                  <div className="p-3.5 sm:p-7">
+                    <span className="font-display text-3xl leading-none font-extrabold text-brand sm:text-6xl">{String(i + 1).padStart(2, "0")}</span>
+                    <h3 className="mt-2.5 text-base leading-tight font-extrabold sm:mt-5 sm:text-3xl sm:leading-none">{b.t}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:mt-3 sm:text-base">{b.d}</p>
                   </div>
                 </MagicBentoCard>
               </Reveal>
@@ -141,27 +142,32 @@ export default async function AboutPage() {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {/* who for */}
-        <section className="mt-28">
+        <section className="mt-16 sm:mt-28">
           <SectionHeading eyebrow="Who we plan for" title="A trip for *everyone*" />
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <SwipeRail
+            label="Who we plan for"
+            className="mt-6 sm:mt-10"
+            hint="Swipe styles"
+            desktopGridClassName="lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible"
+          >
             {forWho.map(({ icon: Icon, t, d, img, href }, i) => (
-              <li key={t} className="list-none">
+              <div key={t} className="w-[56vw] max-w-[215px] shrink-0 snap-start lg:w-auto lg:max-w-none">
                 <Reveal delay={i * 60} className="h-full">
-                  <GlareCard radiusClass="rounded-[1.5rem]">
-                    <a href={href} className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-[1.5rem] text-white">
-                      <Image src={img} alt="" fill sizes="(min-width:1024px) 20vw, 50vw" quality={85} className="parallax object-cover transition duration-700 group-hover:scale-110" />
-                      <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-                      <span className="relative p-4">
-                        <span className="grid size-9 place-items-center rounded-full bg-sun text-sun-foreground"><Icon className="size-4" /></span>
-                        <span className="mt-3 block font-display text-xl leading-none font-extrabold">{t}</span>
-                        <span className="mt-1 block text-xs text-white/80">{d}</span>
+                  <GlareCard radiusClass="rounded-[1.35rem] sm:rounded-[1.5rem]">
+                    <a href={href} className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-[1.35rem] text-white sm:rounded-[1.5rem]">
+                      <Image src={img} alt="" fill sizes="(min-width:1024px) 20vw, 58vw" quality={85} className="parallax object-cover transition duration-700 group-hover:scale-110" />
+                      <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                      <span className="relative p-3.5 sm:p-4">
+                        <span className="grid size-8 place-items-center rounded-full bg-sun text-sun-foreground sm:size-9"><Icon className="size-4" /></span>
+                        <span className="mt-2.5 block font-display text-lg leading-none font-extrabold sm:mt-3 sm:text-xl">{t}</span>
+                        <span className="mt-1 line-clamp-2 block text-[0.7rem] text-white/80 sm:line-clamp-none sm:text-xs">{d}</span>
                       </span>
                     </a>
                   </GlareCard>
                 </Reveal>
-              </li>
+              </div>
             ))}
-          </ul>
+          </SwipeRail>
         </section>
 
         <DestinationRing items={ring} />

@@ -90,8 +90,8 @@ export function Header() {
           <div className="mx-auto max-w-7xl px-3 sm:px-6">
             <LiquidGlass radius={18} bezel={14} strength={46} frost={7} refract={over} className={cn("nav-glass pointer-events-auto flex h-14 items-stretch lg:h-[68px]", !over && "lg-light")}>
               {/* stub: who we are */}
-              <div className="flex w-[var(--notch-a)] shrink-0 items-center pr-3 pl-2.5 lg:pl-4">
-                <Logo light={over} className="gap-2.5 [&_img]:size-9 [&_span:first-child_span:first-child]:text-[1.45rem] lg:[&_img]:size-10 lg:[&_span:first-child_span:first-child]:text-[1.6rem]" />
+              <div className="flex w-[var(--notch-a)] shrink-0 items-center overflow-hidden pr-1.5 pl-2 min-[380px]:pr-3 min-[380px]:pl-2.5 lg:pl-4">
+                <Logo light={over} className="gap-1.5 [&_img]:size-7 [&_span:first-of-type>span:first-child]:text-[1.08rem] [&_span:first-of-type>span:last-child]:text-[0.46rem] [&_span:first-of-type>span:last-child]:tracking-[0.22em] min-[380px]:gap-2.5 min-[380px]:[&_img]:size-9 min-[380px]:[&_span:first-of-type>span:first-child]:text-[1.4rem] min-[380px]:[&_span:first-of-type>span:last-child]:text-[0.62rem] min-[380px]:[&_span:first-of-type>span:last-child]:tracking-[0.3em] lg:[&_img]:size-10 lg:[&_span:first-of-type>span:first-child]:text-[1.6rem] lg:[&_span:first-of-type>span:last-child]:text-[0.65rem] lg:[&_span:first-of-type>span:last-child]:tracking-[0.32em]" />
               </div>
               <Perf over={over} />
 

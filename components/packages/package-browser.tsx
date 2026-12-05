@@ -149,16 +149,16 @@ function PackageBrowserInner({
       </div>
 
       <div className="sticky top-[74px] z-30 -mx-1 sm:top-[84px]">
-        <LiquidGlass radius={18} bezel={10} strength={28} frost={12} className="lg-light p-2 sm:p-2.5">
+        <LiquidGlass radius={18} bezel={10} strength={28} frost={12} className="lg-light [--glass-tint:94%] p-1.5 sm:p-2.5">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <div className="relative min-w-0 flex-1 basis-full sm:basis-48">
-              <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-foreground/70" />
+              <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-foreground/70 sm:left-3.5 sm:size-4" />
               <input
                 value={s.q}
                 onChange={(e) => set("q", e.target.value)}
                 placeholder={lockedRegion === "India" ? "Search Ooty, Coorg, Kodaikanal, Kashmir…" : lockedRegion === "International" ? "Search Thailand, Malaysia, Bali, Dubai…" : "Search places, activities…"}
                 aria-label="Search tour packages"
-                className="glass-well h-10 w-full rounded-full pr-4 pl-9 text-sm outline-none placeholder:text-foreground/70 focus-visible:ring-2 focus-visible:ring-primary sm:h-10.5 sm:pl-10"
+                className="glass-well h-9 w-full rounded-full pr-4 pl-8 text-sm outline-none placeholder:text-foreground/70 focus-visible:ring-2 focus-visible:ring-primary sm:h-10.5 sm:pl-10"
               />
             </div>
 
@@ -179,7 +179,7 @@ function PackageBrowserInner({
 
             <div className="flex w-full items-center gap-1.5 sm:w-auto">
               <Sheet>
-                <SheetTrigger render={<Button variant="outline" className="h-10 rounded-full border px-3 text-xs font-bold sm:px-4 sm:text-sm lg:hidden" />}>
+                <SheetTrigger render={<Button variant="outline" className="h-9 rounded-full border px-2.5 text-xs font-bold min-[380px]:px-3 sm:h-10 sm:px-4 sm:text-sm lg:hidden" />}>
                   <SlidersHorizontal className="size-3.5" /> Filters{chips.length > 0 && ` (${chips.length})`}
                 </SheetTrigger>
                 <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-[1.75rem] p-6">
@@ -199,17 +199,17 @@ function PackageBrowserInner({
                   aria-label="Sort"
                   value={s.sort}
                   onChange={(e) => set("sort", e.target.value as State["sort"])}
-                  className="glass-well h-10 w-full appearance-none truncate rounded-full py-0 pr-8 pl-3.5 text-xs font-semibold leading-10 sm:w-auto sm:text-sm"
+                  className="glass-well h-9 w-full appearance-none truncate rounded-full py-0 pr-6 pl-2.5 text-[0.66rem] font-semibold leading-9 min-[380px]:pr-8 min-[380px]:pl-3.5 min-[380px]:text-xs sm:h-10 sm:w-auto sm:text-sm sm:leading-10"
                 >
                   <option value="featured">Featured first</option>
                   <option value="price-asc">Price: low to high</option>
                   <option value="price-desc">Price: high to low</option>
                   <option value="duration">Shortest first</option>
                 </select>
-                <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 opacity-70" />
+                <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2 size-3 -translate-y-1/2 opacity-70 min-[380px]:right-2.5 min-[380px]:size-3.5" />
               </div>
 
-              <div className="glass-well flex shrink-0 items-center gap-0.5 rounded-full p-1" role="group" aria-label="Card layout">
+              <div className="glass-well flex shrink-0 items-center gap-0.5 rounded-full p-0.5 sm:p-1" role="group" aria-label="Card layout">
                 <button
                   type="button"
                   aria-pressed={view === "grid"}
@@ -234,7 +234,7 @@ function PackageBrowserInner({
             </div>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1 text-xs sm:text-sm" aria-live="polite">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1 text-xs sm:mt-2 sm:text-sm" aria-live="polite">
             <span key={results.length} className="word-swap font-bold">{results.length} {results.length === 1 ? "tour package" : "tour packages"}</span>
             {chips.map((c) => (
               <button key={c.key} type="button" onClick={() => clearChip(c.key)} className="inline-flex items-center gap-1 rounded-full bg-sun px-2.5 py-0.5 text-[0.7rem] font-bold text-sun-foreground">{c.label}<X className="size-3" /></button>

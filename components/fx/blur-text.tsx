@@ -51,10 +51,10 @@ export function BlurText({
             <motion.span
               key={`${segIdx}-${tokIdx}`}
               className="inline-block will-change-[transform,opacity,filter]"
-              initial={{ opacity: 0, y: 10, filter: "blur(7px)" }}
+              initial={{ opacity: 0, y: 8, filter: "blur(3px)" }}
               whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              viewport={{ once: true, margin: "-40px" }}
-              transition={{ duration: 0.48, delay: Math.min(idx * 0.045, 0.36), ease: [0.22, 1, 0.36, 1] }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.34, delay: Math.min(idx * 0.035, 0.24), ease: [0.22, 1, 0.36, 1] }}
             >
               {isAccent ? (
                 <em className={cn("accent-word text-brand", accentClassName)}>{tok}</em>

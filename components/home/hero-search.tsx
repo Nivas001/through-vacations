@@ -42,11 +42,11 @@ export function HeroSearch({ destinations }: { destinations: string[] }) {
 
   return (
     <LiquidGlass className="glass-rise">
-      <form onSubmit={go} data-lit={lit} onPointerLeave={() => setLit(false)} className="grid gap-2 p-2.5 sm:grid-cols-3 lg:grid-cols-[1.15fr_1fr_1fr_auto]">
+      <form onSubmit={go} data-lit={lit} onPointerLeave={() => setLit(false)} className="grid gap-1.5 p-2 sm:grid-cols-3 sm:gap-2 sm:p-2.5 lg:grid-cols-[1.15fr_1fr_1fr_auto]">
         {fields.map((f, k) => (
           <Field key={f.label} {...f} hot={hot === k} onHot={() => { setHot(k); setLit(true); }} />
         ))}
-        <Button type="submit" variant="sun" size="lg" className="glass-go h-14 rounded-[18px] px-8 text-base font-bold sm:col-span-3 lg:col-span-1 lg:h-auto">
+        <Button type="submit" variant="sun" size="lg" className="glass-go h-12 rounded-[14px] px-8 text-sm font-bold sm:col-span-3 sm:h-14 sm:rounded-[18px] sm:text-base lg:col-span-1 lg:h-auto">
           Find trips <ArrowUpRight />
         </Button>
       </form>

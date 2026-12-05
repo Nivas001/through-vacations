@@ -27,7 +27,7 @@ export default async function DestinationsPage() {
     href: `/destinations/${d.slug}`,
     filterKey: d.region,
   }));
-  const span = ["sm:col-span-2 sm:row-span-2", "", "", "", "sm:col-span-2", "", ""];
+  const span = ["col-span-2 sm:col-span-2 sm:row-span-2", "", "", "", "col-span-2 sm:col-span-2", "", ""];
   return (
     <>
       <PageIntro art={<ArtGlobe />} eyebrow="Destinations" title="Places we plan, and places we *could*">
@@ -48,17 +48,17 @@ export default async function DestinationsPage() {
 
         <DepartureBoard rows={rows} />
 
-        <section className="mt-28">
+        <section className="mt-16 sm:mt-28">
           <SectionHeading eyebrow="In pictures" title="A few *views* to start with" />
-          <div className="mt-10 grid auto-rows-[200px] gap-3 sm:grid-cols-4 sm:auto-rows-[220px]">
+          <div className="mt-6 grid grid-cols-2 auto-rows-[145px] gap-2.5 sm:mt-10 sm:grid-cols-4 sm:auto-rows-[220px] sm:gap-3">
             {bento.map((d, i) => (
               <Reveal key={d.slug} delay={i * 60} className={span[i]}>
-                <Link href={`/destinations/${d.slug}`} className="group relative block h-full overflow-hidden rounded-[1.5rem] bg-secondary">
-                  <Image src={d.image} alt="" fill sizes="(min-width:640px) 25vw, 100vw" quality={85} className="object-cover transition duration-700 group-hover:scale-105" />
+                <Link href={`/destinations/${d.slug}`} className="group relative block h-full overflow-hidden rounded-2xl bg-secondary sm:rounded-[1.5rem]">
+                  <Image src={d.image} alt="" fill sizes="(min-width:640px) 25vw, 50vw" quality={85} className="object-cover transition duration-700 group-hover:scale-105" />
                   <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                  <span className="absolute inset-x-5 bottom-4 flex items-end justify-between text-white">
-                    <span className="serif text-3xl leading-none sm:text-4xl">{d.name}</span>
-                    <ArrowUpRight className="mb-1 size-5 opacity-0 transition group-hover:opacity-100" />
+                  <span className="absolute inset-x-3 bottom-3 flex items-end justify-between text-white sm:inset-x-5 sm:bottom-4">
+                    <span className="serif text-xl leading-none sm:text-4xl">{d.name}</span>
+                    <ArrowUpRight className="mb-0.5 size-4 opacity-0 transition group-hover:opacity-100 sm:mb-1 sm:size-5" />
                   </span>
                 </Link>
               </Reveal>

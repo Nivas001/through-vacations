@@ -56,11 +56,11 @@ export default async function CouplesPage() {
     <>
       {/* hero */}
       <section className="mx-2 sm:mx-4">
-        <div className="relative isolate overflow-hidden rounded-[1.75rem] bg-ink text-white" style={{ minHeight: "max(620px, calc(100svh - 180px))" }}>
+        <div className="relative isolate flex min-h-[460px] overflow-hidden rounded-[1.75rem] bg-ink text-white sm:min-h-[max(620px,calc(100svh-180px))]">
           <Image src="/media/maldives.webp" alt="Water villas and a white sandbank in the Maldives" fill priority sizes="100vw" quality={85} className="kenburns object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/30" />
           <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-transparent to-transparent" />
-          <div className="relative flex min-h-[inherit] flex-col justify-end px-5 pt-28 pb-12 sm:px-12 sm:pb-16">
+          <div className="relative flex w-full flex-col justify-end px-5 pt-24 pb-9 sm:px-12 sm:pt-28 sm:pb-16">
             <p className="fade-up inline-flex w-fit items-center gap-2 rounded-full bg-sun px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-sun-foreground uppercase"><Heart className="size-3.5 fill-current" /> Couples and honeymoons</p>
             <h1 className="fade-up mt-5 max-w-4xl font-editorial text-[3rem] leading-[1.02] sm:text-7xl lg:text-[5.75rem]" style={{ animationDelay: "80ms" }}>
               Two of you.<br /><span className="font-editorial-italic text-sun">One trip.</span>
@@ -100,16 +100,16 @@ export default async function CouplesPage() {
         </section>
 
         {/* touches */}
-        <section className="mt-28">
+        <section className="mt-16 sm:mt-28">
           <SectionHeading variant="editorial" eyebrow="Little touches" title="The small things that make it *yours*">Ask for any of these when you enquire. Availability and charges are confirmed in your quote.</SectionHeading>
-          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-4 lg:grid-cols-3">
             {touches.map(({ icon: Icon, t, d }, i) => (
               <Reveal key={t} delay={(i % 3) * 80}>
-                <li className="list-none">
-                  <SpotlightCard className="card-lift h-full rounded-[1.5rem] border bg-card p-6">
-                    <span className="grid size-12 place-items-center rounded-2xl bg-sun text-sun-foreground"><Icon className="size-6" /></span>
-                    <h3 className="mt-5 text-2xl font-extrabold">{t}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{d}</p>
+                <li className="h-full list-none">
+                  <SpotlightCard className="card-lift h-full rounded-[1.25rem] border bg-card p-3.5 sm:rounded-[1.5rem] sm:p-6">
+                    <span className="grid size-9 place-items-center rounded-xl bg-sun text-sun-foreground sm:size-12 sm:rounded-2xl"><Icon className="size-4 sm:size-6" /></span>
+                    <h3 className="mt-3 text-base leading-tight font-extrabold sm:mt-5 sm:text-2xl">{t}</h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:mt-2 sm:text-sm">{d}</p>
                   </SpotlightCard>
                 </li>
               </Reveal>
@@ -118,17 +118,17 @@ export default async function CouplesPage() {
         </section>
 
         {/* occasions */}
-        <section className="mt-28">
+        <section className="mt-16 sm:mt-28">
           <SectionHeading eyebrow="Your occasion" title="Tell us what you are *celebrating*" />
-          <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-4 lg:grid-cols-4">
             {occasions.map((o, i) => (
               <li key={o.id}>
-                <a href={`/plan?occasion=${o.id}`} className="group grain relative flex h-full flex-col justify-between overflow-hidden rounded-[1.5rem] bg-primary p-6 text-white transition hover:-translate-y-1">
-                  <span className="text-outline font-display text-6xl leading-none font-extrabold text-sun">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="mt-10 block">
-                    <span className="block font-display text-3xl leading-none font-extrabold">{o.label}</span>
-                    <span className="mt-2 block text-sm text-white/80">{o.note}</span>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-sun">Start planning <ArrowUpRight className="size-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
+                <a href={`/plan?occasion=${o.id}`} className="group grain relative flex h-full flex-col justify-between overflow-hidden rounded-[1.25rem] bg-primary p-4 text-white transition hover:-translate-y-1 sm:rounded-[1.5rem] sm:p-6">
+                  <span className="text-outline font-display text-3xl leading-none font-extrabold text-sun sm:text-6xl">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="mt-4 block sm:mt-10">
+                    <span className="block font-display text-lg leading-none font-extrabold sm:text-3xl">{o.label}</span>
+                    <span className="mt-1.5 line-clamp-2 block text-xs text-white/80 sm:mt-2 sm:line-clamp-none sm:text-sm">{o.note}</span>
+                    <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-sun sm:mt-4 sm:gap-1.5 sm:text-sm">Start planning <ArrowUpRight className="size-3.5 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:size-4" /></span>
                   </span>
                 </a>
               </li>
@@ -137,7 +137,7 @@ export default async function CouplesPage() {
         </section>
 
         {/* trips — Twilight Romance Curved 3D Ribbon */}
-        <section className="mt-28">
+        <section className="mt-16 sm:mt-28">
           <CurvedRibbon
             items={couplesTrips.map((p): RibbonItem => ({
               id: p.slug,
@@ -157,10 +157,10 @@ export default async function CouplesPage() {
             filters={["India", "International"]}
             ctaLabel="View romantic route"
           />
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {couplesTrips.map((p) => <PackageCard key={p.id} pkg={p} />)}
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-10 sm:gap-6 lg:grid-cols-3">
+            {couplesTrips.map((p) => <PackageCard key={p.id} pkg={p} compact />)}
           </div>
-          <div className="mt-8"><LinkButton href="/packages?style=Honeymoon" variant="outline" className="h-11 border-2 border-foreground px-6">All honeymoon trips <ArrowUpRight /></LinkButton></div>
+          <div className="mt-6 sm:mt-8"><LinkButton href="/packages?style=Honeymoon" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">All honeymoon trips <ArrowUpRight /></LinkButton></div>
         </section>
 
         {/* offers + faq */}

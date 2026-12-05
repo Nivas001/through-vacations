@@ -77,7 +77,7 @@ export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; de
       </motion.div>
       <div aria-hidden className="grain pointer-events-none absolute inset-0 -z-10" />
 
-      <motion.div style={{ y: lift, opacity: fade }} className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-7 px-4 pt-[6.5rem] pb-8 sm:gap-y-10 sm:px-10 sm:pt-[9.5rem] sm:pb-10 lg:min-h-[42rem] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:pt-[11rem] lg:pb-12">
+      <motion.div style={{ y: lift, opacity: fade }} className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-end gap-x-10 gap-y-5 px-4 pt-[5.75rem] pb-6 sm:gap-y-10 sm:px-10 sm:pt-[9.5rem] sm:pb-10 lg:min-h-[42rem] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:pt-[11rem] lg:pb-12">
         <div>
           {/* Departure board: the destination flaps over with every new photo. */}
           <div className="fade-up flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[0.65rem] font-semibold tracking-[0.18em] text-white/80 uppercase sm:gap-x-3 sm:text-[0.68rem]">
@@ -133,33 +133,33 @@ export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; de
           onFocus={() => setPaused(true)}
           onBlur={() => setPaused(false)}
         >
-          <div className="hero-card w-full max-w-sm rounded-[1.6rem] p-5">
+          <div className="hero-card w-full max-w-sm rounded-[1.35rem] p-3.5 sm:rounded-[1.6rem] sm:p-5">
             <div key={s.slug} className="hero-card-in" aria-live="polite">
-              <p className="font-mono text-[0.68rem] tracking-[0.18em] text-[#9db4ff] uppercase">MAA → {s.code} · {String(i + 1).padStart(2, "0")}/{String(n).padStart(2, "0")}</p>
-              <p className="mt-2 font-display text-[1.75rem] leading-none font-extrabold tracking-[-0.02em]">{s.place}</p>
-              {s.title !== s.place && <p className="mt-1.5 truncate text-sm text-white/75">{s.title}</p>}
-              <p className="mt-3 flex items-start gap-1.5 text-sm leading-snug text-white/85"><Clock className="mt-0.5 size-3.5 shrink-0 text-[#9db4ff]" /><span><span className="text-white/60">From Chennai:</span> {s.flight}</span></p>
-              <dl className="mt-3 grid grid-cols-2 gap-2 text-center">
+              <p className="font-mono text-[0.62rem] tracking-[0.18em] text-[#9db4ff] uppercase sm:text-[0.68rem]">MAA → {s.code} · {String(i + 1).padStart(2, "0")}/{String(n).padStart(2, "0")}</p>
+              <p className="mt-1.5 font-display text-[1.45rem] leading-none font-extrabold tracking-[-0.02em] sm:mt-2 sm:text-[1.75rem]">{s.place}</p>
+              {s.title !== s.place && <p className="mt-1 truncate text-xs text-white/75 sm:mt-1.5 sm:text-sm">{s.title}</p>}
+              <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-white/85 sm:mt-3 sm:text-sm"><Clock className="mt-0.5 size-3.5 shrink-0 text-[#9db4ff]" /><span><span className="text-white/60">From Chennai:</span> {s.flight}</span></p>
+              <dl className="mt-2.5 grid grid-cols-2 gap-2 text-center sm:mt-3">
                 {[
                   { icon: Moon, k: "Nights", v: String(s.nights) },
                   { icon: Sun, k: "Best in", v: s.months },
                 ].map(({ icon: Icon, k, v }) => (
-                  <div key={k} className="rounded-2xl bg-white/[0.08] px-2 py-2.5 ring-1 ring-white/10">
-                    <dt className="flex items-center justify-center gap-1 text-[0.62rem] font-semibold tracking-[0.14em] text-white/60 uppercase"><Icon className="size-3" />{k}</dt>
-                    <dd className="mt-1 truncate text-sm font-bold">{v}</dd>
+                  <div key={k} className="rounded-xl bg-white/[0.08] px-2 py-2 ring-1 ring-white/10 sm:rounded-2xl sm:py-2.5">
+                    <dt className="flex items-center justify-center gap-1 text-[0.58rem] font-semibold tracking-[0.14em] text-white/60 uppercase sm:text-[0.62rem]"><Icon className="size-3" />{k}</dt>
+                    <dd className="mt-0.5 truncate text-xs font-bold sm:mt-1 sm:text-sm">{v}</dd>
                   </div>
                 ))}
               </dl>
             </div>
-            <div className="mt-4 flex items-center gap-2">
-              <button type="button" onClick={() => go(-1)} aria-label="Previous destination" className="glass-btn grid size-10 shrink-0 place-items-center rounded-full"><ArrowLeft className="size-4" /></button>
-              <button type="button" onClick={() => go(1)} aria-label="Next destination" className="glass-btn grid size-10 shrink-0 place-items-center rounded-full"><ArrowRight className="size-4" /></button>
-              <Link href={`/packages/${s.slug}`} className="hero-pill ml-auto inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-[#030a2c]">
+            <div className="mt-3 flex items-center gap-2 sm:mt-4">
+              <button type="button" onClick={() => go(-1)} aria-label="Previous destination" className="glass-btn grid size-9 shrink-0 place-items-center rounded-full sm:size-10"><ArrowLeft className="size-4" /></button>
+              <button type="button" onClick={() => go(1)} aria-label="Next destination" className="glass-btn grid size-9 shrink-0 place-items-center rounded-full sm:size-10"><ArrowRight className="size-4" /></button>
+              <Link href={`/packages/${s.slug}`} className="hero-pill ml-auto inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#030a2c] sm:h-10 sm:text-sm">
                 View trip <ArrowUpRight className="size-3.5" />
               </Link>
             </div>
           </div>
-          <div className="mt-4 flex max-w-sm gap-1.5" role="tablist" aria-label="Choose destination">
+          <div className="mt-2.5 flex max-w-sm gap-1.5 sm:mt-4" role="tablist" aria-label="Choose destination">
             {slides.map((x, k) => (
               <button key={x.slug} type="button" role="tab" aria-selected={k === i} aria-label={x.place} onClick={() => show(k)} className="h-6 flex-1">
                 <span className="relative block h-[3px] overflow-hidden rounded-full bg-white/25">

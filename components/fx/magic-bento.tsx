@@ -53,20 +53,20 @@ export function PassportFolder({ className }: { className?: string }) {
       }}
       data-open={open ? "true" : "false"}
       aria-label="Toggle passport document folder preview"
-      className={cn("rb-folder relative h-14 w-20 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary", className)}
+      className={cn("rb-folder relative h-14 w-20 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary", className)}
     >
       <span className="absolute -top-2 left-0 h-2.5 w-8 rounded-t-md bg-brand-ink dark:bg-primary" />
       <span className="absolute inset-0 rounded-lg bg-brand-ink dark:bg-primary" />
-      <span className="rb-folder-slip rb-folder-slip-1 absolute inset-x-2 bottom-2 grid h-9 place-items-center rounded border border-border bg-white text-[0.56rem] font-extrabold tracking-wider text-ink shadow-sm">
+      <span className="rb-folder-slip rb-folder-slip-1 absolute inset-x-3 bottom-2 grid h-8 place-items-center rounded border border-border bg-white text-[0.52rem] font-extrabold tracking-wider text-ink shadow-sm">
         FRESH
       </span>
-      <span className="rb-folder-slip rb-folder-slip-2 absolute inset-x-2 bottom-2 grid h-9 place-items-center rounded border border-border bg-white text-[0.56rem] font-extrabold tracking-wider text-ink shadow-sm">
+      <span className="rb-folder-slip rb-folder-slip-2 absolute inset-x-3 bottom-2 grid h-8 place-items-center rounded border border-border bg-white text-[0.52rem] font-extrabold tracking-wider text-ink shadow-sm">
         RENEW
       </span>
-      <span className="rb-folder-slip rb-folder-slip-3 absolute inset-x-2 bottom-2 grid h-9 place-items-center rounded border border-border bg-white text-[0.56rem] font-extrabold tracking-wider text-ink shadow-sm">
+      <span className="rb-folder-slip rb-folder-slip-3 absolute inset-x-3 bottom-2 grid h-8 place-items-center rounded border border-border bg-white text-[0.52rem] font-extrabold tracking-wider text-ink shadow-sm">
         PSK
       </span>
-      <span className="rb-folder-front absolute inset-x-0 top-2.5 bottom-0 grid place-items-center rounded-lg bg-gradient-to-br from-primary to-brand-ink text-[0.62rem] font-extrabold tracking-[0.14em] text-sun shadow-inner">
+      <span className="rb-folder-front absolute inset-x-0 top-2.5 bottom-0 z-10 grid place-items-center rounded-lg bg-gradient-to-br from-primary to-brand-ink text-[0.62rem] font-extrabold tracking-[0.14em] text-sun shadow-inner">
         DOCS
       </span>
     </button>
@@ -76,21 +76,21 @@ export function PassportFolder({ className }: { className?: string }) {
 /** Homepage 4-card Services Magic Bento with interactive mini stages & magnetic pills. */
 export function ServicesBento({ className }: { className?: string }) {
   return (
-    <MagicBentoGrid className={cn("mt-6 grid grid-cols-1 gap-3.5 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4", className)}>
+    <MagicBentoGrid className={cn("mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3.5 lg:grid-cols-4", className)}>
       {/* 1. B2B Ground Handling */}
       <MagicBentoCard>
-        <div className="group flex h-full flex-col p-4 sm:p-5">
+        <div className="group flex h-full flex-col p-3 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand">
-              <Briefcase className="size-5" />
+            <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10">
+              <Briefcase className="size-4 sm:size-5" />
             </span>
-            <span className="font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase">South India DMC</span>
+            <span className="hidden font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase sm:inline">South India DMC</span>
           </div>
-          <h3 className="mt-3.5 font-display text-lg leading-tight font-extrabold">B2B ground handling</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-3.5 sm:text-lg">B2B ground handling</h3>
+          <p className="mt-1 line-clamp-2 text-[0.7rem] leading-snug text-muted-foreground sm:line-clamp-none sm:text-sm sm:leading-relaxed">
             Dedicated DMC partner fleet &amp; hotel contracting across Puducherry, TN &amp; Kerala.
           </p>
-          <div className="mt-4 flex flex-wrap gap-1.5 rounded-xl border bg-secondary/50 p-3">
+          <div className="mt-2.5 hidden flex-wrap gap-1.5 rounded-xl border bg-secondary/50 p-3 sm:mt-4 sm:flex">
             {["Puducherry", "Munnar", "Ooty", "Kodaikanal", "Coorg"].map((city, idx) => (
               <span
                 key={city}
@@ -105,13 +105,13 @@ export function ServicesBento({ className }: { className?: string }) {
               </span>
             ))}
           </div>
-          <div className="mt-auto pt-4">
+          <div className="mt-auto pt-3 sm:pt-4">
             <Magnet>
               <Link
                 href="/services#b2b"
-                className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3.5 py-1.5 text-xs font-extrabold text-brand transition hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[0.68rem] font-extrabold text-brand transition hover:border-primary hover:bg-primary hover:text-primary-foreground sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs"
               >
-                Partner rates <ArrowUpRight className="size-3.5" />
+                Partner rates <ArrowUpRight className="size-3 sm:size-3.5" />
               </Link>
             </Magnet>
           </div>
@@ -120,27 +120,27 @@ export function ServicesBento({ className }: { className?: string }) {
 
       {/* 2. Passport Assistance with React Bits Folder */}
       <MagicBentoCard>
-        <div className="group flex h-full flex-col p-4 sm:p-5">
+        <div className="group flex h-full flex-col p-3 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand">
-              <Stamp className="size-5" />
+            <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10">
+              <Stamp className="size-4 sm:size-5" />
             </span>
-            <span className="font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase">Document Desk</span>
+            <span className="hidden font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase sm:inline">Document Desk</span>
           </div>
-          <h3 className="mt-3.5 font-display text-lg leading-tight font-extrabold">Passport assistance</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-3.5 sm:text-lg">Passport assistance</h3>
+          <p className="mt-1 line-clamp-2 text-[0.7rem] leading-snug text-muted-foreground sm:line-clamp-none sm:text-sm sm:leading-relaxed">
             Fresh, renewal, reissue &amp; PSK appointment guidance handled end-to-end.
           </p>
-          <div className="mt-4 grid h-24 place-items-center rounded-xl border bg-secondary/50 pt-3">
+          <div className="mt-4 hidden h-24 place-items-center rounded-xl border bg-secondary/50 pt-3 sm:grid">
             <PassportFolder />
           </div>
-          <div className="mt-auto pt-4">
+          <div className="mt-auto pt-3 sm:pt-4">
             <Magnet>
               <Link
                 href="/services#passport"
-                className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3.5 py-1.5 text-xs font-extrabold text-brand transition hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[0.68rem] font-extrabold text-brand transition hover:border-primary hover:bg-primary hover:text-primary-foreground sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs"
               >
-                Start application <ArrowUpRight className="size-3.5" />
+                Start application <ArrowUpRight className="size-3 sm:size-3.5" />
               </Link>
             </Magnet>
           </div>
@@ -149,18 +149,18 @@ export function ServicesBento({ className }: { className?: string }) {
 
       {/* 3. Flight Bookings with animated flight arc */}
       <MagicBentoCard>
-        <div className="group flex h-full flex-col p-4 sm:p-5">
+        <div className="group flex h-full flex-col p-3 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand">
-              <Plane className="size-5" />
+            <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10">
+              <Plane className="size-4 sm:size-5" />
             </span>
-            <span className="font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase">Airfares</span>
+            <span className="hidden font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase sm:inline">Airfares</span>
           </div>
-          <h3 className="mt-3.5 font-display text-lg leading-tight font-extrabold">Flight bookings</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-3.5 sm:text-lg">Flight bookings</h3>
+          <p className="mt-1 line-clamp-2 text-[0.7rem] leading-snug text-muted-foreground sm:line-clamp-none sm:text-sm sm:leading-relaxed">
             Domestic, international, multi-city &amp; group airfares with clear fare breakdowns.
           </p>
-          <div className="mt-4 grid h-24 place-items-center rounded-xl border bg-secondary/50 px-3">
+          <div className="mt-4 hidden h-24 place-items-center rounded-xl border bg-secondary/50 px-3 sm:grid">
             <svg viewBox="0 0 220 74" fill="none" className="h-full w-full" aria-hidden="true">
               <path d="M22 54 Q 110 4 198 54" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5" className="text-brand/50" />
               <circle cx="22" cy="54" r="4.5" className="fill-brand" />
@@ -171,13 +171,13 @@ export function ServicesBento({ className }: { className?: string }) {
               </g>
             </svg>
           </div>
-          <div className="mt-auto pt-4">
+          <div className="mt-auto pt-3 sm:pt-4">
             <Magnet>
               <Link
                 href="/services#flights"
-                className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3.5 py-1.5 text-xs font-extrabold text-brand transition hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[0.68rem] font-extrabold text-brand transition hover:border-primary hover:bg-primary hover:text-primary-foreground sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs"
               >
-                Request airfare <ArrowUpRight className="size-3.5" />
+                Request airfare <ArrowUpRight className="size-3 sm:size-3.5" />
               </Link>
             </Magnet>
           </div>
@@ -186,18 +186,18 @@ export function ServicesBento({ className }: { className?: string }) {
 
       {/* 4. Corporate & Student Groups */}
       <MagicBentoCard>
-        <div className="group flex h-full flex-col p-4 sm:p-5">
+        <div className="group flex h-full flex-col p-3 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand">
-              <GraduationCap className="size-5" />
+            <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10">
+              <GraduationCap className="size-4 sm:size-5" />
             </span>
-            <span className="font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase">Large Groups</span>
+            <span className="hidden font-mono text-[0.62rem] font-bold tracking-[0.16em] text-brand uppercase sm:inline">Large Groups</span>
           </div>
-          <h3 className="mt-3.5 font-display text-lg leading-tight font-extrabold">Corporate &amp; student groups</h3>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-3.5 sm:text-lg">Corporate &amp; student groups</h3>
+          <p className="mt-1 line-clamp-2 text-[0.7rem] leading-snug text-muted-foreground sm:line-clamp-none sm:text-sm sm:leading-relaxed">
             Offsites, college industrial visits &amp; custom multi-coach group logistics.
           </p>
-          <div className="mt-4 flex flex-wrap gap-1.5 rounded-xl border bg-secondary/50 p-3">
+          <div className="mt-4 hidden flex-wrap gap-1.5 rounded-xl border bg-secondary/50 p-3 sm:flex">
             {["30–200 Pax", "AC Coaches", "Gala & DJ", "Coordinator"].map((tag, idx) => (
               <span
                 key={tag}
@@ -212,13 +212,13 @@ export function ServicesBento({ className }: { className?: string }) {
               </span>
             ))}
           </div>
-          <div className="mt-auto pt-4">
+          <div className="mt-auto pt-3 sm:pt-4">
             <Magnet>
               <Link
                 href="/services#groups"
-                className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3.5 py-1.5 text-xs font-extrabold text-brand transition hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1 text-[0.68rem] font-extrabold text-brand transition hover:border-primary hover:bg-primary hover:text-primary-foreground sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-xs"
               >
-                Plan group trip <ArrowUpRight className="size-3.5" />
+                Plan group trip <ArrowUpRight className="size-3 sm:size-3.5" />
               </Link>
             </Magnet>
           </div>

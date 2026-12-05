@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { isSafeTestimonialPhoto } from "@/lib/url-safety";
 import { cn } from "@/lib/utils";
 
 const arrowClass = "grid size-10 shrink-0 place-items-center rounded-full border border-white/20 bg-slate-950/85 text-white shadow-sm hover:bg-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-45 motion-safe:transition motion-safe:active:scale-95";
@@ -22,7 +23,7 @@ export function TestimonialPhotos({ photos, caption, className }: { photos: stri
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const [selected, setSelected] = useState(0);
   const [open, setOpen] = useState(false);
-  const images = photos.filter((src) => /^(\/(?!\/)|https?:\/\/|data:image\/|blob:)/i.test(src));
+  const images = photos.filter((src) => isSafeTestimonialPhoto(src));
   if (!images.length) return null;
 
   const index = Math.max(0, Math.min(selected, images.length - 1));
@@ -68,10 +69,10 @@ export function TestimonialPhotos({ photos, caption, className }: { photos: stri
             event.preventDefault();
             move(event.key === "ArrowLeft" ? -1 : 1);
           }}
-          className="no-scrollbar flex h-64 snap-x snap-mandatory touch-pan-y overflow-x-auto overscroll-x-contain bg-[radial-gradient(ellipse_at_center,var(--background),var(--muted))] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-safe:scroll-smooth"
+          className="no-scrollbar flex h-48 snap-x snap-mandatory touch-pan-y overflow-x-auto overscroll-x-contain bg-[radial-gradient(ellipse_at_center,var(--background),var(--muted))] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-safe:scroll-smooth sm:h-64"
         >
           {images.map((src, position) => (
-            <div key={position} aria-hidden={index !== position} className="relative flex min-w-full shrink-0 snap-center px-12 py-2">
+            <div key={position} aria-hidden={index !== position} className="relative flex min-w-full shrink-0 snap-center px-8 py-2 sm:px-12">
               <div className={cn("relative mx-auto flex h-full w-full max-w-[25rem] motion-safe:transition-transform motion-safe:duration-300", position !== index && "motion-safe:scale-[.97]")}>
                 <Photo src={src} alt={`${caption}, photo ${position + 1}`} />
               </div>

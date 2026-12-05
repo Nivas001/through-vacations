@@ -57,8 +57,8 @@ export function TestimonialsFeed() {
       <div className="mx-auto max-w-7xl space-y-8 px-4 pt-12 pb-16 sm:px-6">
         <h2 className="font-display text-3xl font-extrabold">Browse all reviews</h2>
         {/* Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter testimonials by destination">
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label="Filter testimonials by destination">
             {categories.map((cat) => (
               <button
                 key={cat}
@@ -66,7 +66,7 @@ export function TestimonialsFeed() {
                 aria-pressed={filter === cat}
                 onClick={() => setFilter(cat)}
                 className={cn(
-                  "min-h-10 rounded-full px-5 text-xs font-extrabold tracking-wide uppercase transition",
+                  "min-h-9 shrink-0 rounded-full px-4 text-xs font-extrabold tracking-wide whitespace-nowrap uppercase transition sm:min-h-10 sm:px-5",
                   filter === cat ? "bg-primary text-primary-foreground shadow-sm" : "border bg-card hover:border-primary/40",
                 )}
               >
@@ -80,15 +80,15 @@ export function TestimonialsFeed() {
         </div>
 
         {/* Spacious Editorial Review Grid */}
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
           {visible.map((r) => (
-            <article id={`review-${r.id}`} key={r.id} className="flex min-w-0 scroll-mt-32 flex-col justify-between overflow-hidden rounded-[1.75rem] border bg-card p-6 shadow-xs motion-safe:transition motion-safe:hover:shadow-md sm:p-8">
+            <article id={`review-${r.id}`} key={r.id} className="flex min-w-0 scroll-mt-32 flex-col justify-between overflow-hidden rounded-[1.45rem] border bg-card p-4 shadow-xs motion-safe:transition motion-safe:hover:shadow-md sm:rounded-[1.75rem] sm:p-8">
               <div>
                 {/* Top Meta Row */}
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
                   <div>
-                    <h3 className="font-display text-2xl font-extrabold">{r.customerName}</h3>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground">
+                    <h3 className="font-display text-xl font-extrabold sm:text-2xl">{r.customerName}</h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-muted-foreground sm:mt-1.5">
                       <span className="inline-flex items-center gap-1 text-brand"><MapPin className="size-3.5" /> {r.destination}</span>
                       {r.tripDuration && <span className="inline-flex items-center gap-1"><Clock className="size-3.5" /> {r.tripDuration}</span>}
                       {r.travelDate && <span>{r.travelDate}</span>}
@@ -96,23 +96,23 @@ export function TestimonialsFeed() {
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <div className="flex items-center gap-0.5" role="img" aria-label={`${r.rating} out of 5 stars`}>
-                      {Array.from({ length: r.rating }).map((_, idx) => <Star key={idx} aria-hidden="true" className="size-4 fill-amber-400 text-amber-400" />)}
+                      {Array.from({ length: r.rating }).map((_, idx) => <Star key={idx} aria-hidden="true" className="size-3.5 fill-amber-400 text-amber-400 sm:size-4" />)}
                     </div>
-                    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-bold text-secondary-foreground">{r.source || "Google Reviews"}</span>
+                    <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-secondary-foreground sm:text-[11px]">{r.source || "Google Reviews"}</span>
                   </div>
                 </div>
 
                 {/* Quote */}
-                <div className="mt-5">
-                  <Quote aria-hidden="true" className="mb-2 size-5 text-brand/35" />
-                  <p className="text-sm leading-relaxed text-foreground/90 sm:text-[0.95rem]">{r.quote}</p>
+                <div className="mt-3.5 sm:mt-5">
+                  <Quote aria-hidden="true" className="mb-1.5 size-4 text-brand/35 sm:mb-2 sm:size-5" />
+                  <p className="line-clamp-5 text-sm leading-relaxed text-foreground/90 sm:line-clamp-none sm:text-[0.95rem]">{r.quote}</p>
                 </div>
               </div>
 
               <TestimonialPhotos
                 photos={r.photos}
                 caption={`${r.customerName} in ${r.destination}`}
-                className="mt-6 overflow-hidden rounded-xl border"
+                className="mt-4 overflow-hidden rounded-xl border sm:mt-6"
               />
             </article>
           ))}

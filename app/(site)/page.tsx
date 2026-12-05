@@ -11,6 +11,7 @@ import { LinkButton } from "@/components/brand/link-button";
 import { BounceCards, type BounceCardItem } from "@/components/fx/bounce-cards";
 import { CardSwapShowcase, type SwapTrip } from "@/components/fx/card-swap-showcase";
 import { MagicBentoCard, MagicBentoGrid, ServicesBento } from "@/components/fx/magic-bento";
+import { Marquee } from "@/components/fx/marquee";
 import { PhotoMarquee } from "@/components/home/photo-marquee";
 import { FlightSteps } from "@/components/home/flight-steps";
 import { StatsWaves } from "@/components/home/stats-waves";
@@ -84,7 +85,14 @@ const gate: { slug: string; place: string; image: string; alt: string }[] = [
 
 export default async function HomePage() {
   const all = await getPackages();
-  const destinations = [...new Set(all.map((p) => p.destination))];
+  const destinationPackages = new Map<string, string>();
+  for (const pkg of all) {
+    if (!destinationPackages.has(pkg.destination)) {
+      destinationPackages.set(pkg.destination, pkg.slug);
+    }
+  }
+  const destinations = [...destinationPackages.keys()];
+  const marqueeItems = Array.from(destinationPackages, ([name, slug]) => ({ name, slug }));
   const countries = new Set(all.filter((p) => p.region === "International").map((p) => (p.slug === "phuket-krabi" || p.slug === "bangkok-pattaya" ? "Thailand" : p.destination))).size + 1;
   const stats = [
     { value: all.length, label: "Domestic & international tours" },
@@ -166,6 +174,7 @@ export default async function HomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <HeroShowcase slides={slides} destinations={destinations} />
+      <Marquee items={marqueeItems} />
 
       <ScrollWords
         className="pt-14 sm:pt-24 lg:pt-32"
@@ -264,30 +273,30 @@ export default async function HomePage() {
       <StatsWaves stats={stats} />
 
       {/* 7. Journal Short Section + View All */}
-      <section className="mx-auto max-w-7xl px-4 pt-28 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-28">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading variant="editorial" eyebrow="Journal & Guides" title="The journey starts *before* you go" />
-          <LinkButton href="/journal" variant="outline" className="h-11 border-2 border-foreground px-6">View all stories <ArrowUpRight /></LinkButton>
+          <LinkButton href="/journal" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all stories <ArrowUpRight /></LinkButton>
         </div>
         <JournalTeaser />
       </section>
 
       {/* 8. About & Puducherry Head Office */}
-      <section className="mx-auto max-w-7xl px-4 pt-28 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-28">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <SectionHeading variant="editorial" eyebrow="About & Head Office" title="Based in *Puducherry,* planning worldwide">
             {COMPANY.legalName} — established {COMPANY.established}. Plan over WhatsApp from anywhere, or visit our Puducherry head office.
           </SectionHeading>
           <div className="flex flex-wrap gap-2.5">
-            <LinkButton href="/about" variant="outline" className="h-11 border-2 border-foreground px-5">About us <ArrowUpRight /></LinkButton>
-            <LinkButton href="/contact" variant="outline" className="h-11 border-2 border-foreground px-5">Contact us <ArrowUpRight /></LinkButton>
+            <LinkButton href="/about" variant="outline" className="h-10 border-2 border-foreground px-4 text-xs sm:h-11 sm:px-5 sm:text-sm">About us <ArrowUpRight /></LinkButton>
+            <LinkButton href="/contact" variant="outline" className="h-10 border-2 border-foreground px-4 text-xs sm:h-11 sm:px-5 sm:text-sm">Contact us <ArrowUpRight /></LinkButton>
           </div>
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="mt-6 grid gap-4 sm:mt-10 sm:gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <Offices compact />
 
-          <div className="flex flex-col justify-between gap-6 rounded-[1.5rem] border bg-card p-6 sm:p-8">
+          <div className="flex flex-col justify-between gap-5 rounded-[1.5rem] border bg-card p-4 sm:gap-6 sm:p-8">
             <div className="space-y-5">
               <div className="flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-brand"><Building2 className="size-5" /></span>

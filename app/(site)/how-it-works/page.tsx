@@ -28,12 +28,12 @@ export default function HowItWorksPage() {
       <PageIntro art={<ArtSignpost />} eyebrow="How it works" title="Simple from the first *click*">
         From inspecting live seats and itineraries to tracking your confirmed hotels, pickup times, and receipts in your Profile.
       </PageIntro>
-      <ol className="mx-auto grid max-w-7xl gap-5 px-4 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
+      <ol className="mx-auto grid max-w-7xl grid-cols-2 gap-2.5 px-4 sm:gap-5 sm:px-6 lg:grid-cols-4">
         {steps.map(([t, b], i) => (
-          <li key={t} className="rounded-2xl border bg-card p-6">
-            <span className="font-display text-5xl font-extrabold text-brand">{String(i + 1).padStart(2, "0")}</span>
-            <h2 className="mt-3 text-2xl font-extrabold">{t}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{b}</p>
+          <li key={t} className="rounded-2xl border bg-card p-3.5 sm:p-6">
+            <span className="font-display text-3xl font-extrabold text-brand sm:text-5xl">{String(i + 1).padStart(2, "0")}</span>
+            <h2 className="mt-2 text-base leading-tight font-extrabold sm:mt-3 sm:text-2xl">{t}</h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground sm:mt-2 sm:text-sm">{b}</p>
           </li>
         ))}
       </ol>

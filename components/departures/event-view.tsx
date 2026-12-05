@@ -15,7 +15,9 @@ import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MagicBentoCard, MagicBentoGrid } from "@/components/fx/magic-bento";
 import { DepartureCard } from "@/components/departures/departures";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 import { useLiveDepartures } from "@/lib/data/live";
 import { INDIA_PHONE_ERROR, isValidIndianMobile, toCanonicalIndianPhone } from "@/lib/phone";
 import { formatINR, whatsappLink } from "@/lib/site";
@@ -200,43 +202,45 @@ export function EventView({ id }: { id: string }) {
         <ArrowLeft className="size-4" /> All upcoming events
       </Link>
 
-      {/* Hero */}
-      <section className="relative isolate mt-4 overflow-hidden rounded-[2rem] bg-[#0b1739] text-white">
-        <Image src={event.pkg.image} alt={event.pkg.imageAlt} fill priority sizes="100vw" className="-z-10 object-cover opacity-55" />
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,#0b1739_8%,rgb(11_23_57/.8)_48%,rgb(11_23_57/.25))]" />
-        <div className="grid gap-10 p-7 sm:p-12 lg:grid-cols-[1.2fr_0.8fr] lg:items-end lg:p-16">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[0.7rem] font-extrabold tracking-[0.16em] text-sun uppercase">
-                <Clock className="size-3.5" /> {countdown}
-              </p>
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[0.7rem] font-bold text-white uppercase">
-                Stranger &amp; Group Trip
-              </p>
-            </div>
-            <h1 className="mt-5 max-w-[16ch] font-display text-[clamp(2.5rem,6vw,4.5rem)] leading-[0.95] font-extrabold tracking-[-0.04em]">{title}</h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85">{event.note || event.pkg.summary}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {allowedTypes.map((t) => (
-                <span key={t} className="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold text-white">
-                  {t} friendly
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <dl className="grid gap-3 rounded-3xl border border-white/20 bg-white/10 p-6 backdrop-blur-md">
-            <div className="flex items-start gap-3"><CalendarRange className="mt-0.5 size-4 text-sun" /><div><dt className="text-[0.65rem] font-bold tracking-[0.16em] text-white/60 uppercase">Dates</dt><dd className="text-sm font-bold">{long(event.startDate)} – {long(event.endDate)}</dd></div></div>
-            <div className="flex items-start gap-3"><MapPin className="mt-0.5 size-4 text-sun" /><div><dt className="text-[0.65rem] font-bold tracking-[0.16em] text-white/60 uppercase">Destination</dt><dd className="text-sm font-bold">{event.pkg.destination} · {event.pkg.durationLabel}</dd></div></div>
-            {event.from && <div className="flex items-start gap-3"><Plane className="mt-0.5 size-4 text-sun" /><div><dt className="text-[0.65rem] font-bold tracking-[0.16em] text-white/60 uppercase">Leaving from</dt><dd className="text-sm font-bold">{event.from}{event.meetingPoint ? ` (${event.meetingPoint})` : ""}</dd></div></div>}
+      <MagicBentoGrid className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-12">
+        <MagicBentoCard className="col-span-2 lg:col-span-7 lg:row-span-2">
+          <section className="relative isolate flex min-h-56 flex-1 flex-col justify-between gap-8 overflow-hidden rounded-[inherit] bg-[#0b1739] p-5 text-white sm:min-h-80 sm:gap-16 sm:p-9">
+            <Image src={event.pkg.image} alt={event.pkg.imageAlt} fill priority sizes="(min-width:768px) 58vw, 100vw" className="-z-20 object-cover" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#08132d] via-[#08132d]/55 to-transparent" />
+            <span className="inline-flex items-center gap-2 self-start rounded-full bg-sun px-3 py-1 text-xs font-bold text-sun-foreground sm:py-1.5"><Clock className="size-3.5 sm:size-4" />{countdown}</span>
             <div>
-              <div className="flex items-center justify-between text-xs font-bold"><span className="flex items-center gap-1.5"><Users className="size-4 text-sun" /> Live Seats</span><span className={cn(full ? "text-rose-300" : "text-emerald-300")}>{full ? "Sold out" : `${event.seatsLeft} of ${event.seatsTotal} open`}</span></div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"><div className={cn("h-full rounded-full transition-all", full ? "bg-rose-400" : "bg-sun")} style={{ width: `${pct}%` }} /></div>
+              <p className="mb-2 flex items-center gap-2 text-xs font-bold sm:mb-3 sm:text-sm"><MapPin className="size-3.5 text-sun sm:size-4" />{event.pkg.destination} · Stranger &amp; group trip</p>
+              <h1 className="max-w-[19ch] font-display text-3xl leading-[1.02] font-extrabold text-balance sm:text-5xl">{title}</h1>
+              <p className="mt-2 max-w-xl text-xs leading-relaxed text-white/90 sm:mt-3 sm:text-sm">{event.note || event.pkg.summary}</p>
+              <div className="mt-4 flex flex-wrap gap-1.5 sm:mt-5 sm:gap-2">{allowedTypes.map((t) => <span key={t} className="rounded-full border border-white/40 px-2.5 py-0.5 text-[0.68rem] sm:px-3 sm:py-1 sm:text-xs">{t} friendly</span>)}</div>
             </div>
-            <div className="border-t border-white/15 pt-3"><dt className="text-[0.65rem] font-bold tracking-[0.16em] text-white/60 uppercase">Per person</dt><dd className="font-display text-2xl font-extrabold">{event.price ? formatINR(event.price) : "On request"}</dd></div>
-          </dl>
-        </div>
-      </section>
+          </section>
+        </MagicBentoCard>
+        <MagicBentoCard className="col-span-2 lg:col-span-5">
+          <section className="relative flex h-full flex-col justify-center overflow-hidden rounded-[inherit] bg-[#142b68] p-6 text-white sm:p-8">
+            <CalendarRange aria-hidden className="pointer-events-none absolute -top-5 -right-4 size-36 rotate-12 text-white/10" />
+            <h2 className="text-sm font-bold text-white/80">Departure dates</h2>
+            <p className="relative mt-2 font-display text-2xl font-extrabold sm:text-3xl">{long(event.startDate)}</p>
+            <p className="mt-1 text-sm">Through {long(event.endDate)} · {event.pkg.durationLabel}</p>
+            {event.from && <p className="mt-5 flex items-start gap-2 border-t border-white/25 pt-3 text-sm"><Plane className="size-4 shrink-0 text-sun" />From {event.from}{event.meetingPoint && ` · ${event.meetingPoint}`}</p>}
+          </section>
+        </MagicBentoCard>
+        <MagicBentoCard className="lg:col-span-3">
+          <section className="flex h-full flex-col justify-between gap-6 p-6">
+            <h2 className="flex items-center gap-2 text-sm font-bold"><Users className="size-4 text-brand" />Live seats</h2>
+            <div><p className="font-display text-4xl font-extrabold">{full ? "Sold out" : event.seatsLeft}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{full ? "No seats available" : `of ${event.seatsTotal} seats open`}</p>
+              <div className="mt-3 h-2 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${full ? 0 : 100 - pct}%` }} /></div>
+            </div>
+          </section>
+        </MagicBentoCard>
+        <MagicBentoCard className="lg:col-span-2">
+          <section className="flex h-full flex-col justify-between gap-6 rounded-[inherit] bg-sun p-5 text-sun-foreground">
+            <Ticket className="size-6" />
+            <div><h2 className="text-sm font-bold">Per person</h2><p className="mt-1 font-display text-2xl font-extrabold">{event.price ? formatINR(event.price) : "On request"}</p></div>
+          </section>
+        </MagicBentoCard>
+      </MagicBentoGrid>
 
       {/* Pictorial gallery + 4-step how joining works strip */}
       <section className="mt-6 space-y-4">
@@ -258,7 +262,7 @@ export function EventView({ id }: { id: string }) {
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
           {[
             { step: "01", title: "Read Trip Rules", desc: "Review batch rules & safety guidelines below" },
-            { step: "02", title: "Hold Free (48h)", desc: "Block seats online with ₹0 upfront payment" },
+            { step: "02", title: `Hold Free (${holdHours}h)`, desc: "Block seats online with ₹0 upfront payment" },
             { step: "03", title: "Verify on WhatsApp", desc: "Quick ID check & advance via Puducherry desk" },
             { step: "04", title: "Meet Your Crew", desc: "Join the WhatsApp group & board with your Captain" },
           ].map((item) => (
@@ -583,9 +587,20 @@ export function EventView({ id }: { id: string }) {
       </div>
 
       {more.length > 0 && (
-        <section className="mt-16">
-          <h2 className="font-display text-3xl font-extrabold">More upcoming events</h2>
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{more.map((d) => <DepartureCard key={d.id} d={d} />)}</div>
+        <section className="mt-12 sm:mt-16">
+          <h2 className="font-display text-2xl font-extrabold sm:text-3xl">More upcoming events</h2>
+          <SwipeRail
+            label="More upcoming events"
+            className="mt-4 sm:mt-6"
+            hint="Swipe trips"
+            desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible lg:grid-cols-3"
+          >
+            {more.map((d) => (
+              <div key={d.id} className={cn(more.length === 1 ? "w-full" : "w-[74vw] max-w-[285px] shrink-0 snap-start", "sm:w-auto sm:max-w-none")}>
+                <DepartureCard d={d} className="h-full" />
+              </div>
+            ))}
+          </SwipeRail>
         </section>
       )}
     </div>

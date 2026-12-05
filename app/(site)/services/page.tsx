@@ -9,6 +9,7 @@ import { PageIntro } from "@/components/layout/page-intro";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { MagicBentoCard, MagicBentoGrid, PassportFolder } from "@/components/fx/magic-bento";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 import { COMPANY, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -86,154 +87,159 @@ export default function ServicesPage() {
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         {/* Quick jump pills */}
-        <nav aria-label="Service categories" className="mb-12 flex flex-wrap gap-2">
+        <nav aria-label="Service categories" className="no-scrollbar -mx-4 mb-8 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-12 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {anchors.map((a) => (
-            <a key={a.href} href={a.href} className="inline-flex h-10 items-center rounded-full border bg-card px-4 text-sm font-bold transition hover:border-primary hover:bg-primary hover:text-primary-foreground">
+            <a key={a.href} href={a.href} className="inline-flex h-9 shrink-0 items-center rounded-full border bg-card px-3.5 text-xs font-bold whitespace-nowrap transition hover:border-primary hover:bg-primary hover:text-primary-foreground sm:h-10 sm:px-4 sm:text-sm">
               {a.label}
             </a>
           ))}
         </nav>
 
         {/* 1. B2B Ground Handling */}
-        <section id="b2b" className="scroll-mt-28 rounded-[2rem] border bg-card p-6 sm:p-10">
+        <section id="b2b" className="scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:rounded-[2rem] sm:p-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <SectionHeading eyebrow="01 · B2B Partner DMC" title="South India *B2B* ground handling">
               Reliable ground arrangements across Puducherry, Tamil Nadu, and Kerala for travel agencies, tour operators, and DMCs.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
-              <ExternalButton href={whatsappLink("Hi Through Vacations B2B Desk! I'd like to discuss South India B2B ground handling / net quotes.")} className="h-11 bg-[#25D366] px-5 text-white hover:bg-[#1fb85a]">
+              <ExternalButton href={whatsappLink("Hi Through Vacations B2B Desk! I'd like to discuss South India B2B ground handling / net quotes.")} className="h-10 bg-[#25D366] px-4 text-xs text-white hover:bg-[#1fb85a] sm:h-11 sm:px-5 sm:text-sm">
                 <MessageCircle className="size-4" /> WhatsApp B2B Desk
               </ExternalButton>
-              <a href={`mailto:${COMPANY.emails.b2b}?subject=${encodeURIComponent("B2B Ground Handling Enquiry")}`} className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-foreground px-5 text-sm font-bold transition hover:bg-foreground hover:text-background">
+              <a href={`mailto:${COMPANY.emails.b2b}?subject=${encodeURIComponent("B2B Ground Handling Enquiry")}`} className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-foreground px-4 text-xs font-bold transition hover:bg-foreground hover:text-background sm:h-11 sm:px-5 sm:text-sm">
                 <Mail className="size-4" /> {COMPANY.emails.b2b}
               </a>
             </div>
           </div>
 
-          <MagicBentoGrid className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <MagicBentoGrid className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
             {b2bServices.map(({ icon: Icon, name, description }) => (
               <MagicBentoCard key={name}>
-                <div className="p-5">
-                  <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
-                  <h3 className="mt-4 font-display text-lg font-extrabold">{name}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                <div className="p-3.5 sm:p-5">
+                  <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
+                  <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-4 sm:text-lg">{name}</h3>
+                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-sm">{description}</p>
                 </div>
               </MagicBentoCard>
             ))}
           </MagicBentoGrid>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <SwipeRail
+            label="B2B South India regions"
+            className="mt-6 sm:mt-8"
+            hint="Swipe regions"
+            desktopGridClassName="md:grid md:grid-cols-3 md:gap-4 md:overflow-visible"
+          >
             {b2bRegions.map(({ name, caption, image, places }) => (
-              <article key={name} className="relative flex min-h-64 flex-col justify-between overflow-hidden rounded-2xl bg-ink p-5 text-white">
-                <Image src={image} alt={name} fill sizes="(min-width:768px) 33vw, 100vw" className="object-cover opacity-65" />
+              <article key={name} className="relative flex min-h-52 w-[72vw] max-w-[270px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl bg-ink p-4 text-white sm:p-5 md:min-h-64 md:w-auto md:max-w-none">
+                <Image src={image} alt={name} fill sizes="(min-width:768px) 33vw, 75vw" className="object-cover opacity-65" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
-                <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-black/50 px-3 py-1 text-xs font-bold backdrop-blur">
-                  <MapPin className="size-3.5 text-sun" /> {caption}
+                <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-black/50 px-2.5 py-0.5 text-[0.68rem] font-bold backdrop-blur sm:px-3 sm:py-1 sm:text-xs">
+                  <MapPin className="size-3 text-sun sm:size-3.5" /> {caption}
                 </span>
-                <div className="relative mt-auto pt-16">
-                  <h3 className="font-display text-2xl font-extrabold">{name}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-white/85">{places}</p>
+                <div className="relative mt-auto pt-10 sm:pt-16">
+                  <h3 className="font-display text-xl font-extrabold sm:text-2xl">{name}</h3>
+                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-white/85 sm:mt-1.5 sm:line-clamp-none">{places}</p>
                 </div>
               </article>
             ))}
-          </div>
+          </SwipeRail>
         </section>
 
         {/* 2. Passport Assistance */}
-        <section id="passport" className="mt-12 scroll-mt-28 rounded-[2rem] border bg-card p-6 sm:p-10">
+        <section id="passport" className="mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <SectionHeading eyebrow="02 · Passport Desk" title="Passport application *assistance*">
               Fresh passports, renewals, reissues, minor passports, and PSK slot guidance for travellers across Puducherry and Tamil Nadu.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
-              <ExternalButton href={whatsappLink("Hi Through Vacations! I need assistance with a passport application / renewal.")} className="h-11 bg-[#25D366] px-5 text-white hover:bg-[#1fb85a]">
+              <ExternalButton href={whatsappLink("Hi Through Vacations! I need assistance with a passport application / renewal.")} className="h-10 bg-[#25D366] px-4 text-xs text-white hover:bg-[#1fb85a] sm:h-11 sm:px-5 sm:text-sm">
                 <MessageCircle className="size-4" /> WhatsApp Passport Desk
               </ExternalButton>
-              <a href={`mailto:${COMPANY.emails.general}?subject=${encodeURIComponent("Passport Assistance Enquiry")}`} className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-foreground px-5 text-sm font-bold transition hover:bg-foreground hover:text-background">
+              <a href={`mailto:${COMPANY.emails.general}?subject=${encodeURIComponent("Passport Assistance Enquiry")}`} className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-foreground px-4 text-xs font-bold transition hover:bg-foreground hover:text-background sm:h-11 sm:px-5 sm:text-sm">
                 <Mail className="size-4" /> Email us
               </a>
             </div>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-secondary/40 px-5 py-4">
-            <div className="flex items-center gap-5">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-secondary/40 px-4 py-3.5 sm:mt-6 sm:px-5 sm:py-4">
+            <div className="flex items-center gap-4 sm:gap-5">
               <PassportFolder />
               <div>
-                <p className="font-display text-base font-extrabold">Tap or hover the document folder</p>
+                <p className="font-display text-sm font-extrabold sm:text-base">Tap or hover the document folder</p>
                 <p className="text-xs text-muted-foreground">Fresh applications, renewals &amp; PSK slot checklists organized before your appointment.</p>
               </div>
             </div>
           </div>
 
-          <MagicBentoGrid className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <MagicBentoGrid className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:gap-4 lg:grid-cols-4">
             {passportSteps.map(({ icon: Icon, name, description }) => (
               <MagicBentoCard key={name}>
-                <div className="p-5">
-                  <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
-                  <h3 className="mt-4 font-display text-lg font-extrabold">{name}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                <div className="p-3.5 sm:p-5">
+                  <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
+                  <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-4 sm:text-lg">{name}</h3>
+                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-sm">{description}</p>
                 </div>
               </MagicBentoCard>
             ))}
           </MagicBentoGrid>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary/70 px-5 py-3.5 text-sm">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary/70 px-4 py-3 text-xs sm:mt-6 sm:px-5 sm:py-3.5 sm:text-sm">
             <p className="flex items-center gap-2 font-bold text-foreground">
-              <ShieldCheck className="size-4 text-brand" /> Privacy-first document handling — identity proofs are never collected on web forms and are used strictly for appointment guidance.
+              <ShieldCheck className="size-4 shrink-0 text-brand" /> Privacy-first document handling — identity proofs are never collected on web forms and are used strictly for appointment guidance.
             </p>
             <a href="/privacy" className="font-bold text-brand underline-offset-4 hover:underline">Privacy policy</a>
           </div>
         </section>
 
         {/* 3. Flight Bookings */}
-        <section id="flights" className="mt-12 scroll-mt-28 rounded-[2rem] border bg-card p-6 sm:p-10">
+        <section id="flights" className="mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <SectionHeading eyebrow="03 · Air Ticketing" title="Domestic &amp; international *flights*">
               One-way, round-trip, multi-city, and coordinated family or group airfares with transparent fare breakdowns before ticketing.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
-              <ExternalButton href={whatsappLink("Hi Through Vacations! I'd like a flight fare quote (domestic / international / group).")} className="h-11 bg-[#25D366] px-5 text-white hover:bg-[#1fb85a]">
+              <ExternalButton href={whatsappLink("Hi Through Vacations! I'd like a flight fare quote (domestic / international / group).")} className="h-10 bg-[#25D366] px-4 text-xs text-white hover:bg-[#1fb85a] sm:h-11 sm:px-5 sm:text-sm">
                 <MessageCircle className="size-4" /> WhatsApp Flight Desk
               </ExternalButton>
-              <a href={`mailto:${COMPANY.emails.booking}?subject=${encodeURIComponent("Flight Booking Enquiry")}`} className="inline-flex h-11 items-center gap-2 rounded-full border-2 border-foreground px-5 text-sm font-bold transition hover:bg-foreground hover:text-background">
+              <a href={`mailto:${COMPANY.emails.booking}?subject=${encodeURIComponent("Flight Booking Enquiry")}`} className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-foreground px-4 text-xs font-bold transition hover:bg-foreground hover:text-background sm:h-11 sm:px-5 sm:text-sm">
                 <Mail className="size-4" /> {COMPANY.emails.booking}
               </a>
             </div>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
             {flightCapabilities.map(({ icon: Icon, name, description }) => (
-              <div key={name} className="rounded-2xl border bg-background p-5">
-                <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
-                <h3 className="mt-4 font-display text-lg font-extrabold">{name}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+              <div key={name} className="rounded-2xl border bg-background p-3.5 sm:p-5">
+                <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
+                <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-4 sm:text-lg">{name}</h3>
+                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-sm">{description}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* 4. Groups, Corporate & Custom Planning */}
-        <section id="groups" className="mt-12 scroll-mt-28 rounded-[2rem] border bg-card p-6 sm:p-10">
+        <section id="groups" className="mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <SectionHeading eyebrow="04 · Groups & Custom" title="Corporate, student &amp; *tailored* trips">
               Whether it is a 40-student industrial visit, a company retreat, or a bespoke honeymoon or family vacation, our planners coordinate everything end-to-end.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
-              <ExternalButton href={whatsappLink("Hi Through Vacations! I'd like to enquire about a corporate / student / custom group trip.")} className="h-11 bg-[#25D366] px-5 text-white hover:bg-[#1fb85a]">
+              <ExternalButton href={whatsappLink("Hi Through Vacations! I'd like to enquire about a corporate / student / custom group trip.")} className="h-10 bg-[#25D366] px-4 text-xs text-white hover:bg-[#1fb85a] sm:h-11 sm:px-5 sm:text-sm">
                 <MessageCircle className="size-4" /> WhatsApp Group Desk
               </ExternalButton>
-              <LinkButton href="/plan" variant="outline" className="h-11 border-2 border-foreground px-5">
+              <LinkButton href="/plan" variant="outline" className="h-10 border-2 border-foreground px-4 text-xs sm:h-11 sm:px-5 sm:text-sm">
                 Custom Trip Quote <ArrowUpRight />
               </LinkButton>
             </div>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-4">
             {groupOfferings.map(({ icon: Icon, name, description }) => (
-              <div key={name} className="rounded-2xl border bg-background p-5">
-                <span className="grid size-10 place-items-center rounded-xl bg-secondary text-brand"><Icon className="size-5" /></span>
-                <h3 className="mt-4 font-display text-lg font-extrabold">{name}</h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+              <div key={name} className="rounded-2xl border bg-background p-3.5 sm:p-5">
+                <span className="grid size-8 place-items-center rounded-xl bg-secondary text-brand sm:size-10"><Icon className="size-4 sm:size-5" /></span>
+                <h3 className="mt-2.5 font-display text-sm leading-tight font-extrabold sm:mt-4 sm:text-lg">{name}</h3>
+                <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-muted-foreground sm:mt-1.5 sm:line-clamp-none sm:text-sm">{description}</p>
               </div>
             ))}
           </div>

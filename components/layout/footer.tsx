@@ -104,7 +104,7 @@ export async function Footer() {
         </div>
 
         {/* Fine print */}
-        <div className="flex flex-col gap-4 border-t border-white/10 pt-5 pb-24 text-xs text-white/50 lg:flex-row lg:items-center lg:justify-between lg:pb-5">
+        <div className="flex flex-col gap-4 border-t border-white/10 pt-5 pb-36 text-xs text-white/50 lg:flex-row lg:items-center lg:justify-between lg:pb-5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-5">
             <span className="whitespace-nowrap">© Through Vacations Destinations LLP</span>
             <FooterOffices />

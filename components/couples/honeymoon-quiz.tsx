@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Heart, RotateCcw } from "lucide-react";
+import { SwipeRail } from "@/components/ui/swipe-rail";
 import { monthName } from "@/lib/site";
 import type { Vibe } from "@/lib/mock/romance";
 import { cn } from "@/lib/utils";
@@ -72,23 +73,28 @@ export function HoneymoonQuiz({ trips }: { trips: QuizTrip[] }) {
         {step >= total && (
           <div className="fade-up">
             <p className="flex items-center gap-2 text-xs font-bold tracking-[0.25em] text-sun uppercase"><Heart className="size-4 fill-sun" /> Your matches</p>
-            <h3 className="mt-3 text-4xl leading-[1] font-extrabold sm:text-5xl">{results[0]?.t.destination} <span className="accent-word text-sun">first.</span></h3>
-            <ol className="mt-8 grid gap-4 lg:grid-cols-3">
+            <h3 className="mt-3 text-3xl leading-[1] font-extrabold sm:text-5xl">{results[0]?.t.destination} <span className="accent-word text-sun">first.</span></h3>
+            <SwipeRail
+              label="Your honeymoon matches"
+              className="mt-6 sm:mt-8"
+              hint="Swipe matches"
+              desktopGridClassName="lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible"
+            >
               {results.map(({ t, why }, k) => (
-                <li key={t.slug} className={cn("overflow-hidden rounded-[1.5rem] bg-card text-card-foreground card-lift", k === 0 && "ring-4 ring-sun")}>
-                  <div className="relative aspect-[4/3]"><Image src={t.image} alt="" fill sizes="(min-width:1024px) 30vw, 100vw" className="object-cover" />{k === 0 && <span className="glass-tag absolute top-3 left-3 rounded-full px-3 py-1 text-[0.65rem] font-bold tracking-wider uppercase">Best match</span>}</div>
-                  <div className="p-5">
-                    <p className="font-display text-2xl leading-none font-extrabold">{t.title}</p>
-                    <p className="serif-i mt-1 text-muted-foreground">{t.tagline}</p>
-                    <ul className="mt-3 space-y-1 text-sm text-muted-foreground">{(why.length ? why : [t.line]).slice(0, 3).map((w) => <li key={w}>· {w}</li>)}</ul>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <Link href={`/plan?trip=${t.slug}&occasion=${a.occasion ?? "just-us"}${a.month ? `&month=${a.month}` : ""}`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground">Plan this <ArrowUpRight className="size-4" /></Link>
-                      <Link href={`/packages/${t.slug}`} className="inline-flex h-10 items-center rounded-full border-2 px-4 text-sm font-bold">See route</Link>
+                <div key={t.slug} className={cn("w-[74vw] max-w-[280px] shrink-0 snap-start overflow-hidden rounded-[1.35rem] bg-card text-card-foreground card-lift sm:rounded-[1.5rem] lg:w-auto lg:max-w-none", k === 0 && "ring-4 ring-sun")}>
+                  <div className="relative aspect-[16/10] sm:aspect-[4/3]"><Image src={t.image} alt="" fill sizes="(min-width:1024px) 30vw, 75vw" className="object-cover" />{k === 0 && <span className="glass-tag absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold tracking-wider uppercase sm:top-3 sm:left-3 sm:px-3 sm:py-1 sm:text-[0.65rem]">Best match</span>}</div>
+                  <div className="p-4 sm:p-5">
+                    <p className="font-display text-xl leading-none font-extrabold sm:text-2xl">{t.title}</p>
+                    <p className="serif-i mt-1 text-xs text-muted-foreground sm:text-sm">{t.tagline}</p>
+                    <ul className="mt-2.5 space-y-1 text-xs text-muted-foreground sm:mt-3 sm:text-sm">{(why.length ? why : [t.line]).slice(0, 3).map((w) => <li key={w}>· {w}</li>)}</ul>
+                    <div className="mt-3.5 flex flex-wrap gap-2 sm:mt-4">
+                      <Link href={`/plan?trip=${t.slug}&occasion=${a.occasion ?? "just-us"}${a.month ? `&month=${a.month}` : ""}`} className="inline-flex h-9 items-center gap-1 rounded-full bg-primary px-3.5 text-xs font-bold text-primary-foreground sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm">Plan this <ArrowUpRight className="size-3.5 sm:size-4" /></Link>
+                      <Link href={`/packages/${t.slug}`} className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-xs font-bold sm:h-10 sm:px-4 sm:text-sm">See route</Link>
                     </div>
                   </div>
-                </li>
+                </div>
               ))}
-            </ol>
+            </SwipeRail>
             <button type="button" onClick={() => { setA({}); setStep(0); }} className="mt-8 inline-flex items-center gap-2 text-sm font-bold text-white/85 underline-offset-4 hover:underline"><RotateCcw className="size-4" /> Start again</button>
           </div>
         )}

@@ -31,26 +31,26 @@ function daysLeft(iso: string) {
 export function OfferCard({ o, p, compact }: { o: Offer; p: TravelPackage; compact?: boolean }) {
   const left = o.validUntil ? daysLeft(o.validUntil) : null;
   return (
-    <article className="group card-lift flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border bg-card">
-      <Link href={`/packages/${p.slug}`} className={cn("relative block overflow-hidden", compact ? "aspect-[16/9]" : "aspect-[4/3]")}>
-        <Image src={p.image} alt={p.imageAlt} fill sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />
+    <article className="group card-lift flex min-w-0 flex-col overflow-hidden rounded-[1.25rem] border bg-card sm:rounded-[1.5rem]">
+      <Link href={`/packages/${p.slug}`} className={cn("relative block overflow-hidden", compact ? "aspect-[16/9]" : "aspect-[16/10] sm:aspect-[4/3]")}>
+        <Image src={p.image} alt={p.imageAlt} fill sizes={compact ? "(min-width:1024px) 33vw, 75vw" : "(min-width:1024px) 33vw, 50vw"} className="object-cover transition duration-700 group-hover:scale-105" />
         <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-        <span className="glass-tag absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.7rem] font-bold tracking-wide uppercase"><Tag className="size-3.5 text-sun" />{o.badge || "Offer"}</span>
-        {left !== null && left <= 14 && <span className="absolute top-3 right-3 rounded-full bg-rose-500 px-2.5 py-1 text-[0.7rem] font-bold text-white">{left <= 1 ? "Last day" : `${left} days left`}</span>}
-        <span className="absolute bottom-3 left-4 text-sm font-semibold text-white">{p.durationLabel} · {p.destination}</span>
+        <span className="glass-tag absolute top-2 left-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.58rem] font-bold tracking-wide uppercase sm:top-3 sm:left-3 sm:gap-1.5 sm:px-3 sm:py-1 sm:text-[0.7rem]"><Tag className="size-3 text-sun sm:size-3.5" />{o.badge || "Offer"}</span>
+        {left !== null && left <= 14 && <span className="absolute top-2 right-2 rounded-full bg-rose-500 px-2 py-0.5 text-[0.58rem] font-bold text-white sm:top-3 sm:right-3 sm:px-2.5 sm:py-1 sm:text-[0.7rem]">{left <= 1 ? "Last day" : `${left}d left`}</span>}
+        <span className="absolute inset-x-2.5 bottom-2 truncate text-[0.65rem] font-semibold text-white sm:inset-x-4 sm:bottom-3 sm:text-sm">{p.durationLabel} · {p.destination}</span>
       </Link>
-      <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-2xl leading-tight font-extrabold">{o.title}</h3>
-        {!compact && <p className="mt-2 text-sm text-muted-foreground">{o.description}</p>}
-        <div className="mt-auto pt-5">
-          <div className="flex items-end justify-between gap-3 border-t-2 border-dashed pt-4">
+      <div className="flex flex-1 flex-col p-3 sm:p-5">
+        <h3 className="line-clamp-2 text-base leading-tight font-extrabold sm:line-clamp-none sm:text-2xl">{o.title}</h3>
+        {!compact && <p className="mt-1.5 hidden text-sm text-muted-foreground sm:mt-2 sm:block">{o.description}</p>}
+        <div className="mt-auto pt-3 sm:pt-5">
+          <div className="flex flex-col items-start gap-2 border-t-2 border-dashed pt-3 sm:flex-row sm:items-end sm:justify-between sm:gap-3 sm:pt-4">
             <div>
-              <p className="text-xs text-muted-foreground">From, per person</p>
-              <p className="font-display text-3xl font-extrabold text-brand">{o.price ? formatINR(o.price) : "On request"}{o.was && o.price && o.was > o.price ? <span className="ml-2 align-middle text-base font-semibold text-muted-foreground line-through">{formatINR(o.was)}</span> : null}</p>
+              <p className="text-[0.6rem] text-muted-foreground sm:text-xs">From, per person</p>
+              <p className="font-display text-xl leading-none font-extrabold text-brand sm:text-3xl">{o.price ? formatINR(o.price) : "On request"}{o.was && o.price && o.was > o.price ? <span className="ml-1.5 align-middle text-xs font-semibold text-muted-foreground line-through sm:ml-2 sm:text-base">{formatINR(o.was)}</span> : null}</p>
             </div>
-            <Link href={`/plan?trip=${p.slug}`} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:bg-sun hover:text-sun-foreground">Claim <ArrowUpRight className="size-4" /></Link>
+            <Link href={`/plan?trip=${p.slug}`} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary px-3 text-xs font-bold text-primary-foreground transition hover:bg-sun hover:text-sun-foreground sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm">Claim <ArrowUpRight className="size-3.5 sm:size-4" /></Link>
           </div>
-          {o.validUntil && <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarClock className="size-3.5" /> Valid until {new Date(o.validUntil).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>}
+          {o.validUntil && <p className="mt-2 hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex"><CalendarClock className="size-3.5" /> Valid until {new Date(o.validUntil).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>}
         </div>
       </div>
     </article>
@@ -59,7 +59,7 @@ export function OfferCard({ o, p, compact }: { o: Offer; p: TravelPackage; compa
 
 export function OffersGrid() {
   const { offers, hydrated } = useLiveOffers();
-  if (!hydrated) return <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[28rem] rounded-[1.5rem]" />)}</div>;
+  if (!hydrated) return <div className="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64 rounded-[1.5rem] sm:h-[28rem]" />)}</div>;
   if (!offers.length)
     return (
       <div className="rounded-[1.5rem] border border-dashed bg-card p-10 text-center">
@@ -69,14 +69,14 @@ export function OffersGrid() {
       </div>
     );
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-3">
       {offers.map(({ o, p }) => <OfferCard key={o.id} o={o} p={p} />)}
-      <Link href="/plan" className="group grain relative flex min-h-80 flex-col justify-between overflow-hidden rounded-[1.5rem] bg-primary p-6 text-white transition hover:-translate-y-1">
-        <Sparkles className="size-8 text-sun" />
-        <div>
-          <p className="font-display text-3xl leading-tight font-extrabold">Your own deal</p>
-          <p className="mt-2 text-sm text-white/80">Tell us where, when and your budget per person. We find the best value dates and stays for you.</p>
-          <span className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-full bg-sun px-5 text-sm font-bold text-sun-foreground transition group-hover:bg-white">Get a custom quote <ArrowUpRight className="size-4" /></span>
+      <Link href="/plan" className="group grain relative col-span-2 flex flex-col justify-between overflow-hidden rounded-[1.5rem] bg-primary p-5 text-white transition hover:-translate-y-1 sm:col-span-1 sm:min-h-80 sm:p-6">
+        <Sparkles className="size-7 text-sun sm:size-8" />
+        <div className="mt-4 sm:mt-0">
+          <p className="font-display text-2xl leading-tight font-extrabold sm:text-3xl">Your own deal</p>
+          <p className="mt-1.5 text-xs text-white/80 sm:mt-2 sm:text-sm">Tell us where, when and your budget per person. We find the best value dates and stays for you.</p>
+          <span className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-sun px-5 text-xs font-bold text-sun-foreground transition group-hover:bg-white sm:mt-5 sm:text-sm">Get a custom quote <ArrowUpRight className="size-4" /></span>
         </div>
       </Link>
     </div>
@@ -97,19 +97,23 @@ export function SeasonalPicks() {
     return picks;
   });
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+    <SwipeRail
+      label="Seasonal picks by month"
+      hint="Swipe months"
+      desktopGridClassName="lg:grid lg:grid-cols-3 lg:gap-5 lg:overflow-visible"
+    >
       {months.map((m, i) => {
         const picks = picksFor[i];
         return (
-          <div key={m} className={cn("rounded-[1.5rem] p-5 sm:p-6", i === 0 ? "bg-primary text-white" : "border bg-card")}>
+          <div key={m} className={cn("w-[78vw] max-w-[300px] shrink-0 snap-start rounded-[1.35rem] p-4 sm:rounded-[1.5rem] sm:p-6 lg:w-auto lg:max-w-none", i === 0 ? "bg-primary text-white" : "border bg-card")}>
             <p className={cn("text-xs font-bold tracking-[0.2em] uppercase", i === 0 ? "text-sun" : "text-brand")}>{i === 0 ? "This month" : i === 1 ? "Next month" : "Coming up"}</p>
-            <p className="mt-1 font-display text-3xl font-extrabold">{monthName(m)}</p>
-            <ul className="mt-4 space-y-2">
+            <p className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{monthName(m)}</p>
+            <ul className="mt-3.5 space-y-1.5 sm:mt-4 sm:space-y-2">
               {picks.map((p) => (
                 <li key={p.slug}>
                   <Link href={`/packages/${p.slug}`} className={cn("flex items-center gap-3 rounded-xl p-1.5 pr-2 transition", i === 0 ? "hover:bg-white/10" : "hover:bg-secondary")}>
-                    <Image src={p.image} alt="" width={56} height={56} className="size-12 rounded-lg object-cover" />
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{p.title}</span><span className={cn("block text-xs", i === 0 ? "text-white/70" : "text-muted-foreground")}>{p.durationLabel}</span></span>
+                    <Image src={p.image} alt="" width={56} height={56} className="size-11 rounded-lg object-cover sm:size-12" />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold sm:text-base">{p.title}</span><span className={cn("block text-xs", i === 0 ? "text-white/70" : "text-muted-foreground")}>{p.durationLabel}</span></span>
                     <ArrowUpRight className={cn("size-4 shrink-0", i === 0 ? "text-sun" : "text-brand")} />
                   </Link>
                 </li>
@@ -119,7 +123,7 @@ export function SeasonalPicks() {
           </div>
         );
       })}
-    </div>
+    </SwipeRail>
   );
 }
 

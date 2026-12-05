@@ -42,50 +42,50 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
 
   return (
     <HoloTicket hot={hot} className={className}>
-      <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.5rem] border bg-card">
-        <Link href={`/upcoming/${d.id}`} className="relative block aspect-[16/10] overflow-hidden bg-muted">
-          <Image src={d.pkg.image} alt={d.pkg.imageAlt} fill sizes="(min-width:1024px) 30vw, (min-width:640px) 50vw, 90vw" className="object-cover transition duration-700 group-hover:scale-105" />
+      <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[1.35rem] border bg-card sm:rounded-[1.5rem]">
+        <Link href={`/upcoming/${d.id}`} className="relative block aspect-[16/9] overflow-hidden bg-muted sm:aspect-[16/10]">
+          <Image src={d.pkg.image} alt={d.pkg.imageAlt} fill sizes="(min-width:1024px) 30vw, (min-width:640px) 50vw, 76vw" className="object-cover transition duration-700 group-hover:scale-105" />
           <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-          <span className="absolute top-3 left-3 grid min-w-13 place-items-center rounded-2xl bg-white/95 px-2.5 py-1.5 text-center text-ink shadow-sm dark:bg-black/75 dark:text-white">
-            <span className="font-display text-xl leading-none font-extrabold">{dd(d.startDate)}</span>
-            <span className="mt-0.5 text-[0.6rem] font-bold tracking-[0.16em]">{mon(d.startDate)}</span>
+          <span className="absolute top-2.5 left-2.5 grid min-w-11 place-items-center rounded-xl bg-white/95 px-2 py-1 text-center text-ink shadow-sm sm:top-3 sm:left-3 sm:min-w-13 sm:rounded-2xl sm:px-2.5 sm:py-1.5 dark:bg-black/75 dark:text-white">
+            <span className="font-display text-base leading-none font-extrabold sm:text-xl">{dd(d.startDate)}</span>
+            <span className="mt-0.5 text-[0.55rem] font-bold tracking-[0.16em] sm:text-[0.6rem]">{mon(d.startDate)}</span>
           </span>
           <span className={cn(
-            "absolute top-3 right-3 rounded-full px-2.5 py-1 text-[0.62rem] font-extrabold tracking-wider uppercase shadow-sm",
+            "absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-[0.58rem] font-extrabold tracking-wider uppercase shadow-sm sm:top-3 sm:right-3 sm:px-2.5 sm:py-1 sm:text-[0.62rem]",
             hot ? "bg-sun text-sun-foreground" : "bg-black/65 text-sun backdrop-blur-sm",
           )}>
             {hot ? `★ ${d.seatsLeft}/${d.seatsTotal} Left` : d.pkg.region === "India" ? "Domestic" : "International"}
           </span>
-          <span className="absolute inset-x-4 bottom-3 text-white">
-            <span className="block text-[0.72rem] font-semibold text-white/85">{d.pkg.durationLabel} · Stranger Trip</span>
-            <span className="mt-0.5 block font-display text-xl leading-snug font-extrabold">{d.title || d.pkg.title}</span>
+          <span className="absolute inset-x-3 bottom-2.5 text-white sm:inset-x-4 sm:bottom-3">
+            <span className="block text-[0.65rem] font-semibold text-white/85 sm:text-[0.72rem]">{d.pkg.durationLabel} · Stranger Trip</span>
+            <span className="mt-0.5 block line-clamp-1 font-display text-base leading-snug font-extrabold sm:line-clamp-none sm:text-xl">{d.title || d.pkg.title}</span>
           </span>
         </Link>
-        <div className="relative flex flex-1 flex-col p-4 sm:p-5">
+        <div className="relative flex flex-1 flex-col p-3.5 sm:p-5">
           {/* perforation */}
-          <span aria-hidden className="absolute inset-x-4 top-0 border-t-2 border-dashed border-border" />
-          <div className="space-y-1 text-xs text-muted-foreground">
+          <span aria-hidden className="absolute inset-x-3.5 top-0 border-t-2 border-dashed border-border sm:inset-x-4" />
+          <div className="space-y-1 text-[0.7rem] text-muted-foreground sm:text-xs">
             <p className="flex items-center gap-1.5 font-medium text-foreground/85">
               <CalendarRange className="size-3.5 shrink-0 text-brand" />
-              <span>{range(d.startDate, d.endDate)}</span>
+              <span className="truncate">{range(d.startDate, d.endDate)}</span>
             </p>
             {d.from && (
               <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="inline-flex items-center gap-1"><Plane className="size-3.5 shrink-0" /> From {d.from}</span>
-                <span className="inline-flex items-center gap-1"><MapPin className="size-3.5 shrink-0" /> {d.pkg.destination}</span>
+                <span className="inline-flex items-center gap-1"><Plane className="size-3 shrink-0 sm:size-3.5" /> From {d.from}</span>
+                <span className="inline-flex items-center gap-1"><MapPin className="size-3 shrink-0 sm:size-3.5" /> {d.pkg.destination}</span>
               </p>
             )}
           </div>
 
           {/* Traveller types */}
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-1 sm:mt-3 sm:gap-1.5">
             {types.map((t) => (
-              <span key={t} className="rounded-full bg-secondary px-2.5 py-0.5 text-[0.65rem] font-bold text-secondary-foreground">{t}</span>
+              <span key={t} className="rounded-full bg-secondary px-2 py-0.5 text-[0.6rem] font-bold text-secondary-foreground sm:px-2.5 sm:text-[0.65rem]">{t}</span>
             ))}
           </div>
 
-          <div className="mt-3.5 rounded-xl bg-muted/50 px-3 py-2">
-            <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="mt-2.5 rounded-xl bg-muted/50 px-2.5 py-1.5 sm:mt-3.5 sm:px-3 sm:py-2">
+            <div className="flex items-center justify-between gap-2 text-[0.7rem] sm:text-xs">
               <span className="flex items-center gap-1.5 font-semibold text-foreground/80"><Users className="size-3.5 text-brand" /> Live seats</span>
               <span className={cn("font-extrabold tabular-nums", seat.tone)}>{seat.text}</span>
             </div>
@@ -94,21 +94,21 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
             </div>
           </div>
 
-          {d.note && <p className="mt-3 mb-4 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{d.note}</p>}
+          {d.note && <p className="mt-2.5 mb-3 hidden line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:mt-3 sm:mb-4 sm:block">{d.note}</p>}
 
-          <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
+          <div className="mt-auto flex items-end justify-between gap-2 border-t pt-3 sm:gap-3 sm:pt-4">
             <div>
-              <p className="text-[0.68rem] font-medium text-muted-foreground">Per person</p>
-              <p className="font-display text-2xl leading-none font-extrabold text-brand">{d.price ? formatINR(d.price) : "On request"}</p>
+              <p className="text-[0.62rem] font-medium text-muted-foreground sm:text-[0.68rem]">Per person</p>
+              <p className="font-display text-xl leading-none font-extrabold text-brand sm:text-2xl">{d.price ? formatINR(d.price) : "On request"}</p>
             </div>
             <Link
               href={`/upcoming/${d.id}`}
               className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-extrabold transition sm:text-sm",
+                "inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-xs font-extrabold transition sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm",
                 full ? "border-2 border-foreground hover:bg-foreground hover:text-background" : "bg-primary text-primary-foreground hover:bg-sun hover:text-sun-foreground",
               )}
             >
-              {full ? "View details" : "Rules & seats"} <ArrowUpRight className="size-4" />
+              {full ? "View details" : "Rules & seats"} <ArrowUpRight className="size-3.5 sm:size-4" />
             </Link>
           </div>
         </div>
@@ -154,7 +154,7 @@ export function UpcomingStrip() {
             {departures.slice(0, 6).map((d, i) => (
               <motion.div
                 key={d.id}
-                className="w-[78vw] max-w-[310px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                className="w-[74vw] max-w-[280px] shrink-0 snap-start sm:w-auto sm:max-w-none"
                 initial={reduce ? false : { opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}
@@ -272,9 +272,20 @@ export function UpcomingBoard() {
         <StrangerWaitlistCard hasAnyDepartures={departures.length > 0} onResetFilters={() => { setRegion("All"); setTravellerType("All"); }} />
       ) : (
         groups.map(([month, list]) => (
-          <section key={month} className="mt-12">
-            <h2 className="flex items-center gap-3 text-2xl font-extrabold">{month}<span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-secondary-foreground">{list.length}</span></h2>
-            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{list.map((d) => <DepartureCard key={d.id} d={d} />)}</div>
+          <section key={month} className="mt-10 sm:mt-12">
+            <h2 className="flex items-center gap-3 text-xl font-extrabold sm:text-2xl">{month}<span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-secondary-foreground">{list.length}</span></h2>
+            <SwipeRail
+              label={`${month} departures`}
+              className="mt-4 sm:mt-5"
+              hint="Swipe trips"
+              desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible lg:grid-cols-3"
+            >
+              {list.map((d) => (
+                <div key={d.id} className={cn(list.length === 1 ? "w-full" : "w-[74vw] max-w-[285px] shrink-0 snap-start", "sm:w-auto sm:max-w-none")}>
+                  <DepartureCard d={d} className="h-full" />
+                </div>
+              ))}
+            </SwipeRail>
           </section>
         ))
       )}

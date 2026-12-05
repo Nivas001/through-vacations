@@ -49,7 +49,7 @@ const VARIANT_CONFIG: Record<
     title: "text-white",
     accent: "font-editorial-italic text-[#bad1ff]",
     sub: "text-blue-100/80",
-    cardSize: "h-[300px] w-[235px] sm:h-[330px] sm:w-[260px]",
+    cardSize: "h-[245px] w-[188px] sm:h-[330px] sm:w-[260px]",
     spacing: 220,
     bendY: 11,
     rotateY: -17,
@@ -69,7 +69,7 @@ const VARIANT_CONFIG: Record<
     title: "text-foreground",
     accent: "font-editorial-italic text-brand",
     sub: "text-muted-foreground",
-    cardSize: "h-[260px] w-[265px] sm:h-[290px] sm:w-[305px]",
+    cardSize: "h-[225px] w-[215px] sm:h-[290px] sm:w-[305px]",
     spacing: 255,
     bendY: 7,
     rotateY: -13,
@@ -89,7 +89,7 @@ const VARIANT_CONFIG: Record<
     title: "text-white",
     accent: "font-editorial-italic text-sun",
     sub: "text-rose-100/80",
-    cardSize: "h-[315px] w-[230px] sm:h-[345px] sm:w-[255px]",
+    cardSize: "h-[250px] w-[186px] sm:h-[345px] sm:w-[255px]",
     spacing: 210,
     bendY: 15,
     rotateY: -22,
@@ -218,95 +218,106 @@ export function CurvedRibbon({
 
         {/* 3D Curved Ribbon Stage */}
         <div
-          className="relative mt-8 flex h-[325px] items-center justify-center select-none sm:mt-10 sm:h-[360px]"
-          style={{ perspective: "1150px", touchAction: "pan-y" }}
+          className="relative mt-6 flex h-[270px] items-center justify-center select-none sm:mt-10 sm:h-[360px]"
+          style={{
+            perspective: "1150px",
+            touchAction: "pan-y",
+            ["--rib-step" as string]: `${Math.round(cfg.spacing * 0.64)}px`,
+            ["--rib-bend" as string]: `${Math.max(4, Math.round(cfg.bendY * 0.65))}px`,
+          }}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
         >
-          {visible.map((item, i) => {
-            let diff = i - safeActive;
-            if (visible.length > 3) {
-              if (diff > visible.length / 2) diff -= visible.length;
-              if (diff < -visible.length / 2) diff += visible.length;
-            }
-            const abs = Math.abs(diff);
-            const hiddenCard = abs > 2;
-            const isCenter = diff === 0;
-            const isFav = favorites?.includes(item.id) ?? false;
+          <div
+            className="relative flex h-full w-full items-center justify-center sm:[--rib-step:var(--rib-step-lg)] sm:[--rib-bend:var(--rib-bend-lg)]"
+            style={{
+              ["--rib-step-lg" as string]: `${cfg.spacing}px`,
+              ["--rib-bend-lg" as string]: `${cfg.bendY}px`,
+            }}
+          >
+            {visible.map((item, i) => {
+              let diff = i - safeActive;
+              if (visible.length > 3) {
+                if (diff > visible.length / 2) diff -= visible.length;
+                if (diff < -visible.length / 2) diff += visible.length;
+              }
+              const abs = Math.abs(diff);
+              const hiddenCard = abs > 2;
+              const isCenter = diff === 0;
+              const isFav = favorites?.includes(item.id) ?? false;
 
-            const tx = diff * cfg.spacing;
-            const ty = abs * abs * cfg.bendY;
-            const tz = -abs * cfg.depthZ;
-            const ry = diff * cfg.rotateY;
-            const sc = 1 - abs * 0.085;
+              const tz = -abs * cfg.depthZ;
+              const ry = diff * cfg.rotateY;
+              const sc = 1 - abs * 0.085;
 
-            return (
-              <div
-                key={item.id}
-                onClick={() => {
-                  if (!isCenter) setActive(i);
-                }}
-                className={cn(
-                  "absolute overflow-hidden rounded-[1.5rem] border border-white/25 bg-ink shadow-[0_28px_56px_-24px_rgba(2,6,23,0.75)]",
-                  cfg.cardSize,
-                  !reduce && "transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                  isCenter ? "cursor-default ring-2 ring-sun/80" : "cursor-pointer",
-                )}
-                style={{
-                  transform: `translate3d(${tx}px, ${ty}px, ${tz}px) rotateY(${ry}deg) scale(${sc})`,
-                  opacity: hiddenCard ? 0 : 1 - abs * 0.22,
-                  zIndex: 10 - abs,
-                  pointerEvents: hiddenCard ? "none" : "auto",
-                }}
-              >
-                <Image
-                  src={item.image}
-                  alt={item.title}
-                  fill
-                  sizes="310px"
-                  className="pointer-events-none object-cover"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/15" />
-
-                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
-                  {item.badge ? (
-                    <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[0.62rem] font-extrabold tracking-wider text-sun uppercase backdrop-blur">
-                      {item.badge}
-                    </span>
-                  ) : (
-                    <span />
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => {
+                    if (!isCenter) setActive(i);
+                  }}
+                  className={cn(
+                    "absolute overflow-hidden rounded-[1.35rem] border border-white/25 bg-ink shadow-[0_28px_56px_-24px_rgba(2,6,23,0.75)] sm:rounded-[1.5rem]",
+                    cfg.cardSize,
+                    !reduce && "transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    isCenter ? "cursor-default ring-2 ring-sun/80" : "cursor-pointer",
                   )}
-                  {onToggleFavorite && (
-                    <button
-                      type="button"
-                      aria-label={isFav ? `Remove ${item.title} from saved` : `Save ${item.title}`}
-                      aria-pressed={isFav}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleFavorite(item.id);
-                      }}
-                      className={cn(
-                        "grid size-8 place-items-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur transition hover:scale-105",
-                        isFav && "border-rose-400 bg-rose-500 text-white",
-                      )}
-                    >
-                      <Heart className={cn("size-3.5", isFav && "fill-current")} />
-                    </button>
-                  )}
+                  style={{
+                    transform: `translate3d(calc(${diff} * var(--rib-step)), calc(${abs * abs} * var(--rib-bend)), ${tz}px) rotateY(${ry}deg) scale(${sc})`,
+                    opacity: hiddenCard ? 0 : 1 - abs * 0.22,
+                    zIndex: 10 - abs,
+                    pointerEvents: hiddenCard ? "none" : "auto",
+                  }}
+                >
+                  <Image
+                    src={item.image}
+                    alt={item.title}
+                    fill
+                    sizes="310px"
+                    className="pointer-events-none object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/15" />
+
+                  <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                    {item.badge ? (
+                      <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[0.58rem] font-extrabold tracking-wider text-sun uppercase backdrop-blur sm:text-[0.62rem]">
+                        {item.badge}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    {onToggleFavorite && (
+                      <button
+                        type="button"
+                        aria-label={isFav ? `Remove ${item.title} from saved` : `Save ${item.title}`}
+                        aria-pressed={isFav}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleFavorite(item.id);
+                        }}
+                        className={cn(
+                          "grid size-8 place-items-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur transition hover:scale-105",
+                          isFav && "border-rose-400 bg-rose-500 text-white",
+                        )}
+                      >
+                        <Heart className={cn("size-3.5", isFav && "fill-current")} />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="absolute inset-x-3.5 bottom-3.5 text-white sm:inset-x-4 sm:bottom-4">
+                    {item.meta && (
+                      <p className="font-mono text-[0.58rem] font-bold tracking-[0.14em] text-sun uppercase sm:text-[0.62rem]">
+                        {item.meta}
+                      </p>
+                    )}
+                    <h3 className="mt-0.5 font-display text-lg leading-tight font-extrabold sm:text-xl">{item.title}</h3>
+                    <p className="mt-0.5 line-clamp-1 text-[0.7rem] text-white/80 sm:text-xs">{item.subtitle}</p>
+                  </div>
                 </div>
-
-                <div className="absolute inset-x-4 bottom-4 text-white">
-                  {item.meta && (
-                    <p className="font-mono text-[0.62rem] font-bold tracking-[0.14em] text-sun uppercase">
-                      {item.meta}
-                    </p>
-                  )}
-                  <h3 className="mt-0.5 font-display text-xl leading-tight font-extrabold">{item.title}</h3>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-white/80">{item.subtitle}</p>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
         {/* Synchronized Active Bar + Controls */}

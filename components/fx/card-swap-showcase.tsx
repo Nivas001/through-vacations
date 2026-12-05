@@ -58,7 +58,7 @@ export function CardSwapShowcase({ trips, className }: { trips: SwapTrip[]; clas
 
   return (
     <section
-      className={cn("relative mt-16 overflow-hidden bg-[#101d37] py-16 text-white sm:mt-24 sm:py-24", className)}
+      className={cn("relative mt-14 overflow-hidden bg-[#101d37] py-10 text-white sm:mt-24 sm:py-24", className)}
       style={{
         background:
           "radial-gradient(ellipse at 49% 63%, #213e72 0%, transparent 62%), radial-gradient(ellipse at 78% 8%, rgba(40, 71, 135, 0.55) 0%, transparent 64%), #101d37",
@@ -74,22 +74,22 @@ export function CardSwapShowcase({ trips, className }: { trips: SwapTrip[]; clas
         }}
       />
 
-      <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+      <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-6 px-4 sm:gap-10 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
         {/* Left: Editorial Intro + Synced Active Trip Specs */}
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-[0.68rem] font-extrabold tracking-[0.16em] text-blue-100 uppercase">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[0.62rem] font-extrabold tracking-[0.16em] text-blue-100 uppercase sm:px-3.5 sm:text-[0.68rem]">
             <span className="size-1.5 rounded-full bg-sun" aria-hidden /> Signature escapes · 3D Deck
           </span>
-          <h2 className="mt-4 font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.025em] sm:text-5xl lg:text-[3.4rem]">
+          <h2 className="mt-3 font-display text-3xl leading-[1.02] font-extrabold tracking-[-0.025em] sm:mt-4 sm:text-5xl lg:text-[3.4rem]">
             Handpicked escapes,{" "}
             <span className="font-editorial-italic font-normal text-[#bad1ff]">ready to depart.</span>
           </h2>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-blue-100/80 sm:text-base">
+          <p className="mt-2 max-w-xl text-xs leading-relaxed text-blue-100/80 sm:mt-3 sm:text-base">
             Drag, fling, or tap the front card to shuffle through our flagship India and overseas holidays — live duration, flights, and pricing sync instantly.
           </p>
 
           {/* Region filter */}
-          <div className="mt-6 inline-flex flex-wrap gap-1.5 rounded-full border border-white/15 bg-white/8 p-1" role="group" aria-label="Filter signature holidays">
+          <div className="mt-4 inline-flex flex-wrap gap-1 rounded-full border border-white/15 bg-white/8 p-1 sm:mt-6 sm:gap-1.5" role="group" aria-label="Filter signature holidays">
             {(["All", "India", "International"] as const).map((r) => (
               <button
                 key={r}
@@ -100,7 +100,7 @@ export function CardSwapShowcase({ trips, className }: { trips: SwapTrip[]; clas
                   setActive(0);
                 }}
                 className={cn(
-                  "rounded-full px-3.5 py-1.5 text-xs font-bold transition",
+                  "rounded-full px-3 py-1 text-xs font-bold transition sm:px-3.5 sm:py-1.5",
                   region === r ? "bg-sun text-sun-foreground" : "text-blue-100/85 hover:bg-white/10",
                 )}
               >
@@ -109,8 +109,8 @@ export function CardSwapShowcase({ trips, className }: { trips: SwapTrip[]; clas
             ))}
           </div>
 
-          {/* Synced active trip panel */}
-          <div className="mt-6 rounded-2xl border border-white/15 bg-white/8 p-5 backdrop-blur-md" aria-live="polite">
+          {/* Synced active trip panel (compact on mobile since SwapDeckCard shows core details) */}
+          <div className="mt-4 hidden rounded-2xl border border-white/15 bg-white/8 p-5 backdrop-blur-md lg:block" aria-live="polite">
             <div className="flex flex-wrap items-center gap-2 font-mono text-[0.68rem] font-bold tracking-[0.14em] text-sun uppercase">
               <span>{current.region}</span>
               {current.code && (
@@ -148,7 +148,7 @@ export function CardSwapShowcase({ trips, className }: { trips: SwapTrip[]; clas
           </div>
 
           {/* Controls */}
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-5 sm:gap-3">
             <div className="flex items-center gap-2" role="group" aria-label="Shuffle holiday deck">
               <button
                 type="button"
@@ -194,13 +194,14 @@ export function CardSwapShowcase({ trips, className }: { trips: SwapTrip[]; clas
 
         {/* Right: Draggable 3D Card Swap Deck */}
         <div>
-          <div className="relative h-[370px] select-none sm:h-[430px]" style={{ perspective: "1200px", touchAction: "pan-y" }}>
+          <div
+            className="relative h-[285px] select-none [--swap-tx:10px] [--swap-ty:8px] sm:h-[430px] sm:[--swap-tx:18px] sm:[--swap-ty:12px]"
+            style={{ perspective: "1200px", touchAction: "pan-y" }}
+          >
             {visible.map((trip, i) => {
               const offset = (i - safeActive + visible.length) % visible.length;
               const isFront = offset === 0;
               const depth = Math.min(offset, 3);
-              const tx = depth * 18;
-              const ty = depth * 12;
               const tz = -depth * 64;
               const rot = depth === 0 ? 0 : depth % 2 === 1 ? 3 : -2.5;
               const sc = 1 - depth * 0.055;
@@ -212,7 +213,7 @@ export function CardSwapShowcase({ trips, className }: { trips: SwapTrip[]; clas
                   trip={trip}
                   isFront={isFront}
                   reduce={!!reduce}
-                  baseTransform={`translate3d(${tx}px, ${ty}px, ${tz}px) rotate(${rot}deg) scale(${sc})`}
+                  baseTransform={`translate3d(calc(var(--swap-tx) * ${depth}), calc(var(--swap-ty) * ${depth}), ${tz}px) rotate(${rot}deg) scale(${sc})`}
                   opacity={op}
                   zIndex={visible.length - offset}
                   onStep={step}
@@ -304,7 +305,7 @@ function SwapDeckCard({
       onPointerUp={onPointerUp}
       onPointerLeave={onPointerLeave}
       className={cn(
-        "group/card absolute inset-x-3 top-2 bottom-6 overflow-hidden rounded-[1.6rem] border border-white/25 bg-[#0c1733] shadow-[0_30px_60px_-24px_rgba(2,6,23,0.85)]",
+        "group/card absolute inset-x-5 top-1 bottom-4 overflow-hidden rounded-[1.45rem] border border-white/25 bg-[#0c1733] shadow-[0_30px_60px_-24px_rgba(2,6,23,0.85)] sm:inset-x-3 sm:top-2 sm:bottom-6 sm:rounded-[1.6rem]",
         !reduce && "transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
         isFront ? "cursor-grab active:cursor-grabbing" : "pointer-events-none",
       )}
