@@ -14,6 +14,8 @@ import {
   removePayment, requests, revokeAchievement, saveCmsCollection, saveDeparture, saveStoredPackages,
   saveTripMeta, saveUserProfile, toggleUserSaved, travelDb, updateRequestStatus,
 } from "@/lib/travel/db";
+import { captureServerEvent } from "@/lib/posthog-server";
+import { logServerEvent } from "@/lib/posthog-logger";
 import { runExpiredHoldCheck, type HoldMonitorEnv } from "@/lib/travel/hold-monitor";
 import { dispatchLeadNotifications, dispatchReviewSubmittedEmail, dispatchTripUpdateEmail } from "@/lib/travel/notify";
 import {
@@ -254,8 +256,27 @@ export async function POST(request: Request, { params }: Context) {
               ? `Hi Through Vacations! I just blocked ${seats} seat(s) for ${booking.row.packageTitle} (${booking.row.startDate}). Ref: ${booking.row.reference}. Traveller type: ${booking.row.travellerType ?? "Solo"}. Let's finalize details & payment!`
               : `Hi Through Vacations! I booked ${booking.row.packageTitle} starting ${booking.row.startDate} for ${seats} traveller(s) (${booking.row.travellerType ?? "Standard"}). Ref: ${booking.row.reference}.`,
           });
+          await captureServerEvent(request, userId, "booking_submitted", {
+            booking_type: isSeatHold ? "seat_hold" : "package_booking",
+            package_slug: booking.row.packageSlug,
+            departure_id: booking.departureId,
+            travellers: seats,
+            adults: booking.row.adults,
+            children: booking.row.children,
+            traveller_type: booking.row.travellerType ?? null,
+            estimate: booking.row.estimate,
+            branch: booking.row.branch,
+          });
+          logServerEvent("info", "Booking request created", {
+            booking_type: isSeatHold ? "seat_hold" : "package_booking",
+            package_slug: booking.row.packageSlug,
+            travellers: seats,
+          });
           return output(booking.row, 201);
         }
+        logServerEvent("warn", "Booking request not created: seats unavailable or duplicate submission", {
+          package_slug: booking.row.packageSlug,
+        });
         const saved = await previousSubmission(db, input.data.requestKey, userId, "booking");
         return saved ? output(saved.row) : error("This departure no longer has enough seats. Refresh to check the latest availability.", 409);
       }
@@ -278,6 +299,11 @@ export async function POST(request: Request, { params }: Context) {
             customerEmail: row.email || undefined,
             customerPhone: row.phone,
             summary: `${row.destinations} · ${row.travellers} travellers (${row.dates || "Flexible dates"})`,
+          });
+          await captureServerEvent(request, userId, "quote_requested", {
+            travellers: row.travellers,
+            branch: row.branch,
+            has_email: Boolean(row.email),
           });
           return output(row, 201);
         }
@@ -339,6 +365,11 @@ export async function POST(request: Request, { params }: Context) {
           bookingReference: ref,
           rating: input.data.rating,
           quote: input.data.quote,
+        });
+        await captureServerEvent(request, userId, "trip_review_submitted", {
+          rating: input.data.rating,
+          destination,
+          photo_count: input.data.photos?.length ?? 0,
         });
         return output({ ok: true, id: created.id, published: false }, 201);
       }
@@ -439,12 +470,20 @@ export async function POST(request: Request, { params }: Context) {
           bookingStatus,
           confirmedTotal: input.data.confirmedTotal,
         });
+        if (!payment) logServerEvent("warn", "Payment rejected: booking can no longer be confirmed", { request_kind: existing.kind });
         if (!payment) return error("This booking can no longer be confirmed from the payment form. Refresh and check its status and seat availability before recording the payment.", 409);
         if (bookingStatus) {
           const tid = await getRequestTravelerId(db, input.data.reference);
           if (tid) await evaluateAchievementsForUser(db, tid).catch((cause) => console.error("Could not update booking achievements", cause));
         }
         const updated = await getRequestByReference(db, input.data.reference, true);
+        await captureServerEvent(request, userId, "payment_recorded", {
+          amount: input.data.amount,
+          method: input.data.method,
+          booking_status: bookingStatus ?? null,
+          request_kind: existing.kind,
+        });
+        logServerEvent("info", "Payment recorded", { method: input.data.method, request_kind: existing.kind });
         return output({ payment, request: updated }, 201);
       }
       case "packages": {

@@ -4,6 +4,7 @@ import Script from "next/script";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { COMPANY, siteUrl } from "@/lib/site";
+import { PostHogIdentity } from "@/lib/auth/client";
 import { paletteScript } from "@/components/layout/appearance";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <Script id="palette" strategy="beforeInteractive">{paletteScript}</Script>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+          <PostHogIdentity />
           {children}
           <Toaster richColors position="top-center" />
         </ThemeProvider>

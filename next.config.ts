@@ -7,6 +7,10 @@ const development = process.env.NODE_ENV === "development";
 
 if (development) void initOpenNextCloudflareForDev({ remoteBindings: false });
 
+// Proxy PostHog through this origin, to the region in NEXT_PUBLIC_POSTHOG_HOST: us.i.posthog.com or eu.i.posthog.com.
+const posthogApiHost = new URL(process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com").hostname;
+const posthogAssetHost = posthogApiHost.replace(".i.posthog.com", "-assets.i.posthog.com");
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   // Next's prerendered bootstrap, next-themes, and paletteScript use inline script elements.
@@ -18,6 +22,8 @@ const contentSecurityPolicy = [
   "font-src 'self'",
   `connect-src 'self'${development ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
   "frame-src 'self' https://www.google.com",
+  // PostHog session replay runs its recorder in a blob: worker.
+  "worker-src 'self' blob:",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'none'",
@@ -42,6 +48,15 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+    ];
+  },
+  // Required to support PostHog trailing slash API requests.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      { source: "/ingest/static/:path*", destination: `https://${posthogAssetHost}/static/:path*` },
+      { source: "/ingest/array/:path*", destination: `https://${posthogAssetHost}/array/:path*` },
+      { source: "/ingest/:path*", destination: `https://${posthogApiHost}/:path*` },
     ];
   },
   async redirects() {

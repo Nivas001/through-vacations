@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import posthog from "posthog-js";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -14,6 +15,7 @@ export default function AdminError({
 }) {
   useEffect(() => {
     console.error("Admin dashboard error:", error);
+    posthog.captureException(error);
   }, [error]);
 
   return (
