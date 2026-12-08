@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import posthog from "posthog-js";
 import { useSession } from "@/lib/auth/client";
 import { postTravel, travelApi } from "@/lib/travel/client";
 
@@ -63,6 +64,7 @@ export function SavedProvider({ catalog, children }: { catalog: CatalogItem[]; c
   }, [userId]);
 
   const toggle = useCallback((slug: string) => {
+    posthog.capture("package_save_toggled", { package_slug: slug, action: saved.includes(slug) ? "unsave" : "save" });
     setSaved((cur) => {
       const next = cur.includes(slug) ? cur.filter((s) => s !== slug) : [...cur, slug];
       if (!userId) writeLocal(next);
@@ -77,7 +79,7 @@ export function SavedProvider({ catalog, children }: { catalog: CatalogItem[]; c
         })
         .catch(() => {});
     }
-  }, [userId]);
+  }, [userId, saved]);
 
   const value = useMemo<Ctx>(
     () => ({ saved, toggle, has: (s) => saved.includes(s), catalog, open, setOpen }),

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import posthog from "posthog-js";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/brand/link-button";
@@ -8,6 +9,7 @@ import { whatsappLink } from "@/lib/site";
 export default function SiteError({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    posthog.captureException(error);
   }, [error]);
   return (
     <section className="mx-auto grid min-h-[60vh] max-w-xl place-items-center px-4 text-center">

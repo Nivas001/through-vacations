@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import posthog from "posthog-js";
 import { ArrowLeft, ArrowRight, KeyRound, Loader2, Mail, RefreshCw, ShieldCheck, User } from "lucide-react";
 import { authClient, emailOtp, signIn } from "@/lib/auth/client";
 import { emailSchema } from "@/lib/validation";
@@ -128,6 +129,8 @@ export function AuthForm({
         await authClient.updateUser({ name: trimmedName }).catch(() => {});
       }
 
+      posthog.capture("user_signed_in", { method: "email_otp", mode });
+
       router.push(redirectTo);
       router.refresh();
     } catch {
@@ -169,6 +172,7 @@ export function AuthForm({
     setError("");
     setBusy(true);
     try {
+      posthog.capture("google_sign_in_started", { mode });
       await signIn.social({ provider: "google", callbackURL: redirectTo });
     } catch {
       setError("Could not start Google sign-in right now. Please use Email OTP below.");

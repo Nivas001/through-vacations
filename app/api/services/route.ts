@@ -4,6 +4,8 @@ import { indiaPhoneSchema, optionalIndiaPhoneSchema } from "@/lib/phone";
 import { branchForCity } from "@/lib/site";
 import { grantAchievement, travelDb } from "@/lib/travel/db";
 import { dispatchLeadNotifications } from "@/lib/travel/notify";
+import { captureServerEvent } from "@/lib/posthog-server";
+import { logServerEvent } from "@/lib/posthog-logger";
 import { safePhotoDataOrPath } from "@/lib/travel/schemas";
 import { isSafeTestimonialPhoto } from "@/lib/url-safety";
 
@@ -238,6 +240,7 @@ export async function POST(request: Request) {
         .prepare("INSERT OR IGNORE INTO travel_subscribers (id, email, created_at) VALUES (?, ?, ?)")
         .bind(crypto.randomUUID(), clean, new Date().toISOString())
         .run();
+      await captureServerEvent(request, null, "newsletter_subscribed");
       return out({ ok: true }, 200);
     }
 
@@ -253,6 +256,12 @@ export async function POST(request: Request) {
         .prepare("INSERT INTO travel_service_enquiries (id, reference, kind, status, branch, name, email, phone, summary, details, created_at) VALUES (?, ?, 'flight', 'new', ?, ?, ?, ?, ?, ?, ?)")
         .bind(id, ref, branchForCity(p.data.fromCity), p.data.name, p.data.email || "", p.data.phone, summary, JSON.stringify(p.data), createdAt)
         .run();
+      await captureServerEvent(request, null, "service_enquiry_submitted", {
+        enquiry_kind: "flight",
+        trip_type: p.data.tripType,
+        cabin: p.data.cabin,
+        passengers: p.data.passengers,
+      });
       await dispatchLeadNotifications({ kind: "flight", reference: ref, customerName: p.data.name, customerEmail: p.data.email || undefined, customerPhone: p.data.phone, summary });
       return out({ id, reference: ref, summary, createdAt }, 201);
     }
@@ -266,6 +275,11 @@ export async function POST(request: Request) {
         .prepare("INSERT INTO travel_service_enquiries (id, reference, kind, status, branch, name, email, phone, summary, details, created_at) VALUES (?, ?, 'passport', 'new', ?, ?, ?, ?, ?, ?, ?)")
         .bind(id, ref, branchForCity(p.data.city), p.data.name, p.data.email || "", p.data.phone, summary, JSON.stringify(p.data), createdAt)
         .run();
+      await captureServerEvent(request, null, "service_enquiry_submitted", {
+        enquiry_kind: "passport",
+        service_type: p.data.serviceType,
+        urgency: p.data.urgency,
+      });
       await dispatchLeadNotifications({ kind: "passport", reference: ref, customerName: p.data.name, customerEmail: p.data.email || undefined, customerPhone: p.data.phone, summary });
       return out({ id, reference: ref, summary, createdAt }, 201);
     }
@@ -279,6 +293,10 @@ export async function POST(request: Request) {
         .prepare("INSERT INTO travel_service_enquiries (id, reference, kind, status, branch, name, email, phone, summary, details, created_at) VALUES (?, ?, 'b2b', 'new', 'pondicherry', ?, ?, ?, ?, ?, ?)")
         .bind(id, ref, `${p.data.contactPerson} (${p.data.agencyName})`, p.data.email.toLowerCase(), p.data.phone, summary, JSON.stringify(p.data), createdAt)
         .run();
+      await captureServerEvent(request, null, "service_enquiry_submitted", {
+        enquiry_kind: "b2b",
+        passengers: p.data.passengers,
+      });
       await dispatchLeadNotifications({ kind: "b2b", reference: ref, customerName: `${p.data.contactPerson} (${p.data.agencyName})`, customerEmail: p.data.email.toLowerCase(), customerPhone: p.data.phone, summary });
       return out({ id, reference: ref, summary, createdAt }, 201);
     }
@@ -292,6 +310,10 @@ export async function POST(request: Request) {
         .prepare("INSERT INTO travel_service_enquiries (id, reference, kind, status, branch, name, email, phone, summary, details, created_at) VALUES (?, ?, 'contact', 'new', ?, ?, ?, ?, ?, ?, ?)")
         .bind(id, ref, p.data.branch ?? "pondicherry", p.data.name, p.data.email.toLowerCase(), p.data.phone, summary, JSON.stringify(p.data), createdAt)
         .run();
+      await captureServerEvent(request, null, "service_enquiry_submitted", {
+        enquiry_kind: "contact",
+        branch: p.data.branch ?? "pondicherry",
+      });
       await dispatchLeadNotifications({ kind: "contact", reference: ref, customerName: p.data.name, customerEmail: p.data.email.toLowerCase(), customerPhone: p.data.phone || undefined, summary });
       return out({ id, reference: ref, summary, createdAt }, 201);
     }
@@ -305,6 +327,10 @@ export async function POST(request: Request) {
         .prepare("INSERT INTO travel_service_enquiries (id, reference, kind, status, branch, name, email, phone, summary, details, created_at) VALUES (?, ?, 'callback', 'new', ?, ?, '', ?, ?, ?, ?)")
         .bind(id, ref, p.data.branch ?? "pondicherry", p.data.name, p.data.phone, summary, JSON.stringify(p.data), createdAt)
         .run();
+      await captureServerEvent(request, null, "service_enquiry_submitted", {
+        enquiry_kind: "callback",
+        branch: p.data.branch ?? "pondicherry",
+      });
       await dispatchLeadNotifications({ kind: "callback", reference: ref, customerName: p.data.name, customerPhone: p.data.phone, summary });
       return out({ id, reference: ref, summary, createdAt }, 201);
     }
@@ -312,6 +338,11 @@ export async function POST(request: Request) {
     return err("Unsupported service enquiry type.");
   } catch (cause) {
     console.error("POST /api/services failed", cause);
+    logServerEvent("error", "Service enquiry submission failed", {
+      route: "/api/services",
+      method: "POST",
+      error_type: cause instanceof Error ? cause.name : typeof cause,
+    });
     return err("Could not save your request right now. Please try again or reach us on WhatsApp.", 503);
   }
 }
