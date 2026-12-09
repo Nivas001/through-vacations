@@ -88,17 +88,17 @@ export function DeparturesTicker() {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="pointer-events-auto bg-[#0b0f22] font-mono text-[0.72rem] font-extrabold tracking-[0.06em] text-sun uppercase sm:text-[0.8rem]"
+      className="pointer-events-auto bg-[#0b0f22] font-mono text-[0.66rem] font-extrabold tracking-[0.05em] text-sun uppercase sm:text-[0.75rem] lg:text-[0.8rem]"
     >
-      <div className="mx-auto flex h-11 max-w-7xl items-center gap-2.5 px-3 sm:gap-3 sm:px-6">
+      <div className="mx-auto flex h-8 max-w-7xl items-center gap-2 px-2.5 sm:h-9 sm:gap-3 sm:px-6 lg:h-11">
         <span className="hidden items-center gap-1.5 text-[0.68rem] text-[#9aa3c7] md:inline-flex"><PlaneTakeoff className="size-4" />Departures</span>
-        <div key={n.id + i} className="board-row flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+        <div key={n.id + i} className="board-row flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           {date && (
-            <span className="flex shrink-0 gap-1.5">
+            <span className="flex shrink-0 gap-1">
               <span className="sr-only">{`${date[0]} ${date[1]}`}</span>
               <Flaps text={date[0]} />
               <Flaps text={date[1]} className="hidden sm:flex" />
-              <span aria-hidden className="rounded-[4px] bg-[#1a2042] px-[5px] py-[3px] leading-none sm:hidden">{date[1]}</span>
+              <span aria-hidden className="rounded-[4px] bg-[#1a2042] px-1 py-[2px] leading-none sm:hidden">{date[1]}</span>
             </span>
           )}
           <span className="truncate text-white">{n.title}</span>
@@ -111,18 +111,18 @@ export function DeparturesTicker() {
         )}
         {n.href && (
           external ? (
-            <a href={n.href} target="_blank" rel="noreferrer" className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-sun px-2.5 text-[0.68rem] text-sun-foreground transition hover:bg-white sm:h-8 sm:px-3 sm:text-[0.72rem]">{n.cta || "Book now"} <ArrowRight className="size-3.5" /></a>
+            <a href={n.href} target="_blank" rel="noreferrer" className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-sun px-2 text-[0.62rem] text-sun-foreground transition hover:bg-white sm:h-7 sm:px-2.5 sm:text-[0.68rem] lg:h-8 lg:px-3 lg:text-[0.72rem]">{n.cta || "Book now"} <ArrowRight className="size-3 sm:size-3.5" /></a>
           ) : (
-            <Link href={n.href} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-sun px-2.5 text-[0.68rem] text-sun-foreground transition hover:bg-white sm:h-8 sm:px-3 sm:text-[0.72rem]">{n.cta || "Book now"} <ArrowRight className="size-3.5" /></Link>
+            <Link href={n.href} className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-sun px-2 text-[0.62rem] text-sun-foreground transition hover:bg-white sm:h-7 sm:px-2.5 sm:text-[0.68rem] lg:h-8 lg:px-3 lg:text-[0.72rem]">{n.cta || "Book now"} <ArrowRight className="size-3 sm:size-3.5" /></Link>
           )
         )}
         <button
           type="button"
           aria-label="Hide these notices"
           onClick={() => { setDismissed(signature); try { sessionStorage.setItem(DISMISS, signature); } catch {} }}
-          className="grid size-7 shrink-0 place-items-center rounded-full text-[#9aa3c7] transition hover:bg-white/10 hover:text-white"
+          className="grid size-6 shrink-0 place-items-center rounded-full text-[#9aa3c7] transition hover:bg-white/10 hover:text-white lg:size-7"
         >
-          <X className="size-4" />
+          <X className="size-3.5 lg:size-4" />
         </button>
       </div>
     </div>

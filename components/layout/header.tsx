@@ -83,17 +83,17 @@ export function Header() {
 
   return (
     <>
-      <div className={cn("h-[calc(76px+var(--banner-h,0px))] lg:h-[calc(88px+var(--banner-h,0px))]", aboutHeader && "about-header-spacer")} aria-hidden />
+      <div className={cn("h-[calc(62px+var(--banner-h,0px))] sm:h-[calc(68px+var(--banner-h,0px))] lg:h-[calc(88px+var(--banner-h,0px))]", aboutHeader && "about-header-spacer")} aria-hidden />
       <header className={cn("pointer-events-none fixed inset-x-0 top-0 z-40 transition-transform duration-500 ease-out print:hidden", aboutHeader && "about-header")} style={scrolled ? { transform: "translateY(calc(-1 * var(--banner-h, 0px)))" } : undefined}>
         <div className="pointer-events-auto">
           <DeparturesTicker />
         </div>
-        <div className="py-2.5">
-          <div className="mx-auto max-w-7xl px-3 sm:px-6">
-            <LiquidGlass radius={18} bezel={14} strength={46} frost={7} refract={over} className={cn("nav-glass pointer-events-auto flex h-14 items-stretch lg:h-[68px]", !over && "lg-light")}>
+        <div className="py-1.5 sm:py-2 lg:py-2.5">
+          <div className="mx-auto max-w-7xl px-2.5 sm:px-6">
+            <LiquidGlass radius={18} bezel={14} strength={46} frost={7} refract={over} className={cn("nav-glass pointer-events-auto flex h-[50px] items-stretch sm:h-[54px] lg:h-[68px]", !over && "lg-light")}>
               {/* stub: who we are */}
-              <div className="flex w-[var(--notch-a)] shrink-0 items-center overflow-hidden pr-1.5 pl-2 min-[380px]:pr-3 min-[380px]:pl-2.5 lg:pl-4">
-                <Logo light={over} className="gap-1.5 [&_img]:size-7 [&_span:first-of-type>span:first-child]:text-[1.08rem] [&_span:first-of-type>span:last-child]:text-[0.46rem] [&_span:first-of-type>span:last-child]:tracking-[0.22em] min-[380px]:gap-2.5 min-[380px]:[&_img]:size-9 min-[380px]:[&_span:first-of-type>span:first-child]:text-[1.4rem] min-[380px]:[&_span:first-of-type>span:last-child]:text-[0.62rem] min-[380px]:[&_span:first-of-type>span:last-child]:tracking-[0.3em] lg:[&_img]:size-10 lg:[&_span:first-of-type>span:first-child]:text-[1.6rem] lg:[&_span:first-of-type>span:last-child]:text-[0.65rem] lg:[&_span:first-of-type>span:last-child]:tracking-[0.32em]" />
+              <div className="flex w-[var(--notch-a)] shrink-0 items-center overflow-hidden pr-1.5 pl-2 min-[380px]:pr-2.5 min-[380px]:pl-2.5 lg:pr-3 lg:pl-4">
+                <Logo light={over} className="gap-1.5 [&_img]:size-7 [&_span:first-of-type>span:first-child]:text-[1.05rem] [&_span:first-of-type>span:last-child]:text-[0.44rem] [&_span:first-of-type>span:last-child]:tracking-[0.2em] min-[380px]:gap-2 min-[380px]:[&_img]:size-8 min-[380px]:[&_span:first-of-type>span:first-child]:text-[1.28rem] min-[380px]:[&_span:first-of-type>span:last-child]:text-[0.55rem] min-[380px]:[&_span:first-of-type>span:last-child]:tracking-[0.26em] lg:gap-2.5 lg:[&_img]:size-10 lg:[&_span:first-of-type>span:first-child]:text-[1.6rem] lg:[&_span:first-of-type>span:last-child]:text-[0.65rem] lg:[&_span:first-of-type>span:last-child]:tracking-[0.32em]" />
               </div>
               <Perf over={over} />
 
@@ -126,25 +126,25 @@ export function Header() {
               </nav>
 
               {/* right utility icons: Favourite icon & Search icon */}
-              <div className={cn("ml-auto flex items-center gap-0.5 pr-1.5 transition-colors duration-300 lg:ml-0 lg:border-l lg:px-2.5", over ? "lg:border-white/30" : "lg:border-foreground/15")}>
+              <div className={cn("ml-auto flex items-center gap-0.5 pr-1 transition-colors duration-300 lg:ml-0 lg:border-l lg:px-2.5", over ? "lg:border-white/30" : "lg:border-foreground/15")}>
                 <button
                   type="button"
                   onClick={() => setOpen(true)}
                   aria-label={`Saved trips${saved.length ? ` (${saved.length})` : ""}`}
                   title="Favourites"
-                  className={cn("relative grid size-10 place-items-center rounded-full transition", over ? "text-white hover:bg-white/15" : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground")}
+                  className={cn("relative grid size-9 place-items-center rounded-full transition lg:size-10", over ? "text-white hover:bg-white/15" : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground")}
                 >
-                  <Heart className={cn("size-[1.1rem]", saved.length && "fill-rose-500 stroke-rose-500")} />
-                  {saved.length > 0 && <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.6rem] font-bold text-primary-foreground">{saved.length}</span>}
+                  <Heart className={cn("size-[1.05rem] lg:size-[1.1rem]", saved.length && "fill-rose-500 stroke-rose-500")} />
+                  {saved.length > 0 && <span className="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.58rem] font-bold text-primary-foreground">{saved.length}</span>}
                 </button>
                 <button
                   type="button"
                   onClick={openSearch}
                   aria-label="Search (Ctrl K)"
                   title="Search (Ctrl K)"
-                  className={cn("grid size-10 place-items-center rounded-full transition", over ? "text-white hover:bg-white/15" : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground")}
+                  className={cn("grid size-9 place-items-center rounded-full transition lg:size-10", over ? "text-white hover:bg-white/15" : "text-foreground/80 hover:bg-foreground/[.07] hover:text-foreground")}
                 >
-                  <Search className="size-[1.1rem]" />
+                  <Search className="size-[1.05rem] lg:size-[1.1rem]" />
                 </button>
               </div>
 
@@ -187,20 +187,20 @@ export function Header() {
               {/* phone and tablet: the yellow stub opens the menu */}
               <Perf over={over} className="lg:hidden" />
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-                <SheetTrigger render={<button type="button" className="nav-stub grid w-14 shrink-0 place-items-center rounded-r-[18px] text-sun-foreground lg:hidden" aria-label="Open menu" />}>
+                <SheetTrigger render={<button type="button" className="nav-stub grid w-12 shrink-0 place-items-center rounded-r-[18px] text-sun-foreground sm:w-14 lg:hidden" aria-label="Open menu" />}>
                   <Menu className="size-5" />
                 </SheetTrigger>
-                <SheetContent side="top" showCloseButton={false} className="grain h-dvh overflow-y-auto border-0 bg-primary p-6 text-white">
+                <SheetContent side="top" showCloseButton={false} className="grain h-dvh overflow-y-auto border-0 bg-primary p-4 pb-8 text-white sm:p-6">
                   <SheetTitle className="sr-only">Menu</SheetTitle>
                   <div className="flex items-center justify-between">
-                    <Logo light />
-                    <SheetClose render={<Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white" aria-label="Close menu" />}>
-                      <X className="size-6" />
+                    <Logo light className="[&_img]:size-8 [&_span:first-of-type>span:first-child]:text-lg" />
+                    <SheetClose render={<Button variant="ghost" size="icon" className="size-9 rounded-full bg-white/10 text-white hover:bg-white/20 hover:text-white" aria-label="Close menu" />}>
+                      <X className="size-5" />
                     </SheetClose>
                   </div>
 
                   {/* Mobile Boarding Pass Login / Account Drawer CTA */}
-                  <div className="mt-5">
+                  <div className="mt-3.5">
                     {isSignedIn ? (
                       <button
                         type="button"
@@ -208,60 +208,80 @@ export function Header() {
                           setMenuOpen(false);
                           setDrawerOpen(true);
                         }}
-                        className="flex w-full items-center justify-between rounded-2xl bg-sun px-5 py-4 text-left text-sun-foreground"
+                        className="flex w-full items-center justify-between rounded-2xl bg-sun px-4 py-3 text-left text-sun-foreground"
                       >
-                        <span>
-                          <span className="block font-mono text-[0.65rem] font-extrabold tracking-[0.2em] uppercase">
-                            ACCOUNT
-                          </span>
-                          <span className="block font-display text-2xl leading-tight font-extrabold">
-                            Hi, {firstName}
+                        <span className="flex items-center gap-2.5">
+                          <UserAvatar
+                            src={user?.image}
+                            name={user?.name || user?.email}
+                            className="size-8 rounded-full border border-sun-foreground/20 bg-sun-foreground text-sun"
+                            textClassName="text-xs"
+                          />
+                          <span>
+                            <span className="block font-mono text-[0.58rem] font-extrabold tracking-[0.2em] uppercase">
+                              ACCOUNT
+                            </span>
+                            <span className="block font-display text-lg leading-tight font-extrabold">
+                              Hi, {firstName}
+                            </span>
                           </span>
                         </span>
-                        <ArrowUpRight className="size-6" />
+                        <ArrowUpRight className="size-5" />
                       </button>
                     ) : (
                       <SheetClose
                         nativeButton={false}
                         render={<Link href={loginHref} />}
-                        className="flex items-center justify-between rounded-2xl bg-sun px-5 py-4 text-sun-foreground"
+                        className="flex items-center justify-between rounded-2xl bg-sun px-4 py-3 text-sun-foreground"
                       >
                         <span>
-                          <span className="block font-mono text-[0.65rem] font-extrabold tracking-[0.2em] uppercase">
+                          <span className="block font-mono text-[0.58rem] font-extrabold tracking-[0.2em] uppercase">
                             NEXT TRIP
                           </span>
-                          <span className="block font-display text-2xl leading-tight font-extrabold">
+                          <span className="block font-display text-lg leading-tight font-extrabold">
                             Login / Sign up
                           </span>
                         </span>
-                        <ArrowUpRight className="size-6" />
+                        <ArrowUpRight className="size-5" />
                       </SheetClose>
                     )}
                   </div>
 
-                  <nav aria-label="Mobile" className="mt-5 flex flex-col">
-                    {nav.map((n) => (
-                      <SheetClose key={n.href} nativeButton={false} render={<Link href={n.href} />} className="group flex items-center gap-4 border-b border-white/20 py-2.5">
-                        <Image src={n.img} alt="" width={64} height={64} className="size-12 rounded-xl object-cover" />
-                        <span className="flex-1">
-                          <span className="block font-display text-2xl leading-none font-extrabold group-hover:text-sun">{n.label}</span>
-                          <span className="serif-i text-sm text-white/70">{n.sub}</span>
-                        </span>
-                        <ArrowUpRight className="size-5 text-sun" />
-                      </SheetClose>
-                    ))}
+                  <nav aria-label="Mobile" className="mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {nav.map((n) => {
+                      const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
+                      return (
+                        <SheetClose
+                          key={n.href}
+                          nativeButton={false}
+                          render={<Link href={n.href} />}
+                          className={cn(
+                            "group flex items-center gap-2.5 rounded-xl border p-2 transition",
+                            active
+                              ? "border-sun/60 bg-white/15"
+                              : "border-white/15 bg-white/[0.06] hover:bg-white/12",
+                          )}
+                        >
+                          <Image src={n.img} alt="" width={44} height={44} className="size-10 shrink-0 rounded-lg object-cover" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-display text-sm leading-tight font-extrabold group-hover:text-sun">{n.label}</span>
+                            <span className="block truncate text-[0.68rem] text-white/70">{n.sub}</span>
+                          </span>
+                        </SheetClose>
+                      );
+                    })}
                   </nav>
 
-                  <div className="mt-5 rounded-2xl border border-white/20 bg-white/5 p-2">
-                    <p className="px-3 pt-2 pb-1 text-[0.65rem] font-extrabold tracking-[0.18em] text-sun uppercase">Upcoming events</p>
-                    <UpcomingList dark limit={4} onNavigate={() => setMenuOpen(false)} />
+                  <div className="mt-3.5 rounded-2xl border border-white/15 bg-white/[0.06] p-2">
+                    <p className="px-2.5 pt-1 pb-1 font-mono text-[0.6rem] font-extrabold tracking-[0.18em] text-sun uppercase">Upcoming events</p>
+                    <UpcomingList dark limit={2} onNavigate={() => setMenuOpen(false)} />
                   </div>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    <LinkButton href="/services" variant="sun" size="lg" className="h-12">Services we provide <ArrowUpRight /></LinkButton>
-                    <a href={contact.whatsapp()} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-white px-5 text-sm font-bold">WhatsApp</a>
-                    <a href={contact.tel} className="inline-flex h-12 items-center gap-2 px-2 text-sm text-white/80"><Phone className="size-4" />{contact.settings.phone}</a>
+                  <div className="mt-3.5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                    <LinkButton href="/services" variant="sun" size="sm" className="h-10 w-full justify-center text-xs sm:w-auto sm:px-4">Services <ArrowUpRight className="size-3.5" /></LinkButton>
+                    <a href={contact.whatsapp()} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center rounded-full border border-white/40 bg-white/10 px-4 text-xs font-bold">WhatsApp</a>
+                    <a href={contact.tel} className="col-span-2 inline-flex h-9 items-center justify-center gap-2 text-xs text-white/85 sm:col-span-1 sm:justify-start sm:px-2"><Phone className="size-3.5" />{contact.settings.phone}</a>
                   </div>
-                  <Appearance className="mt-6 border-t border-white/20 pt-5" />
+                  <Appearance className="mt-4 border-t border-white/15 pt-4" />
                 </SheetContent>
               </Sheet>
             </LiquidGlass>
@@ -269,9 +289,9 @@ export function Header() {
         </div>
       </header>
 
-      {/* phone: floating liquid tab bar */}
-      <nav aria-label="Quick" className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 lg:hidden print:hidden">
-        <ul className="liquid pointer-events-auto flex w-full max-w-sm items-center justify-between rounded-full p-1.5">
+      {/* phone & tablet: sleek floating liquid tab bar */}
+      <nav aria-label="Quick" className="pointer-events-none fixed inset-x-0 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:hidden print:hidden">
+        <ul className="liquid pointer-events-auto flex w-full max-w-[356px] items-center justify-between gap-0.5 rounded-full p-1 shadow-[0_14px_34px_-10px_rgba(3,5,30,0.45)]">
           {mobileQuick.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? path === "/" : path.startsWith(href.split("?")[0]);
             if (isSignedIn && href === "/profile") {
@@ -282,12 +302,12 @@ export function Header() {
                     onClick={() => setDrawerOpen(true)}
                     aria-expanded={drawerOpen}
                     className={cn(
-                      "flex h-12 w-full flex-col items-center justify-center rounded-full text-[0.6rem] font-bold tracking-wide transition-colors",
-                      active || drawerOpen ? "bg-primary text-primary-foreground" : "text-foreground/70",
+                      "flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-full text-[0.58rem] font-bold tracking-wide transition-colors",
+                      active || drawerOpen ? "bg-primary text-primary-foreground shadow-xs" : "text-foreground/75",
                     )}
                   >
-                    <Icon className="size-[1.15rem]" />
-                    <span className="max-w-[56px] truncate">{label}</span>
+                    <Icon className="size-[1.05rem]" />
+                    <span className="max-w-[54px] truncate leading-none">{label}</span>
                   </button>
                 </li>
               );
@@ -298,12 +318,12 @@ export function Header() {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-12 flex-col items-center justify-center rounded-full text-[0.6rem] font-bold tracking-wide transition-colors",
-                    active ? "bg-primary text-primary-foreground" : "text-foreground/70",
+                    "flex h-11 flex-col items-center justify-center gap-0.5 rounded-full text-[0.58rem] font-bold tracking-wide transition-colors",
+                    active ? "bg-primary text-primary-foreground shadow-xs" : "text-foreground/75",
                   )}
                 >
-                  <Icon className="size-[1.15rem]" />
-                  <span className="max-w-[56px] truncate">{label}</span>
+                  <Icon className="size-[1.05rem]" />
+                  <span className="max-w-[54px] truncate leading-none">{label}</span>
                 </Link>
               </li>
             );

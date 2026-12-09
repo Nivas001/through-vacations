@@ -30,7 +30,7 @@ const error = (message: string, status = 400) => output({ error: message }, stat
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
 const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "send-invoice", "customers", "inbox", "reply", "hold-check"];
-const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings"];
+const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings", "theme"];
 
 function isCmsKey(v: string | null): v is CmsKey {
   return Boolean(v && CMS_KEYS.includes(v as CmsKey));
@@ -144,7 +144,11 @@ export async function GET(request: Request, { params }: Context) {
       if (!isCmsKey(key)) return error("Invalid CMS collection key.");
       const data = await getCmsCollection(await travelDb(), key);
       const team = await isTeamMember((await getServerSession())?.user);
-      return output({ key, data: team ? data : filterPublicCms(key, data) });
+      return output({
+        key,
+        data: team ? data : filterPublicCms(key, data),
+        ...(key === "theme" ? { isAdmin: team } : {}),
+      });
     }
 
     const session = await getServerSession();

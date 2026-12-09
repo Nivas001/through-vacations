@@ -70,36 +70,36 @@ export function BoardingPassCta() {
   const activeRoute = FLAP_ROUTES[routeIdx];
 
   return (
-    <section className="mx-auto mt-28 max-w-6xl px-4 sm:px-6" aria-labelledby="pass-title">
+    <section className="mx-auto mt-8 max-w-6xl px-3.5 sm:mt-16 sm:px-6 lg:mt-28" aria-labelledby="pass-title">
       <div className="relative">
         <div className="pointer-events-none absolute -inset-y-6 inset-x-0 -z-10 rounded-[3rem] bg-[radial-gradient(circle_at_30%_20%,rgb(255_210_63/.35),transparent_60%)] blur-2xl sm:-inset-6" />
-        <div className="ticket grid grid-cols-1 overflow-hidden rounded-[1.75rem] bg-primary text-white shadow-[0_30px_60px_-30px_rgb(10_26_122/.7)] md:grid-cols-[1fr_auto]">
-          <div className="grain relative p-7 sm:p-10">
-            <div className="flex items-center justify-between gap-3 text-xs font-bold tracking-[0.25em] uppercase">
+        <div className="ticket grid grid-cols-1 overflow-hidden rounded-[1.45rem] bg-primary text-white shadow-[0_30px_60px_-30px_rgb(10_26_122/.7)] sm:rounded-[1.75rem] md:grid-cols-[1fr_auto]">
+          <div className="grain relative p-4 sm:p-7 lg:p-10">
+            <div className="flex items-center justify-between gap-3 text-[0.62rem] font-bold tracking-[0.22em] uppercase lg:text-xs lg:tracking-[0.25em]">
               <span>Through Vacations</span>
               <span className="text-sun">Boarding pass</span>
             </div>
 
-            <div className="mt-8 flex items-center gap-4">
+            <div className="mt-4 flex items-center gap-3 sm:mt-6 sm:gap-4 lg:mt-8">
               <div>
-                <p className="text-xs text-white/60">From</p>
-                <p className="font-display text-4xl leading-none font-extrabold sm:text-6xl">YOU</p>
+                <p className="text-[0.65rem] text-white/60 lg:text-xs">From</p>
+                <p className="font-display text-3xl leading-none font-extrabold sm:text-5xl lg:text-6xl">YOU</p>
               </div>
               <div className="relative flex-1 border-t-2 border-dashed border-white/40">
-                <Plane className="absolute -top-3 left-1/2 size-6 -translate-x-1/2 rotate-45 text-sun" />
+                <Plane className="absolute -top-2.5 left-1/2 size-5 -translate-x-1/2 rotate-45 text-sun lg:-top-3 lg:size-6" />
               </div>
               <div className="text-right">
-                <p className="text-xs text-white/60">Tap to spin</p>
+                <p className="text-[0.65rem] text-white/60 lg:text-xs">Tap to spin</p>
                 <button
                   type="button"
                   onClick={() => spinTo(routeIdx + 1)}
                   aria-label={`Destination code ${activeRoute.code}. Click to cycle destination.`}
-                  className="mt-1 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sun"
+                  className="mt-0.5 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sun lg:mt-1"
                 >
                   {displayCode.split("").map((ch, i) => (
                     <span
                       key={i}
-                      className="relative grid h-12 w-10 place-items-center rounded-lg border border-white/25 bg-ink/45 font-display text-3xl leading-none font-extrabold text-sun tabular-nums shadow-inner sm:h-14 sm:w-12 sm:text-4xl"
+                      className="relative grid h-9 w-8 place-items-center rounded-lg border border-white/25 bg-ink/45 font-display text-2xl leading-none font-extrabold text-sun tabular-nums shadow-inner sm:h-12 sm:w-10 sm:text-3xl lg:h-14 lg:w-12 lg:text-4xl"
                     >
                       {ch}
                       <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-ink/60" />
@@ -109,7 +109,7 @@ export function BoardingPassCta() {
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-100/90">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[0.72rem] text-blue-100/90 lg:mt-3 lg:text-xs">
               <span className="font-semibold">{activeRoute.label}</span>
               <button
                 type="button"
@@ -120,11 +120,11 @@ export function BoardingPassCta() {
               </button>
             </div>
 
-            <h2 id="pass-title" className="mt-6 max-w-xl text-3xl leading-[1.05] font-extrabold sm:text-5xl">
+            <h2 id="pass-title" className="mt-3.5 max-w-xl text-2xl leading-[1.06] font-extrabold sm:mt-5 sm:text-4xl lg:mt-6 lg:text-5xl lg:leading-[1.05]">
               Tell us where you want to go.
             </h2>
 
-            <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-white/20 pt-5 text-sm sm:max-w-md">
+            <dl className="mt-3.5 hidden grid-cols-3 gap-4 border-t border-white/20 pt-4 text-sm sm:grid sm:max-w-md lg:mt-6 lg:pt-5">
               <div>
                 <dt className="text-[0.65rem] tracking-widest text-white/60 uppercase">Gate</dt>
                 <dd className="font-bold">WhatsApp</dd>
@@ -139,13 +139,13 @@ export function BoardingPassCta() {
               </div>
             </dl>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-3 lg:mt-8">
               <Magnet>
                 <Link
                   href="/upcoming"
-                  className="inline-flex h-12 items-center gap-2 rounded-full bg-sun px-7 text-base font-bold text-sun-foreground transition hover:bg-white"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full bg-sun px-4 text-xs font-extrabold text-sun-foreground transition hover:bg-white sm:h-11 sm:px-6 sm:text-sm lg:h-12 lg:gap-2 lg:px-7 lg:text-base lg:font-bold"
                 >
-                  Upcoming events <ArrowUpRight className="size-5" />
+                  Upcoming events <ArrowUpRight className="size-4 lg:size-5" />
                 </Link>
               </Magnet>
               <Magnet>
@@ -153,18 +153,18 @@ export function BoardingPassCta() {
                   href={whatsappLink(`Hi Through Vacations! I saw ${activeRoute.label} on your boarding pass and would love to plan a trip.`)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-white px-6 text-base font-bold transition hover:bg-white hover:text-primary"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-white px-4 text-xs font-bold transition hover:bg-white hover:text-primary sm:h-11 sm:px-5 sm:text-sm lg:h-12 lg:gap-2 lg:px-6 lg:text-base"
                 >
-                  <MessageCircle className="size-5" /> WhatsApp us
+                  <MessageCircle className="size-4 lg:size-5" /> WhatsApp
                 </a>
               </Magnet>
-              <CallbackButton className="text-sm font-bold underline decoration-2 underline-offset-4 hover:text-sun">
+              <CallbackButton className="text-xs font-bold underline decoration-2 underline-offset-4 hover:text-sun lg:text-sm">
                 Or ask for a call back
               </CallbackButton>
             </div>
           </div>
 
-          <div className="ticket-divider flex flex-row items-center justify-between gap-4 p-6 md:w-52 md:flex-col md:justify-center md:p-8">
+          <div className="ticket-divider hidden flex-row items-center justify-between gap-4 p-6 md:flex md:w-52 md:flex-col md:justify-center md:p-8">
             <div className="text-center">
               <p className="text-[0.65rem] font-bold tracking-widest uppercase opacity-70">Flight</p>
               <p className="font-display text-3xl font-extrabold">TV 001</p>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Check } from "lucide-react";
 import { getPackage } from "@/lib/data/packages";
 import { QuoteForm } from "@/components/plan/quote-form";
+import { BoardingPassCta } from "@/components/home/boarding-pass-cta";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtMap } from "@/components/illustrations";
 
@@ -34,6 +35,9 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
           ))}
           <p className="pt-2 text-xs text-muted-foreground">Response times are indicative. Availability and prices are confirmed in your quote.</p>
         </aside>
+      </div>
+      <div className="pb-8 sm:pb-12">
+        <BoardingPassCta />
       </div>
     </>
   );

@@ -42,7 +42,7 @@ export function BounceCards({ items, className }: { items: BounceCardItem[]; cla
   const reduce = useReducedMotion();
 
   return (
-    <div className={cn("mt-6 sm:mt-8", className)}>
+    <div className={cn("mt-4 sm:mt-6 lg:mt-8", className)}>
       {/* Mobile & tablet: clean horizontal swipe rail */}
       <div className="lg:hidden">
         <SwipeRail label="Ways to travel" hint="Swipe styles">
@@ -52,19 +52,19 @@ export function BounceCards({ items, className }: { items: BounceCardItem[]; cla
               <Link
                 key={item.badge}
                 href={item.href}
-                className="group relative flex min-h-[250px] w-[72vw] max-w-[270px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[1.45rem] border-2 border-white/80 bg-ink p-4 text-white shadow-lg dark:border-white/15"
+                className="group relative flex min-h-[210px] w-[66vw] max-w-[245px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[1.3rem] border-2 border-white/80 bg-ink p-3.5 text-white shadow-lg dark:border-white/15"
               >
-                <Image src={item.image} alt={item.title} fill sizes="75vw" className="object-cover transition duration-700 group-hover:scale-105" />
+                <Image src={item.image} alt={item.title} fill sizes="70vw" className="object-cover transition duration-700 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/35 to-black/20" />
-                <span className="relative inline-flex w-fit items-center gap-1 rounded-full bg-sun px-2.5 py-0.5 text-[0.62rem] font-extrabold tracking-wider text-sun-foreground uppercase">
-                  <Icon className="size-3" /> {item.badge}
+                <span className="relative inline-flex w-fit items-center gap-1 rounded-full bg-sun px-2 py-0.5 text-[0.58rem] font-extrabold tracking-wider text-sun-foreground uppercase">
+                  <Icon className="size-2.5" /> {item.badge}
                 </span>
                 <div className="relative mt-auto">
-                  <h3 className="font-display text-lg leading-tight font-extrabold">{item.title}</h3>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/80">{item.desc}</p>
-                  <div className="mt-3 flex items-center justify-between text-xs font-extrabold text-sun">
+                  <h3 className="font-display text-base leading-tight font-extrabold">{item.title}</h3>
+                  <p className="mt-0.5 line-clamp-2 text-[0.7rem] leading-snug text-white/80">{item.desc}</p>
+                  <div className="mt-2.5 flex items-center justify-between text-[0.7rem] font-extrabold text-sun">
                     <span>{item.meta}</span>
-                    <span className="inline-flex items-center gap-1">Explore <ArrowUpRight className="size-3.5" /></span>
+                    <span className="inline-flex items-center gap-0.5">Explore <ArrowUpRight className="size-3" /></span>
                   </div>
                 </div>
               </Link>

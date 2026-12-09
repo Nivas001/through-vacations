@@ -44,7 +44,16 @@
   .bh-scene[data-visible="false"] .bh-map-route { stroke-dashoffset: 1; }
   .bh-scene[data-visible="true"] .bh-map-route { animation: bh-route-draw 1.3s ease-out .45s both; }
 }
-@media (max-width: 900px) { .bh-scene { grid-template-columns: 1fr; } .bh-copy { min-height: 570px; padding: 60px clamp(24px, 6vw, 60px); } .bh-visual { min-height: 440px; } .bh-map-sheet { top: 10%; left: 15%; width: min(55%, 350px); } .bh-details-card { right: 12%; bottom: 13%; } }
-@media (max-width: 600px) { .bh-copy { min-height: 540px; padding-block: 58px; } .bh-statement { font-size: clamp(2.65rem, 10vw, 3.8rem); } .bh-visual { min-height: 420px; } .bh-map-sheet { top: 13%; left: 8%; width: 64%; border-width: 7px; } .bh-details-card { right: 6%; bottom: 13%; width: 57%; } .bh-visual-topline { top: 22px; right: 23px; left: 23px; } .bh-visual-bottomline { right: 23px; bottom: 19px; left: 23px; } }
-@media (max-width: 390px) { .bh-statement { font-size: clamp(2.25rem, 10vw, 2.65rem); } }
+@media (max-width: 1023px) {
+  .bh-scene { min-height: auto; grid-template-columns: 1fr; margin: 12px 12px 0; border-radius: 1.25rem; }
+  .bh-copy { min-height: auto; padding: 22px 18px 24px; }
+  .bh-kicker { margin-bottom: 12px; font-size: .62rem; }
+  .bh-statement { font-size: clamp(1.5rem, 6.2vw, 2.35rem); line-height: 1.12; letter-spacing: -.035em; }
+  .bh-description { margin-top: 12px; font-size: .84rem; line-height: 1.5; }
+  .bh-cta { min-height: 38px; margin-top: 14px; padding: 8px 16px; font-size: .78rem; gap: 8px; }
+  .bh-visual { display: none; }
+}
+@media (max-width: 390px) {
+  .bh-statement { font-size: clamp(1.35rem, 6.4vw, 1.6rem); }
+}
 @media (prefers-reduced-motion: reduce) { .bh-cta { transition: none; } .bh-cta:hover { transform: none; } .bh-map-route { stroke-dashoffset: 0; } }

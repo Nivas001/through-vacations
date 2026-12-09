@@ -16,10 +16,11 @@ import type { CmsKey, GalleryPhoto } from "@/lib/travel/types";
 import type { Announcement, FaqItem, Offer, SiteSettings, TravelPackage } from "@/lib/types";
 import { Land, RiseTitle, Segmented } from "./corbel/primitives";
 import { FloatingBannerCms } from "./floating-banner-cms";
+import { ThemeControlDesk } from "./theme-control-desk";
 import { useTravelFeed } from "./use-travel-feed";
 
-type SubTab = "banner" | "settings" | "announcement" | "offers" | "faqs" | "gallery";
-const SUB_TABS: SubTab[] = ["banner", "settings", "announcement", "offers", "faqs", "gallery"];
+type SubTab = "banner" | "theme" | "settings" | "announcement" | "offers" | "faqs" | "gallery";
+const SUB_TABS: SubTab[] = ["banner", "theme", "settings", "announcement", "offers", "faqs", "gallery"];
 
 export function SiteCmsDesk({ packages }: { packages: TravelPackage[] }) {
   const router = useRouter();
@@ -31,6 +32,7 @@ export function SiteCmsDesk({ packages }: { packages: TravelPackage[] }) {
   };
   const tabs: { id: SubTab; label: string }[] = [
     { id: "banner", label: "Floating Banner" },
+    { id: "theme", label: "Website Theme" },
     { id: "settings", label: "Contact & Settings" },
     { id: "announcement", label: "Top Ticker" },
     { id: "offers", label: "Seasonal Offers" },
@@ -55,6 +57,7 @@ export function SiteCmsDesk({ packages }: { packages: TravelPackage[] }) {
       </Land>
 
       {sub === "banner" && <FloatingBannerCms packages={packages} />}
+      {sub === "theme" && <ThemeControlDesk embedded />}
       {sub === "settings" && <SettingsCms />}
       {sub === "announcement" && <AnnouncementCms />}
       {sub === "offers" && <OffersCms packages={packages} />}

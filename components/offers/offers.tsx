@@ -134,22 +134,22 @@ export function OffersStrip() {
   if (!hydrated) return <CardGridSkeleton label="Loading offers…" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6" />;
   if (!offers.length) return null;
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24" aria-label="Current offers">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section className="mx-auto max-w-7xl px-3.5 pt-9 sm:px-6 sm:pt-14 lg:pt-24" aria-label="Current offers">
+      <div className="flex flex-wrap items-end justify-between gap-2.5 lg:gap-4">
         <div>
-          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-sun px-3 py-1 text-[0.65rem] font-bold tracking-[0.18em] text-sun-foreground uppercase sm:mb-4 sm:px-3.5 sm:py-1.5 sm:text-[0.7rem]"><Tag className="size-3.5" /> Offers</p>
-          <h2 className="text-3xl leading-[1.02] font-extrabold sm:text-5xl lg:text-6xl">Deals <span className="accent-word text-brand">worth</span> packing for</h2>
+          <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-sun px-2.5 py-0.5 text-[0.58rem] font-bold tracking-[0.16em] text-sun-foreground uppercase sm:mb-3 sm:px-3 sm:py-1 sm:text-[0.65rem] lg:mb-4 lg:gap-2 lg:px-3.5 lg:py-1.5 lg:text-[0.7rem] lg:tracking-[0.18em]"><Tag className="size-3 lg:size-3.5" /> Offers</p>
+          <h2 className="text-[1.6rem] leading-[1.05] font-extrabold sm:text-4xl lg:text-6xl lg:leading-[1.02]">Deals <span className="accent-word text-brand">worth</span> packing for</h2>
         </div>
-        <Link href="/offers" className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-foreground px-5 text-xs font-bold transition hover:bg-foreground hover:text-background sm:h-11 sm:px-6 sm:text-sm">All offers <ArrowUpRight className="size-4" /></Link>
+        <Link href="/offers" className="inline-flex h-8 items-center gap-1.5 rounded-full border-2 border-foreground px-3.5 text-[0.72rem] font-bold transition hover:bg-foreground hover:text-background sm:h-10 sm:gap-2 sm:px-5 sm:text-xs lg:h-11 lg:px-6 lg:text-sm">All offers <ArrowUpRight className="size-3.5 lg:size-4" /></Link>
       </div>
       <SwipeRail
         label="Current offers"
-        className="mt-6 sm:mt-8"
+        className="mt-4 sm:mt-6 lg:mt-8"
         hint="Swipe deals"
         desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible lg:grid-cols-3"
       >
         {offers.slice(0, 6).map(({ o, p }) => (
-          <div key={o.id} className="w-[74vw] max-w-[290px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+          <div key={o.id} className="w-[74vw] max-w-[270px] shrink-0 snap-start sm:w-auto sm:max-w-none">
             <OfferCard o={o} p={p} compact />
           </div>
         ))}

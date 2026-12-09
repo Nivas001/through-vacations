@@ -42,11 +42,13 @@ export function HeroSearch({ destinations }: { destinations: string[] }) {
 
   return (
     <LiquidGlass className="glass-rise">
-      <form onSubmit={go} data-lit={lit} onPointerLeave={() => setLit(false)} className="grid gap-1.5 p-2 sm:grid-cols-3 sm:gap-2 sm:p-2.5 lg:grid-cols-[1.15fr_1fr_1fr_auto]">
+      <form onSubmit={go} data-lit={lit} onPointerLeave={() => setLit(false)} className="grid grid-cols-2 gap-1.5 p-1.5 sm:grid-cols-3 sm:gap-2 sm:p-2.5 lg:grid-cols-[1.15fr_1fr_1fr_auto]">
         {fields.map((f, k) => (
-          <Field key={f.label} {...f} hot={hot === k} onHot={() => { setHot(k); setLit(true); }} />
+          <div key={f.label} className={k === 0 ? "col-span-2 sm:col-span-1" : undefined}>
+            <Field {...f} hot={hot === k} onHot={() => { setHot(k); setLit(true); }} />
+          </div>
         ))}
-        <Button type="submit" variant="sun" size="lg" className="glass-go h-12 rounded-[14px] px-8 text-sm font-bold sm:col-span-3 sm:h-14 sm:rounded-[18px] sm:text-base lg:col-span-1 lg:h-auto">
+        <Button type="submit" variant="sun" size="lg" className="glass-go col-span-2 h-11 rounded-[13px] px-6 text-xs font-extrabold sm:col-span-3 sm:h-12 sm:rounded-[18px] sm:text-sm lg:col-span-1 lg:h-auto lg:px-8 lg:text-base lg:font-bold">
           Find trips <ArrowUpRight />
         </Button>
       </form>
@@ -60,10 +62,10 @@ function Field({ icon, label, value, onChange, items, hot, onHot }: { icon: Reac
     <Select value={value} onValueChange={(v) => onChange(v ?? "")} items={items} modal={false}>
       <SelectTrigger aria-label={label} onPointerEnter={onHot} onFocus={onHot} className="glass-field group">
         {hot && <motion.span layoutId="hero-lens" aria-hidden className="glass-lens" transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 30, mass: 0.9 }} />}
-        <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-sun ring-1 ring-white/30 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 group-data-[popup-open]:scale-110">{icon}</span>
+        <span className="relative grid size-7 shrink-0 place-items-center rounded-full bg-white/15 text-sun ring-1 ring-white/30 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 group-data-[popup-open]:scale-110 sm:size-9">{icon}</span>
         <span className="relative flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-          <span className="text-[0.66rem] font-bold tracking-[0.16em] text-white/85 uppercase">{label}</span>
-          <SelectValue className="block truncate text-[0.95rem] leading-tight font-semibold text-white" />
+          <span className="text-[0.58rem] font-bold tracking-[0.14em] text-white/80 uppercase sm:text-[0.66rem] sm:tracking-[0.16em] sm:text-white/85">{label}</span>
+          <SelectValue className="block truncate text-[0.82rem] leading-tight font-semibold text-white sm:text-[0.95rem]" />
         </span>
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} align="start" sideOffset={10} data-lenis-prevent className="glass-pop w-auto min-w-(--anchor-width) p-1.5">

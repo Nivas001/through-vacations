@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getPackages } from "@/lib/data/packages";
 import { PackageBrowser } from "@/components/packages/package-browser";
 import { RecentlyViewed } from "@/components/packages/recently-viewed";
+import { LiveDestinationRail } from "@/components/home/live-sections";
 import { PageIntro } from "@/components/layout/page-intro";
 
 export const metadata: Metadata = { title: "Holidays" };
@@ -43,6 +44,9 @@ export default async function PackagesPage() {
       <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
         <RecentlyViewed className="mb-10" />
         <PackageBrowser packages={packages} />
+      </div>
+      <div className="hidden pb-12 lg:block">
+        <LiveDestinationRail />
       </div>
     </>
   );

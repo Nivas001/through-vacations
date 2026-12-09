@@ -642,6 +642,230 @@
 }
 
 /* Universal Corbel glass harmonization for all 14 admin desks */
+/* Liquid Glass Pill Navbar & Floating Capsules */
+.cb-liquid-pill {
+  color: var(--cb-text);
+  transition: box-shadow 0.28s ease, background-color 0.28s ease, transform 0.28s ease;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--cb-line-2) 72%, transparent),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(20, 32, 42, 0.05),
+    0 18px 42px -18px rgba(15, 28, 42, 0.26),
+    0 3px 10px -2px rgba(15, 28, 42, 0.07);
+}
+
+.cb-liquid-pill > .lg-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.56) 55%,
+    rgba(255, 255, 255, 0.68) 100%
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(1.85);
+  backdrop-filter: blur(22px) saturate(1.85);
+  transition: background 0.28s ease;
+}
+
+.cb-liquid-pill > .lg-rim {
+  opacity: 0.95;
+}
+
+.cb-liquid-pill[data-scrolled="true"] {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--cb-line-2) 92%, transparent),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(20, 32, 42, 0.06),
+    0 22px 50px -18px rgba(15, 28, 42, 0.34),
+    0 4px 12px -2px rgba(15, 28, 42, 0.09);
+}
+
+.cb-liquid-pill[data-scrolled="true"] > .lg-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.72) 55%,
+    rgba(255, 255, 255, 0.82) 100%
+  );
+}
+
+.cb[data-theme="dark"] .cb-liquid-pill {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    0 22px 52px -16px rgba(0, 0, 0, 0.78),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.cb[data-theme="dark"] .cb-liquid-pill > .lg-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(30, 38, 46, 0.72) 0%,
+    rgba(18, 24, 30, 0.62) 55%,
+    rgba(22, 30, 38, 0.74) 100%
+  );
+}
+
+.cb[data-theme="dark"] .cb-liquid-pill > .lg-rim {
+  opacity: 0.42;
+}
+
+.cb[data-theme="dark"] .cb-liquid-pill[data-scrolled="true"] > .lg-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(26, 34, 42, 0.86) 0%,
+    rgba(16, 22, 28, 0.8) 55%,
+    rgba(20, 27, 34, 0.88) 100%
+  );
+}
+
+.cb[data-palette="mono"][data-theme="dark"] .cb-liquid-pill > .lg-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(32, 32, 32, 0.76) 0%,
+    rgba(18, 18, 18, 0.66) 55%,
+    rgba(24, 24, 24, 0.78) 100%
+  );
+}
+
+.cb[data-palette="mono"][data-theme="dark"] .cb-liquid-pill[data-scrolled="true"] > .lg-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 28, 28, 0.88) 0%,
+    rgba(16, 16, 16, 0.82) 55%,
+    rgba(22, 22, 22, 0.9) 100%
+  );
+}
+
+/* Secondary centered liquid glass sub-section capsule */
+.cb-liquid-subpill {
+  position: relative;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.5) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(1.75);
+  backdrop-filter: blur(20px) saturate(1.75);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--cb-line-2) 65%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 12px 30px -16px rgba(15, 28, 42, 0.24),
+    0 2px 6px -1px rgba(15, 28, 42, 0.06);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.cb-liquid-subpill[data-scrolled="true"] {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(255, 255, 255, 0.68) 100%
+  );
+}
+
+.cb[data-theme="dark"] .cb-liquid-subpill {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 36, 44, 0.66) 0%,
+    rgba(16, 22, 28, 0.58) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 14px 34px -14px rgba(0, 0, 0, 0.72);
+}
+
+.cb[data-theme="dark"] .cb-liquid-subpill[data-scrolled="true"] {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 31, 38, 0.84) 0%,
+    rgba(14, 20, 26, 0.78) 100%
+  );
+}
+
+.cb[data-palette="mono"][data-theme="dark"] .cb-liquid-subpill {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 28, 28, 0.72) 0%,
+    rgba(16, 16, 16, 0.64) 100%
+  );
+}
+
+/* Recessed glass well & glass pebble controls inside the pill navbar */
+.cb-glass-well {
+  background: color-mix(in srgb, var(--cb-text) 5.5%, transparent);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 28, 42, 0.07),
+    inset 0 0 0 1px color-mix(in srgb, var(--cb-line) 85%, transparent);
+}
+
+.cb[data-theme="dark"] .cb-glass-well {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.cb-glass-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cb-glass-2) 82%, transparent);
+  color: var(--cb-text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 0 0 1px var(--cb-line-2);
+  transition: background-color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+}
+
+.cb-glass-icon-btn:hover {
+  background: var(--cb-glass-3);
+  transform: translateY(-0.5px);
+}
+
+.cb-glass-icon-btn:active {
+  transform: scale(0.95);
+}
+
+.cb[data-theme="dark"] .cb-glass-icon-btn {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.cb[data-theme="dark"] .cb-glass-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Liquid Glass Floating Dock (Desktop Left & Mobile Bottom) */
+.cb-liquid-dock {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--cb-dock) 84%, transparent) 0%,
+    color-mix(in srgb, var(--cb-dock) 94%, transparent) 100%
+  );
+  color: var(--cb-on-dock);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    var(--cb-shadow-pop);
+}
+
+.cb-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cb-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Universal Corbel glass harmonization for all admin desks */
 .cb [data-slot="card"] {
   border-radius: 22px;
   background: var(--cb-glass);

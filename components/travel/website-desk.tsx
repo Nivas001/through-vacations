@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { DepartureEditor } from "@/components/admin/departures-admin";
 import { UserMenu } from "@/components/auth/user-menu";
 import { Logo } from "@/components/brand/logo";
+import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -46,6 +47,7 @@ import { PackagesDesk } from "./packages-desk";
 import { QuoteBuilder } from "./quote-builder";
 import { ReviewsAndSubscribersPanel, ServiceEnquiriesPanel } from "./service-desk-panels";
 import { SiteCmsDesk } from "./site-cms-desk";
+import { ThemeControlDesk } from "./theme-control-desk";
 import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
 import { CorbelThemeProvider, useCorbelTheme } from "./corbel/theme-context";
@@ -88,6 +90,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Catalogue & Site",
     items: [
       { id: "banner", label: "Floating Banner", icon: Megaphone, keywords: "notification popup bottom right stranger trip" },
+      { id: "themes", label: "Website Themes", icon: Sparkles, keywords: "christmas snow theme default public visibility admin preview holiday" },
       { id: "packages", label: "Tour Packages", icon: Package, keywords: "domestic international itineraries prices" },
       { id: "cms", label: "Site CMS", icon: Settings2, keywords: "settings ticker offers faqs gallery" },
       { id: "quote-builder", label: "19-Point Quote Builder", icon: FileSpreadsheet, keywords: "quotation whatsapp builder" },
@@ -146,6 +149,7 @@ function WebsiteDeskShell({
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { isDark, toggleDark } = useCorbelTheme();
   const { data: liveReqData } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>("requests?offset=0");
   const liveRequests = liveReqData?.requests ?? [];
@@ -170,6 +174,13 @@ function WebsiteDeskShell({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const currentGroup = NAV_GROUPS.find((g) => g.items.some((i) => i.id === section)) ?? NAV_GROUPS[0];
   const dockNavItems = DOCK_PRIMARY_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
   const mobileDockItems = MOBILE_DOCK_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
@@ -180,10 +191,10 @@ function WebsiteDeskShell({
   return (
     <TooltipProvider>
       <div className="relative flex min-h-screen w-full">
-        {/* Desktop Floating Left Corbel Icon Dock */}
+        {/* Desktop Floating Left Liquid Glass Icon Dock */}
         <aside
           aria-label="Primary desk dock"
-          className="fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-full bg-[var(--cb-dock)] px-2 py-3 text-[var(--cb-on-dock)] shadow-[var(--cb-shadow-pop)] backdrop-blur-xl lg:flex print:hidden"
+          className="cb-liquid-dock fixed left-3.5 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-full px-2 py-3 lg:flex print:hidden"
         >
           <Link
             href={adminSectionHref("overview")}
@@ -213,13 +224,13 @@ function WebsiteDeskShell({
 
             <button
               type="button"
-              aria-label="All 14 admin desks"
+              aria-label={`All ${ALL_NAV_ITEMS.length} admin desks`}
               data-on={moreOpen ? "true" : undefined}
               onClick={() => setMoreOpen(true)}
               className="cb-dock-btn"
             >
               <LayoutGrid className="size-[18px]" />
-              <span className="cb-tipr">All 14 Desks</span>
+              <span className="cb-tipr">All {ALL_NAV_ITEMS.length} Desks</span>
             </button>
           </div>
 
@@ -236,24 +247,42 @@ function WebsiteDeskShell({
         </aside>
 
         {/* Main Fluid Workspace (No bulky sidebar) */}
-        <div className="flex min-h-screen w-full flex-1 flex-col lg:pl-[88px]">
-          {/* Floating Frosted Corbel Header */}
-          <header className="sticky top-0 z-30 border-b border-[var(--cb-line)] bg-[var(--cb-glass)] backdrop-blur-xl print:hidden">
-            <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex items-center gap-2.5">
+        <div className="flex min-h-screen w-full flex-1 flex-col lg:pl-[82px]">
+          {/* Floating Liquid Glass Pill Navbar + Centered Sub-Section Capsule */}
+          <header className="pointer-events-none sticky top-3 z-30 px-3 sm:px-5 lg:px-8 print:hidden">
+            <div className="mx-auto flex w-full max-w-[1360px] flex-col items-center gap-2">
+              <LiquidGlass
+                radius={999}
+                bezel={14}
+                strength={34}
+                frost={6}
+                data-scrolled={scrolled ? "true" : undefined}
+                className="cb-liquid-pill pointer-events-auto flex h-14 w-full items-center justify-between gap-2 px-2.5 sm:px-3.5"
+              >
+                {/* Brand */}
+                <div className="flex min-w-0 shrink-0 items-center gap-2 pl-0.5">
                   <div className="hidden sm:block">
-                    <Logo />
+                    <Logo
+                      light={isDark}
+                      className="gap-2 [&_img]:size-8 [&_img]:rounded-full [&_span:first-of-type>span:first-child]:text-[1.28rem] [&_span:first-of-type>span:last-child]:text-[0.52rem] [&_span:first-of-type>span:last-child]:tracking-[0.26em]"
+                    />
                   </div>
-                  <span className="grid size-8 place-items-center rounded-full bg-[var(--cb-pill)] font-display text-xs font-extrabold text-[var(--cb-on-pill)] sm:hidden">
+                  <Link
+                    href={adminSectionHref("overview")}
+                    aria-label="Through Vacations Admin"
+                    className="grid size-9 place-items-center rounded-full bg-[var(--cb-pill)] font-display text-xs font-extrabold text-[var(--cb-on-pill)] sm:hidden"
+                  >
                     TV
+                  </Link>
+                  <span className="hidden rounded-full bg-[var(--cb-well)] px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[var(--cb-muted)] uppercase xl:inline-flex">
+                    Admin
                   </span>
                 </div>
 
-                {/* Domain Group Pill Switcher */}
+                {/* Centered Domain Group Pill Switcher */}
                 <nav
                   aria-label="Admin domains"
-                  className="ml-1 hidden items-center gap-1 rounded-full bg-[var(--cb-well)] p-1 md:inline-flex"
+                  className="cb-glass-well hidden items-center gap-0.5 rounded-full p-1 md:inline-flex"
                 >
                   {NAV_GROUPS.map((group) => {
                     const active = group.label === currentGroup.label;
@@ -263,7 +292,7 @@ function WebsiteDeskShell({
                         type="button"
                         onClick={() => setSection(group.items[0].id)}
                         className={cn(
-                          "relative z-10 rounded-full px-3.5 py-1 text-xs font-semibold transition-colors",
+                          "relative z-10 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
                           active ? "text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]",
                         )}
                       >
@@ -279,153 +308,158 @@ function WebsiteDeskShell({
                     );
                   })}
                 </nav>
-              </div>
 
-              {/* Right Utility Cluster */}
-              <div className="flex items-center gap-2">
-                <LivePulsePill
-                  value={activeHoldsCount}
-                  label={activeHoldsCount === 1 ? "seat hold live" : "seat holds live"}
-                  title="Active seat holds awaiting confirmation"
-                  onClick={() => setSection("bookings")}
-                />
+                {/* Right Glass Utility Cluster */}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <LivePulsePill
+                    value={activeHoldsCount}
+                    label={activeHoldsCount === 1 ? "hold live" : "holds live"}
+                    title="Active seat holds awaiting confirmation"
+                    onClick={() => setSection("bookings")}
+                    className="h-[34px]"
+                  />
 
-                {/* Live Alerts Bell Popover */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label="Live alerts"
-                        className="relative inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
-                      />
-                    }
-                  >
-                    <BellRing className="size-4" />
-                    {alertsCount > 0 && (
-                      <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-[var(--cb-down)] text-[9px] font-bold text-white">
-                        {alertsCount > 9 ? "9+" : alertsCount}
-                      </span>
-                    )}
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-80 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)]"
-                  >
-                    <div className="mb-2 flex items-center justify-between px-1">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
-                        Live Operations Alerts
-                      </p>
-                      <span className="text-[11px] font-semibold text-[var(--cb-faint)]">
-                        {alertsCount} active
-                      </span>
-                    </div>
-
-                    {alertsCount === 0 ? (
-                      <p className="rounded-xl bg-[var(--cb-well)] px-3 py-4 text-center text-xs text-[var(--cb-muted)]">
-                        All clear — no overdue holds or unread leads!
-                      </p>
-                    ) : (
-                      <div className="space-y-1.5">
-                        {overdueHolds.slice(0, 3).map((r) => (
-                          <button
-                            key={r.row.reference}
-                            type="button"
-                            onClick={() => setSection("bookings")}
-                            className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-down-soft)] px-3 py-2 text-left text-xs transition hover:brightness-95"
-                          >
-                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-down)]" />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate font-semibold text-[var(--cb-text)]">
-                                Overdue Hold · {r.kind === "booking" ? r.row.lead.name : r.row.name}
-                              </p>
-                              <p className="truncate text-[11px] text-[var(--cb-muted)]">
-                                {r.row.reference} · {r.kind === "booking" ? r.row.packageTitle : r.row.destinations}
-                              </p>
-                            </div>
-                          </button>
-                        ))}
-                        {newRequests.map((r) => (
-                          <button
-                            key={r.row.reference}
-                            type="button"
-                            onClick={() => setSection("bookings")}
-                            className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-well)] px-3 py-2 text-left text-xs transition hover:bg-[var(--cb-line)]"
-                          >
-                            <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-primary)]" />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate font-semibold text-[var(--cb-text)]">
-                                New {r.kind === "booking" ? "Booking" : "Quote"} · {r.kind === "booking" ? r.row.lead.name : r.row.name}
-                              </p>
-                              <p className="truncate text-[11px] text-[var(--cb-muted)]">
-                                {r.kind === "booking" ? r.row.packageTitle : r.row.destinations}
-                              </p>
-                            </div>
-                          </button>
-                        ))}
+                  {/* Live Alerts Bell Popover */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label="Live alerts"
+                          className="cb-glass-icon-btn relative size-[34px]"
+                        />
+                      }
+                    >
+                      <BellRing className="size-4" />
+                      {alertsCount > 0 && (
+                        <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-[var(--cb-down)] text-[9px] font-bold text-white shadow-sm">
+                          {alertsCount > 9 ? "9+" : alertsCount}
+                        </span>
+                      )}
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-80 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)]/95 p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)] backdrop-blur-2xl"
+                    >
+                      <div className="mb-2 flex items-center justify-between px-1">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
+                          Live Operations Alerts
+                        </p>
+                        <span className="text-[11px] font-semibold text-[var(--cb-faint)]">
+                          {alertsCount} active
+                        </span>
                       </div>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
 
-                <button
-                  type="button"
-                  onClick={() => setCmdOpen(true)}
-                  className="hidden h-[34px] w-40 items-center justify-between rounded-full bg-[var(--cb-glass-2)] px-3 text-xs text-[var(--cb-muted)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)] sm:inline-flex"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Search className="size-3.5" /> Search…
-                  </span>
-                  <kbd className="rounded-full bg-[var(--cb-well)] px-1.5 py-0.5 font-mono text-[0.6rem] font-semibold text-[var(--cb-text)]">
-                    ⌘K
-                  </kbd>
-                </button>
+                      {alertsCount === 0 ? (
+                        <p className="rounded-xl bg-[var(--cb-well)] px-3 py-4 text-center text-xs text-[var(--cb-muted)]">
+                          All clear — no overdue holds or unread leads!
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {overdueHolds.slice(0, 3).map((r) => (
+                            <button
+                              key={r.row.reference}
+                              type="button"
+                              onClick={() => setSection("bookings")}
+                              className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-down-soft)] px-3 py-2 text-left text-xs transition hover:brightness-95"
+                            >
+                              <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-down)]" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-[var(--cb-text)]">
+                                  Overdue Hold · {r.kind === "booking" ? r.row.lead.name : r.row.name}
+                                </p>
+                                <p className="truncate text-[11px] text-[var(--cb-muted)]">
+                                  {r.row.reference} · {r.kind === "booking" ? r.row.packageTitle : r.row.destinations}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
+                          {newRequests.map((r) => (
+                            <button
+                              key={r.row.reference}
+                              type="button"
+                              onClick={() => setSection("bookings")}
+                              className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-well)] px-3 py-2 text-left text-xs transition hover:bg-[var(--cb-line)]"
+                            >
+                              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-primary)]" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-[var(--cb-text)]">
+                                  New {r.kind === "booking" ? "Booking" : "Quote"} · {r.kind === "booking" ? r.row.lead.name : r.row.name}
+                                </p>
+                                <p className="truncate text-[11px] text-[var(--cb-muted)]">
+                                  {r.kind === "booking" ? r.row.packageTitle : r.row.destinations}
+                                </p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
 
-                {/* Corbel Palette Picker Dropdown */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <button
-                        type="button"
-                        aria-label="Switch dashboard palette"
-                        className="inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
-                      />
-                    }
+                  <button
+                    type="button"
+                    aria-label="Quick command jump (⌘K)"
+                    onClick={() => setCmdOpen(true)}
+                    className="cb-glass-icon-btn h-[34px] w-[34px] gap-2 text-xs text-[var(--cb-muted)] xl:w-auto xl:px-3"
                   >
-                    <Palette className="size-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="w-64 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)]"
-                  >
-                    <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
-                      Dashboard Palette
-                    </p>
-                    <PalettePicker compact />
-                    {adminEmail && (
-                      <p className="mt-3 border-t border-[var(--cb-line)] pt-2 text-center font-mono text-[10px] text-[var(--cb-faint)]">
-                        {adminEmail}
+                    <Search className="size-3.5 shrink-0" />
+                    <span className="hidden xl:inline">Search…</span>
+                    <kbd className="hidden rounded-full bg-[var(--cb-well)] px-1.5 py-0.5 font-mono text-[0.6rem] font-semibold text-[var(--cb-text)] xl:inline">
+                      ⌘K
+                    </kbd>
+                  </button>
+
+                  {/* Corbel Palette Picker Dropdown */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <button
+                          type="button"
+                          aria-label="Switch dashboard palette"
+                          className="cb-glass-icon-btn size-[34px]"
+                        />
+                      }
+                    >
+                      <Palette className="size-4" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="end"
+                      className="w-64 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)]/95 p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)] backdrop-blur-2xl"
+                    >
+                      <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
+                        Dashboard Palette
                       </p>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <PalettePicker compact />
+                      {adminEmail && (
+                        <p className="mt-3 border-t border-[var(--cb-line)] pt-2 text-center font-mono text-[10px] text-[var(--cb-faint)]">
+                          {adminEmail}
+                        </p>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
 
-                <button
-                  type="button"
-                  aria-label="Toggle theme"
-                  onClick={toggleDark}
-                  className="inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
-                >
-                  {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-                </button>
+                  <button
+                    type="button"
+                    aria-label="Toggle theme"
+                    onClick={toggleDark}
+                    className="cb-glass-icon-btn size-[34px]"
+                  >
+                    {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                  </button>
 
-                <UserMenu />
-              </div>
-            </div>
+                  <div className="pl-0.5">
+                    <UserMenu />
+                  </div>
+                </div>
+              </LiquidGlass>
 
-            {/* Sub-Section Animated Glass Pill Strip (1-click access to every desk in the active domain) */}
-            <div className="border-t border-[var(--cb-line)]/70">
-              <div className="mx-auto flex max-w-[1440px] items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
+              {/* Secondary Centered Floating Liquid Glass Sub-Section Capsule */}
+              <nav
+                aria-label="Section navigation"
+                data-scrolled={scrolled ? "true" : undefined}
+                className="cb-liquid-subpill cb-no-scrollbar pointer-events-auto inline-flex max-w-full items-center gap-1 overflow-x-auto px-1.5 py-1"
+              >
                 {currentGroup.items.map((item) => {
                   const Icon = item.icon;
                   const active = section === item.id;
@@ -451,20 +485,22 @@ function WebsiteDeskShell({
                   );
                 })}
 
+                <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-[var(--cb-line-2)]" />
+
                 <button
                   type="button"
                   onClick={() => setMoreOpen(true)}
-                  className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--cb-well)] px-3 py-1.5 text-xs font-semibold text-[var(--cb-muted)] transition hover:text-[var(--cb-text)]"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--cb-well)] px-3 py-1.5 text-xs font-semibold text-[var(--cb-muted)] transition hover:bg-[var(--cb-line)] hover:text-[var(--cb-text)]"
                 >
                   <LayoutGrid className="size-3.5" />
-                  <span className="hidden sm:inline">All 14 Desks</span>
+                  <span className="hidden sm:inline">All {ALL_NAV_ITEMS.length} Desks</span>
                 </button>
-              </div>
+              </nav>
             </div>
           </header>
 
           {/* Active workspace view with kinetic transition */}
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-12">
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={section}
@@ -482,6 +518,7 @@ function WebsiteDeskShell({
                 {section === "users" && <CustomersDesk />}
                 {section === "broadcasts" && <BroadcastsDesk />}
                 {section === "banner" && <FloatingBannerCms packages={packages} />}
+                {section === "themes" && <ThemeControlDesk />}
                 {section === "packages" && <PackagesDesk initial={packages} />}
                 {section === "cms" && <SiteCmsDesk packages={packages} />}
                 {section === "quote-builder" && <QuoteBuilder />}
@@ -497,7 +534,7 @@ function WebsiteDeskShell({
           aria-label="Mobile quick navigation"
           className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden print:hidden"
         >
-          <div className="flex items-center gap-1 rounded-full bg-[var(--cb-dock)] px-2 py-1.5 text-[var(--cb-on-dock)] shadow-[var(--cb-shadow-pop)] backdrop-blur-xl">
+          <div className="cb-liquid-dock flex items-center gap-1 rounded-full px-2 py-1.5">
             {mobileDockItems.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
@@ -531,7 +568,7 @@ function WebsiteDeskShell({
             <div className="mb-5 flex items-center justify-between">
               <div>
                 <h2 className="font-display text-xl font-bold">Through Vacations Desks</h2>
-                <p className="text-xs text-[var(--cb-muted)]">Jump to any of the 14 admin workspaces</p>
+                <p className="text-xs text-[var(--cb-muted)]">Jump to any of the {ALL_NAV_ITEMS.length} admin workspaces</p>
               </div>
             </div>
 

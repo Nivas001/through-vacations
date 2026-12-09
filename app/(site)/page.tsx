@@ -21,9 +21,24 @@ import { RecentlyViewed } from "@/components/packages/recently-viewed";
 import { OffersStrip } from "@/components/offers/offers";
 import { ArtSuitcase } from "@/components/illustrations";
 import { BlurHighlightIntro } from "@/components/home/blur-highlight-intro";
-import { JournalTeaser, LiveDestinationRail, RegionTeaser } from "@/components/home/live-sections";
+import { JournalTeaser, LiveDestinationRail } from "@/components/home/live-sections";
+import { ToursShowcase } from "@/components/home/tours-showcase";
 import { HomeTestimonials } from "@/components/home/testimonials-section";
 import { UpcomingStrip } from "@/components/departures/departures";
+
+/**
+ * Toggle homepage sections on or off without deleting their code.
+ * Flip any flag back to `true` to restore that section on the homepage.
+ */
+const HOME_SECTIONS: Record<
+  "signatureEscapes" | "offers" | "whereToNext" | "boardingPass",
+  boolean
+> = {
+  signatureEscapes: false, // CardSwapShowcase 3D stack
+  offers: false,           // OffersStrip (dedicated page lives at /offers)
+  whereToNext: false,      // LiveDestinationRail 3D Curved Ribbon (moved to /packages)
+  boardingPass: false,     // BoardingPassCta split-flap ticket (moved to /plan)
+};
 
 const travellerWays: BounceCardItem[] = [
   {
@@ -179,8 +194,8 @@ export default async function HomePage() {
       <BlurHighlightIntro />
 
       {/* Core quick-access strip — Magic Bento proximity glow */}
-      <section className="mx-auto mt-8 max-w-7xl px-4 sm:mt-10 sm:px-6" aria-label="Explore Through Vacations">
-        <MagicBentoGrid className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <section className="mx-auto mt-5 max-w-7xl px-3.5 sm:mt-8 sm:px-6 lg:mt-10" aria-label="Explore Through Vacations">
+        <MagicBentoGrid className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           {[
             { href: "/upcoming", icon: CalendarRange, title: "Upcoming Events", desc: "Stranger & group trips" },
             { href: "/domestic", icon: Compass, title: "Domestic Tours", desc: "Solo, Couples & Family" },
@@ -188,13 +203,13 @@ export default async function HomePage() {
             { href: "/services", icon: Briefcase, title: "Travel Services", desc: "B2B, Passport & Flights" },
           ].map(({ href, icon: Icon, title, desc }) => (
             <MagicBentoCard key={href}>
-              <Link href={href} className="group flex h-full flex-col items-start gap-2 p-3 sm:flex-row sm:items-start sm:gap-3 sm:p-4">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand transition group-hover:bg-primary group-hover:text-primary-foreground sm:size-10">
+              <Link href={href} className="group flex h-full flex-row items-center gap-2.5 p-2.5 sm:items-start sm:gap-3 sm:p-3.5 lg:p-4">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-brand transition group-hover:bg-primary group-hover:text-primary-foreground sm:size-10">
                   <Icon className="size-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-display text-sm leading-tight font-extrabold sm:text-base">{title}</span>
-                  <span className="mt-0.5 block text-[0.7rem] leading-snug text-muted-foreground sm:text-xs">{desc}</span>
+                  <span className="block truncate font-display text-[0.82rem] leading-tight font-extrabold sm:text-base">{title}</span>
+                  <span className="mt-0.5 block truncate text-[0.66rem] leading-snug text-muted-foreground sm:text-xs">{desc}</span>
                 </span>
               </Link>
             </MagicBentoCard>
@@ -205,121 +220,114 @@ export default async function HomePage() {
       {/* 1. Upcoming Stranger Trips — Promoted near top */}
       <UpcomingStrip />
 
-      {/* 1b. Signature Escapes Dark Stage — Card Swap 3D Stack */}
-      <CardSwapShowcase trips={swapTrips} />
-
-      {/* 2. Domestic Tours Short Section + View All */}
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading eyebrow="Domestic tours · India" title="Across India, *done right*">
-            Ooty, Pondicherry, Coorg, Chikkamagaluru, Kodaikanal, Kashmir &amp; more — tailored for Solo, Couples, Family &amp; Groups.
-          </SectionHeading>
-          <LinkButton href="/domestic" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all Domestic <ArrowUpRight /></LinkButton>
+      {/* 1b. Signature Escapes Dark Stage — Card Swap 3D Stack (hidden for now; flip HOME_SECTIONS.signatureEscapes to restore) */}
+      {HOME_SECTIONS.signatureEscapes && (
+        <div className="hidden lg:block">
+          <CardSwapShowcase trips={swapTrips} />
         </div>
-        <RegionTeaser region="India" />
-      </section>
+      )}
 
-      {/* 3. International Tours Short Section + View All */}
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <SectionHeading eyebrow="International tours · Overseas" title="Abroad, *without the stress*">
-            Thailand, Malaysia, Bali, Maldives, Dubai, Singapore, Sri Lanka &amp; Vietnam — complete itineraries &amp; WhatsApp support.
-          </SectionHeading>
-          <LinkButton href="/international" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all International <ArrowUpRight /></LinkButton>
-        </div>
-        <RegionTeaser region="International" />
-      </section>
+      {/* 2. Combined Domestic & International Tours with Glass Toggle */}
+      <ToursShowcase />
 
       {/* 4. Travel Your Way: Bounce Cards Fan + Chroma Spotlight */}
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section className="mx-auto max-w-7xl px-3.5 pt-9 sm:px-6 sm:pt-14 lg:pt-24">
+        <div className="flex flex-wrap items-end justify-between gap-2.5 lg:gap-4">
           <SectionHeading eyebrow="Solo · Couples · Family · Group" title="Travel *your* way">
             Whether you are flying solo, planning a honeymoon, taking the whole family, or joining a stranger trip.
           </SectionHeading>
-          <LinkButton href="/couples" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">Couples &amp; Honeymoons <ArrowUpRight /></LinkButton>
+          <LinkButton href="/couples" variant="outline" className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-5 sm:text-xs lg:h-11 lg:px-6 lg:text-sm">Couples &amp; Honeymoons <ArrowUpRight /></LinkButton>
         </div>
         <BounceCards items={travellerWays} />
       </section>
 
       {/* 5. Services We Provide — Magic Bento + Folder Float + Magnet */}
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section className="mx-auto max-w-7xl px-3.5 pt-9 sm:px-6 sm:pt-14 lg:pt-24">
+        <div className="flex flex-wrap items-end justify-between gap-2.5 lg:gap-4">
           <SectionHeading eyebrow="Services we provide" title="Everything around the trip, *handled*">
             B2B South India ground handling, passport assistance, flight bookings, and corporate or college groups — arranged directly via WhatsApp &amp; email.
           </SectionHeading>
           <div className="flex items-end gap-4">
             <ArtSuitcase className="-mb-4 hidden w-44 shrink-0 lg:block" />
-            <LinkButton href="/services" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all services <ArrowUpRight /></LinkButton>
+            <LinkButton href="/services" variant="outline" className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-5 sm:text-xs lg:h-11 lg:px-6 lg:text-sm">View all services <ArrowUpRight /></LinkButton>
           </div>
         </div>
         <ServicesBento />
       </section>
 
-      <OffersStrip />
+      {/* Offers Strip (hidden for now; flip HOME_SECTIONS.offers to restore — dedicated page at /offers) */}
+      {HOME_SECTIONS.offers && <OffersStrip />}
 
-      <RecentlyViewed className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" />
+      <RecentlyViewed className="mx-auto max-w-7xl px-3.5 pt-10 sm:px-6 sm:pt-14 lg:pt-20" />
 
       {/* 6. How It Works (Updated 4-step Boarding Pass flow) */}
       <FlightSteps />
 
-      <LiveDestinationRail />
+      {/* Heavy 3D ribbon ("Where to next?") — hidden on homepage for now (moved to /packages) */}
+      {HOME_SECTIONS.whereToNext && (
+        <div className="hidden lg:block">
+          <LiveDestinationRail />
+        </div>
+      )}
 
-      <PhotoMarquee packages={all} />
+      <div className="hidden lg:block">
+        <PhotoMarquee packages={all} />
+      </div>
 
       <StatsWaves stats={stats} />
 
       {/* 7. Journal Short Section + View All */}
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-28">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section className="mx-auto max-w-7xl px-3.5 pt-9 sm:px-6 sm:pt-14 lg:pt-28">
+        <div className="flex flex-wrap items-end justify-between gap-2.5 lg:gap-4">
           <SectionHeading variant="editorial" eyebrow="Journal & Guides" title="The journey starts *before* you go" />
-          <LinkButton href="/journal" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all stories <ArrowUpRight /></LinkButton>
+          <LinkButton href="/journal" variant="outline" className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-5 sm:text-xs lg:h-11 lg:px-6 lg:text-sm">View all stories <ArrowUpRight /></LinkButton>
         </div>
         <JournalTeaser />
       </section>
 
       {/* 8. About & Puducherry Head Office */}
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-28">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <section className="mx-auto max-w-7xl px-3.5 pt-9 sm:px-6 sm:pt-14 lg:pt-28">
+        <div className="flex flex-wrap items-end justify-between gap-2.5 lg:gap-4">
           <SectionHeading variant="editorial" eyebrow="About & Head Office" title="Based in *Puducherry,* planning worldwide">
             {COMPANY.legalName} — established {COMPANY.established}. Plan over WhatsApp from anywhere, or visit our Puducherry head office.
           </SectionHeading>
-          <div className="flex flex-wrap gap-2.5">
-            <LinkButton href="/about" variant="outline" className="h-10 border-2 border-foreground px-4 text-xs sm:h-11 sm:px-5 sm:text-sm">About us <ArrowUpRight /></LinkButton>
-            <LinkButton href="/contact" variant="outline" className="h-10 border-2 border-foreground px-4 text-xs sm:h-11 sm:px-5 sm:text-sm">Contact us <ArrowUpRight /></LinkButton>
+          <div className="flex flex-wrap gap-2 lg:gap-2.5">
+            <LinkButton href="/about" variant="outline" className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-4 sm:text-xs lg:h-11 lg:px-5 lg:text-sm">About us <ArrowUpRight /></LinkButton>
+            <LinkButton href="/contact" variant="outline" className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-4 sm:text-xs lg:h-11 lg:px-5 lg:text-sm">Contact us <ArrowUpRight /></LinkButton>
           </div>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:mt-10 sm:gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="mt-4 grid gap-3 sm:mt-6 sm:gap-5 lg:mt-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
           <Offices compact />
 
-          <div className="flex flex-col justify-between gap-5 rounded-[1.5rem] border bg-card p-4 sm:gap-6 sm:p-8">
-            <div className="space-y-5">
-              <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-brand"><Building2 className="size-5" /></span>
+          <div className="flex flex-col justify-between gap-4 rounded-[1.35rem] border bg-card p-4 sm:gap-5 sm:rounded-[1.5rem] sm:p-6 lg:gap-6 lg:p-8">
+            <div className="space-y-3.5 lg:space-y-5">
+              <div className="flex items-start gap-2.5 lg:gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-secondary text-brand lg:size-10"><Building2 className="size-4 lg:size-5" /></span>
                 <div>
-                  <p className="text-xs font-bold tracking-[0.18em] text-brand uppercase">Company profile</p>
-                  <p className="mt-1 font-display text-xl font-extrabold">{COMPANY.legalName}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="text-[0.62rem] font-bold tracking-[0.18em] text-brand uppercase lg:text-xs">Company profile</p>
+                  <p className="mt-0.5 font-display text-base font-extrabold sm:text-lg lg:mt-1 lg:text-xl">{COMPANY.legalName}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground lg:mt-1 lg:text-sm">
                     Managed by <strong>Vijay &amp; Pagalavan</strong> (BCA · MBA Tourism) · Est. {COMPANY.established} · {COMPANY.hours}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 border-t pt-5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-brand"><ShieldCheck className="size-5" /></span>
+              <div className="flex items-start gap-2.5 border-t pt-3.5 lg:gap-3 lg:pt-5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-secondary text-brand lg:size-10"><ShieldCheck className="size-4 lg:size-5" /></span>
                 <div>
-                  <p className="text-xs font-bold tracking-[0.18em] text-brand uppercase">Booking policy</p>
-                  <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-                    <li>• <strong>Advance payment:</strong> {COMPANY.bookingPolicy.advance}</li>
-                    <li>• <strong>Remaining 50%:</strong> {COMPANY.bookingPolicy.balance}</li>
-                    <li>• <strong>Live Profile tracking:</strong> Confirmed itinerary, hotels, receipts &amp; vouchers appear in your Profile.</li>
+                  <p className="text-[0.62rem] font-bold tracking-[0.18em] text-brand uppercase lg:text-xs">Booking policy</p>
+                  <ul className="mt-1.5 space-y-1 text-xs text-muted-foreground lg:mt-2 lg:space-y-1.5 lg:text-sm">
+                    <li>• <strong>Advance:</strong> {COMPANY.bookingPolicy.advance}</li>
+                    <li>• <strong>Balance:</strong> {COMPANY.bookingPolicy.balance}</li>
+                    <li className="hidden sm:list-item">• <strong>Live Profile tracking:</strong> Confirmed itinerary, hotels, receipts &amp; vouchers appear in your Profile.</li>
                   </ul>
                 </div>
               </div>
             </div>
 
-            <div className="border-t pt-5">
-              <p className="mb-3 text-xs font-bold tracking-[0.18em] text-muted-foreground uppercase">Follow Through Vacations</p>
+            <div className="border-t pt-3.5 lg:pt-5">
+              <p className="mb-2 text-[0.62rem] font-bold tracking-[0.18em] text-muted-foreground uppercase lg:mb-3 lg:text-xs">Follow Through Vacations</p>
               <SocialLinks itemClassName="border bg-background text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground" />
             </div>
           </div>
@@ -328,7 +336,8 @@ export default async function HomePage() {
 
       <HomeTestimonials />
 
-      <BoardingPassCta />
+      {/* Boarding Pass CTA — hidden on homepage for now (moved to /plan) */}
+      {HOME_SECTIONS.boardingPass && <BoardingPassCta />}
     </>
   );
 }

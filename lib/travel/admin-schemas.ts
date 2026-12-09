@@ -207,6 +207,14 @@ const settings = z.object({
   instagram: webUrl.or(z.literal("")), location: label,
 }) satisfies z.ZodType<SiteSettings>;
 
+const publicTheme = z.object({
+  christmasEnabledForPublic: z.boolean(),
+  christmasDefaultForPublic: z.boolean(),
+  christmasAdminPreview: z.boolean(),
+  eventLabel: text.max(80),
+  updatedAt: text.max(64),
+});
+
 export const cmsWriteInput = z.discriminatedUnion("key", [
   z.object({ key: z.literal("packages"), data: packagesWriteInput }),
   z.object({ key: z.literal("offers"), data: z.array(offer).max(200) }),
@@ -216,4 +224,5 @@ export const cmsWriteInput = z.discriminatedUnion("key", [
   z.object({ key: z.literal("stories"), data: z.array(story).max(400) }),
   z.object({ key: z.literal("gallery"), data: z.array(galleryPhoto).max(400) }),
   z.object({ key: z.literal("settings"), data: settings }),
+  z.object({ key: z.literal("theme"), data: publicTheme }),
 ]);

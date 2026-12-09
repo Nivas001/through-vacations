@@ -32,10 +32,73 @@ function Blob({ d = "M60 190C40 110 120 40 210 50s160 40 150 130-90 120-180 110S
   return <Pop d={-900}><path d={d} fill="var(--secondary)" stroke="none" /></Pop>;
 }
 
+/** Subtle Christmas overlay (stars, snow dots, fairy lights & mini pine tree) shown only in Christmas theme via CSS. */
+function XmasIllustrationAccents() {
+  return (
+    <g className="xmas-ill-overlay" stroke="none" aria-hidden="true">
+      {/* Delicate fairy-light garland along upper-left corner */}
+      <path
+        d="M16 24 Q94 46 174 20"
+        fill="none"
+        stroke="var(--brand)"
+        strokeWidth={1.6}
+        strokeOpacity={0.45}
+      />
+      <circle cx={42} cy={31} r={3.4} fill="#ff5464" className="xmas-bulb-a" />
+      <circle cx={78} cy={35} r={3.4} fill="#ffd86b" className="xmas-bulb-b" />
+      <circle cx={116} cy={33} r={3.4} fill="#7dd3fc" className="xmas-bulb-c" />
+      <circle cx={152} cy={25} r={3.4} fill="#34d399" className="xmas-bulb-a" />
+
+      {/* Twinkling winter stars */}
+      <path
+        d="M356 26 Q358 34 366 36 Q358 38 356 46 Q354 38 346 36 Q354 34 356 26 Z"
+        fill="var(--sun)"
+        className="xmas-twinkle"
+      />
+      <path
+        d="M44 256 Q45.5 262 51.5 263.5 Q45.5 265 44 271 Q42.5 265 36.5 263.5 Q42.5 262 44 256 Z"
+        fill="#7dd3fc"
+        className="xmas-twinkle-slow"
+      />
+
+      {/* Soft snow flurries */}
+      <circle cx={96} cy={58} r={2.6} fill="#bae6fd" opacity={0.85} />
+      <circle cx={312} cy={46} r={2.2} fill="#e0f2fe" opacity={0.9} />
+      <circle cx={374} cy={128} r={2.8} fill="#bae6fd" opacity={0.8} />
+      <circle cx={32} cy={168} r={2.4} fill="#e0f2fe" opacity={0.8} />
+      <circle cx={240} cy={30} r={2} fill="#bae6fd" opacity={0.75} />
+
+      {/* Mini hand-drawn Christmas pine tree tucked in lower-right corner */}
+      <g transform="translate(332 230)">
+        <path
+          d="M22 6 L34 28 H28 L39 48 H31 L43 70 H1 L13 48 H5 L16 28 H10 Z"
+          fill="var(--brand)"
+          stroke="currentColor"
+          strokeWidth={2.2}
+        />
+        <path d="M22 6 L29 19 H15 Z" fill="#ffffff" opacity={0.42} />
+        <rect x={18} y={70} width={8} height={9} rx={1.5} fill="#8b5a2b" stroke="currentColor" strokeWidth={1.8} />
+        {/* Topper star */}
+        <path
+          d="M22 -2 L24 3 L29 4 L25 7 L26 12 L22 9.5 L18 12 L19 7 L15 4 L20 3 Z"
+          fill="var(--sun)"
+          className="xmas-twinkle"
+        />
+        {/* Tiny glowing ornaments */}
+        <circle cx={18} cy={34} r={2.6} fill="#ff5464" className="xmas-bulb-a" />
+        <circle cx={27} cy={44} r={2.6} fill="#ffd86b" className="xmas-bulb-b" />
+        <circle cx={14} cy={56} r={2.6} fill="#7dd3fc" className="xmas-bulb-c" />
+        <circle cx={29} cy={60} r={2.4} fill="#ff5464" className="xmas-bulb-a" />
+      </g>
+    </g>
+  );
+}
+
 function Frame({ label, className, children, viewBox = "0 0 400 320" }: { label: string; className?: string; children: React.ReactNode; viewBox?: string }) {
   return (
     <svg viewBox={viewBox} role="img" aria-label={label} className={cn("ill block h-auto w-full text-foreground", className)} stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
       {children}
+      <XmasIllustrationAccents />
     </svg>
   );
 }

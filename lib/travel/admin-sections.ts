@@ -10,6 +10,7 @@ export const ADMIN_SECTION_IDS = [
   "reviews",
   "enquiries",
   "banner",
+  "themes",
   "packages",
   "cms",
   "quote-builder",

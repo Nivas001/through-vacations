@@ -81,7 +81,27 @@ export type UserProfileInfo = {
   city: string;
 };
 
-export type CmsKey = "packages" | "offers" | "announcement" | "floating_banner" | "faqs" | "stories" | "gallery" | "settings";
+export type CmsKey = "packages" | "offers" | "announcement" | "floating_banner" | "faqs" | "stories" | "gallery" | "settings" | "theme";
+
+export type PublicThemeConfig = {
+  /** Whether public visitors can see and choose the Christmas Winter theme. */
+  christmasEnabledForPublic: boolean;
+  /** Whether public visitors see the Christmas Winter theme by default (unless they manually switch). */
+  christmasDefaultForPublic: boolean;
+  /** Whether admins can see & preview the Christmas Winter theme for themselves even when hidden from public. */
+  christmasAdminPreview: boolean;
+  /** Short festive event badge label shown when the Christmas theme is active. */
+  eventLabel: string;
+  updatedAt: string;
+};
+
+export const DEFAULT_PUBLIC_THEME_CONFIG: PublicThemeConfig = {
+  christmasEnabledForPublic: true,
+  christmasDefaultForPublic: true,
+  christmasAdminPreview: true,
+  eventLabel: "Winter & Christmas Edition",
+  updatedAt: "2026-12-09T00:00:00.000Z",
+};
 
 export type FloatingBannerConfig = {
   /** Unique ID — bumped whenever an admin pushes a new banner so dismissed visitors see the new one. */

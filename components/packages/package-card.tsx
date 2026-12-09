@@ -82,7 +82,7 @@ export function PackageCard({
           </span>
         </div>
 
-        <div className={cn("flex flex-1 flex-col", compact ? "p-2 pb-1.5 sm:p-3 sm:pb-2.5" : "p-3 pb-2.5 sm:p-3.5 sm:pb-3")}>
+        <div className={cn("flex flex-1 flex-col", compact ? "p-2 pb-1.5 sm:p-3 sm:pb-2.5" : "p-2.5 pb-2 sm:p-3.5 sm:pb-3")}>
           <p className="flex items-center gap-1 truncate font-mono text-[0.58rem] font-bold tracking-[0.12em] text-brand uppercase sm:text-[0.64rem]">
             <MapPin className="size-3 shrink-0" />
             <span className="truncate">{pkg.destination}</span>
@@ -90,7 +90,7 @@ export function PackageCard({
           <h3
             className={cn(
               "mt-1 line-clamp-2 font-display leading-[1.12] font-bold text-foreground",
-              compact ? "text-[0.95rem] sm:text-lg" : "text-lg sm:text-xl",
+              compact ? "text-[0.92rem] sm:text-lg" : "text-base sm:text-xl",
             )}
           >
             {pkg.title}
@@ -106,21 +106,21 @@ export function PackageCard({
 
           <div
             className={cn(
-              "mt-auto flex gap-1.5 pt-2.5 sm:flex-row sm:items-end sm:justify-between sm:gap-2 sm:pt-3.5",
+              "mt-auto flex gap-1.5 pt-2 sm:flex-row sm:items-end sm:justify-between sm:gap-2 sm:pt-3.5",
               compact ? "flex-col items-start" : "items-end justify-between",
             )}
           >
-            <span className="flex items-center gap-1 text-[0.68rem] font-medium text-muted-foreground sm:text-xs">
+            <span className="flex items-center gap-1 text-[0.66rem] font-medium text-muted-foreground sm:text-xs">
               <Clock className="size-3 shrink-0 sm:size-3.5" />
               <span className="truncate">{pkg.durationLabel}</span>
             </span>
             <span className={cn("tabular-nums", compact ? "text-left sm:text-right" : "text-right")}>
               {price ? (
                 <>
-                  <span className="block font-mono text-[0.55rem] tracking-[0.14em] text-muted-foreground uppercase sm:text-[0.6rem]">
+                  <span className="block font-mono text-[0.52rem] tracking-[0.14em] text-muted-foreground uppercase sm:text-[0.6rem]">
                     From
                   </span>
-                  <span className={cn("font-display leading-none font-extrabold text-foreground tabular-nums", compact ? "text-base sm:text-xl" : "text-xl sm:text-2xl")}>
+                  <span className={cn("font-display leading-none font-extrabold text-foreground tabular-nums", compact ? "text-base sm:text-xl" : "text-lg sm:text-2xl")}>
                     {formatINR(price)}
                   </span>
                 </>

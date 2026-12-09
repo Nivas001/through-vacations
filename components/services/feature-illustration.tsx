@@ -121,5 +121,13 @@ export function FeatureIllustration({ scene }: { scene: FeatureScene }) {
   return <svg className="svc-cardScene" data-scene={scene} aria-hidden="true" viewBox="0 0 320 180" fill="none">
     <ellipse cx="160" cy="158" rx="114" ry="9" fill="currentColor" opacity=".07" />
     <g stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><Scene scene={scene} /></g>
+    <g className="xmas-ill-overlay" aria-hidden="true">
+      <path d="M276 16 Q277.5 22 283.5 23.5 Q277.5 25 276 31 Q274.5 25 268.5 23.5 Q274.5 22 276 16 Z" fill="#f5b82e" className="xmas-twinkle" />
+      <circle cx="44" cy="24" r="2.2" fill="#bae6fd" opacity=".85" />
+      <circle cx="294" cy="54" r="2" fill="#e0f2fe" opacity=".85" />
+      <circle cx="32" cy="64" r="1.8" fill="#ffd86b" className="xmas-bulb-b" />
+      <circle cx="282" cy="144" r="2.2" fill="#ff5464" className="xmas-bulb-a" />
+      <circle cx="294" cy="148" r="2" fill="#34d399" className="xmas-bulb-c" />
+    </g>
   </svg>;
 }

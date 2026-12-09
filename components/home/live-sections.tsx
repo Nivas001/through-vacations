@@ -41,12 +41,12 @@ export function FeaturedHolidays() {
     .sort((a, b) => rank(a.slug) - rank(b.slug))
     .slice(0, 12);
   return (
-    <SwipeRail label="Featured holidays" className="mt-6 sm:mt-8" hint="Swipe holidays">
+    <SwipeRail label="Featured holidays" className="mt-4 sm:mt-6 lg:mt-8" hint="Swipe holidays">
       {list.map((p, i) => (
         <div
           key={p.id}
           data-sr-skip=""
-          className="w-full shrink-0 snap-start sm:w-[calc((100%_-_1rem)/2)] md:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]"
+          className="w-[74vw] max-w-[265px] shrink-0 snap-start sm:w-[calc((100%_-_1rem)/2)] sm:max-w-none md:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]"
         >
           <PackageCard pkg={p} priority={i < 3} />
         </div>
@@ -63,14 +63,14 @@ export function RegionTeaser({ region }: { region: "India" | "International" }) 
   return (
     <SwipeRail
       label={region === "India" ? "Domestic tour packages" : "International tour packages"}
-      className="mt-6 sm:mt-8"
+      className="mt-4 sm:mt-6 lg:mt-8"
       hint="Swipe left or right"
     >
       {list.map((p) => (
         <div
           key={p.id}
           data-sr-skip=""
-          className="w-full shrink-0 snap-start sm:w-[calc((100%_-_1rem)/2)] md:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]"
+          className="w-[74vw] max-w-[265px] shrink-0 snap-start sm:w-[calc((100%_-_1rem)/2)] sm:max-w-none md:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]"
         >
           <PackageCard pkg={p} />
         </div>
@@ -84,12 +84,12 @@ export function JournalTeaser() {
   return (
     <SwipeRail
       label="Journal stories"
-      className="mt-6 sm:mt-8"
+      className="mt-4 sm:mt-6 lg:mt-8"
       hint="Swipe stories"
       desktopGridClassName="md:grid md:grid-cols-3 md:gap-5 md:overflow-visible lg:grid-cols-4"
     >
       {stories.map((j) => (
-        <GlareCard key={j.slug} radiusClass="rounded-[1.25rem]" className="w-[70vw] max-w-[265px] shrink-0 snap-start md:w-auto md:max-w-none">
+        <GlareCard key={j.slug} radiusClass="rounded-[1.25rem]" className="w-[66vw] max-w-[245px] shrink-0 snap-start md:w-auto md:max-w-none">
           <Link
             href={`/journal/${j.slug}`}
             className="group card-lift block h-full rounded-[1.25rem] border bg-card p-1.5 sm:p-2"

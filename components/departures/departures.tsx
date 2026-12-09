@@ -63,27 +63,27 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
             <span className="mt-0.5 block line-clamp-1 font-display text-base leading-snug font-extrabold sm:line-clamp-none sm:text-xl">{d.title || d.pkg.title}</span>
           </span>
         </div>
-        <div className="relative flex flex-1 flex-col p-3.5 sm:p-5">
+        <div className="relative flex flex-1 flex-col p-3 sm:p-4 lg:p-5">
           {/* perforation */}
-          <span aria-hidden className="absolute inset-x-3.5 top-0 border-t-2 border-dashed border-border sm:inset-x-4" />
-          <div className="space-y-1 text-[0.7rem] text-muted-foreground sm:text-xs">
+          <span aria-hidden className="absolute inset-x-3 top-0 border-t-2 border-dashed border-border sm:inset-x-4" />
+          <div className="space-y-0.5 text-[0.68rem] text-muted-foreground sm:space-y-1 sm:text-xs">
             <p className="flex items-center gap-1.5 font-medium text-foreground/85">
-              <CalendarRange className="size-3.5 shrink-0 text-brand" />
+              <CalendarRange className="size-3 shrink-0 text-brand sm:size-3.5" />
               <span className="truncate">{range(d.startDate, d.endDate)}</span>
             </p>
-            <p className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <p className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               {d.from && <span className="inline-flex items-center gap-1"><Plane className="size-3 shrink-0 sm:size-3.5" /> From {d.from}</span>}
               <span className="inline-flex items-center gap-1"><MapPin className="size-3 shrink-0 text-brand sm:size-3.5" /> {d.pkg.destination}</span>
             </p>
           </div>
 
-          <div className="mt-4 rounded-xl border border-border/70 bg-muted/30 px-3 py-3">
-            <div className="flex items-center justify-between gap-2 text-[0.7rem] sm:text-xs">
-              <span className="flex items-center gap-1.5 font-semibold text-foreground/80"><Users className="size-3.5 text-brand" /> Live seats</span>
+          <div className="mt-2.5 rounded-xl border border-border/70 bg-muted/30 px-2.5 py-2 sm:mt-4 sm:px-3 sm:py-3">
+            <div className="flex items-center justify-between gap-2 text-[0.68rem] sm:text-xs">
+              <span className="flex items-center gap-1 font-semibold text-foreground/80 sm:gap-1.5"><Users className="size-3 text-brand sm:size-3.5" /> Live seats</span>
               <span className={cn("font-extrabold tabular-nums", seat.tone)}>{seat.text}</span>
             </div>
             <div
-              className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-foreground/10"
+              className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-foreground/10 sm:mt-2.5 sm:h-2"
               role="progressbar"
               aria-label="Seats booked"
               aria-valuemin={0}
@@ -101,23 +101,23 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
 
           {d.note && <p className="mt-2.5 mb-3 hidden line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:mt-3 sm:mb-4 sm:block">{d.note}</p>}
 
-          <div className="mt-auto flex flex-wrap gap-1.5 pb-3 pt-3">
-            {types.map((t) => <span key={t} className="rounded-full bg-secondary px-2.5 py-1 text-[0.65rem] font-bold text-secondary-foreground">{t}</span>)}
+          <div className="mt-auto flex flex-wrap gap-1 py-2 sm:gap-1.5 sm:py-3">
+            {types.map((t) => <span key={t} className="rounded-full bg-secondary px-2 py-0.5 text-[0.6rem] font-bold text-secondary-foreground sm:px-2.5 sm:py-1 sm:text-[0.65rem]">{t}</span>)}
           </div>
 
-          <div className="mt-auto flex items-end justify-between gap-2 border-t pt-3 sm:gap-3 sm:pt-4">
+          <div className="mt-auto flex items-end justify-between gap-2 border-t pt-2.5 sm:gap-3 sm:pt-4">
             <div>
-              <p className="text-[0.62rem] font-medium text-muted-foreground sm:text-[0.68rem]">Per person</p>
-              <p className="font-display text-xl leading-none font-extrabold text-brand sm:text-2xl">{d.price ? formatINR(d.price) : "On request"}</p>
+              <p className="text-[0.58rem] font-medium text-muted-foreground sm:text-[0.68rem]">Per person</p>
+              <p className="font-display text-lg leading-none font-extrabold text-brand sm:text-2xl">{d.price ? formatINR(d.price) : "On request"}</p>
             </div>
             <Link
               href={`/upcoming/${d.id}`}
               className={cn(
-                "relative z-20 inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3.5 text-xs font-extrabold transition sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm",
+                "relative z-20 inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[0.7rem] font-extrabold transition sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm",
                 full ? "border-2 border-foreground hover:bg-foreground hover:text-background" : "bg-primary text-primary-foreground hover:bg-sun hover:text-sun-foreground",
               )}
             >
-              {full ? "View details" : "Rules & seats"} <ArrowUpRight className="size-3.5 sm:size-4" />
+              {full ? "View details" : "Rules & seats"} <ArrowUpRight className="size-3 sm:size-4" />
             </Link>
           </div>
         </div>
@@ -133,25 +133,25 @@ export function UpcomingStrip() {
   if (!hydrated) return <CardGridSkeleton gridClassName="grid-cols-1 sm:grid-cols-2" label="Loading upcoming trips…" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" />;
 
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section className="mx-auto max-w-7xl px-3.5 pt-8 sm:px-6 sm:pt-14 lg:pt-20">
+      <div className="flex flex-wrap items-end justify-between gap-2.5 lg:gap-4">
         <SectionHeading eyebrow="Upcoming events · Stranger & group trips" title="Fixed departures, *seats open*">
           Inspect the full itinerary, rules, and live seats — then block your seats and finalize on WhatsApp. Open to Solo, Couples, Family &amp; Friends.
         </SectionHeading>
-        <LinkButton href="/upcoming" variant="outline" className="h-10 border-2 border-foreground px-5 text-xs sm:h-11 sm:px-6 sm:text-sm">View all upcoming <ArrowUpRight /></LinkButton>
+        <LinkButton href="/upcoming" variant="outline" className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-5 sm:text-xs lg:h-11 lg:px-6 lg:text-sm">View all upcoming <ArrowUpRight /></LinkButton>
       </div>
       {departures.length > 0 ? (
         <>
           <SwipeRail
             label="Upcoming fixed departures"
-            className="mt-6 sm:mt-8"
+            className="mt-4 sm:mt-6 lg:mt-8"
             hint="Swipe trips"
             desktopGridClassName="sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible lg:grid-cols-3"
           >
             {departures.slice(0, 3).map((d, i) => (
               <motion.div
                 key={d.id}
-                className="w-[74vw] max-w-[280px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                className="w-[76vw] max-w-[275px] shrink-0 snap-start sm:w-auto sm:max-w-none"
                 initial={reduce ? false : { opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-40px" }}

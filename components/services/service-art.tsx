@@ -50,6 +50,27 @@ export function ServiceArt({ theme, compact = false }: { theme: ServiceTheme; co
           <path d="m182 221 16-24 17 24h-33Z" fill="#F6BD69" /><path d="m181 228 35-3m-32 0 30 5" strokeWidth="4" />
         </>}
       </g>
+      {/* Christmas theme overlay: fairy lights, stars, snow dots & mini pine tree */}
+      <g className="xmas-ill-overlay" aria-hidden="true">
+        <path d="M18 18 Q105 38 190 16" fill="none" stroke="#0e6b46" strokeOpacity=".45" strokeWidth="1.5" />
+        <circle cx="48" cy="24" r="3" fill="#ff5464" className="xmas-bulb-a" />
+        <circle cx="90" cy="28" r="3" fill="#ffd86b" className="xmas-bulb-b" />
+        <circle cx="132" cy="25" r="3" fill="#7dd3fc" className="xmas-bulb-c" />
+        <circle cx="170" cy="19" r="3" fill="#34d399" className="xmas-bulb-a" />
+        <path d="M356 22 Q358 30 366 32 Q358 34 356 42 Q354 34 346 32 Q354 30 356 22 Z" fill="#f5b82e" className="xmas-twinkle" />
+        <circle cx="318" cy="36" r="2.3" fill="#bae6fd" opacity=".85" />
+        <circle cx="62" cy="54" r="2.1" fill="#e0f2fe" opacity=".85" />
+        <circle cx="372" cy="96" r="2.4" fill="#bae6fd" opacity=".8" />
+        <g transform="translate(342 174) scale(0.75)">
+          <path d="M22 6 L34 28 H28 L39 48 H31 L43 70 H1 L13 48 H5 L16 28 H10 Z" fill="#0e6b46" stroke="currentColor" strokeWidth="2" />
+          <path d="M22 6 L29 19 H15 Z" fill="#ffffff" opacity=".4" />
+          <rect x="18" y="70" width="8" height="9" rx="1.5" fill="#8b5a2b" />
+          <path d="M22 -2 L24 3 L29 4 L25 7 L26 12 L22 9.5 L18 12 L19 7 L15 4 L20 3 Z" fill="#ffd86b" className="xmas-twinkle" />
+          <circle cx="18" cy="34" r="2.5" fill="#ff5464" className="xmas-bulb-a" />
+          <circle cx="27" cy="46" r="2.5" fill="#ffd86b" className="xmas-bulb-b" />
+          <circle cx="15" cy="58" r="2.5" fill="#7dd3fc" className="xmas-bulb-c" />
+        </g>
+      </g>
     </svg>
   );
 }

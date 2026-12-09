@@ -150,7 +150,7 @@ function PackageBrowserInner({
         ))}
       </div>
 
-      <div className="sticky top-[74px] z-30 -mx-1 sm:top-[84px]">
+      <div className="sticky top-[60px] z-30 -mx-1 sm:top-[66px] lg:top-[84px]">
         <LiquidGlass radius={18} bezel={10} strength={28} frost={12} className="lg-light [--glass-tint:94%] p-1.5 sm:p-2.5">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <div className="relative min-w-0 flex-1 basis-full sm:basis-48">

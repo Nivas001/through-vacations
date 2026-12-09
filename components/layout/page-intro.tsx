@@ -34,14 +34,17 @@ export function PageIntro({
   const after = 120 + list.length * 70;
   const isEditorial = variant === "editorial";
   return (
-    <section className={cn("mx-auto max-w-7xl px-4 pt-4 pb-6 sm:px-6 sm:pt-8 sm:pb-9", className)}>
-      <div className={cn("grid items-end gap-5 sm:gap-8 lg:gap-10", (aside || art) && "lg:grid-cols-[1.1fr_0.9fr]")}>
+    <section className={cn("mx-auto max-w-7xl px-3.5 pt-2.5 pb-4 sm:px-6 sm:pt-6 sm:pb-7 lg:pt-8 lg:pb-9", className)}>
+      <div className={cn("grid items-end gap-4 sm:gap-7 lg:gap-10", (aside || art) && "lg:grid-cols-[1.1fr_0.9fr]")}>
         <div>
-          <p className="fade-up mb-3 inline-flex items-center gap-2 rounded-full bg-sun px-3 py-1 font-mono text-[0.62rem] font-bold tracking-[0.16em] text-sun-foreground uppercase sm:mb-4 sm:px-3.5 sm:py-1.5 sm:text-[0.68rem]">{eyebrow}</p>
+          <p className="fade-up mb-2 inline-flex items-center gap-1.5 rounded-full bg-sun px-2.5 py-0.5 font-mono text-[0.58rem] font-bold tracking-[0.15em] text-sun-foreground uppercase sm:mb-3 sm:gap-2 sm:px-3 sm:py-1 sm:text-[0.64rem] lg:mb-4 lg:px-3.5 lg:py-1.5 lg:text-[0.68rem] lg:tracking-[0.16em]">
+            <span className="xmas-only text-[0.75rem] leading-none" aria-hidden="true">❄</span>
+            {eyebrow}
+          </p>
           <h1
             className={cn(
-              "max-w-4xl text-3xl sm:text-5xl lg:text-7xl",
-              isEditorial ? "font-editorial leading-[1.04] tracking-[-0.02em]" : "leading-[0.98] font-extrabold tracking-[-0.032em]",
+              "max-w-4xl text-[1.85rem] sm:text-5xl lg:text-7xl",
+              isEditorial ? "font-editorial leading-[1.06] tracking-[-0.02em] lg:leading-[1.04]" : "leading-[1.02] font-extrabold tracking-[-0.032em] lg:leading-[0.98]",
             )}
             aria-label={title.replace(/\*/g, "")}
           >
@@ -61,7 +64,7 @@ export function PageIntro({
             ))}
           </h1>
           {children && (
-            <p className="fade-up mt-3 max-w-[58ch] text-sm leading-[1.6] text-muted-foreground sm:mt-5 sm:text-base lg:text-lg" style={{ animationDelay: `${after}ms` }}>
+            <p className="fade-up mt-2 max-w-[58ch] text-xs leading-[1.55] text-muted-foreground sm:mt-4 sm:text-base lg:mt-5 lg:text-lg lg:leading-[1.6]" style={{ animationDelay: `${after}ms` }}>
               {children}
             </p>
           )}

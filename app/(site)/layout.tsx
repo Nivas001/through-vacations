@@ -13,6 +13,8 @@ import { CallbackDialog } from "@/components/contact/callback-dialog";
 import { ContactSync } from "@/components/layout/contact-sync";
 import { FloatingEventBanner } from "@/components/layout/floating-event-banner";
 import { FloatingAchievementBanner } from "@/components/layout/floating-achievement-banner";
+import { PublicThemeProvider } from "@/components/layout/public-theme-provider";
+import { ChristmasAtmosphere } from "@/components/christmas/christmas-atmosphere";
 import { PostHogProvider } from "@/components/analytics/posthog-provider";
 import { getSiteShellData } from "@/lib/data/packages";
 import { stories } from "@/lib/mock/stories";
@@ -58,28 +60,31 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
     ...STATIC_PAGE_ITEMS,
   ];
   return (
-    <SavedProvider catalog={catalog}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
-        Skip to content
-      </a>
-      <Suspense fallback={<HeaderSkeleton />}>
-        <Header />
-      </Suspense>
-      <main id="main">
-        <Suspense fallback={<SitePageLoader />}>{children}</Suspense>
-      </main>
-      <Footer />
-      <Suspense fallback={null}><ScrollFX /></Suspense>
-      <div className="scroll-progress" aria-hidden />
-      <ContactFab />
-      <FloatingEventBanner />
-      <FloatingAchievementBanner />
-      <BackToTop />
-      <SavedSheet />
-      <SiteSearch items={searchItems} />
-      <CallbackDialog />
-      <ContactSync />
-      <Suspense fallback={null}><PostHogProvider /></Suspense>
-    </SavedProvider>
+    <PublicThemeProvider>
+      <SavedProvider catalog={catalog}>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
+          Skip to content
+        </a>
+        <ChristmasAtmosphere />
+        <Suspense fallback={<HeaderSkeleton />}>
+          <Header />
+        </Suspense>
+        <main id="main">
+          <Suspense fallback={<SitePageLoader />}>{children}</Suspense>
+        </main>
+        <Footer />
+        <Suspense fallback={null}><ScrollFX /></Suspense>
+        <div className="scroll-progress" aria-hidden />
+        <ContactFab />
+        <FloatingEventBanner />
+        <FloatingAchievementBanner />
+        <BackToTop />
+        <SavedSheet />
+        <SiteSearch items={searchItems} />
+        <CallbackDialog />
+        <ContactSync />
+        <Suspense fallback={null}><PostHogProvider /></Suspense>
+      </SavedProvider>
+    </PublicThemeProvider>
   );
 }

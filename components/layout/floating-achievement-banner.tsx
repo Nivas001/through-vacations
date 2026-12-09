@@ -70,7 +70,7 @@ export function FloatingAchievementBanner() {
       aria-live="polite"
       data-achievement-banner={visible ? "true" : undefined}
       className={cn(
-        "fixed right-3 bottom-[4.85rem] z-50 w-[calc(100vw-1.5rem)] max-w-[430px] transition-all duration-300 ease-out sm:right-6 sm:bottom-[5.25rem] print:hidden",
+        "fixed right-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-50 w-[calc(100vw-1.5rem)] max-w-[430px] transition-all duration-300 ease-out sm:right-6 lg:bottom-[5.25rem] print:hidden",
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
       )}
     >
