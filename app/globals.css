@@ -536,6 +536,10 @@ form[data-lit="true"] .glass-lens { opacity: 1; }
   -webkit-mask-composite: source-in; mask: radial-gradient(circle 9px at var(--notch-a) 0, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-a) 100%, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-b) 0, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-b) 100%, #0000 97%, #000); mask-composite: intersect; }
 .nav-glass.lg-light > .lg-lens { background-color: color-mix(in oklab, var(--card) var(--glass-tint), transparent); }
 .nav-stub { background: color-mix(in oklab, var(--sun) 90%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .75), inset 0 -6px 12px -8px rgb(255 255 255 / .5); }
+.nav-brand-stub { background: #1e4be6; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -8px 14px -10px rgb(7 11 36 / .28);
+  -webkit-mask: radial-gradient(circle 9px at 100% 0, #0000 97%, #000), radial-gradient(circle 9px at 100% 100%, #0000 97%, #000);
+  -webkit-mask-composite: source-in; mask: radial-gradient(circle 9px at 100% 0, #0000 97%, #000), radial-gradient(circle 9px at 100% 100%, #0000 97%, #000); mask-composite: intersect; }
+.dark .nav-brand-stub { background: #224fed; }
 @media (prefers-reduced-transparency: reduce) {
   .lg-lens, .glass-chip, .glass-btn, .glass-pop, .glass-tag, .postcard { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(9 13 48 / .92); }
   .lg-light > .lg-lens, .nav-glass.lg-light > .lg-lens { background: var(--card); }

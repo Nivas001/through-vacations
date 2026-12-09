@@ -92,10 +92,32 @@ export function Header() {
         <div className="py-1.5 sm:py-2 lg:py-2.5">
           <div className="mx-auto max-w-7xl px-2.5 sm:px-6">
             <LiquidGlass radius={18} bezel={14} strength={46} frost={7} refract={over} className={cn("nav-glass pointer-events-auto flex h-[50px] items-stretch sm:h-[54px] lg:h-[68px]", !over && "lg-light")}>
-              {/* stub: who we are */}
-              <div className="flex w-[var(--notch-a)] shrink-0 items-center overflow-hidden pr-1.5 pl-2 min-[380px]:pr-2.5 min-[380px]:pl-2.5 lg:pr-3 lg:pl-4">
-                <Logo light={over} className="gap-1.5 [&_img]:size-7 [&_span:first-of-type>span:first-child]:text-[1.05rem] [&_span:first-of-type>span:last-child]:text-[0.44rem] [&_span:first-of-type>span:last-child]:tracking-[0.2em] min-[380px]:gap-2 min-[380px]:[&_img]:size-8 min-[380px]:[&_span:first-of-type>span:first-child]:text-[1.28rem] min-[380px]:[&_span:first-of-type>span:last-child]:text-[0.55rem] min-[380px]:[&_span:first-of-type>span:last-child]:tracking-[0.26em] lg:gap-2.5 lg:[&_img]:size-10 lg:[&_span:first-of-type>span:first-child]:text-[1.6rem] lg:[&_span:first-of-type>span:last-child]:text-[0.65rem] lg:[&_span:first-of-type>span:last-child]:tracking-[0.32em]" />
-              </div>
+              {/* stub: who we are (royal-blue split boarding-pass brand badge) */}
+              <Link
+                href="/"
+                aria-label="Through Vacations home"
+                className="nav-brand-stub group flex w-[var(--notch-a)] shrink-0 items-stretch overflow-hidden rounded-l-[18px] bg-brand text-white transition-[filter] duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+              >
+                <span className="flex w-[32%] shrink-0 items-center justify-center pl-1.5 pr-1 min-[380px]:pl-2 min-[380px]:pr-1.5 lg:pl-2.5 lg:pr-2">
+                  <Image
+                    src="/media/logo-mark-white.png"
+                    alt=""
+                    width={128}
+                    height={150}
+                    priority
+                    className="h-[26px] w-auto object-contain transition-transform duration-300 group-hover:scale-[1.04] min-[380px]:h-[29px] sm:h-[31px] lg:h-[38px]"
+                  />
+                </span>
+                <span aria-hidden className="w-px shrink-0 self-stretch bg-white/80 lg:w-[1.5px]" />
+                <span className="flex min-w-0 flex-1 flex-col justify-center pl-2 pr-2.5 min-[380px]:pl-2.5 min-[380px]:pr-3 lg:pl-3.5 lg:pr-4">
+                  <span className="font-logo block text-[0.84rem] leading-[1.02] tracking-[-0.025em] whitespace-nowrap min-[380px]:text-[0.96rem] sm:text-[1.02rem] lg:text-[1.26rem]">
+                    Through
+                  </span>
+                  <span className="font-logo block text-[0.84rem] leading-[1.02] tracking-[-0.025em] whitespace-nowrap min-[380px]:text-[0.96rem] sm:text-[1.02rem] lg:text-[1.26rem]">
+                    Vacations
+                  </span>
+                </span>
+              </Link>
               <Perf over={over} />
 
               {/* links: Home, Domestic, International, Upcoming, About, Contact */}
