@@ -1,6 +1,7 @@
 "use client";
 import { FormSkeleton } from "@/components/ui/loading-skeletons";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -18,9 +19,16 @@ import { FloatingBannerCms } from "./floating-banner-cms";
 import { useTravelFeed } from "./use-travel-feed";
 
 type SubTab = "banner" | "settings" | "announcement" | "offers" | "faqs" | "gallery";
+const SUB_TABS: SubTab[] = ["banner", "settings", "announcement", "offers", "faqs", "gallery"];
 
 export function SiteCmsDesk({ packages }: { packages: TravelPackage[] }) {
-  const [sub, setSub] = useState<SubTab>("banner");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawSub = searchParams.get("sub");
+  const sub: SubTab = rawSub && SUB_TABS.includes(rawSub as SubTab) ? (rawSub as SubTab) : "banner";
+  const setSub = (next: SubTab) => {
+    router.replace(`/admin/website/cms?sub=${next}`, { scroll: false });
+  };
   const tabs: { id: SubTab; label: string }[] = [
     { id: "banner", label: "Floating Banner" },
     { id: "settings", label: "Contact & Settings" },

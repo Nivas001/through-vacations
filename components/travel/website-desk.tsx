@@ -2,12 +2,13 @@
 import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useTheme } from "next-themes";
+import { AnimatePresence, motion } from "motion/react";
 import {
-  AlertTriangle, ArrowLeft, BellRing, Calendar, CalendarDays, Compass, Download,
-  FileSpreadsheet, Inbox, LayoutDashboard, Megaphone, MessageCircle, Moon, MoreHorizontal,
-  Package, Plus, RefreshCw, Search, Settings2, ShieldCheck, Sparkles, Star, Sun,
+  AlertTriangle, ArrowLeft, BarChart3, BellRing, Calendar, CalendarDays, Compass, Download,
+  FileSpreadsheet, Inbox, LayoutDashboard, LayoutGrid, Megaphone, MessageCircle, Moon, MoreHorizontal,
+  Package, Palette, Plus, ReceiptText, RefreshCw, Search, Send, Settings2, ShieldCheck, Sparkles, Star, Sun,
   TicketCheck, Unlock, Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -40,16 +41,22 @@ import {
 } from "@/lib/travel/types";
 import type { Departure, TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { adminSectionFromPathname, adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
+import { AnalyticsDesk } from "./analytics-desk";
+import { BroadcastsDesk } from "./broadcasts-desk";
 import { CalendarDesk } from "./calendar-desk";
 import { CustomersDesk } from "./customers-desk";
 import { FloatingBannerCms } from "./floating-banner-cms";
-import { OverviewDesk, type AdminSectionId } from "./overview-desk";
+import { InvoicesDesk } from "./invoices-desk";
+import { OverviewDesk } from "./overview-desk";
 import { PackagesDesk } from "./packages-desk";
 import { QuoteBuilder } from "./quote-builder";
 import { ReviewsAndSubscribersPanel, ServiceEnquiriesPanel } from "./service-desk-panels";
 import { SiteCmsDesk } from "./site-cms-desk";
 import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
+import { CorbelThemeProvider, useCorbelTheme } from "./corbel/theme-context";
+import { CORBEL_EASE, LivePulsePill, PalettePicker } from "./corbel/primitives";
 
 function makeDepartureBannerId(depId: string) {
   return `banner-${depId}-${Date.now().toString(36)}`;
@@ -67,7 +74,9 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "General",
     items: [
       { id: "overview", label: "Dashboard", icon: LayoutDashboard, keywords: "kpi revenue overview chart" },
+      { id: "analytics", label: "Analytics", icon: BarChart3, keywords: "posthog traffic visitors funnel heatmaps replays behaviour" },
       { id: "bookings", label: "Bookings & Holds", icon: TicketCheck, keywords: "requests reservations payments seats" },
+      { id: "invoices", label: "Invoices", icon: ReceiptText, keywords: "invoice verify receipt paid billing anti-fraud" },
       { id: "events", label: "Upcoming Events", icon: Compass, keywords: "stranger trips departures manali seats" },
       { id: "calendar", label: "Calendar", icon: Calendar, keywords: "schedule dates timeline" },
     ],
@@ -76,6 +85,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Users & CRM",
     items: [
       { id: "users", label: "Users", icon: Users, keywords: "customers travellers badges roles" },
+      { id: "broadcasts", label: "Email Broadcasts", icon: Send, keywords: "campaigns newsletter resend announcement batch email" },
       { id: "reviews", label: "Reviews & Subscribers", icon: Star, keywords: "testimonials newsletter ratings" },
       { id: "enquiries", label: "Service Enquiries", icon: Inbox, keywords: "contact callback b2b flights passport" },
     ],
@@ -93,22 +103,55 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
+const QUICK_PILL_IDS: AdminSectionId[] = ["overview", "analytics", "bookings", "events"];
+
 /**
- * Full satnaing/shadcn-admin Travel Desk dashboard shell:
- * collapsible left sidebar, sticky header with ⌘K command jump + theme switch + account drawer,
- * Overview KPIs & Recharts charts, Users & Bookings Data Tables, and 1-click Floating Banner push.
+ * Hybrid Corbel Glass Travel Desk shell:
+ * frosted-glass collapsible sidebar for all 14 sections, floating glass header with quick pills,
+ * live pulsing holds indicator, palette switcher (Mono / Pastel / Ocean / Sage), ⌘K command jump,
+ * and mobile floating bottom dock with More sheet.
  */
 export function WebsiteDesk({
   packages,
   adminEmail,
+  initialSection = "overview",
 }: {
   packages: TravelPackage[];
   adminEmail?: string;
+  initialSection?: AdminSectionId;
 }) {
-  const [section, setSection] = useState<AdminSectionId>("overview");
+  return (
+    <CorbelThemeProvider>
+      <WebsiteDeskShell
+        packages={packages}
+        adminEmail={adminEmail}
+        initialSection={initialSection}
+      />
+    </CorbelThemeProvider>
+  );
+}
+
+function WebsiteDeskShell({
+  packages,
+  adminEmail,
+  initialSection = "overview",
+}: {
+  packages: TravelPackage[];
+  adminEmail?: string;
+  initialSection?: AdminSectionId;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const section = pathname ? adminSectionFromPathname(pathname) : initialSection;
+  const setSection = (next: AdminSectionId) => {
+    router.push(adminSectionHref(next));
+  };
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
-  const { resolvedTheme, setTheme } = useTheme();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { isDark, toggleDark } = useCorbelTheme();
+  const { data: liveReqData } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>("requests?offset=0");
+  const activeHoldsCount = (liveReqData?.requests ?? []).filter((r) => r.row.status === "held").length;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -122,6 +165,7 @@ export function WebsiteDesk({
   }, []);
 
   const currentNav = ALL_NAV_ITEMS.find((i) => i.id === section) ?? ALL_NAV_ITEMS[0];
+  const quickNavItems = QUICK_PILL_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
   const matchingCmds = ALL_NAV_ITEMS.filter((i) =>
     `${i.label} ${i.keywords}`.toLowerCase().includes(cmdQuery.trim().toLowerCase()),
   );
@@ -129,16 +173,20 @@ export function WebsiteDesk({
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen>
-        <Sidebar collapsible="icon" variant="inset">
-          <SidebarHeader className="border-b border-sidebar-border/60 px-3 py-3">
+        <Sidebar
+          collapsible="icon"
+          variant="inset"
+          className="border-r border-[var(--cb-line)] bg-transparent [&_[data-sidebar=sidebar]]:bg-[var(--cb-glass-2)] [&_[data-sidebar=sidebar]]:backdrop-blur-xl"
+        >
+          <SidebarHeader className="border-b border-[var(--cb-line)] px-3 py-3">
             <div className="flex items-center gap-2.5 overflow-hidden">
               <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
                 <Logo />
-                <p className="mt-1 font-mono text-[0.6rem] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+                <p className="mt-1 font-mono text-[0.6rem] font-bold tracking-[0.16em] text-[var(--cb-muted)] uppercase">
                   Travel Desk Admin
                 </p>
               </div>
-              <span className="hidden size-8 shrink-0 place-items-center rounded-lg bg-primary font-display text-sm font-extrabold text-primary-foreground group-data-[collapsible=icon]:grid">
+              <span className="hidden size-8 shrink-0 place-items-center rounded-xl bg-[var(--cb-pill)] font-display text-sm font-extrabold text-[var(--cb-on-pill)] group-data-[collapsible=icon]:grid">
                 TV
               </span>
             </div>
@@ -147,17 +195,26 @@ export function WebsiteDesk({
           <SidebarContent>
             {NAV_GROUPS.map((group) => (
               <SidebarGroup key={group.label}>
-                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                <SidebarGroupLabel className="text-[11px] font-bold uppercase tracking-wider text-[var(--cb-faint)]">
+                  {group.label}
+                </SidebarGroupLabel>
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {group.items.map((item) => {
                       const Icon = item.icon;
+                      const isActive = section === item.id;
                       return (
                         <SidebarMenuItem key={item.id}>
                           <SidebarMenuButton
-                            isActive={section === item.id}
+                            render={<Link href={adminSectionHref(item.id)} />}
+                            isActive={isActive}
                             tooltip={item.label}
-                            onClick={() => setSection(item.id)}
+                            className={cn(
+                              "relative rounded-xl transition-colors",
+                              isActive
+                                ? "bg-[var(--cb-pill)] font-semibold text-[var(--cb-on-pill)] hover:bg-[var(--cb-pill)] hover:text-[var(--cb-on-pill)]"
+                                : "text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]",
+                            )}
                           >
                             <Icon className="size-4" />
                             <span>{item.label}</span>
@@ -171,24 +228,24 @@ export function WebsiteDesk({
             ))}
           </SidebarContent>
 
-          <SidebarFooter className="border-t border-sidebar-border/60 p-3">
+          <SidebarFooter className="border-t border-[var(--cb-line)] p-3">
             <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 truncate text-xs font-semibold text-muted-foreground transition hover:text-foreground group-data-[collapsible=icon]:hidden"
+                className="inline-flex items-center gap-1.5 truncate text-xs font-semibold text-[var(--cb-muted)] transition hover:text-[var(--cb-text)] group-data-[collapsible=icon]:hidden"
               >
                 <ArrowLeft className="size-3.5" /> Back to Website
               </Link>
               <Link
                 href="/"
                 aria-label="Back to Website"
-                className="hidden size-8 place-items-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground group-data-[collapsible=icon]:grid"
+                className="hidden size-8 place-items-center rounded-xl text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)] group-data-[collapsible=icon]:grid"
               >
                 <ArrowLeft className="size-4" />
               </Link>
             </div>
             {adminEmail && (
-              <p className="mt-1 truncate font-mono text-[0.62rem] text-muted-foreground group-data-[collapsible=icon]:hidden">
+              <p className="mt-1 truncate font-mono text-[0.62rem] text-[var(--cb-faint)] group-data-[collapsible=icon]:hidden">
                 {adminEmail}
               </p>
             )}
@@ -196,55 +253,215 @@ export function WebsiteDesk({
           <SidebarRail />
         </Sidebar>
 
-        <SidebarInset className="min-h-screen bg-background">
-          {/* Sticky shadcn-admin Top Bar */}
-          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/75 sm:px-6 print:hidden">
+        <SidebarInset className="min-h-screen bg-transparent">
+          {/* Frosted Corbel Glass Top Bar */}
+          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--cb-line)] bg-[var(--cb-glass)] px-4 backdrop-blur-xl sm:px-6 print:hidden">
             <div className="flex items-center gap-2.5">
-              <SidebarTrigger className="-ml-1" />
-              <Separator orientation="vertical" className="h-4" />
-              <span className="text-sm font-semibold text-foreground">{currentNav.label}</span>
+              <SidebarTrigger className="-ml-1 text-[var(--cb-text)]" />
+              <Separator orientation="vertical" className="h-4 bg-[var(--cb-line-2)]" />
+              <span className="font-display text-sm font-bold text-[var(--cb-text)]">{currentNav.label}</span>
+
+              {/* Quick section glass pills on wide desktop */}
+              <nav
+                aria-label="Quick sections"
+                className="ml-3 hidden items-center gap-1 rounded-full bg-[var(--cb-well)] p-1 xl:inline-flex"
+              >
+                {quickNavItems.map((item) => {
+                  const active = section === item.id;
+                  return (
+                    <Link
+                      key={item.id}
+                      href={adminSectionHref(item.id)}
+                      className={cn(
+                        "relative z-10 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                        active ? "text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]",
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="cb-topbar-pill"
+                          transition={{ type: "spring", stiffness: 460, damping: 36 }}
+                          className="absolute inset-0 -z-10 rounded-full bg-[var(--cb-pill)] shadow-sm"
+                        />
+                      )}
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
             </div>
 
             <div className="flex items-center gap-2">
+              <LivePulsePill
+                value={activeHoldsCount}
+                label={activeHoldsCount === 1 ? "seat hold live" : "seat holds live"}
+                title="Active seat holds awaiting confirmation"
+                onClick={() => setSection("bookings")}
+              />
+
               <button
                 type="button"
                 onClick={() => setCmdOpen(true)}
-                className="hidden h-9 w-56 items-center justify-between rounded-lg border bg-muted/40 px-3 text-xs text-muted-foreground transition hover:bg-muted sm:inline-flex"
+                className="hidden h-[34px] w-44 items-center justify-between rounded-full bg-[var(--cb-glass-2)] px-3 text-xs text-[var(--cb-muted)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)] sm:inline-flex"
               >
-                <span className="inline-flex items-center gap-2">
-                  <Search className="size-3.5" /> Search desk…
+                <span className="inline-flex items-center gap-1.5">
+                  <Search className="size-3.5" /> Search…
                 </span>
-                <kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-[0.62rem] font-semibold">⌘K</kbd>
+                <kbd className="rounded-full bg-[var(--cb-well)] px-1.5 py-0.5 font-mono text-[0.6rem] font-semibold text-[var(--cb-text)]">
+                  ⌘K
+                </kbd>
               </button>
 
-              <Button
-                variant="ghost"
-                size="icon-sm"
+              {/* Corbel Palette Picker Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-label="Switch dashboard palette"
+                      className="inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
+                    />
+                  }
+                >
+                  <Palette className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-64 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)]"
+                >
+                  <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
+                    Dashboard Palette
+                  </p>
+                  <PalettePicker compact />
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <button
+                type="button"
                 aria-label="Toggle theme"
-                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+                onClick={toggleDark}
+                className="inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
               >
-                {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              </Button>
+                {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+              </button>
 
               <UserMenu />
             </div>
           </header>
 
-          {/* Active workspace view */}
-          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">
-            {section === "overview" && <OverviewDesk onNavigate={setSection} />}
-            {section === "bookings" && <RequestQueue packages={packages} />}
-            {section === "events" && <Schedule packages={packages} onOpenBanner={() => setSection("banner")} />}
-            {section === "calendar" && <CalendarDesk />}
-            {section === "users" && <CustomersDesk />}
-            {section === "banner" && <FloatingBannerCms packages={packages} />}
-            {section === "packages" && <PackagesDesk initial={packages} />}
-            {section === "cms" && <SiteCmsDesk packages={packages} />}
-            {section === "quote-builder" && <QuoteBuilder />}
-            {section === "reviews" && <ReviewsAndSubscribersPanel />}
-            {section === "enquiries" && <ServiceEnquiriesPanel />}
+          {/* Active workspace view with kinetic transition */}
+          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-10">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={section}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.24, ease: CORBEL_EASE }}
+              >
+                {section === "overview" && <OverviewDesk onNavigate={setSection} packages={packages} />}
+                {section === "analytics" && <AnalyticsDesk />}
+                {section === "bookings" && <RequestQueue packages={packages} />}
+                {section === "invoices" && <InvoicesDesk />}
+                {section === "events" && <Schedule packages={packages} onOpenBanner={() => setSection("banner")} />}
+                {section === "calendar" && <CalendarDesk />}
+                {section === "users" && <CustomersDesk />}
+                {section === "broadcasts" && <BroadcastsDesk />}
+                {section === "banner" && <FloatingBannerCms packages={packages} />}
+                {section === "packages" && <PackagesDesk initial={packages} />}
+                {section === "cms" && <SiteCmsDesk packages={packages} />}
+                {section === "quote-builder" && <QuoteBuilder />}
+                {section === "reviews" && <ReviewsAndSubscribersPanel />}
+                {section === "enquiries" && <ServiceEnquiriesPanel />}
+              </motion.div>
+            </AnimatePresence>
           </main>
         </SidebarInset>
+
+        {/* Mobile Floating Bottom Dock (Corbel signature) */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden print:hidden"
+        >
+          <div className="flex items-center gap-1 rounded-full bg-[var(--cb-dock)] px-2 py-1.5 text-[var(--cb-on-dock)] shadow-[var(--cb-shadow-pop)] backdrop-blur-xl">
+            {quickNavItems.map((item) => {
+              const Icon = item.icon;
+              const active = section === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={adminSectionHref(item.id)}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className="cb-dock-btn"
+                >
+                  <Icon className="size-4" />
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              aria-label="All sections"
+              data-on={moreOpen ? "true" : undefined}
+              onClick={() => setMoreOpen(true)}
+              className="cb-dock-btn"
+            >
+              <LayoutGrid className="size-4" />
+            </button>
+          </div>
+        </nav>
+
+        {/* Mobile More Sheet */}
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetContent side="bottom" className="max-h-[82vh] overflow-y-auto rounded-t-3xl border-t border-[var(--cb-line-2)] bg-[var(--cb-float)] p-5 text-[var(--cb-text)]">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold">All Admin Desks</h2>
+              <span className="text-xs text-[var(--cb-muted)]">14 sections</span>
+            </div>
+
+            <div className="mb-5">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
+                Palette
+              </p>
+              <PalettePicker />
+            </div>
+
+            <div className="space-y-4">
+              {NAV_GROUPS.map((group) => (
+                <div key={group.label}>
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-faint)]">
+                    {group.label}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = section === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setSection(item.id);
+                            setMoreOpen(false);
+                          }}
+                          className={cn(
+                            "flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition",
+                            active
+                              ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
+                              : "bg-[var(--cb-well)] text-[var(--cb-text)] hover:bg-[var(--cb-line)]",
+                          )}
+                        >
+                          <Icon className="size-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </SheetContent>
+        </Sheet>
 
         {/* Quick Command Jump Dialog (⌘K) */}
         <Dialog open={cmdOpen} onOpenChange={setCmdOpen}>
@@ -835,7 +1052,11 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
       <Pagination page={page} setPage={setPage} hasMore={data?.hasMore} />
 
       <Sheet open={Boolean(managing)} onOpenChange={(o) => !o && setManaging(null)}>
-        <SheetContent side="top" className="h-dvh w-full overflow-y-auto data-[side=top]:h-dvh">
+        <SheetContent
+          side="top"
+          showCloseButton={false}
+          className="h-dvh w-full gap-0 overflow-hidden bg-slate-100 p-0 dark:bg-slate-950 data-[side=top]:h-dvh"
+        >
           {managing && (
             <TripManagerSheet
               key={managing.row.reference}

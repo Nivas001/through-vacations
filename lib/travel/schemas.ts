@@ -151,6 +151,11 @@ export const tripMetaUpdateInput = z.object({
   followUp: text.max(40).nullable().optional(),
   tripDetails: tripDetailsSchema.optional(),
   notifyCustomer: z.boolean().optional(),
+  includeInvoice: z.boolean().optional(),
+});
+
+export const sendInvoiceInput = z.object({
+  reference: text.min(4).max(40),
 });
 
 export const paymentCreateInput = z.object({

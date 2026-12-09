@@ -1,4 +1,6 @@
-import { COMPANY, siteDefaults, siteUrl } from "../site";
+import { COMPANY } from "../site";
+import { recordEmailLogs, type EmailLogDb } from "./email-log";
+import { buildExpiredHoldsEmail } from "./email-templates";
 
 export type HoldMonitorDb = {
   prepare(query: string): {
@@ -45,15 +47,6 @@ export type HoldCheckResult = {
   emailSent: boolean;
   expired: ExpiredHoldItem[];
 };
-
-function esc(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 /**
  * Inspects D1 for expired `status = 'held'` stranger/group trip seat holds and emails
@@ -129,49 +122,26 @@ export async function runExpiredHoldCheck(
     const from = env.RESEND_FROM || (typeof process !== "undefined" ? process.env.RESEND_FROM : undefined) || `${COMPANY.brand} <${COMPANY.emails.general}>`;
     const deskTo = env.DESK_NOTIFY_EMAIL || (typeof process !== "undefined" ? process.env.DESK_NOTIFY_EMAIL : undefined) || COMPANY.emails.general;
 
-    const rowsHtml = toAlert
-      .map((item) => {
-        const cleanPhone = item.customerPhone.replace(/\D/g, "");
-        const waHref = cleanPhone
-          ? `https://wa.me/${cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone}?text=${encodeURIComponent(
-              `Hi ${item.customerName}, checking in from Through Vacations regarding your blocked seats (${item.seats}) for ${item.packageTitle} (Ref: ${item.reference}). Let us know if you'd like to confirm!`,
-            )}`
-          : "";
-        return `
-          <tr>
-            <td style="padding:10px;border-bottom:1px solid #e5e7eb;font-family:monospace;font-size:12px"><strong>${esc(item.reference)}</strong></td>
-            <td style="padding:10px;border-bottom:1px solid #e5e7eb;font-size:13px"><strong>${esc(item.packageTitle)}</strong><br/><span style="color:#6b7280">${esc(item.startDate)} · ${item.seats} seat${item.seats > 1 ? "s" : ""}</span></td>
-            <td style="padding:10px;border-bottom:1px solid #e5e7eb;font-size:13px">${esc(item.customerName)}<br/><span style="color:#6b7280">${esc(item.customerPhone)}</span></td>
-            <td style="padding:10px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#b91c1c;font-weight:700">${item.hoursOverdue}h overdue</td>
-            <td style="padding:10px;border-bottom:1px solid #e5e7eb;font-size:12px">${waHref ? `<a href="${waHref}" style="color:#15803d;font-weight:700;text-decoration:none">WhatsApp</a>` : "—"}</td>
-          </tr>`;
-      })
-      .join("");
+    const holdRows = toAlert.map((item) => {
+      const cleanPhone = item.customerPhone.replace(/\D/g, "");
+      const whatsappHref = cleanPhone
+        ? `https://wa.me/${cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone}?text=${encodeURIComponent(
+            `Hi ${item.customerName}, checking in from Through Vacations regarding your blocked seats (${item.seats}) for ${item.packageTitle} (Ref: ${item.reference}). Let us know if you'd like to confirm!`,
+          )}`
+        : undefined;
+      return {
+        reference: item.reference,
+        packageTitle: item.packageTitle,
+        startDate: item.startDate,
+        seats: item.seats,
+        customerName: item.customerName,
+        customerPhone: item.customerPhone,
+        hoursOverdue: item.hoursOverdue,
+        whatsappHref,
+      };
+    });
 
-    const html = `
-      <div style="font-family:system-ui,-apple-system,sans-serif;max-width:640px;margin:0 auto;padding:24px;color:#111827">
-        <p style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#b91c1c;margin:0">Through Vacations · Seat Hold Alert</p>
-        <h2 style="margin:8px 0 12px;font-size:22px">${toAlert.length} expired seat hold${toAlert.length > 1 ? "s" : ""} need follow-up</h2>
-        <p style="margin:0 0 16px;line-height:1.5;color:#4b5563">
-          These customers blocked seats on upcoming events past their hold window without confirmation. Follow up on WhatsApp or release the seats in the Admin Travel Desk so other travellers can book them.
-        </p>
-        <table style="width:100%;border-collapse:collapse;margin:0 0 20px">
-          <thead>
-            <tr style="background:#f9fafb;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">
-              <th style="padding:8px 10px">Ref</th>
-              <th style="padding:8px 10px">Event</th>
-              <th style="padding:8px 10px">Customer</th>
-              <th style="padding:8px 10px">Overdue</th>
-              <th style="padding:8px 10px">Action</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <p style="margin:0"><a href="${siteUrl}/admin/website" style="display:inline-block;background:#1e4be6;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Open Admin Travel Desk</a></p>
-        <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0" />
-        <p style="font-size:12px;color:#6b7280;margin:0">${COMPANY.brand} · ${siteDefaults.phone}</p>
-      </div>
-    `;
+    const { subject, html } = buildExpiredHoldsEmail(holdRows);
 
     try {
       const res = await fetch("https://api.resend.com/emails", {
@@ -180,12 +150,23 @@ export async function runExpiredHoldCheck(
         body: JSON.stringify({
           from,
           to: [deskTo],
-          subject: `[ACTION NEEDED] ${toAlert.length} expired seat hold${toAlert.length > 1 ? "s" : ""} — Through Vacations`,
+          subject,
           html,
         }),
       });
       if (res.ok) {
         emailSent = true;
+        const data = (await res.json().catch(() => null)) as { id?: string } | null;
+        await recordEmailLogs(db as unknown as EmailLogDb, [
+          {
+            source: "transactional",
+            category: "expired_hold_digest",
+            recipientEmail: deskTo,
+            subject,
+            status: "sent",
+            resendId: data?.id ?? null,
+          },
+        ]);
         for (const item of toAlert) {
           await db
             .prepare(
@@ -199,6 +180,16 @@ export async function runExpiredHoldCheck(
         }
       } else {
         const body = await res.text().catch(() => "");
+        await recordEmailLogs(db as unknown as EmailLogDb, [
+          {
+            source: "transactional",
+            category: "expired_hold_digest",
+            recipientEmail: deskTo,
+            subject,
+            status: "failed",
+            errorMessage: `HTTP ${res.status}: ${body.slice(0, 160)}`,
+          },
+        ]);
         console.error("Expired hold digest email failed", { status: res.status, body });
       }
     } catch (cause) {

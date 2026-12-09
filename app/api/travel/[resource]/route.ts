@@ -15,19 +15,21 @@ import {
   saveTripMeta, saveUserProfile, toggleUserSaved, travelDb, updateRequestStatus,
 } from "@/lib/travel/db";
 import { runExpiredHoldCheck, type HoldMonitorEnv } from "@/lib/travel/hold-monitor";
-import { dispatchLeadNotifications, dispatchReviewSubmittedEmail, dispatchTripUpdateEmail } from "@/lib/travel/notify";
+import { signInvoiceCode, verifyInvoiceSig } from "@/lib/travel/invoice-sig";
+import { dispatchLeadNotifications, dispatchPaidInvoiceEmail, dispatchReviewSubmittedEmail, dispatchTripUpdateEmail } from "@/lib/travel/notify";
 import {
   bookingInput, chatInput, customerReviewInput, departureInput, paymentCreateInput, profileUpdateInput,
-  quoteInput, referenceInput, statusInput, teamChatInput, tripMetaUpdateInput,
+  quoteInput, referenceInput, sendInvoiceInput, statusInput, teamChatInput, tripMetaUpdateInput,
 } from "@/lib/travel/schemas";
 import { indiaDate, requestStatusLabels, type CmsKey, type TravelRequest } from "@/lib/travel/types";
+import { formatINR, siteUrl } from "@/lib/site";
 
 type Context = RouteContext<"/api/travel/[resource]">;
 const output = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 const error = (message: string, status = 400) => output({ error: message }, status);
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
-const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "customers", "inbox", "reply", "hold-check"];
+const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "send-invoice", "customers", "inbox", "reply", "hold-check"];
 const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings"];
 
 function isCmsKey(v: string | null): v is CmsKey {
@@ -78,6 +80,59 @@ export async function GET(request: Request, { params }: Context) {
   const url = new URL(request.url);
   try {
     if (resource === "departures") return output(await departures(await travelDb(), indiaDate()));
+    if (resource === "verify-invoice") {
+      const raw = (url.searchParams.get("code") ?? "").trim().toUpperCase();
+      const sig = (url.searchParams.get("sig") ?? "").trim();
+      const phoneLast4 = (url.searchParams.get("phoneLast4") ?? "").replace(/\D/g, "");
+      if (!raw || raw.length < 4 || raw.length > 40) return output({ verified: false });
+      const normalizedRef = raw.startsWith("INV-") ? `TV-${raw.slice(4)}` : raw;
+      const invoiceNumber = `INV-${normalizedRef.replace(/^TV-/, "")}`;
+
+      const sigValid = sig ? await verifyInvoiceSig(invoiceNumber, sig) : false;
+      if (!sigValid && phoneLast4.length !== 4) {
+        return output({ verified: false });
+      }
+
+      const found = await getRequestByReference(await travelDb(), normalizedRef, false);
+      if (!found) return output({ verified: false });
+      const isBooking = found.kind === "booking";
+      const contact = isBooking ? found.row.lead : found.row;
+
+      if (!sigValid) {
+        const storedDigits = (contact.phone || "").replace(/\D/g, "");
+        if (storedDigits.length < 4 || storedDigits.slice(-4) !== phoneLast4) {
+          return output({ verified: false });
+        }
+      }
+
+      const name = (contact.name || "Traveller").trim();
+      const maskedName =
+        name.length <= 3
+          ? `${name[0] ?? "*"}***`
+          : `${name.slice(0, 2)}${"*".repeat(Math.min(5, Math.max(2, name.length - 3)))}${name.slice(-1)}`;
+      const payments = found.payments ?? [];
+      const paid = payments.reduce((n, p) => n + p.amount, 0);
+      const total = found.confirmedTotal ?? (isBooking ? found.row.estimate : null);
+      const balance = total !== null ? Math.max(0, total - paid) : null;
+      const paidInFull = (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(found.row.status);
+      const lastDate = payments.length > 0 ? payments[payments.length - 1].createdAt : found.row.createdAt;
+      return output({
+        verified: true,
+        invoiceNumber,
+        reference: found.row.reference,
+        travellerMasked: maskedName,
+        tripTitle: isBooking ? found.row.packageTitle : found.row.destinations,
+        startDate: isBooking ? found.row.startDate : found.row.dates,
+        status: found.row.status,
+        statusLabel: found.row.status === "paid" ? "Paid · Ready for trip" : requestStatusLabels[found.row.status],
+        paidInFull,
+        total,
+        paid,
+        balance,
+        receiptCount: payments.length,
+        issuedAt: lastDate,
+      });
+    }
     if (resource === "packages") {
       const team = await isTeamMember((await getServerSession())?.user);
       const stored = await getStoredPackages(await travelDb());
@@ -122,6 +177,22 @@ export async function GET(request: Request, { params }: Context) {
         return output({ hold, profile });
       }
       case "profile": return output(await getUserProfile(db, userId));
+      case "my-invoice": {
+        const ref = url.searchParams.get("reference");
+        if (!ref) return notFound();
+        const team = await isTeamMember(session?.user);
+        const ownerId = await getRequestTravelerId(db, ref);
+        if (!team && ownerId !== userId) return error("You do not have access to this invoice.", 403);
+        const found = await getRequestByReference(db, ref, false);
+        if (!found) return notFound();
+        const paid = (found.payments ?? []).reduce((n, p) => n + p.amount, 0);
+        const total = found.confirmedTotal ?? (found.kind === "booking" ? found.row.estimate : null);
+        const paidInFull = (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(found.row.status);
+        if (!team && !paidInFull) return error("Your invoice will be available once payment is completed in full.", 403);
+        const invoiceNumber = `INV-${found.row.reference.replace(/^TV-/, "")}`;
+        const invoiceVerifySig = await signInvoiceCode(invoiceNumber).catch(() => undefined);
+        return output({ ...found, invoiceVerifySig });
+      }
       case "chat": return output(await chatMessages(db, userId));
       case "schedule": return output(await departures(db));
       case "requests": return output(await requests(db, undefined, offset(url), true));
@@ -129,7 +200,10 @@ export async function GET(request: Request, { params }: Context) {
         const ref = url.searchParams.get("reference");
         if (!ref) return notFound();
         const found = await getRequestByReference(db, ref, true);
-        return found ? output(found) : notFound();
+        if (!found) return notFound();
+        const invoiceNumber = `INV-${found.row.reference.replace(/^TV-/, "")}`;
+        const invoiceVerifySig = await signInvoiceCode(invoiceNumber).catch(() => undefined);
+        return output({ ...found, invoiceVerifySig });
       }
       case "customers": return output(await getCustomersDirectory(db, offset(url)));
       case "inbox": return output(await chatThreads(db, offset(url)));
@@ -411,24 +485,86 @@ export async function POST(request: Request, { params }: Context) {
         if (input.data.notifyCustomer && updated) {
           const contact = updated.kind === "booking" ? updated.row.lead : updated.row;
           const title = updated.kind === "booking" ? updated.row.packageTitle : updated.row.destinations;
+          const paidSum = (updated.payments ?? []).reduce((n, p) => n + p.amount, 0);
+          const effectiveTotal = updated.confirmedTotal ?? (updated.kind === "booking" ? updated.row.estimate : null);
+          const isFullyPaid = (effectiveTotal !== null && effectiveTotal > 0 && paidSum >= effectiveTotal) || ["paid", "completed"].includes(updated.row.status);
+          const invoiceSummary =
+            input.data.includeInvoice && isFullyPaid
+              ? {
+                  total: effectiveTotal ?? paidSum,
+                  paid: paidSum,
+                  invoiceUrl: `${siteUrl}/invoice/${encodeURIComponent(updated.row.reference)}`,
+                  payments: updated.payments ?? [],
+                }
+              : undefined;
           await dispatchTripUpdateEmail({
             customerEmail: contact.email,
             customerName: contact.name,
             reference: updated.row.reference,
             tripTitle: title,
-            statusLabel: requestStatusLabels[updated.row.status],
+            statusLabel: updated.row.status === "paid" ? "Paid · Ready for the trip" : requestStatusLabels[updated.row.status],
             note: updated.tripDetails?.welcomeNote || undefined,
+            invoice: invoiceSummary,
           });
         }
         return output(updated);
+      }
+      case "send-invoice": {
+        const input = sendInvoiceInput.safeParse(body);
+        if (!input.success) return error("Enter a valid booking reference.");
+        const existing = await getRequestByReference(db, input.data.reference, true);
+        if (!existing) return notFound();
+        const contact = existing.kind === "booking" ? existing.row.lead : existing.row;
+        const title = existing.kind === "booking" ? existing.row.packageTitle : existing.row.destinations;
+        const paidSum = (existing.payments ?? []).reduce((n, p) => n + p.amount, 0);
+        const effectiveTotal = existing.confirmedTotal ?? (existing.kind === "booking" ? existing.row.estimate : null);
+        const isFullyPaid = (effectiveTotal !== null && effectiveTotal > 0 && paidSum >= effectiveTotal) || ["paid", "completed"].includes(existing.row.status);
+        if (!isFullyPaid) return error("Paid invoice emails can only be sent once the booking is paid in full.", 400);
+        const result = await dispatchPaidInvoiceEmail({
+          customerEmail: contact.email,
+          customerName: contact.name,
+          reference: existing.row.reference,
+          tripTitle: title,
+          invoice: {
+            total: effectiveTotal ?? paidSum,
+            paid: paidSum,
+            invoiceUrl: `${siteUrl}/invoice/${encodeURIComponent(existing.row.reference)}`,
+            payments: existing.payments ?? [],
+          },
+        });
+        if (!result.sent) return error(result.reason ?? "Could not send paid invoice email.", 400);
+        return output({ ok: true });
       }
       case "payments": {
         const input = paymentCreateInput.safeParse(body);
         if (!input.success) return error(input.error.issues[0]?.message ?? "Check the payment amount and method.");
         const existing = await getRequestByReference(db, input.data.reference, true);
         if (!existing) return notFound();
+        const effectiveTotal =
+          input.data.confirmedTotal !== undefined
+            ? input.data.confirmedTotal
+            : (existing.confirmedTotal ?? (existing.kind === "booking" ? existing.row.estimate : null));
+        const existingPaid = (existing.payments ?? []).reduce((n, p) => n + p.amount, 0);
+        if (effectiveTotal !== null && effectiveTotal > 0) {
+          if (existingPaid >= effectiveTotal) {
+            return error("This booking is already paid in full. Increase the Final Trip Total or remove a payment entry before recording another payment.", 409);
+          }
+          if (existingPaid + input.data.amount > effectiveTotal) {
+            const remaining = effectiveTotal - existingPaid;
+            return error(`Payment exceeds remaining balance of ${formatINR(remaining)}.`, 400);
+          }
+        }
+        const settlesFullBalance =
+          effectiveTotal !== null &&
+          effectiveTotal > 0 &&
+          existingPaid + input.data.amount >= effectiveTotal &&
+          !["completed", "cancelled"].includes(existing.row.status);
         const bookingStatus = existing.kind === "booking"
-          ? input.data.markPaid ? "paid" : input.data.confirmBooking ? "confirmed" : undefined
+          ? (input.data.markPaid || settlesFullBalance)
+            ? "paid"
+            : input.data.confirmBooking
+              ? "confirmed"
+              : undefined
           : undefined;
         const payment = await recordPayment(db, {
           reference: input.data.reference,

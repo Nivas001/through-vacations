@@ -40,8 +40,16 @@ function tripPayment(trip: TravelRequest) {
   const total = trip.confirmedTotal ?? (trip.kind === "booking" ? trip.row.estimate : null);
   const balance = total === null ? null : Math.max(0, total - paid);
   const confirmed = trip.kind === "booking" && ["confirmed", "paid", "completed"].includes(trip.row.status);
-  const paymentLabel = balance === 0 && trip.confirmedTotal != null ? "Paid in full" : "Advance received";
-  return { paid, total, balance, confirmed, paymentLabel };
+  const paidInFull = (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(trip.row.status);
+  const paymentLabel = paidInFull ? "Paid in full" : "Advance received";
+  return { paid, total, balance, confirmed, paidInFull, paymentLabel };
+}
+
+function customerStatusLabel(trip: TravelRequest, paidInFull: boolean) {
+  if (trip.row.status === "paid" || (paidInFull && !["completed", "cancelled", "closed"].includes(trip.row.status))) {
+    return "Paid · Ready for trip";
+  }
+  return requestStatusLabels[trip.row.status];
 }
 
 function paymentChatLink(reference: string, title: string, balance: number | null) {
@@ -53,19 +61,6 @@ const longDate = (iso: string) =>
   new Date(iso.includes("T") ? iso : `${iso}T00:00:00`).toLocaleDateString("en-IN", {
     weekday: "short", day: "numeric", month: "long", year: "numeric",
   });
-
-const statusColors: Record<string, string> = {
-  held: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
-  new: "bg-primary/10 text-brand border-primary/25",
-  contacted: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30",
-  confirmed: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-  paid: "bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border-emerald-500/40",
-  completed: "bg-muted text-muted-foreground border-border",
-  cancelled: "bg-destructive/10 text-destructive border-destructive/30",
-  quoted: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-  won: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-  closed: "bg-muted text-muted-foreground border-border",
-};
 
 export function ProfileDashboard() {
   const { data: session, isPending, refetch } = useSession();
@@ -374,78 +369,177 @@ function SignedInProfile({
               </div>
             </div>
           ) : (
-            <ul className="grid gap-4 md:grid-cols-2">
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {(tab === "active" ? activeTrips : pastTrips).map((trip) => {
                 const isBooking = trip.kind === "booking";
                 const title = isBooking ? trip.row.packageTitle : trip.row.destinations;
                 const pkg = isBooking ? packages.find((p) => p.slug === trip.row.packageSlug) : null;
-                const { paid, balance, confirmed, paymentLabel } = tripPayment(trip);
+                const { paid, total, balance, confirmed, paidInFull, paymentLabel } = tripPayment(trip);
                 const details = trip.tripDetails?.publishedToProfile ? trip.tripDetails : null;
+                const today = indiaDate();
+                const daysLeft =
+                  isBooking && trip.row.startDate
+                    ? Math.ceil((new Date(`${trip.row.startDate}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000)
+                    : null;
+                const statusText = customerStatusLabel(trip, paidInFull);
+                const isReadyPaid = trip.row.status === "paid" || (paidInFull && !["completed", "cancelled", "closed"].includes(trip.row.status));
 
                 return (
-                  <li key={trip.row.reference} className="flex flex-col overflow-hidden rounded-[1.5rem] border bg-card">
+                  <li
+                    key={trip.row.reference}
+                    className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-card shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800"
+                  >
                     <button
                       type="button"
                       onClick={() => setSelectedRef(trip.row.reference)}
-                      className="group flex w-full flex-1 cursor-pointer flex-col overflow-hidden text-left transition hover:bg-muted/30"
+                      className="flex w-full flex-1 cursor-pointer flex-col text-left"
                     >
-                      {pkg && (
-                        <div className="relative h-36 w-full overflow-hidden bg-muted">
-                          <Image src={pkg.image} alt="" fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                          <span className={cn("absolute top-3 right-3 rounded-full border px-3 py-1 text-[0.65rem] font-extrabold uppercase backdrop-blur bg-white/90 text-ink")}>
-                            {requestStatusLabels[trip.row.status]}
-                          </span>
-                          <span className="absolute bottom-3 left-4 font-mono text-xs font-bold text-white/90">{trip.row.reference}</span>
-                        </div>
-                      )}
-                      <div className="flex flex-1 flex-col p-5">
-                        {!pkg && (
-                          <div className="mb-2 flex items-center justify-between gap-2">
-                            <span className="font-mono text-xs text-muted-foreground">{trip.row.reference}</span>
-                            <span className={cn("rounded-full border px-2.5 py-0.5 text-[0.65rem] font-extrabold uppercase", statusColors[trip.row.status])}>
-                              {requestStatusLabels[trip.row.status]}
-                            </span>
-                          </div>
+                      {/* Cover photo / header */}
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-slate-900 via-[#102854] to-blue-900">
+                        {pkg && (
+                          <Image
+                            src={pkg.image}
+                            alt=""
+                            fill
+                            sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
+                            className="object-cover transition duration-500 group-hover:scale-105"
+                          />
                         )}
-                        <h3 className="font-display text-2xl leading-tight font-extrabold">{title}</h3>
-                        <p className="mt-1.5 text-sm text-muted-foreground">
-                          {isBooking ? (
-                            <>
-                              {longDate(trip.row.startDate)} · {trip.row.adults + trip.row.children} seat{trip.row.adults + trip.row.children > 1 ? "s" : ""}
-                              {trip.row.travellerType ? ` · ${trip.row.travellerType}` : ""}
-                            </>
-                          ) : (
-                            <>Custom trip enquiry · {trip.row.travellers} traveller{trip.row.travellers > 1 ? "s" : ""}</>
-                          )}
-                        </p>
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-black/10" />
 
-                        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-                          {trip.departureId && <span className="rounded-full bg-sun/25 px-2.5 py-1 font-bold text-foreground">Stranger / Group Event</span>}
-                          {details?.hotels.length ? <span className="rounded-full bg-secondary px-2.5 py-1 font-semibold">Hotel details ready</span> : null}
-                          {details?.transport.length ? <span className="rounded-full bg-secondary px-2.5 py-1 font-semibold">Transport details ready</span> : null}
-                        </div>
-
-                        {paid > 0 && (
-                          <div className="mt-3 space-y-1 pb-4 text-sm">
-                            <p className="font-bold text-emerald-700 dark:text-emerald-300">{paymentLabel} · {formatINR(paid)}</p>
-                            {confirmed && trip.departureId && <p className="text-muted-foreground">Seats reserved</p>}
-                            {balance !== null && balance > 0 && <p className="text-muted-foreground">{trip.confirmedTotal == null ? "Estimated balance" : "Balance due"} · {formatINR(balance)}</p>}
-                          </div>
-                        )}
-
-                        <span className="mt-auto flex items-center justify-between border-t pt-3 text-sm font-bold text-brand">
-                          View full trip details <ArrowRight className="size-4 transition group-hover:translate-x-1" />
+                        <span className="absolute top-3 left-3 rounded-full bg-black/45 px-2.5 py-1 font-mono text-[10px] font-bold tracking-wide text-white/95 backdrop-blur-sm">
+                          {trip.row.reference}
                         </span>
+
+                        <span
+                          className={cn(
+                            "absolute top-3 right-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-wide uppercase shadow-xs backdrop-blur-sm",
+                            isReadyPaid
+                              ? "bg-emerald-500 text-white"
+                              : trip.row.status === "completed"
+                                ? "bg-teal-600 text-white"
+                                : trip.row.status === "cancelled" || trip.row.status === "closed"
+                                  ? "bg-rose-600 text-white"
+                                  : "bg-white/95 text-slate-900"
+                          )}
+                        >
+                          {isReadyPaid && <Check className="size-3 stroke-[3]" />}
+                          {statusText}
+                        </span>
+
+                        <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-2">
+                          {trip.departureId ? (
+                            <span className="rounded-full bg-amber-400/95 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wide text-slate-950 uppercase">
+                              Stranger / Group Event
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+                              {isBooking ? "Holiday Package" : "Custom Enquiry"}
+                            </span>
+                          )}
+                          {daysLeft !== null && tab === "active" && (
+                            <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-900 tabular-nums">
+                              {daysLeft > 0 ? `In ${daysLeft}d` : daysLeft === 0 ? "Today" : "In progress"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Card Body */}
+                      <div className="flex flex-1 flex-col p-5">
+                        <h3 className="line-clamp-2 font-display text-lg leading-snug font-extrabold text-foreground transition group-hover:text-brand">
+                          {title}
+                        </h3>
+
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarDays className="size-3.5 text-brand/80" />
+                            {isBooking ? longDate(trip.row.startDate) : trip.row.dates || "Flexible dates"}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="size-3.5 text-brand/80" />
+                            {isBooking
+                              ? `${trip.row.adults + trip.row.children} seat${trip.row.adults + trip.row.children > 1 ? "s" : ""}${trip.row.travellerType ? ` · ${trip.row.travellerType}` : ""}`
+                              : `${trip.row.travellers} traveller${trip.row.travellers > 1 ? "s" : ""}`}
+                          </span>
+                        </div>
+
+                        {(details?.hotels.length || details?.transport.length) ? (
+                          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+                            {details?.hotels.length ? (
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                <Building2 className="size-3 text-brand" /> Hotels ready
+                              </span>
+                            ) : null}
+                            {details?.transport.length ? (
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                <Plane className="size-3 text-brand" /> Transport ready
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+
+                        {/* Payment Status Strip */}
+                        <div className="mt-4">
+                          {paidInFull ? (
+                            <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/75 px-3 py-2 text-xs dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                              <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
+                                <ShieldCheck className="size-3.5 text-emerald-600" /> Paid in full
+                              </span>
+                              <span className="font-extrabold tabular-nums text-emerald-900 dark:text-emerald-200">
+                                {formatINR(paid || total || 0)}
+                              </span>
+                            </div>
+                          ) : paid > 0 ? (
+                            <div className="space-y-1 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/60">
+                              <div className="flex items-center justify-between font-bold text-emerald-700 dark:text-emerald-400">
+                                <span>{paymentLabel}</span>
+                                <span className="tabular-nums">{formatINR(paid)}</span>
+                              </div>
+                              {balance !== null && balance > 0 && (
+                                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                                  <span>{trip.confirmedTotal == null ? "Est. balance" : "Balance due"}</span>
+                                  <span className="font-semibold tabular-nums">{formatINR(balance)}</span>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between rounded-xl border border-slate-200/70 bg-slate-50/60 px-3 py-2 text-xs text-muted-foreground dark:border-slate-800 dark:bg-slate-900/40">
+                              <span>{trip.row.status === "held" ? "Seats temporarily blocked" : "Awaiting confirmation"}</span>
+                              {total !== null && <span className="font-bold tabular-nums text-foreground">{formatINR(total)}</span>}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </button>
-                    {tab === "active" && confirmed && balance !== 0 && (balance !== null || paid > 0) && (
-                      <div className="border-t px-5 py-3">
-                        <ExternalButton href={paymentChatLink(trip.row.reference, title, trip.confirmedTotal == null ? null : balance)} variant="outline" className="h-10 gap-2 px-4 text-xs">
-                          <MessageCircle className="size-4" /> Pay balance on WhatsApp
+
+                    {/* Unified Bottom Action Bar */}
+                    <div className="mt-auto flex items-center gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/40">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRef(trip.row.reference)}
+                        className="inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 text-xs font-bold text-white transition hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-700"
+                      >
+                        View trip <ArrowRight className="size-3.5" />
+                      </button>
+
+                      {paidInFull ? (
+                        <Link
+                          href={`/invoice/${encodeURIComponent(trip.row.reference)}`}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                        >
+                          <FileText className="size-3.5" /> Invoice
+                        </Link>
+                      ) : tab === "active" && confirmed && balance !== 0 && (balance !== null || paid > 0) ? (
+                        <ExternalButton
+                          href={paymentChatLink(trip.row.reference, title, trip.confirmedTotal == null ? null : balance)}
+                          variant="outline"
+                          className="h-9 gap-1.5 rounded-xl px-3 text-xs"
+                        >
+                          <MessageCircle className="size-3.5 text-emerald-600" /> Pay balance
                         </ExternalButton>
-                      </div>
-                    )}
+                      ) : null}
+                    </div>
                   </li>
                 );
               })}
@@ -468,19 +562,44 @@ function SignedInProfile({
               </div>
             </div>
           ) : (
-            <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {savedPackages.map((p) => (
-                <li key={p.slug} className="flex flex-col overflow-hidden rounded-[1.25rem] border bg-card sm:rounded-[1.5rem]">
-                  <Link href={`/packages/${p.slug}`} className="relative block aspect-[16/10] overflow-hidden">
-                    <Image src={p.image} alt={p.imageAlt} fill sizes="(min-width:1024px) 33vw, 50vw" className="object-cover" />
+                <li
+                  key={p.slug}
+                  className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-card shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800"
+                >
+                  <Link href={`/packages/${p.slug}`} className="relative block aspect-[16/10] overflow-hidden bg-muted">
+                    <Image
+                      src={p.image}
+                      alt={p.imageAlt}
+                      fill
+                      sizes="(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw"
+                      className="object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+                    <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold text-slate-900 uppercase">
+                      {p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}
+                    </span>
                   </Link>
-                  <div className="flex flex-1 flex-col p-2.5 sm:p-4">
-                    <p className="truncate text-[0.6rem] font-bold text-brand uppercase sm:text-xs">{p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}</p>
-                    <Link href={`/packages/${p.slug}`} className="mt-1 line-clamp-2 font-display text-sm leading-tight font-extrabold hover:text-brand sm:line-clamp-none sm:text-xl">{p.title}</Link>
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 sm:pt-3">
-                      <Link href={`/packages/${p.slug}`} className="text-xs font-bold text-brand hover:underline sm:text-sm">View tour →</Link>
-                      <button type="button" onClick={() => toggle(p.slug)} className="inline-flex items-center gap-1 text-[0.7rem] text-muted-foreground hover:text-destructive sm:text-xs">
-                        <Trash2 className="size-3 sm:size-3.5" /> <span className="hidden sm:inline">Remove</span>
+                  <div className="flex flex-1 flex-col p-5">
+                    <Link href={`/packages/${p.slug}`} className="line-clamp-2 font-display text-lg leading-snug font-extrabold transition group-hover:text-brand">
+                      {p.title}
+                    </Link>
+                    {p.price !== null && (
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        From <strong className="text-foreground tabular-nums">{formatINR(p.price)}</strong> / person
+                      </p>
+                    )}
+                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5 mt-4 dark:border-slate-800">
+                      <Link href={`/packages/${p.slug}`} className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline">
+                        View tour <ArrowRight className="size-3.5" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => toggle(p.slug)}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition hover:bg-rose-50 hover:text-destructive dark:hover:bg-rose-950/40"
+                      >
+                        <Trash2 className="size-3.5" /> Remove
                       </button>
                     </div>
                   </div>
@@ -593,7 +712,7 @@ function TripDetailView({
   const daysLeft = isBooking ? Math.ceil((new Date(`${trip.row.startDate}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000) : null;
 
   const payments = trip.payments ?? [];
-  const { paid: totalPaid, total: totalAmount, balance: due, confirmed, paymentLabel } = tripPayment(trip);
+  const { paid: totalPaid, total: totalAmount, balance: due, confirmed, paidInFull, paymentLabel } = tripPayment(trip);
   const details = trip.tripDetails?.publishedToProfile ? trip.tripDetails : null;
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
 
@@ -642,6 +761,14 @@ function TripDetailView({
               <CalendarPlus className="size-3.5" /> Add to Calendar
             </Button>
           )}
+          {paidInFull && (
+            <Link
+              href={`/invoice/${encodeURIComponent(trip.row.reference)}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
+            >
+              <FileText className="size-3.5" /> Paid Invoice
+            </Link>
+          )}
           <Button type="button" variant="outline" size="sm" className="h-9 rounded-full" onClick={() => window.print()}>
             <Printer className="size-3.5" /> Print / Save PDF
           </Button>
@@ -666,8 +793,13 @@ function TripDetailView({
             <div className="relative flex flex-wrap items-end justify-between gap-6 p-6 sm:p-10">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-sun px-3 py-1 text-xs font-extrabold text-sun-foreground uppercase">
-                    {requestStatusLabels[trip.row.status]}
+                  <span
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-extrabold uppercase",
+                      paidInFull && !cancelled ? "bg-emerald-500 text-white" : "bg-sun text-sun-foreground"
+                    )}
+                  >
+                    {customerStatusLabel(trip, paidInFull)}
                   </span>
                   <span className="font-mono text-xs text-white/80">{trip.row.reference}</span>
                 </div>

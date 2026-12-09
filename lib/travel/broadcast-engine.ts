@@ -1,0 +1,568 @@
+import { COMPANY, siteUrl } from "../site";
+import { recordEmailLogs, type EmailLogDb } from "./email-log";
+import { buildBroadcastEmail } from "./email-templates";
+import { hmacUnsubscribeHex } from "./unsubscribe-hmac";
+
+export type BroadcastDb = EmailLogDb;
+
+export type BroadcastWorkerEnv = {
+  TRAVEL_DB?: BroadcastDb;
+  RESEND_API_KEY?: string;
+  RESEND_FROM?: string;
+  BETTER_AUTH_SECRET?: string;
+};
+
+export type AudienceKind = "users" | "departure" | "subscribers" | "custom";
+
+export type BroadcastStatus = "draft" | "scheduled" | "sending" | "sent" | "partial" | "failed" | "cancelled";
+
+export type BroadcastRecipient = {
+  email: string;
+  name: string;
+  meta?: string;
+  status?: string;
+  seats?: number;
+  createdAt?: string;
+};
+
+export type BroadcastCampaign = {
+  id: string;
+  subject: string;
+  headline: string;
+  badgeText: string;
+  message: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  highlightLabel: string;
+  highlightValue: string;
+  highlightNote: string;
+  audienceKind: AudienceKind;
+  audienceLabel: string;
+  departureId: string | null;
+  includeHeld: boolean;
+  selectedRecipients: BroadcastRecipient[] | null;
+  recipientCount: number;
+  sentCount: number;
+  failedCount: number;
+  status: BroadcastStatus;
+  scheduledFor: string | null;
+  sentAt: string | null;
+  sentBy: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function firstNameOrFallback(name?: string | null): string {
+  const cleaned = (name || "").trim();
+  if (!cleaned) return "Traveller";
+  const first = cleaned.split(/\s+/)[0] || "Traveller";
+  return first.slice(0, 40);
+}
+
+export function personalizeText(template: string, name?: string | null): string {
+  const firstName = firstNameOrFallback(name);
+  return template.replace(/\{\{\s*name\s*\}\}/gi, firstName);
+}
+
+function statusPriority(status: string): number {
+  switch (status) {
+    case "paid":
+      return 4;
+    case "confirmed":
+      return 3;
+    case "completed":
+      return 2;
+    case "held":
+      return 1;
+    default:
+      return 0;
+  }
+}
+
+export function formatPackageSlug(slug: string): string {
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+export async function resolveAudienceRecipients(
+  db: BroadcastDb,
+  audienceKind: AudienceKind,
+  options?: {
+    departureId?: string;
+    includeHeld?: boolean;
+    customRecipients?: BroadcastRecipient[];
+  },
+): Promise<{ recipients: BroadcastRecipient[]; label: string }> {
+  if (audienceKind === "custom") {
+    const map = new Map<string, BroadcastRecipient>();
+    for (const item of options?.customRecipients ?? []) {
+      const email = (item.email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(email)) continue;
+      if (!map.has(email)) {
+        map.set(email, {
+          email,
+          name: (item.name || "").trim(),
+          meta: item.meta || "Custom pick",
+        });
+      }
+    }
+    return {
+      recipients: Array.from(map.values()),
+      label: `Custom Pick (${map.size})`,
+    };
+  }
+
+  if (audienceKind === "users") {
+    const { results } = await db
+      .prepare(
+        `SELECT name, email, role, created_at
+         FROM user
+         ORDER BY created_at DESC
+         LIMIT 2000`,
+      )
+      .all<{ name: string; email: string; role: string; created_at: number | string }>()
+      .catch(() => ({ results: [] as { name: string; email: string; role: string; created_at: number | string }[] }));
+
+    const map = new Map<string, BroadcastRecipient>();
+    for (const row of results) {
+      const email = (row.email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(email) || map.has(email)) continue;
+      const joinedIso =
+        typeof row.created_at === "number"
+          ? new Date(row.created_at > 1e12 ? row.created_at : row.created_at * 1000).toISOString().slice(0, 10)
+          : String(row.created_at || "").slice(0, 10);
+      map.set(email, {
+        email,
+        name: (row.name || "").trim(),
+        meta: row.role === "admin" ? "Admin" : "Registered Member",
+        status: row.role || "traveler",
+        createdAt: joinedIso,
+      });
+    }
+    return { recipients: Array.from(map.values()), label: "All Registered Users" };
+  }
+
+  if (audienceKind === "subscribers") {
+    const [subRes, userRes] = await Promise.all([
+      db
+        .prepare("SELECT email, created_at FROM travel_subscribers ORDER BY created_at DESC LIMIT 2000")
+        .all<{ email: string; created_at: string }>()
+        .catch(() => ({ results: [] as { email: string; created_at: string }[] })),
+      db
+        .prepare("SELECT email, name FROM user LIMIT 2000")
+        .all<{ email: string; name: string }>()
+        .catch(() => ({ results: [] as { email: string; name: string }[] })),
+    ]);
+
+    const nameByEmail = new Map<string, string>();
+    for (const u of userRes.results) {
+      const e = (u.email || "").trim().toLowerCase();
+      if (e && u.name) nameByEmail.set(e, u.name.trim());
+    }
+
+    const map = new Map<string, BroadcastRecipient>();
+    for (const row of subRes.results) {
+      const email = (row.email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(email) || map.has(email)) continue;
+      map.set(email, {
+        email,
+        name: nameByEmail.get(email) || "",
+        meta: "Newsletter Subscriber",
+        status: "subscribed",
+        createdAt: (row.created_at || "").slice(0, 10),
+      });
+    }
+    return { recipients: Array.from(map.values()), label: "Newsletter Subscribers" };
+  }
+
+  // audienceKind === "departure" (Stranger Trip Group)
+  const departureId = (options?.departureId || "").trim();
+  if (!departureId) {
+    return { recipients: [], label: "Stranger Trip Group" };
+  }
+
+  const allowedStatuses = options?.includeHeld
+    ? ["confirmed", "paid", "completed", "held"]
+    : ["confirmed", "paid", "completed"];
+
+  const placeholders = allowedStatuses.map(() => "?").join(", ");
+  const { results } = await db
+    .prepare(
+      `SELECT r.email, r.status, r.party_size, r.created_at, r.details, u.name AS user_name, u.email AS user_email
+       FROM travel_requests r
+       LEFT JOIN user u ON u.id = r.traveler_id
+       WHERE r.kind = 'booking'
+         AND r.departure_id = ?
+         AND r.status IN (${placeholders})
+       ORDER BY r.created_at DESC
+       LIMIT 500`,
+    )
+    .bind(departureId, ...allowedStatuses)
+    .all<{
+      email: string;
+      status: string;
+      party_size: number;
+      created_at: string;
+      details: string;
+      user_name: string | null;
+      user_email: string | null;
+    }>()
+    .catch(() => ({
+      results: [] as {
+        email: string;
+        status: string;
+        party_size: number;
+        created_at: string;
+        details: string;
+        user_name: string | null;
+        user_email: string | null;
+      }[],
+    }));
+
+  const map = new Map<string, BroadcastRecipient>();
+  for (const row of results) {
+    let parsed: {
+      email?: string;
+      name?: string;
+      lead?: { email?: string; name?: string };
+      customer?: { email?: string; name?: string };
+    } = {};
+    try {
+      parsed = JSON.parse(row.details) as typeof parsed;
+    } catch {
+      // ignore malformed JSON
+    }
+    const email = (
+      row.email ||
+      parsed.lead?.email ||
+      parsed.email ||
+      parsed.customer?.email ||
+      row.user_email ||
+      ""
+    )
+      .trim()
+      .toLowerCase();
+    if (!EMAIL_RE.test(email)) continue;
+
+    const name = (parsed.lead?.name || parsed.name || parsed.customer?.name || row.user_name || "").trim();
+    const seats = Math.max(1, Number(row.party_size) || 1);
+    const existing = map.get(email);
+    if (!existing || statusPriority(row.status) > statusPriority(existing.status || "")) {
+      map.set(email, {
+        email,
+        name: name || existing?.name || "",
+        status: row.status,
+        seats: (existing?.seats ?? 0) + seats,
+        meta: `${row.status.toUpperCase()} · ${seats} seat${seats > 1 ? "s" : ""}`,
+        createdAt: (row.created_at || "").slice(0, 10),
+      });
+    } else if (existing) {
+      existing.seats = (existing.seats ?? 0) + seats;
+      existing.meta = `${(existing.status || row.status).toUpperCase()} · ${existing.seats} seat${existing.seats > 1 ? "s" : ""}`;
+    }
+  }
+
+  const depRow = await db
+    .prepare("SELECT package_slug, start_date FROM travel_departures WHERE id = ?")
+    .bind(departureId)
+    .first<{ package_slug: string; start_date: string }>()
+    .catch(() => null);
+
+  const label = depRow
+    ? `Stranger Trip: ${formatPackageSlug(depRow.package_slug)} (${depRow.start_date})`
+    : `Stranger Trip (${departureId})`;
+
+  return { recipients: Array.from(map.values()), label };
+}
+
+export type DispatchBroadcastInput = {
+  id: string;
+  audienceKind: AudienceKind;
+  subject: string;
+  badgeText: string;
+  headline: string;
+  message: string;
+  highlightLabel?: string;
+  highlightValue?: string;
+  highlightNote?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  recipients: BroadcastRecipient[];
+};
+
+export async function dispatchBroadcastBatch(
+  db: BroadcastDb,
+  config: { apiKey: string; from: string; signingSecret?: string | null },
+  input: DispatchBroadcastInput,
+): Promise<{ sentCount: number; failedCount: number; status: BroadcastStatus }> {
+  let sentCount = 0;
+  let failedCount = 0;
+  const CHUNK_SIZE = 50;
+
+  for (let i = 0; i < input.recipients.length; i += CHUNK_SIZE) {
+    const chunk = input.recipients.slice(i, i + CHUNK_SIZE);
+    const prepared = await Promise.all(
+      chunk.map(async (recipient) => {
+        let unsubUrl: string | undefined;
+        if (input.audienceKind === "subscribers" && config.signingSecret) {
+          const sig = await hmacUnsubscribeHex(config.signingSecret, recipient.email);
+          unsubUrl = `${siteUrl}/api/broadcasts/unsubscribe?email=${encodeURIComponent(recipient.email)}&sig=${sig}`;
+        }
+
+        const personalizedSubject = personalizeText(input.subject, recipient.name);
+        const personalizedHeadline = personalizeText(input.headline, recipient.name);
+        const personalizedMessage = personalizeText(input.message, recipient.name);
+        const personalizedHighlightNote = input.highlightNote
+          ? personalizeText(input.highlightNote, recipient.name)
+          : undefined;
+
+        const built = buildBroadcastEmail({
+          subject: personalizedSubject,
+          badgeText: input.badgeText,
+          headline: personalizedHeadline,
+          message: personalizedMessage,
+          highlightLabel: input.highlightLabel || undefined,
+          highlightValue: input.highlightValue || undefined,
+          highlightNote: personalizedHighlightNote,
+          ctaLabel: input.ctaLabel || undefined,
+          ctaUrl: input.ctaUrl || undefined,
+          unsubscribeUrl: unsubUrl,
+        });
+
+        return {
+          recipient,
+          subject: built.subject,
+          payload: {
+            from: config.from,
+            to: [recipient.email],
+            reply_to: COMPANY.emails.general,
+            subject: built.subject,
+            html: built.html,
+          },
+        };
+      }),
+    );
+
+    try {
+      const res = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(prepared.map((p) => p.payload)),
+      });
+
+      if (res.ok) {
+        const body = (await res.json().catch(() => null)) as { data?: { id?: string }[] } | null;
+        const ids = body?.data ?? [];
+        sentCount += chunk.length;
+        await recordEmailLogs(
+          db,
+          prepared.map((p, idx) => ({
+            source: "broadcast",
+            category: `broadcast_${input.audienceKind}`,
+            recipientEmail: p.recipient.email,
+            subject: p.subject,
+            broadcastId: input.id,
+            status: "sent",
+            resendId: ids[idx]?.id ?? null,
+          })),
+        );
+      } else {
+        const errText = await res.text().catch(() => "");
+        failedCount += chunk.length;
+        await recordEmailLogs(
+          db,
+          prepared.map((p) => ({
+            source: "broadcast",
+            category: `broadcast_${input.audienceKind}`,
+            recipientEmail: p.recipient.email,
+            subject: p.subject,
+            broadcastId: input.id,
+            status: "failed",
+            errorMessage: `HTTP ${res.status}: ${errText.slice(0, 160)}`,
+          })),
+        );
+      }
+    } catch (err) {
+      failedCount += chunk.length;
+      const errMsg = err instanceof Error ? err.message : "Network error";
+      await recordEmailLogs(
+        db,
+        prepared.map((p) => ({
+          source: "broadcast",
+          category: `broadcast_${input.audienceKind}`,
+          recipientEmail: p.recipient.email,
+          subject: p.subject,
+          broadcastId: input.id,
+          status: "failed",
+          errorMessage: errMsg.slice(0, 160),
+        })),
+      );
+    }
+  }
+
+  const finalStatus: BroadcastStatus =
+    sentCount > 0 && failedCount === 0
+      ? "sent"
+      : sentCount > 0 && failedCount > 0
+        ? "partial"
+        : "failed";
+
+  return { sentCount, failedCount, status: finalStatus };
+}
+
+type DueScheduledRow = {
+  id: string;
+  subject: string;
+  headline: string;
+  badge_text: string;
+  message: string;
+  cta_label: string;
+  cta_url: string;
+  highlight_label: string;
+  highlight_value: string;
+  highlight_note: string;
+  audience_kind: string;
+  departure_id: string | null;
+  include_held: number;
+  selected_recipients_json: string | null;
+};
+
+/**
+ * Runs on Cloudflare Cron (every 15 mins) to dispatch any due scheduled broadcasts.
+ */
+export async function processScheduledBroadcasts(env: BroadcastWorkerEnv): Promise<{
+  checked: number;
+  dispatched: number;
+  sentEmails: number;
+  failedEmails: number;
+}> {
+  const db = env.TRAVEL_DB;
+  const apiKey = env.RESEND_API_KEY || (typeof process !== "undefined" ? process.env.RESEND_API_KEY : undefined);
+  if (!db || !apiKey) {
+    return { checked: 0, dispatched: 0, sentEmails: 0, failedEmails: 0 };
+  }
+
+  const from =
+    env.RESEND_FROM ||
+    (typeof process !== "undefined" ? process.env.RESEND_FROM : undefined) ||
+    `${COMPANY.brand} <${COMPANY.emails.general}>`;
+  const signingSecret =
+    env.BETTER_AUTH_SECRET || (typeof process !== "undefined" ? process.env.BETTER_AUTH_SECRET : undefined) || null;
+
+  const { results } = await db
+    .prepare(
+      `SELECT id, subject, headline, badge_text, message, cta_label, cta_url,
+              highlight_label, highlight_value, highlight_note,
+              audience_kind, departure_id, include_held, selected_recipients_json
+       FROM travel_broadcasts
+       WHERE status = 'scheduled'
+         AND scheduled_for IS NOT NULL
+         AND unixepoch(scheduled_for) <= unixepoch('now')
+       ORDER BY scheduled_for ASC
+       LIMIT 10`,
+    )
+    .all<DueScheduledRow>()
+    .catch(() => ({ results: [] as DueScheduledRow[] }));
+
+  let dispatched = 0;
+  let sentEmails = 0;
+  let failedEmails = 0;
+
+  for (const row of results) {
+    // Atomic claim so overlapping cron ticks never double-send
+    const claim = await db
+      .prepare(
+        `UPDATE travel_broadcasts
+         SET status = 'sending', updated_at = datetime('now')
+         WHERE id = ? AND status = 'scheduled'`,
+      )
+      .bind(row.id)
+      .run()
+      .catch(() => ({ meta: { changes: 0 } }));
+
+    if (!claim.meta?.changes) continue;
+
+    const audienceKind = (
+      ["users", "departure", "subscribers", "custom"].includes(row.audience_kind)
+        ? row.audience_kind
+        : "subscribers"
+    ) as AudienceKind;
+
+    let recipients: BroadcastRecipient[] = [];
+    if (row.selected_recipients_json) {
+      try {
+        const parsed = JSON.parse(row.selected_recipients_json) as BroadcastRecipient[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          recipients = parsed.filter((r) => EMAIL_RE.test((r.email || "").trim().toLowerCase()));
+        }
+      } catch {
+        // fallback to live resolution
+      }
+    }
+
+    if (recipients.length === 0) {
+      const resolved = await resolveAudienceRecipients(db, audienceKind, {
+        departureId: row.departure_id || undefined,
+        includeHeld: Boolean(row.include_held),
+      });
+      recipients = resolved.recipients;
+    }
+
+    if (recipients.length === 0) {
+      await db
+        .prepare(
+          `UPDATE travel_broadcasts
+           SET status = 'failed', recipient_count = 0, sent_count = 0, failed_count = 0, updated_at = datetime('now')
+           WHERE id = ?`,
+        )
+        .bind(row.id)
+        .run()
+        .catch(() => {});
+      continue;
+    }
+
+    const result = await dispatchBroadcastBatch(
+      db,
+      { apiKey, from, signingSecret },
+      {
+        id: row.id,
+        audienceKind,
+        subject: row.subject,
+        badgeText: row.badge_text || "NEW UPDATE",
+        headline: row.headline,
+        message: row.message,
+        highlightLabel: row.highlight_label || undefined,
+        highlightValue: row.highlight_value || undefined,
+        highlightNote: row.highlight_note || undefined,
+        ctaLabel: row.cta_label || undefined,
+        ctaUrl: row.cta_url || undefined,
+        recipients,
+      },
+    );
+
+    const nowIso = new Date().toISOString();
+    await db
+      .prepare(
+        `UPDATE travel_broadcasts
+         SET status = ?, recipient_count = ?, sent_count = ?, failed_count = ?, sent_at = ?, updated_at = datetime('now')
+         WHERE id = ?`,
+      )
+      .bind(result.status, recipients.length, result.sentCount, result.failedCount, nowIso, row.id)
+      .run()
+      .catch(() => {});
+
+    dispatched += 1;
+    sentEmails += result.sentCount;
+    failedEmails += result.failedCount;
+  }
+
+  return { checked: results.length, dispatched, sentEmails, failedEmails };
+}

@@ -13,6 +13,7 @@ import { CallbackDialog } from "@/components/contact/callback-dialog";
 import { ContactSync } from "@/components/layout/contact-sync";
 import { FloatingEventBanner } from "@/components/layout/floating-event-banner";
 import { FloatingAchievementBanner } from "@/components/layout/floating-achievement-banner";
+import { PostHogProvider } from "@/components/analytics/posthog-provider";
 import { getSiteShellData } from "@/lib/data/packages";
 import { stories } from "@/lib/mock/stories";
 import { footerLinks, legalLinks, nav } from "@/lib/site";
@@ -78,6 +79,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <SiteSearch items={searchItems} />
       <CallbackDialog />
       <ContactSync />
+      <Suspense fallback={null}><PostHogProvider /></Suspense>
     </SavedProvider>
   );
 }
