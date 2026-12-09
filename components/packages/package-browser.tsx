@@ -3,8 +3,19 @@ import { CardGridSkeleton } from "@/components/ui/loading-skeletons";
 
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CalendarDays, ChevronDown, GalleryHorizontalEnd, LayoutGrid, Search, SlidersHorizontal, Sparkles, Timer, X } from "lucide-react";
-import { LiquidGlass } from "@/components/fx/liquid-glass";
+import {
+  ArrowUpDown,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  GalleryHorizontalEnd,
+  LayoutGrid,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Timer,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -28,6 +39,12 @@ const travellerPills: { v: TravelStyle | ""; label: string }[] = [
 ];
 const styleOptions: TravelStyle[] = ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Beach", "Nature", "City", "Culture"];
 const regions: { v: Region | ""; label: string }[] = [{ v: "", label: "All" }, { v: "India", label: "Domestic" }, { v: "International", label: "International" }];
+const sortOptions: { v: NonNullable<PackageFilters["sort"]>; label: string }[] = [
+  { v: "featured", label: "Featured first" },
+  { v: "price-asc", label: "Price: low to high" },
+  { v: "price-desc", label: "Price: high to low" },
+  { v: "duration", label: "Shortest first" },
+];
 const MAX_NIGHTS = 10;
 
 type State = { q: string; region: Region | ""; style: TravelStyle | ""; maxNights: number; maxPrice: number; month: number; sort: NonNullable<PackageFilters["sort"]> };
@@ -109,141 +126,345 @@ function PackageBrowserInner({
     s.maxPrice && { key: "maxPrice" as const, label: `Under ₹${s.maxPrice / 1000}k` },
   ].filter(Boolean) as { key: keyof State; label: string }[];
   const clearChip = (k: keyof State) => set(k, (typeof empty[k] === "number" ? 0 : "") as never);
+  const hasAnyFilter = chips.length > 0 || (!lockedRegion && Boolean(s.region)) || Boolean(s.q);
 
   const stylePicker = (
-    <div className="flex max-w-xs flex-wrap gap-2">
-      {styleOptions.map((t) => <Chip key={t} on={s.style === t} onClick={() => set("style", s.style === t ? "" : t)}>{t}</Chip>)}
+    <div className="flex max-w-xs flex-wrap gap-1.5">
+      {styleOptions.map((t) => (
+        <Chip key={t} on={s.style === t} onClick={() => set("style", s.style === t ? "" : t)}>
+          {t}
+        </Chip>
+      ))}
     </div>
   );
   const nightsPicker = (
     <div className="w-64">
-      <p className="font-display text-3xl leading-none font-extrabold">{s.maxNights ? `Up to ${s.maxNights}` : "Any"} <span className="serif-i text-xl text-muted-foreground">nights</span></p>
-      <Slider className="mt-4" min={2} max={MAX_NIGHTS} step={1} value={[s.maxNights || MAX_NIGHTS]} onValueChange={(v) => { const n = Array.isArray(v) ? v[0] : v; set("maxNights", n >= MAX_NIGHTS ? 0 : n); }} aria-label="Maximum nights" />
-      <div className="mt-2 flex justify-between text-xs text-muted-foreground"><span>2</span><span>Any</span></div>
+      <p className="font-display text-2xl leading-none font-extrabold">
+        {s.maxNights ? `Up to ${s.maxNights}` : "Any"}{" "}
+        <span className="serif-i text-lg text-muted-foreground">nights</span>
+      </p>
+      <Slider
+        className="mt-4"
+        min={2}
+        max={MAX_NIGHTS}
+        step={1}
+        value={[s.maxNights || MAX_NIGHTS]}
+        onValueChange={(v) => {
+          const n = Array.isArray(v) ? v[0] : v;
+          set("maxNights", n >= MAX_NIGHTS ? 0 : n);
+        }}
+        aria-label="Maximum nights"
+      />
+      <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+        <span>2 nights</span>
+        <span>Any length</span>
+      </div>
     </div>
   );
   const monthPicker = (
     <div className="grid w-64 grid-cols-4 gap-1.5">
       {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-        <button key={m} type="button" aria-pressed={s.month === m} onClick={() => set("month", s.month === m ? 0 : m)} className={cn("h-10 rounded-lg text-sm font-bold transition", s.month === m ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-secondary")}>{monthName(m).slice(0, 3)}</button>
+        <button
+          key={m}
+          type="button"
+          aria-pressed={s.month === m}
+          onClick={() => set("month", s.month === m ? 0 : m)}
+          className={cn(
+            "h-9 rounded-lg text-xs font-bold transition",
+            s.month === m
+              ? "bg-primary text-primary-foreground shadow-xs"
+              : "bg-muted/70 text-foreground/85 hover:bg-secondary hover:text-secondary-foreground",
+          )}
+        >
+          {monthName(m).slice(0, 3)}
+        </button>
       ))}
     </div>
   );
 
   return (
     <div>
-      {/* Quick Solo / Couples / Family / Friends filter strip — horizontal swipeable on mobile */}
-      <div className="no-scrollbar -mx-4 mb-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-4 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0" role="group" aria-label="Filter by traveller type">
-        {travellerPills.map((t) => (
-          <button
-            key={t.label}
-            type="button"
-            aria-pressed={s.style === t.v}
-            onClick={() => set("style", s.style === t.v ? "" : t.v)}
-            className={cn(
-              "h-8 shrink-0 rounded-full border px-3.5 text-xs font-bold whitespace-nowrap transition sm:h-9 sm:px-4 sm:text-sm",
-              s.style === t.v ? "border-primary bg-primary text-primary-foreground" : "bg-card text-foreground/80 hover:border-primary/60",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Quick traveller type filter tabs */}
+      <div
+        className="no-scrollbar -mx-4 mb-3.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0"
+        role="group"
+        aria-label="Filter by traveller type"
+      >
+        {travellerPills.map((t) => {
+          const active = s.style === t.v;
+          return (
+            <button
+              key={t.label}
+              type="button"
+              aria-pressed={active}
+              onClick={() => set("style", active ? "" : t.v)}
+              className={cn(
+                "h-8.5 shrink-0 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition sm:h-9 sm:px-4 sm:text-[0.84rem]",
+                active
+                  ? "border-primary bg-primary text-primary-foreground shadow-[0_6px_16px_-8px_rgba(30,75,230,0.75)]"
+                  : "border-border/80 bg-card/85 text-muted-foreground hover:border-primary/40 hover:bg-card hover:text-foreground",
+              )}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="sticky top-[60px] z-30 -mx-1 sm:top-[66px] lg:top-[84px]">
-        <LiquidGlass radius={18} bezel={10} strength={28} frost={12} className="lg-light [--glass-tint:94%] p-1.5 sm:p-2.5">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <div className="relative min-w-0 flex-1 basis-full sm:basis-48">
-              <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-foreground/70 sm:left-3.5 sm:size-4" />
+      {/* Unified sticky search & filter console */}
+      <div className="sticky top-[60px] z-30 sm:top-[66px] lg:top-[84px]">
+        <div className="overflow-hidden rounded-2xl border border-border/85 bg-card/92 shadow-[0_12px_34px_-18px_rgba(7,11,36,0.2)] backdrop-blur-xl dark:bg-card/88 dark:shadow-[0_14px_38px_-16px_rgba(0,0,0,0.7)]">
+          {/* Primary row: Search + Scope + Inline Filter Popovers (single crisp row on desktop) */}
+          <div className="flex flex-wrap items-center gap-2 p-2 sm:flex-nowrap sm:gap-2.5 sm:px-3 sm:py-2.5">
+            {/* Search input */}
+            <div className="relative flex min-w-0 flex-1 basis-full items-center sm:basis-auto">
+              <Search className="pointer-events-none absolute left-3 size-4 text-muted-foreground" />
               <input
                 value={s.q}
                 onChange={(e) => set("q", e.target.value)}
-                placeholder={lockedRegion === "India" ? "Search Ooty, Coorg, Kodaikanal, Kashmir…" : lockedRegion === "International" ? "Search Thailand, Malaysia, Bali, Dubai…" : "Search places, activities…"}
+                placeholder={
+                  lockedRegion === "India"
+                    ? "Search Ooty, Coorg, Kodaikanal, Kashmir…"
+                    : lockedRegion === "International"
+                      ? "Search Thailand, Malaysia, Bali, Dubai…"
+                      : "Search destinations, places, activities…"
+                }
                 aria-label="Search tour packages"
-                className="glass-well h-9 w-full rounded-full pr-4 pl-8 text-sm outline-none placeholder:text-foreground/70 focus-visible:ring-2 focus-visible:ring-primary sm:h-10.5 sm:pl-10"
+                className="h-10 w-full rounded-xl bg-muted/55 pr-9 pl-9.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/80 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/50"
               />
+              {s.q && (
+                <button
+                  type="button"
+                  onClick={() => set("q", "")}
+                  aria-label="Clear search"
+                  className="absolute right-2 grid size-6 place-items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
             </div>
 
+            {/* Region segmented control */}
             {!lockedRegion && (
-              <div className="glass-well relative hidden grid-cols-3 rounded-full p-1 md:grid" role="tablist" aria-label="Region">
-                <span aria-hidden className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-primary transition-transform duration-300" style={{ transform: `translateX(${regions.findIndex((r) => r.v === s.region) * 100}%)` }} />
-                {regions.map((r) => (
-                  <button key={r.label} role="tab" aria-selected={s.region === r.v} type="button" onClick={() => set("region", r.v)} className={cn("relative z-10 h-8.5 rounded-full px-3.5 text-xs font-bold transition-colors sm:text-sm", s.region === r.v ? "text-primary-foreground" : "text-foreground/70")}>{r.label}</button>
-                ))}
-              </div>
+              <>
+                <span aria-hidden className="hidden h-6 w-px shrink-0 bg-border/80 md:block" />
+                <div
+                  className="relative hidden shrink-0 grid-cols-3 rounded-xl bg-muted/75 p-1 md:grid"
+                  role="tablist"
+                  aria-label="Region"
+                >
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-lg bg-card shadow-xs ring-1 ring-black/5 transition-transform duration-300 dark:bg-primary dark:ring-white/10"
+                    style={{ transform: `translateX(${regions.findIndex((r) => r.v === s.region) * 100}%)` }}
+                  />
+                  {regions.map((r) => (
+                    <button
+                      key={r.label}
+                      role="tab"
+                      aria-selected={s.region === r.v}
+                      type="button"
+                      onClick={() => set("region", r.v)}
+                      className={cn(
+                        "relative z-10 h-8 rounded-lg px-3 text-xs font-semibold transition-colors",
+                        s.region === r.v
+                          ? "text-foreground dark:text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
 
-            <div className="hidden items-center gap-1.5 lg:flex">
-              <Pop icon={<Sparkles className="size-3.5" />} label="Style" value={s.style}>{stylePicker}</Pop>
-              <Pop icon={<Timer className="size-3.5" />} label="Length" value={s.maxNights ? `≤ ${s.maxNights}` : ""}>{nightsPicker}</Pop>
-              <Pop icon={<CalendarDays className="size-3.5" />} label="Month" value={s.month ? monthName(s.month).slice(0, 3) : ""}>{monthPicker}</Pop>
+            {/* Desktop filter popovers */}
+            <span aria-hidden className="hidden h-6 w-px shrink-0 bg-border/80 lg:block" />
+            <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
+              <Pop icon={<Sparkles className="size-3.5" />} label="Style" value={s.style}>
+                {stylePicker}
+              </Pop>
+              <Pop icon={<Timer className="size-3.5" />} label="Length" value={s.maxNights ? `≤ ${s.maxNights}N` : ""}>
+                {nightsPicker}
+              </Pop>
+              <Pop icon={<CalendarDays className="size-3.5" />} label="Month" value={s.month ? monthName(s.month).slice(0, 3) : ""}>
+                {monthPicker}
+              </Pop>
             </div>
 
-            <div className="flex w-full items-center gap-1.5 sm:w-auto">
+            {/* Mobile / tablet filter sheet trigger */}
+            <div className="flex w-full items-center gap-2 sm:w-auto lg:hidden">
               <Sheet>
-                <SheetTrigger render={<Button variant="outline" className="h-9 rounded-full border px-2.5 text-xs font-bold min-[380px]:px-3 sm:h-10 sm:px-4 sm:text-sm lg:hidden" />}>
-                  <SlidersHorizontal className="size-3.5" /> Filters{chips.length > 0 && ` (${chips.length})`}
+                <SheetTrigger
+                  render={
+                    <button
+                      type="button"
+                      className={cn(
+                        "inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition sm:h-10 sm:flex-none sm:px-3.5 sm:text-sm",
+                        chips.length > 0
+                          ? "border-primary/35 bg-primary/10 text-primary"
+                          : "border-border/80 bg-background/80 text-foreground hover:bg-muted/70",
+                      )}
+                    />
+                  }
+                >
+                  <SlidersHorizontal className="size-3.5" />
+                  <span>Filters</span>
+                  {chips.length > 0 && (
+                    <span className="grid size-4.5 place-items-center rounded-full bg-primary text-[0.65rem] font-bold text-primary-foreground">
+                      {chips.length}
+                    </span>
+                  )}
                 </SheetTrigger>
                 <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-[1.75rem] p-6">
                   <SheetTitle className="font-display text-2xl font-extrabold sm:text-3xl">Filters</SheetTitle>
                   <div className="mt-4 space-y-6">
-                    {!lockedRegion && <div><p className="mb-3 text-xs font-bold tracking-[0.18em] uppercase">Where</p><div className="flex flex-wrap gap-2">{regions.map((r) => <Chip key={r.label} on={s.region === r.v} onClick={() => set("region", r.v)}>{r.label}</Chip>)}</div></div>}
-                    <div><p className="mb-3 text-xs font-bold tracking-[0.18em] uppercase">Traveller &amp; Style</p>{stylePicker}</div>
-                    <div><p className="mb-3 text-xs font-bold tracking-[0.18em] uppercase">Length</p>{nightsPicker}</div>
-                    <div><p className="mb-3 text-xs font-bold tracking-[0.18em] uppercase">Best month</p>{monthPicker}</div>
-                    {chips.length > 0 && <Button variant="ghost" onClick={reset}><X /> Clear filters</Button>}
+                    {!lockedRegion && (
+                      <div>
+                        <p className="mb-3 text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">Where</p>
+                        <div className="flex flex-wrap gap-2">
+                          {regions.map((r) => (
+                            <Chip key={r.label} on={s.region === r.v} onClick={() => set("region", r.v)}>
+                              {r.label}
+                            </Chip>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div>
+                      <p className="mb-3 text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">Traveller &amp; Style</p>
+                      {stylePicker}
+                    </div>
+                    <div>
+                      <p className="mb-3 text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">Length</p>
+                      {nightsPicker}
+                    </div>
+                    <div>
+                      <p className="mb-3 text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">Best month</p>
+                      {monthPicker}
+                    </div>
+                    {hasAnyFilter && (
+                      <Button variant="ghost" onClick={reset}>
+                        <X className="size-4" /> Clear all filters
+                      </Button>
+                    )}
                   </div>
                 </SheetContent>
               </Sheet>
+            </div>
+          </div>
 
-              <div className="relative min-w-0 flex-1 sm:flex-none">
-                <select
-                  aria-label="Sort"
-                  value={s.sort}
-                  onChange={(e) => set("sort", e.target.value as State["sort"])}
-                  className="glass-well h-9 w-full appearance-none truncate rounded-full py-0 pr-6 pl-2.5 text-[0.66rem] font-semibold leading-9 min-[380px]:pr-8 min-[380px]:pl-3.5 min-[380px]:text-xs sm:h-10 sm:w-auto sm:text-sm sm:leading-10"
+          {/* Secondary utility bar: Results count + active chips on left, Sort + View toggle on right */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 border-t border-border/65 bg-muted/30 px-3 py-2 sm:px-3.5"
+            aria-live="polite"
+          >
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs sm:text-[0.8rem]">
+              <span key={results.length} className="word-swap mr-1 font-medium text-muted-foreground">
+                <strong className="font-bold text-foreground tabular-nums">{results.length}</strong>{" "}
+                {results.length === 1 ? "tour package" : "tour packages"}
+              </span>
+
+              {chips.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => clearChip(c.key)}
+                  className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[0.72rem] font-semibold text-primary transition hover:bg-primary/18"
                 >
-                  <option value="featured">Featured first</option>
-                  <option value="price-asc">Price: low to high</option>
-                  <option value="price-desc">Price: high to low</option>
-                  <option value="duration">Shortest first</option>
-                </select>
-                <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2 size-3 -translate-y-1/2 opacity-70 min-[380px]:right-2.5 min-[380px]:size-3.5" />
-              </div>
+                  {c.label}
+                  <X className="size-3 opacity-80" />
+                </button>
+              ))}
 
-              <div className="glass-well flex shrink-0 items-center gap-0.5 rounded-full p-0.5 sm:p-1" role="group" aria-label="Card layout">
+              {hasAnyFilter && (
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="ml-0.5 rounded-full px-2 py-0.5 text-[0.72rem] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+
+            <div className="flex w-full items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
+              <Popover>
+                <PopoverTrigger
+                  aria-label="Sort packages"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border/75 bg-card px-2.5 text-xs font-semibold text-foreground transition outline-none hover:border-border hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  <ArrowUpDown className="size-3.5 text-muted-foreground" />
+                  <span>{sortOptions.find((o) => o.v === s.sort)?.label ?? "Featured first"}</span>
+                  <ChevronDown className="size-3.5 text-muted-foreground" />
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-48 rounded-xl border-border/80 p-1.5 shadow-lg">
+                  <div role="listbox" aria-label="Sort packages" className="flex flex-col gap-0.5">
+                    {sortOptions.map((o) => {
+                      const selected = s.sort === o.v;
+                      return (
+                        <button
+                          key={o.v}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => set("sort", o.v)}
+                          className={cn(
+                            "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition",
+                            selected
+                              ? "bg-primary/10 text-primary"
+                              : "text-foreground/85 hover:bg-muted/70 hover:text-foreground",
+                          )}
+                        >
+                          <span>{o.label}</span>
+                          {selected && <Check className="size-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <div
+                className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border/70 bg-muted/75 p-0.5"
+                role="group"
+                aria-label="Card layout"
+              >
                 <button
                   type="button"
                   aria-pressed={view === "grid"}
                   aria-label="Compact grid view"
                   onClick={() => setView("grid")}
-                  className={cn("inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-bold transition", view === "grid" ? "bg-primary text-primary-foreground" : "text-foreground/75 hover:text-foreground")}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition",
+                    view === "grid"
+                      ? "bg-card text-foreground shadow-xs dark:bg-primary dark:text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
                 >
                   <LayoutGrid className="size-3.5" />
-                  <span className="hidden min-[380px]:inline">Grid</span>
+                  <span className="hidden sm:inline">Grid</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={view === "swipe"}
                   aria-label="Left to right swipe view"
                   onClick={() => setView("swipe")}
-                  className={cn("inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-bold transition", view === "swipe" ? "bg-primary text-primary-foreground" : "text-foreground/75 hover:text-foreground")}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition",
+                    view === "swipe"
+                      ? "bg-card text-foreground shadow-xs dark:bg-primary dark:text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
                 >
                   <GalleryHorizontalEnd className="size-3.5" />
-                  <span className="hidden min-[380px]:inline">Swipe</span>
+                  <span className="hidden sm:inline">Swipe</span>
                 </button>
               </div>
             </div>
           </div>
-
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1 text-xs sm:mt-2 sm:text-sm" aria-live="polite">
-            <span key={results.length} className="word-swap font-bold">{results.length} {results.length === 1 ? "tour package" : "tour packages"}</span>
-            {chips.map((c) => (
-              <button key={c.key} type="button" onClick={() => clearChip(c.key)} className="inline-flex items-center gap-1 rounded-full bg-sun px-2.5 py-0.5 text-[0.7rem] font-bold text-sun-foreground">{c.label}<X className="size-3" /></button>
-            ))}
-            {(chips.length > 0 || (!lockedRegion && s.region) || s.q) && <button type="button" onClick={reset} className="text-xs text-foreground/75 underline underline-offset-4">Clear all</button>}
-          </div>
-        </LiquidGlass>
+        </div>
       </div>
 
       {results.length ? (
@@ -257,15 +478,21 @@ function PackageBrowserInner({
           </SwipeRail>
         ) : (
           <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {results.map((p) => <PackageCard key={p.id} pkg={p} compact />)}
+            {results.map((p) => (
+              <PackageCard key={p.id} pkg={p} compact />
+            ))}
           </div>
         )
       ) : (
         <div className="mt-8 rounded-[1.5rem] border border-dashed bg-card p-8 text-center sm:p-12">
           <h2 className="text-2xl font-extrabold sm:text-3xl">Nothing matches just yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground sm:text-base">We plan far more trips than we list. Tell us what you have in mind and we will build it.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground sm:text-base">
+            We plan far more trips than we list. Tell us what you have in mind and we will build it.
+          </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Button variant="outline" onClick={reset}>Clear filters</Button>
+            <Button variant="outline" onClick={reset}>
+              Clear filters
+            </Button>
             <LinkButton href="/plan">Request a custom quote</LinkButton>
           </div>
         </div>
@@ -274,20 +501,52 @@ function PackageBrowserInner({
   );
 }
 
-function Pop({ icon, label, value, children }: { icon: React.ReactNode; label: string; value: string; children: React.ReactNode }) {
+function Pop({
+  icon,
+  label,
+  value,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  children: React.ReactNode;
+}) {
+  const active = Boolean(value);
   return (
     <Popover>
-      <PopoverTrigger className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold transition", value ? "bg-primary text-primary-foreground" : "glass-well hover:bg-secondary")}>
-        {icon}{value || label}<ChevronDown className="size-3.5 opacity-70" />
+      <PopoverTrigger
+        className={cn(
+          "inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+          active
+            ? "border-primary/25 bg-primary/10 text-primary hover:bg-primary/15"
+            : "border-border/75 bg-background/70 text-foreground/85 hover:border-border hover:bg-muted/70 hover:text-foreground",
+        )}
+      >
+        <span className={cn("opacity-75", active && "opacity-100")}>{icon}</span>
+        <span>{value || label}</span>
+        <ChevronDown className="size-3.5 opacity-60" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto rounded-2xl p-4">{children}</PopoverContent>
+      <PopoverContent align="start" className="w-auto rounded-2xl border-border/80 p-4 shadow-lg">
+        {children}
+      </PopoverContent>
     </Popover>
   );
 }
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className={cn("rounded-full border-2 px-3.5 py-1.5 text-sm font-medium transition", on ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/60")}>
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn(
+        "rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+        on
+          ? "border-primary bg-primary text-primary-foreground shadow-xs"
+          : "border-border/80 bg-card text-foreground/85 hover:border-primary/50 hover:text-foreground",
+      )}
+    >
       {children}
     </button>
   );
