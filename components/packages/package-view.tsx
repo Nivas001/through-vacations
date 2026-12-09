@@ -304,7 +304,8 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
         <aside
           id="book-trip-panel"
           aria-label="Trip planning and booking"
-          className="card-lift order-3 min-w-0 scroll-mt-24 self-start rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2 print:hidden"
+          data-lenis-prevent
+          className="card-lift order-3 min-w-0 scroll-mt-24 self-start rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain print:hidden"
         >
           <BookingWidget key={`${activeTier?.mode.id ?? pkg.slug}-${activeTier?.plan.tabLabel ?? ""}`} pkg={pkg} activeTier={activeTier} />
           <CustomInquiryCard

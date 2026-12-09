@@ -19,12 +19,13 @@ export function isAdminEmail(email?: string | null): boolean {
  * or pasted strings like "+91 98765 43210", "919876543210", or "09876543210".
  */
 export function extractIndianMobile(raw: string): string {
-  let digits = raw.replace(/\D/g, "");
-  if (digits.length > 10 && digits.startsWith("91")) {
-    digits = digits.slice(2);
-  }
+  const withoutPlus91 = raw.trim().replace(/^\+91[\s-]*/, "");
+  let digits = withoutPlus91.replace(/\D/g, "");
   if (digits.length > 10 && digits.startsWith("0")) {
     digits = digits.replace(/^0+/, "");
+  }
+  if (digits.length >= 12 && digits.startsWith("91")) {
+    digits = digits.slice(2);
   }
   return digits.slice(0, 10);
 }

@@ -362,7 +362,11 @@ export function EventView({ id }: { id: string }) {
         </div>
 
         {/* Sticky Seat Blocker Sidebar */}
-        <aside ref={blockerRef} className="lg:sticky lg:top-24 lg:self-start">
+        <aside
+          ref={blockerRef}
+          data-lenis-prevent
+          className="lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pr-1"
+        >
           {activeHoldBooking ? (
             <div className="rounded-3xl border-2 border-emerald-500/40 bg-card p-6 shadow-xl">
               <div className="flex items-center gap-3">
