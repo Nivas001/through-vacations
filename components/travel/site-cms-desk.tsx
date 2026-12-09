@@ -14,7 +14,7 @@ import { siteDefaults } from "@/lib/site";
 import { postTravel } from "@/lib/travel/client";
 import type { CmsKey, GalleryPhoto } from "@/lib/travel/types";
 import type { Announcement, FaqItem, Offer, SiteSettings, TravelPackage } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { Land, RiseTitle, Segmented } from "./corbel/primitives";
 import { FloatingBannerCms } from "./floating-banner-cms";
 import { useTravelFeed } from "./use-travel-feed";
 
@@ -40,13 +40,19 @@ export function SiteCmsDesk({ packages }: { packages: TravelPackage[] }) {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" onClick={() => setSub(t.id)} className={cn("h-9 rounded-full border px-4 text-xs font-bold transition", sub === t.id ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <RiseTitle
+        title="Site CMS & Settings"
+        subtitle="Manage floating banners, contact details, top announcement ticker, seasonal offers, FAQs, and gallery."
+      />
+
+      <Land delay={0.05}>
+        <Segmented
+          layoutId="cb-cms-subtab"
+          value={sub}
+          onChange={setSub}
+          items={tabs}
+        />
+      </Land>
 
       {sub === "banner" && <FloatingBannerCms packages={packages} />}
       {sub === "settings" && <SettingsCms />}

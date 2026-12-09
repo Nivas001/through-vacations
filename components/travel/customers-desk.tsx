@@ -14,7 +14,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatIndianPhoneDisplay, isAdminEmail, toWhatsAppDigits } from "@/lib/phone";
@@ -24,6 +23,8 @@ import { postTravel } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
 import { indiaDate, type CustomerSummary } from "@/lib/travel/types";
 import { cn } from "@/lib/utils";
+import { Equaliser, KpiTile, MiniRing } from "./corbel/charts";
+import { Delta, Land, RiseTitle, Segmented } from "./corbel/primitives";
 import { useTravelFeed } from "./use-travel-feed";
 
 type RoleFilter = "all" | "admin" | "traveler";
@@ -145,82 +146,101 @@ export function CustomersDesk() {
     toast.success(`Exported ${rows.length} user(s) to CSV`);
   }
 
+  const bookedUsersCount = useMemo(() => rawCustomers.filter((c) => c.bookingsCount > 0).length, [rawCustomers]);
+  const badgedUsersCount = useMemo(() => rawCustomers.filter((c) => c.achievements.length > 0).length, [rawCustomers]);
+  const bookedPct = rawCustomers.length > 0 ? Math.round((bookedUsersCount / rawCustomers.length) * 100) : 0;
+
   return (
-    <section className="space-y-4">
-      {/* shadcn-admin Page Heading */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">User List</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage registered travellers, admin accounts, bookings, and milestone badges.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" disabled={!filtered.length} onClick={exportCsv}>
-            <Download className="size-4" />
-            Export CSV {selectedIds.length > 0 ? `(${selectedIds.length})` : `(${filtered.length})`}
-          </Button>
-          <Button variant="outline" size="sm" onClick={refresh}>
-            <RefreshCw className="size-4" /> Refresh
-          </Button>
-        </div>
+    <section className="space-y-6">
+      <RiseTitle
+        title="Users & Travellers"
+        subtitle="Manage registered travellers, admin accounts, bookings, and milestone badges."
+        actions={
+          <>
+            <button type="button" disabled={!filtered.length} onClick={exportCsv} className="cb-btn cb-btn-sm disabled:opacity-50">
+              <Download className="size-3.5" />
+              Export CSV {selectedIds.length > 0 ? `(${selectedIds.length})` : `(${filtered.length})`}
+            </button>
+            <button type="button" onClick={refresh} className="cb-btn cb-btn-sm">
+              <RefreshCw className="size-3.5" /> Refresh
+            </button>
+          </>
+        }
+      />
+
+      {/* Corbel KPI Summary Strip */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Land delay={0.04}>
+          <KpiTile
+            tone="sky"
+            label="Total Registered"
+            value={rawCustomers.length}
+            badge={<Delta tone="up">Synced</Delta>}
+            sub="Google & Email accounts"
+            visual={<Equaliser />}
+          />
+        </Land>
+        <Land delay={0.09}>
+          <KpiTile
+            tone="mint"
+            label="Booked Travellers"
+            value={bookedUsersCount}
+            badge={<Delta tone="up">{bookedPct}%</Delta>}
+            sub="Users with 1+ bookings"
+            visual={<MiniRing percent={bookedPct} />}
+          />
+        </Land>
+        <Land delay={0.14}>
+          <KpiTile
+            tone="lemon"
+            label="Milestone Badged"
+            value={badgedUsersCount}
+            badge={<Delta tone="neutral">Rewards</Delta>}
+            sub="Earned Through Vacations badges"
+          />
+        </Land>
       </div>
 
-      {/* shadcn-admin Data Table Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* Corbel Toolbar */}
+      <Land delay={0.18} className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="h-9 pl-8 text-sm"
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-[var(--cb-muted)]" />
+            <input
+              className="h-9 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-3 text-xs outline-none focus:border-[var(--cb-text)]"
               placeholder="Filter users by name, email, phone…"
               value={query}
               onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             />
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg border bg-card p-0.5">
-            {(["all", "admin", "traveler"] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => { setRoleFilter(r); setPage(1); }}
-                className={cn(
-                  "h-7 rounded-md px-2.5 text-xs font-semibold capitalize transition",
-                  roleFilter === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            layoutId="cb-users-role"
+            value={roleFilter}
+            onChange={(r) => { setRoleFilter(r); setPage(1); }}
+            items={[
+              { id: "all", label: "All" },
+              { id: "admin", label: "Admin" },
+              { id: "traveler", label: "Traveler" },
+            ]}
+          />
 
-          <div className="flex items-center gap-1 rounded-lg border bg-card p-0.5">
-            {([
+          <Segmented
+            layoutId="cb-users-activity"
+            value={activityFilter}
+            onChange={(a) => { setActivityFilter(a); setPage(1); }}
+            items={[
               { id: "all", label: "All activity" },
               { id: "booked", label: "Booked" },
               { id: "completed", label: "Completed" },
               { id: "badged", label: "Badged" },
-            ] as const).map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => { setActivityFilter(a.id); setPage(1); }}
-                className={cn(
-                  "h-7 rounded-md px-2.5 text-xs font-semibold transition",
-                  activityFilter === a.id ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {a.label}
-              </button>
-            ))}
-          </div>
+            ]}
+          />
 
           {isFiltered && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2 text-xs"
+            <button
+              type="button"
+              className="cb-btn cb-btn-sm"
               onClick={() => {
                 setQuery("");
                 setRoleFilter("all");
@@ -228,20 +248,21 @@ export function CustomersDesk() {
                 setPage(1);
               }}
             >
-              Reset <X className="ml-1 size-3.5" />
-            </Button>
+              Reset <X className="size-3.5" />
+            </button>
           )}
         </div>
-      </div>
+      </Land>
 
-      {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="rounded-2xl bg-[var(--cb-down-soft)] px-4 py-3 text-sm text-[var(--cb-down)]">{error}</p>}
 
-      {/* shadcn-admin Data Table */}
-      <div className="overflow-hidden rounded-xl border bg-card">
+      {/* Corbel Glass Data Table */}
+      <Land delay={0.22}>
+      <div className="cb-pane overflow-hidden">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableRow>
                 <TableHead className="w-10">
                   <Checkbox
                     checked={allVisibleSelected}
@@ -421,6 +442,7 @@ export function CustomersDesk() {
           </div>
         </div>
       </div>
+      </Land>
 
       {/* Badge Manager Slide-Over Sheet */}
       <Sheet open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>

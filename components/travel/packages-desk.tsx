@@ -11,6 +11,7 @@ import { formatINR } from "@/lib/site";
 import { postTravel } from "@/lib/travel/client";
 import type { ItineraryDay, PackageMode, Region, TravelPackage, TravelStyle } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Land, RiseTitle, Segmented, StatusDot } from "./corbel/primitives";
 import { useTravelFeed } from "./use-travel-feed";
 
 const ALL_STYLES: TravelStyle[] = ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Beach", "Nature", "City", "Culture"];
@@ -73,54 +74,75 @@ export function PackagesDesk({ initial }: { initial: TravelPackage[] }) {
   }
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {(["All", "India", "International"] as const).map((r) => (
-            <button key={r} type="button" onClick={() => setRegion(r)} className={cn("h-9 rounded-full border px-4 text-xs font-bold transition", region === r ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>
-              {r === "India" ? "Domestic" : r} ({list.filter((p) => r === "All" || p.region === r).length})
+    <section className="space-y-6">
+      <RiseTitle
+        title="Tour Packages"
+        subtitle="Manage domestic and international itineraries, pricing, highlights, and live publishing visibility."
+        actions={
+          <>
+            <button type="button" onClick={refresh} className="cb-btn cb-btn-sm">
+              Refresh
             </button>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={refresh}>Refresh</Button>
-          <Button onClick={() => setEditing(createNew())}><Plus /> Add tour package</Button>
-        </div>
-      </div>
+            <button type="button" onClick={() => setEditing(createNew())} className="cb-btn cb-btn-ink cb-btn-sm">
+              <Plus className="size-3.5" /> Add tour package
+            </button>
+          </>
+        }
+      />
 
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Land delay={0.05}>
+        <Segmented
+          layoutId="cb-pkg-region"
+          value={region}
+          onChange={setRegion}
+          items={(["All", "India", "International"] as const).map((r) => ({
+            id: r,
+            label: `${r === "India" ? "Domestic" : r} (${list.filter((p) => r === "All" || p.region === r).length})`,
+          }))}
+        />
+      </Land>
 
-      <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {visible.map((p) => (
-          <li key={p.id} className={cn("flex flex-col justify-between gap-3 rounded-2xl border bg-card p-4", !p.published && "border-dashed opacity-75")}>
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-[0.65rem] font-extrabold tracking-wider text-brand uppercase">
-                    {p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}
-                  </p>
-                  <h3 className="mt-0.5 font-display text-xl font-extrabold">{p.title}</h3>
-                  <p className="text-xs text-muted-foreground">{p.destination} · {p.price ? formatINR(p.price) : "Quote on request"}</p>
+      {error && <p role="alert" className="rounded-2xl bg-[var(--cb-down-soft)] p-3 text-sm text-[var(--cb-down)]">{error}</p>}
+
+      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {visible.map((p, idx) => (
+          <Land key={p.id} delay={Math.min(idx * 0.03, 0.25)}>
+            <li className={cn("cb-pane flex h-full flex-col justify-between gap-3 p-5", !p.published && "opacity-75")}>
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[0.65rem] font-extrabold tracking-wider text-[var(--cb-primary)] uppercase">
+                      {p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}
+                    </p>
+                    <h3 className="mt-0.5 font-display text-xl font-bold text-[var(--cb-text)]">{p.title}</h3>
+                    <p className="text-xs text-[var(--cb-muted)]">{p.destination} · {p.price ? formatINR(p.price) : "Quote on request"}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(p)}
+                    aria-label={`Edit ${p.title}`}
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--cb-well)] text-[var(--cb-text)] transition hover:bg-[var(--cb-line)]"
+                  >
+                    <Pencil className="size-3.5" />
+                  </button>
                 </div>
-                <Button variant="ghost" size="icon-sm" onClick={() => setEditing(p)} aria-label={`Edit ${p.title}`}>
-                  <Pencil className="size-4" />
-                </Button>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {p.styles.map((s) => (
+                    <span key={s} className="rounded-full bg-[var(--cb-well)] px-2.5 py-0.5 text-[0.65rem] font-semibold text-[var(--cb-text)]">{s}</span>
+                  ))}
+                </div>
               </div>
-              <div className="mt-2.5 flex flex-wrap gap-1">
-                {p.styles.map((s) => (
-                  <span key={s} className="rounded-full bg-secondary px-2 py-0.5 text-[0.62rem] font-bold text-secondary-foreground">{s}</span>
-                ))}
+              <div className="flex items-center justify-between border-t border-[var(--cb-line)] pt-3 text-xs">
+                <StatusDot
+                  status={p.published ? "success" : "neutral"}
+                  label={`${p.published ? "Published" : "Hidden"}${p.featured ? " · Featured" : ""}`}
+                />
+                <a href={`/packages/${p.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[var(--cb-primary)] hover:underline">
+                  View <ExternalLink className="size-3" />
+                </a>
               </div>
-            </div>
-            <div className="flex items-center justify-between border-t pt-2.5 text-xs">
-              <span className={p.published ? "font-bold text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}>
-                {p.published ? "Published" : "Hidden"}{p.featured ? " · Featured" : ""}
-              </span>
-              <a href={`/packages/${p.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-brand hover:underline">
-                View <ExternalLink className="size-3" />
-              </a>
-            </div>
-          </li>
+            </li>
+          </Land>
         ))}
       </ul>
 

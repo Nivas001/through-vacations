@@ -1,19 +1,20 @@
 "use client";
-import { PageSkeleton } from "@/components/ui/loading-skeletons";
 
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useTravelFeed } from "./use-travel-feed";
-import { requestStatusLabels, type PublishedDeparture, type TravelRequest } from "@/lib/travel/types";
+import { PageSkeleton } from "@/components/ui/loading-skeletons";
+import { indiaDate, requestStatusLabels, type PublishedDeparture, type TravelRequest } from "@/lib/travel/types";
 import { cn } from "@/lib/utils";
+import { Land, RiseTitle, StatusDot } from "./corbel/primitives";
+import { useTravelFeed } from "./use-travel-feed";
 
 type CalendarItem = {
   id: string;
   date: string;
   title: string;
   sub: string;
-  tone: string;
+  kind: "event" | "hold" | "booking";
 };
 
 export function CalendarDesk() {
@@ -24,6 +25,7 @@ export function CalendarDesk() {
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
 
+  const today = indiaDate();
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const monthLabel = cursor.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
@@ -41,7 +43,7 @@ export function CalendarDesk() {
         date: d.startDate,
         title: d.title || d.packageSlug,
         sub: `Event · ${left}/${d.seatsTotal} open`,
-        tone: "bg-sun/25 text-foreground border-sun/60",
+        kind: "event",
       });
     }
 
@@ -52,9 +54,7 @@ export function CalendarDesk() {
         date: r.row.startDate,
         title: `${r.row.packageTitle} (${r.row.lead.name.split(" ")[0]})`,
         sub: `${requestStatusLabels[r.row.status]} · ${r.row.adults + r.row.children} pax`,
-        tone: r.row.status === "held"
-          ? "bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-500/35"
-          : "bg-primary/10 text-brand border-primary/25",
+        kind: r.row.status === "held" ? "hold" : "booking",
       });
     }
     return map;
@@ -70,55 +70,119 @@ export function CalendarDesk() {
   }
 
   const loadError = scheduleError || requestsError;
-  if (loadError && (!schedule || !reqFeed)) return <div role="alert" className="space-y-3 rounded-2xl border p-6"><p>{loadError}</p><Button onClick={() => { refreshSchedule(); refreshRequests(); }}>Try again</Button></div>;
+  if (loadError && (!schedule || !reqFeed)) {
+    return (
+      <div role="alert" className="cb-pane space-y-3 p-6">
+        <p className="text-sm">{loadError}</p>
+        <Button onClick={() => { refreshSchedule(); refreshRequests(); }}>Try again</Button>
+      </div>
+    );
+  }
   if (!schedule || !reqFeed) return <PageSkeleton variant="calendar" contained />;
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon-sm" onClick={() => setCursor(new Date(year, month - 1, 1))} aria-label="Previous month">
-            <ChevronLeft className="size-4" />
-          </Button>
-          <h2 className="min-w-44 text-center font-display text-2xl font-extrabold">{monthLabel}</h2>
-          <Button variant="outline" size="icon-sm" onClick={() => setCursor(new Date(year, month + 1, 1))} aria-label="Next month">
-            <ChevronRight className="size-4" />
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-sun/60" /> Upcoming Event</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-amber-500/40" /> Seat Hold</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-primary/30" /> Tour Booking</span>
-        </div>
-      </div>
+    <section className="space-y-6">
+      <RiseTitle
+        title={monthLabel}
+        subtitle="Unified monthly view of Upcoming Stranger Trips, active seat holds, and confirmed bookings."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                setCursor(new Date(now.getFullYear(), now.getMonth(), 1));
+              }}
+              className="cb-btn cb-btn-sm"
+            >
+              Today
+            </button>
+            <div className="inline-flex items-center gap-1 rounded-full bg-[var(--cb-well)] p-1">
+              <button
+                type="button"
+                onClick={() => setCursor(new Date(year, month - 1, 1))}
+                aria-label="Previous month"
+                className="grid size-7 place-items-center rounded-full text-[var(--cb-text)] transition hover:bg-[var(--cb-glass-3)]"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCursor(new Date(year, month + 1, 1))}
+                aria-label="Next month"
+                className="grid size-7 place-items-center rounded-full text-[var(--cb-text)] transition hover:bg-[var(--cb-glass-3)]"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </div>
+          </div>
+        }
+      />
 
-      <div className="overflow-x-auto">
-        <div className="min-w-[680px] rounded-2xl border bg-card">
-          <div className="grid grid-cols-7 border-b text-center text-xs font-bold uppercase text-muted-foreground">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => (
-              <div key={w} className="py-2.5">{w}</div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7 divide-x divide-y">
-            {cells.map((c, idx) => {
-              const items = c.iso ? (itemsByDate.get(c.iso) ?? []) : [];
-              return (
-                <div key={idx} className={cn("min-h-28 p-2", !c.day && "bg-muted/30")}>
-                  {c.day && <p className="text-xs font-bold text-muted-foreground">{c.day}</p>}
-                  <ul className="mt-1 space-y-1">
-                    {items.map((item) => (
-                      <li key={item.id} className={cn("rounded-lg border px-2 py-1 text-[0.68rem] leading-tight", item.tone)}>
-                        <p className="truncate font-bold">{item.title}</p>
-                        <p className="truncate opacity-80">{item.sub}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+      <Land delay={0.05} className="flex flex-wrap items-center gap-2">
+        <StatusDot status="info" label="Upcoming Event" />
+        <StatusDot status="warn" label="Seat Hold" />
+        <StatusDot status="success" label="Tour Booking" />
+      </Land>
+
+      <Land delay={0.1}>
+        <div className="cb-pane overflow-x-auto">
+          <div className="min-w-[680px]">
+            <div className="grid grid-cols-7 border-b border-[var(--cb-line)] bg-[var(--cb-well)] text-center text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => (
+                <div key={w} className="py-3">{w}</div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 divide-x divide-y divide-[var(--cb-line)]">
+              {cells.map((c, idx) => {
+                const items = c.iso ? (itemsByDate.get(c.iso) ?? []) : [];
+                const isToday = c.iso === today;
+                return (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "min-h-28 p-2.5 transition-colors",
+                      !c.day && "bg-[var(--cb-well)]/40",
+                      isToday && "bg-[var(--cb-primary-soft)]/50",
+                    )}
+                  >
+                    {c.day && (
+                      <span
+                        className={cn(
+                          "inline-flex size-6 items-center justify-center rounded-full text-xs font-bold",
+                          isToday
+                            ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
+                            : "text-[var(--cb-muted)]",
+                        )}
+                      >
+                        {c.day}
+                      </span>
+                    )}
+                    <ul className="mt-1.5 space-y-1">
+                      {items.map((item) => (
+                        <li
+                          key={item.id}
+                          className={cn(
+                            "rounded-xl px-2 py-1 text-[0.68rem] leading-tight",
+                            item.kind === "event"
+                              ? "bg-[var(--cb-primary-soft)] text-[var(--cb-primary-ink)]"
+                              : item.kind === "hold"
+                                ? "bg-[var(--cb-warn-soft)] text-[var(--cb-warn)]"
+                                : "bg-[var(--cb-up-soft)] text-[var(--cb-up)]",
+                          )}
+                        >
+                          <p className="truncate font-bold">{item.title}</p>
+                          <p className="truncate opacity-80">{item.sub}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
-      </div>
+      </Land>
     </section>
   );
 }

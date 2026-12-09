@@ -21,14 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider,
-  SidebarRail, SidebarTrigger,
-} from "@/components/ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { addDays } from "@/lib/data/live";
@@ -56,7 +49,8 @@ import { SiteCmsDesk } from "./site-cms-desk";
 import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
 import { CorbelThemeProvider, useCorbelTheme } from "./corbel/theme-context";
-import { CORBEL_EASE, LivePulsePill, PalettePicker } from "./corbel/primitives";
+import { CORBEL_EASE, Land, LivePulsePill, PalettePicker, RiseTitle, StatusDot } from "./corbel/primitives";
+import { MiniRing } from "./corbel/charts";
 
 function makeDepartureBannerId(depId: string) {
   return `banner-${depId}-${Date.now().toString(36)}`;
@@ -103,13 +97,16 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
-const QUICK_PILL_IDS: AdminSectionId[] = ["overview", "analytics", "bookings", "events"];
+const DOCK_PRIMARY_IDS: AdminSectionId[] = ["overview", "analytics", "bookings", "invoices", "events", "users"];
+const MOBILE_DOCK_IDS: AdminSectionId[] = ["overview", "analytics", "bookings", "events"];
 
 /**
- * Hybrid Corbel Glass Travel Desk shell:
- * frosted-glass collapsible sidebar for all 14 sections, floating glass header with quick pills,
- * live pulsing holds indicator, palette switcher (Mono / Pastel / Ocean / Sage), ⌘K command jump,
- * and mobile floating bottom dock with More sheet.
+ * Pure Corbel Glass Travel Desk shell (no bulky sidebar):
+ * - Floating slim vertical icon dock on desktop with hover tooltips & active dot
+ * - Frosted glass top bar with domain group pills, live pulsing holds odometer,
+ *   live alerts bell popover, ⌘K command jump, 4-palette switcher & Light/Dark toggle
+ * - Contextual animated sub-section pill bar for 1-click access to all 14 desks
+ * - Mobile floating bottom dock + frosted More sheet
  */
 export function WebsiteDesk({
   packages,
@@ -151,7 +148,16 @@ function WebsiteDeskShell({
   const [moreOpen, setMoreOpen] = useState(false);
   const { isDark, toggleDark } = useCorbelTheme();
   const { data: liveReqData } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>("requests?offset=0");
-  const activeHoldsCount = (liveReqData?.requests ?? []).filter((r) => r.row.status === "held").length;
+  const liveRequests = liveReqData?.requests ?? [];
+  const activeHoldsCount = liveRequests.filter((r) => r.row.status === "held").length;
+  const overdueHolds = liveRequests.filter(
+    (r) =>
+      r.kind === "booking" &&
+      r.row.status === "held" &&
+      Boolean(r.row.holdExpiresAt && r.row.holdExpiresAt < new Date().toISOString()),
+  );
+  const newRequests = liveRequests.filter((r) => r.row.status === "new").slice(0, 4);
+  const alertsCount = overdueHolds.length + newRequests.length;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -164,197 +170,305 @@ function WebsiteDeskShell({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const currentNav = ALL_NAV_ITEMS.find((i) => i.id === section) ?? ALL_NAV_ITEMS[0];
-  const quickNavItems = QUICK_PILL_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
+  const currentGroup = NAV_GROUPS.find((g) => g.items.some((i) => i.id === section)) ?? NAV_GROUPS[0];
+  const dockNavItems = DOCK_PRIMARY_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
+  const mobileDockItems = MOBILE_DOCK_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
   const matchingCmds = ALL_NAV_ITEMS.filter((i) =>
     `${i.label} ${i.keywords}`.toLowerCase().includes(cmdQuery.trim().toLowerCase()),
   );
 
   return (
     <TooltipProvider>
-      <SidebarProvider defaultOpen>
-        <Sidebar
-          collapsible="icon"
-          variant="inset"
-          className="border-r border-[var(--cb-line)] bg-transparent [&_[data-sidebar=sidebar]]:bg-[var(--cb-glass-2)] [&_[data-sidebar=sidebar]]:backdrop-blur-xl"
+      <div className="relative flex min-h-screen w-full">
+        {/* Desktop Floating Left Corbel Icon Dock */}
+        <aside
+          aria-label="Primary desk dock"
+          className="fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-full bg-[var(--cb-dock)] px-2 py-3 text-[var(--cb-on-dock)] shadow-[var(--cb-shadow-pop)] backdrop-blur-xl lg:flex print:hidden"
         >
-          <SidebarHeader className="border-b border-[var(--cb-line)] px-3 py-3">
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                <Logo />
-                <p className="mt-1 font-mono text-[0.6rem] font-bold tracking-[0.16em] text-[var(--cb-muted)] uppercase">
-                  Travel Desk Admin
-                </p>
+          <Link
+            href={adminSectionHref("overview")}
+            title="Through Vacations Travel Desk"
+            className="mb-1 grid size-10 place-items-center rounded-full bg-white/15 font-display text-xs font-extrabold tracking-tight text-white transition hover:bg-white/25"
+          >
+            TV
+          </Link>
+
+          <div className="flex flex-col items-center gap-1">
+            {dockNavItems.map((item) => {
+              const Icon = item.icon;
+              const active = section === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={adminSectionHref(item.id)}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className="cb-dock-btn"
+                >
+                  <Icon className="size-[18px]" />
+                  <span className="cb-tipr">{item.label}</span>
+                </Link>
+              );
+            })}
+
+            <button
+              type="button"
+              aria-label="All 14 admin desks"
+              data-on={moreOpen ? "true" : undefined}
+              onClick={() => setMoreOpen(true)}
+              className="cb-dock-btn"
+            >
+              <LayoutGrid className="size-[18px]" />
+              <span className="cb-tipr">All 14 Desks</span>
+            </button>
+          </div>
+
+          <div className="my-1 h-px w-6 bg-white/15" />
+
+          <Link
+            href="/"
+            aria-label="Back to Website"
+            className="cb-dock-btn"
+          >
+            <ArrowLeft className="size-[17px]" />
+            <span className="cb-tipr">Back to Website</span>
+          </Link>
+        </aside>
+
+        {/* Main Fluid Workspace (No bulky sidebar) */}
+        <div className="flex min-h-screen w-full flex-1 flex-col lg:pl-[88px]">
+          {/* Floating Frosted Corbel Header */}
+          <header className="sticky top-0 z-30 border-b border-[var(--cb-line)] bg-[var(--cb-glass)] backdrop-blur-xl print:hidden">
+            <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="hidden sm:block">
+                    <Logo />
+                  </div>
+                  <span className="grid size-8 place-items-center rounded-full bg-[var(--cb-pill)] font-display text-xs font-extrabold text-[var(--cb-on-pill)] sm:hidden">
+                    TV
+                  </span>
+                </div>
+
+                {/* Domain Group Pill Switcher */}
+                <nav
+                  aria-label="Admin domains"
+                  className="ml-1 hidden items-center gap-1 rounded-full bg-[var(--cb-well)] p-1 md:inline-flex"
+                >
+                  {NAV_GROUPS.map((group) => {
+                    const active = group.label === currentGroup.label;
+                    return (
+                      <button
+                        key={group.label}
+                        type="button"
+                        onClick={() => setSection(group.items[0].id)}
+                        className={cn(
+                          "relative z-10 rounded-full px-3.5 py-1 text-xs font-semibold transition-colors",
+                          active ? "text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]",
+                        )}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="cb-domain-pill"
+                            transition={{ type: "spring", stiffness: 460, damping: 36 }}
+                            className="absolute inset-0 -z-10 rounded-full bg-[var(--cb-pill)] shadow-sm"
+                          />
+                        )}
+                        {group.label}
+                      </button>
+                    );
+                  })}
+                </nav>
               </div>
-              <span className="hidden size-8 shrink-0 place-items-center rounded-xl bg-[var(--cb-pill)] font-display text-sm font-extrabold text-[var(--cb-on-pill)] group-data-[collapsible=icon]:grid">
-                TV
-              </span>
-            </div>
-          </SidebarHeader>
 
-          <SidebarContent>
-            {NAV_GROUPS.map((group) => (
-              <SidebarGroup key={group.label}>
-                <SidebarGroupLabel className="text-[11px] font-bold uppercase tracking-wider text-[var(--cb-faint)]">
-                  {group.label}
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = section === item.id;
-                      return (
-                        <SidebarMenuItem key={item.id}>
-                          <SidebarMenuButton
-                            render={<Link href={adminSectionHref(item.id)} />}
-                            isActive={isActive}
-                            tooltip={item.label}
-                            className={cn(
-                              "relative rounded-xl transition-colors",
-                              isActive
-                                ? "bg-[var(--cb-pill)] font-semibold text-[var(--cb-on-pill)] hover:bg-[var(--cb-pill)] hover:text-[var(--cb-on-pill)]"
-                                : "text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]",
-                            )}
+              {/* Right Utility Cluster */}
+              <div className="flex items-center gap-2">
+                <LivePulsePill
+                  value={activeHoldsCount}
+                  label={activeHoldsCount === 1 ? "seat hold live" : "seat holds live"}
+                  title="Active seat holds awaiting confirmation"
+                  onClick={() => setSection("bookings")}
+                />
+
+                {/* Live Alerts Bell Popover */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label="Live alerts"
+                        className="relative inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
+                      />
+                    }
+                  >
+                    <BellRing className="size-4" />
+                    {alertsCount > 0 && (
+                      <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-[var(--cb-down)] text-[9px] font-bold text-white">
+                        {alertsCount > 9 ? "9+" : alertsCount}
+                      </span>
+                    )}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-80 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)]"
+                  >
+                    <div className="mb-2 flex items-center justify-between px-1">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
+                        Live Operations Alerts
+                      </p>
+                      <span className="text-[11px] font-semibold text-[var(--cb-faint)]">
+                        {alertsCount} active
+                      </span>
+                    </div>
+
+                    {alertsCount === 0 ? (
+                      <p className="rounded-xl bg-[var(--cb-well)] px-3 py-4 text-center text-xs text-[var(--cb-muted)]">
+                        All clear — no overdue holds or unread leads!
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {overdueHolds.slice(0, 3).map((r) => (
+                          <button
+                            key={r.row.reference}
+                            type="button"
+                            onClick={() => setSection("bookings")}
+                            className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-down-soft)] px-3 py-2 text-left text-xs transition hover:brightness-95"
                           >
-                            <Icon className="size-4" />
-                            <span>{item.label}</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            ))}
-          </SidebarContent>
+                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-down)]" />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-semibold text-[var(--cb-text)]">
+                                Overdue Hold · {r.kind === "booking" ? r.row.lead.name : r.row.name}
+                              </p>
+                              <p className="truncate text-[11px] text-[var(--cb-muted)]">
+                                {r.row.reference} · {r.kind === "booking" ? r.row.packageTitle : r.row.destinations}
+                              </p>
+                            </div>
+                          </button>
+                        ))}
+                        {newRequests.map((r) => (
+                          <button
+                            key={r.row.reference}
+                            type="button"
+                            onClick={() => setSection("bookings")}
+                            className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-well)] px-3 py-2 text-left text-xs transition hover:bg-[var(--cb-line)]"
+                          >
+                            <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-primary)]" />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-semibold text-[var(--cb-text)]">
+                                New {r.kind === "booking" ? "Booking" : "Quote"} · {r.kind === "booking" ? r.row.lead.name : r.row.name}
+                              </p>
+                              <p className="truncate text-[11px] text-[var(--cb-muted)]">
+                                {r.kind === "booking" ? r.row.packageTitle : r.row.destinations}
+                              </p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
-          <SidebarFooter className="border-t border-[var(--cb-line)] p-3">
-            <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 truncate text-xs font-semibold text-[var(--cb-muted)] transition hover:text-[var(--cb-text)] group-data-[collapsible=icon]:hidden"
-              >
-                <ArrowLeft className="size-3.5" /> Back to Website
-              </Link>
-              <Link
-                href="/"
-                aria-label="Back to Website"
-                className="hidden size-8 place-items-center rounded-xl text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)] group-data-[collapsible=icon]:grid"
-              >
-                <ArrowLeft className="size-4" />
-              </Link>
+                <button
+                  type="button"
+                  onClick={() => setCmdOpen(true)}
+                  className="hidden h-[34px] w-40 items-center justify-between rounded-full bg-[var(--cb-glass-2)] px-3 text-xs text-[var(--cb-muted)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)] sm:inline-flex"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Search className="size-3.5" /> Search…
+                  </span>
+                  <kbd className="rounded-full bg-[var(--cb-well)] px-1.5 py-0.5 font-mono text-[0.6rem] font-semibold text-[var(--cb-text)]">
+                    ⌘K
+                  </kbd>
+                </button>
+
+                {/* Corbel Palette Picker Dropdown */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label="Switch dashboard palette"
+                        className="inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
+                      />
+                    }
+                  >
+                    <Palette className="size-4" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-64 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)]"
+                  >
+                    <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
+                      Dashboard Palette
+                    </p>
+                    <PalettePicker compact />
+                    {adminEmail && (
+                      <p className="mt-3 border-t border-[var(--cb-line)] pt-2 text-center font-mono text-[10px] text-[var(--cb-faint)]">
+                        {adminEmail}
+                      </p>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <button
+                  type="button"
+                  aria-label="Toggle theme"
+                  onClick={toggleDark}
+                  className="inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
+                >
+                  {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                </button>
+
+                <UserMenu />
+              </div>
             </div>
-            {adminEmail && (
-              <p className="mt-1 truncate font-mono text-[0.62rem] text-[var(--cb-faint)] group-data-[collapsible=icon]:hidden">
-                {adminEmail}
-              </p>
-            )}
-          </SidebarFooter>
-          <SidebarRail />
-        </Sidebar>
 
-        <SidebarInset className="min-h-screen bg-transparent">
-          {/* Frosted Corbel Glass Top Bar */}
-          <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--cb-line)] bg-[var(--cb-glass)] px-4 backdrop-blur-xl sm:px-6 print:hidden">
-            <div className="flex items-center gap-2.5">
-              <SidebarTrigger className="-ml-1 text-[var(--cb-text)]" />
-              <Separator orientation="vertical" className="h-4 bg-[var(--cb-line-2)]" />
-              <span className="font-display text-sm font-bold text-[var(--cb-text)]">{currentNav.label}</span>
-
-              {/* Quick section glass pills on wide desktop */}
-              <nav
-                aria-label="Quick sections"
-                className="ml-3 hidden items-center gap-1 rounded-full bg-[var(--cb-well)] p-1 xl:inline-flex"
-              >
-                {quickNavItems.map((item) => {
+            {/* Sub-Section Animated Glass Pill Strip (1-click access to every desk in the active domain) */}
+            <div className="border-t border-[var(--cb-line)]/70">
+              <div className="mx-auto flex max-w-[1440px] items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
+                {currentGroup.items.map((item) => {
+                  const Icon = item.icon;
                   const active = section === item.id;
                   return (
                     <Link
                       key={item.id}
                       href={adminSectionHref(item.id)}
                       className={cn(
-                        "relative z-10 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
-                        active ? "text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]",
+                        "relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                        active ? "text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]",
                       )}
                     >
                       {active && (
                         <motion.span
-                          layoutId="cb-topbar-pill"
+                          layoutId="cb-subnav-pill"
                           transition={{ type: "spring", stiffness: 460, damping: 36 }}
                           className="absolute inset-0 -z-10 rounded-full bg-[var(--cb-pill)] shadow-sm"
                         />
                       )}
-                      {item.label}
+                      <Icon className="size-3.5" />
+                      <span>{item.label}</span>
                     </Link>
                   );
                 })}
-              </nav>
-            </div>
 
-            <div className="flex items-center gap-2">
-              <LivePulsePill
-                value={activeHoldsCount}
-                label={activeHoldsCount === 1 ? "seat hold live" : "seat holds live"}
-                title="Active seat holds awaiting confirmation"
-                onClick={() => setSection("bookings")}
-              />
-
-              <button
-                type="button"
-                onClick={() => setCmdOpen(true)}
-                className="hidden h-[34px] w-44 items-center justify-between rounded-full bg-[var(--cb-glass-2)] px-3 text-xs text-[var(--cb-muted)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)] sm:inline-flex"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Search className="size-3.5" /> Search…
-                </span>
-                <kbd className="rounded-full bg-[var(--cb-well)] px-1.5 py-0.5 font-mono text-[0.6rem] font-semibold text-[var(--cb-text)]">
-                  ⌘K
-                </kbd>
-              </button>
-
-              {/* Corbel Palette Picker Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <button
-                      type="button"
-                      aria-label="Switch dashboard palette"
-                      className="inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
-                    />
-                  }
+                <button
+                  type="button"
+                  onClick={() => setMoreOpen(true)}
+                  className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--cb-well)] px-3 py-1.5 text-xs font-semibold text-[var(--cb-muted)] transition hover:text-[var(--cb-text)]"
                 >
-                  <Palette className="size-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-64 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)]"
-                >
-                  <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
-                    Dashboard Palette
-                  </p>
-                  <PalettePicker compact />
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <button
-                type="button"
-                aria-label="Toggle theme"
-                onClick={toggleDark}
-                className="inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--cb-glass-2)] text-[var(--cb-text)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] transition hover:bg-[var(--cb-glass-3)]"
-              >
-                {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-              </button>
-
-              <UserMenu />
+                  <LayoutGrid className="size-3.5" />
+                  <span className="hidden sm:inline">All 14 Desks</span>
+                </button>
+              </div>
             </div>
           </header>
 
           {/* Active workspace view with kinetic transition */}
-          <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-10">
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-12">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={section}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.24, ease: CORBEL_EASE }}
@@ -376,15 +490,15 @@ function WebsiteDeskShell({
               </motion.div>
             </AnimatePresence>
           </main>
-        </SidebarInset>
+        </div>
 
-        {/* Mobile Floating Bottom Dock (Corbel signature) */}
+        {/* Mobile Floating Bottom Dock */}
         <nav
           aria-label="Mobile quick navigation"
           className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden print:hidden"
         >
           <div className="flex items-center gap-1 rounded-full bg-[var(--cb-dock)] px-2 py-1.5 text-[var(--cb-on-dock)] shadow-[var(--cb-shadow-pop)] backdrop-blur-xl">
-            {quickNavItems.map((item) => {
+            {mobileDockItems.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
               return (
@@ -411,22 +525,24 @@ function WebsiteDeskShell({
           </div>
         </nav>
 
-        {/* Mobile More Sheet */}
+        {/* All 14 Desks Frosted Sheet (Desktop & Mobile) */}
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetContent side="bottom" className="max-h-[82vh] overflow-y-auto rounded-t-3xl border-t border-[var(--cb-line-2)] bg-[var(--cb-float)] p-5 text-[var(--cb-text)]">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold">All Admin Desks</h2>
-              <span className="text-xs text-[var(--cb-muted)]">14 sections</span>
+          <SheetContent side="right" className="w-full max-w-md overflow-y-auto border-l border-[var(--cb-line-2)] bg-[var(--cb-float)] p-6 text-[var(--cb-text)]">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-xl font-bold">Through Vacations Desks</h2>
+                <p className="text-xs text-[var(--cb-muted)]">Jump to any of the 14 admin workspaces</p>
+              </div>
             </div>
 
-            <div className="mb-5">
+            <div className="mb-6">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
                 Palette
               </p>
-              <PalettePicker />
+              <PalettePicker compact />
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-5">
               {NAV_GROUPS.map((group) => (
                 <div key={group.label}>
                   <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-faint)]">
@@ -460,22 +576,31 @@ function WebsiteDeskShell({
                 </div>
               ))}
             </div>
+
+            <div className="mt-6 border-t border-[var(--cb-line)] pt-4">
+              <Link
+                href="/"
+                className="cb-btn w-full"
+              >
+                <ArrowLeft className="size-3.5" /> Back to Public Website
+              </Link>
+            </div>
           </SheetContent>
         </Sheet>
 
         {/* Quick Command Jump Dialog (⌘K) */}
         <Dialog open={cmdOpen} onOpenChange={setCmdOpen}>
-          <DialogContent className="p-0 sm:max-w-md">
-            <DialogHeader className="border-b px-4 py-3">
+          <DialogContent className="rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-0 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)] sm:max-w-md">
+            <DialogHeader className="border-b border-[var(--cb-line)] px-4 py-3">
               <DialogTitle className="sr-only">Jump to admin section</DialogTitle>
               <div className="flex items-center gap-2">
-                <Search className="size-4 text-muted-foreground" />
+                <Search className="size-4 text-[var(--cb-muted)]" />
                 <input
                   autoFocus
                   value={cmdQuery}
                   onChange={(e) => setCmdQuery(e.target.value)}
                   placeholder="Jump to Users, Bookings, Floating Banner…"
-                  className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                  className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--cb-faint)]"
                 />
               </div>
             </DialogHeader>
@@ -492,8 +617,8 @@ function WebsiteDeskShell({
                       setCmdQuery("");
                     }}
                     className={cn(
-                      "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition hover:bg-secondary",
-                      section === item.id && "bg-primary/10 font-semibold text-brand",
+                      "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition hover:bg-[var(--cb-well)]",
+                      section === item.id && "bg-[var(--cb-pill)] font-semibold text-[var(--cb-on-pill)] hover:bg-[var(--cb-pill)]",
                     )}
                   >
                     <Icon className="size-4 shrink-0" />
@@ -502,12 +627,12 @@ function WebsiteDeskShell({
                 );
               })}
               {matchingCmds.length === 0 && (
-                <p className="px-3 py-6 text-center text-xs text-muted-foreground">No matching sections.</p>
+                <p className="px-3 py-6 text-center text-xs text-[var(--cb-muted)]">No matching sections.</p>
               )}
             </div>
           </DialogContent>
         </Dialog>
-      </SidebarProvider>
+      </div>
     </TooltipProvider>
   );
 }
@@ -627,110 +752,118 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
   }
 
   return (
-    <section className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Upcoming Stranger Trips</h1>
-          <p className="text-sm text-muted-foreground">
-            Create limited-seat group departures with pre-application rules, and push any event live to the bottom-right notification banner.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Choose package template"
-            value={templateSlug}
-            onChange={(e) => setTemplateSlug(e.target.value)}
-            className="h-9 max-w-[220px] rounded-lg border bg-background px-2.5 text-xs font-semibold"
-          >
-            {packages.map((p) => (
-              <option key={p.slug} value={p.slug}>{p.title} ({p.region})</option>
-            ))}
-          </select>
-          <Button size="sm" onClick={() => create(templateSlug)} disabled={!data || !packages.length}>
-            <Plus className="size-4" /> Create event
-          </Button>
-          <Button size="sm" variant="outline" onClick={onOpenBanner}>
-            <Megaphone className="size-4" /> Banner Settings
-          </Button>
-        </div>
-      </div>
+    <section className="space-y-6">
+      <RiseTitle
+        title="Upcoming Stranger Trips"
+        subtitle="Create limited-seat group departures with pre-application rules, and push any event live to the bottom-right notification banner."
+        actions={
+          <>
+            <select
+              aria-label="Choose package template"
+              value={templateSlug}
+              onChange={(e) => setTemplateSlug(e.target.value)}
+              className="h-9 max-w-[220px] rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] px-3.5 text-xs font-semibold text-[var(--cb-text)]"
+            >
+              {packages.map((p) => (
+                <option key={p.slug} value={p.slug}>{p.title} ({p.region})</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => create(templateSlug)}
+              disabled={!data || !packages.length}
+              className="cb-btn cb-btn-ink cb-btn-sm disabled:opacity-50"
+            >
+              <Plus className="size-3.5" /> Create event
+            </button>
+            <button type="button" onClick={onOpenBanner} className="cb-btn cb-btn-sm">
+              <Megaphone className="size-3.5" /> Banner Settings
+            </button>
+          </>
+        }
+      />
 
       <div className="flex items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+        <label className="flex items-center gap-2 text-xs font-semibold text-[var(--cb-muted)]">
           <input type="checkbox" checked={showPast} onChange={(event) => setShowPast(event.target.checked)} />
           Show past dates
         </label>
-        <Button variant="outline" size="sm" onClick={refresh}>
+        <button type="button" onClick={refresh} className="cb-btn cb-btn-sm">
           <RefreshCw className="size-3.5" /> Refresh
-        </Button>
+        </button>
       </div>
 
       <FeedStatus ready={Boolean(data)} error={error} refresh={refresh} />
       {dates?.length === 0 && (
-        <p className="rounded-xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
+        <p className="cb-pane p-8 text-center text-sm text-[var(--cb-muted)]">
           Add an upcoming stranger / group event and switch on visibility when ready.
         </p>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        {dates?.map((date) => {
+        {dates?.map((date, idx) => {
           const pkg = packages.find((p) => p.slug === date.packageSlug);
           const title = date.title || pkg?.title || date.packageSlug;
-          const left = date.status === "closed" || date.status === "full" ? 0 : Math.max(0, date.seatsTotal - date.seatsBooked - date.websiteSeats);
+          const filled = Math.min(date.seatsTotal, date.seatsBooked + date.websiteSeats);
+          const left = date.status === "closed" || date.status === "full" ? 0 : Math.max(0, date.seatsTotal - filled);
+          const fillPct = date.seatsTotal > 0 ? Math.round((filled / date.seatsTotal) * 100) : 0;
           const isLiveBanner = activeBanner?.departureId === date.id;
           return (
-            <div key={date.id} className="flex flex-col justify-between gap-4 rounded-xl border bg-card p-5">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-brand">
-                    <CalendarDays className="size-3.5" /> {date.startDate}{date.endDate ? ` → ${date.endDate}` : ""}
-                  </p>
-                  <div className="flex items-center gap-1.5">
-                    {isLiveBanner && (
-                      <Badge className="gap-1 bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300">
-                        <Sparkles className="size-3" /> Live on Banner
-                      </Badge>
+            <Land key={date.id} delay={Math.min(idx * 0.05, 0.3)}>
+              <div className="cb-pane flex h-full flex-col justify-between gap-4 p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-primary-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--cb-primary-ink)]">
+                        <CalendarDays className="size-3" /> {date.startDate}{date.endDate ? ` → ${date.endDate}` : ""}
+                      </span>
+                      {isLiveBanner && <StatusDot status="success" label="Live on Banner" />}
+                      <StatusDot
+                        status={date.published && date.status !== "closed" ? "info" : "neutral"}
+                        label={date.published && date.status !== "closed" ? "Published" : "Hidden"}
+                      />
+                    </div>
+                    <h2 className="mt-2.5 font-display text-xl font-bold text-[var(--cb-text)]">{title}</h2>
+                    <p className="mt-1 text-xs text-[var(--cb-muted)]">
+                      <strong className="text-[var(--cb-text)]">{left} of {date.seatsTotal} seats left</strong> · {date.websiteSeats} online · {date.seatsBooked} pre-booked · From {date.from}
+                    </p>
+                    {date.rules && date.rules.length > 0 && (
+                      <p className="mt-1.5 text-[0.72rem] text-[var(--cb-faint)]">
+                        {date.rules.length} pre-apply rules configured · {date.price ? formatINR(date.price) : "Quote"}/person
+                      </p>
                     )}
-                    <Badge variant={date.published && date.status !== "closed" ? "default" : "secondary"}>
-                      {date.published && date.status !== "closed" ? "Published" : "Hidden"}
-                    </Badge>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <MiniRing percent={fillPct} size={48} stroke={5} />
+                    <span className="text-[10px] font-bold text-[var(--cb-muted)] tabular-nums">{fillPct}%</span>
                   </div>
                 </div>
-                <h2 className="mt-2 font-display text-xl font-bold">{title}</h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  <strong className="text-foreground">{left} of {date.seatsTotal} seats left</strong> · {date.websiteSeats} online · {date.seatsBooked} pre-booked · From {date.from}
-                </p>
-                {date.rules && date.rules.length > 0 && (
-                  <p className="mt-1.5 text-[0.72rem] text-muted-foreground">
-                    {date.rules.length} pre-apply rules configured · {date.price ? formatINR(date.price) : "Quote"}/person
-                  </p>
-                )}
-              </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-                <Button
-                  size="sm"
-                  variant={isLiveBanner ? "outline" : "default"}
-                  disabled={pushingId === date.id}
-                  onClick={() => pushToBanner(date)}
-                >
-                  <Megaphone className="size-3.5" />
-                  {pushingId === date.id ? "Pushing…" : isLiveBanner ? "Re-push to Banner" : "Push to Floating Banner"}
-                </Button>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={`/upcoming/${date.id}`}
-                    target="_blank"
-                    className="inline-flex h-8 items-center rounded-md border px-2.5 text-xs font-semibold hover:bg-secondary"
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--cb-line)] pt-3.5">
+                  <button
+                    type="button"
+                    disabled={pushingId === date.id}
+                    onClick={() => pushToBanner(date)}
+                    className={cn("cb-btn cb-btn-sm disabled:opacity-50", !isLiveBanner && "cb-btn-ink")}
                   >
-                    Preview
-                  </Link>
-                  <Button size="sm" variant="outline" onClick={() => edit(date)} aria-label={`Edit ${title}`}>
-                    Edit
-                  </Button>
+                    <Megaphone className="size-3.5" />
+                    {pushingId === date.id ? "Pushing…" : isLiveBanner ? "Re-push to Banner" : "Push to Floating Banner"}
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/upcoming/${date.id}`}
+                      target="_blank"
+                      className="cb-btn cb-btn-sm"
+                    >
+                      Preview
+                    </Link>
+                    <button type="button" onClick={() => edit(date)} aria-label={`Edit ${title}`} className="cb-btn cb-btn-sm">
+                      Edit
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            </Land>
           );
         })}
       </div>
@@ -850,37 +983,37 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
   }
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Bookings &amp; Seat Holds</h1>
-          <p className="text-sm text-muted-foreground">Manage bookings, 48-hour stranger trip seat holds, payments, and live itineraries.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" disabled={!visible.length} onClick={exportRequestsCsv}>
-            <Download className="size-3.5" /> Export CSV ({visible.length})
-          </Button>
-          <Button variant="outline" size="sm" disabled={checkingHolds} onClick={runHoldDigest}>
-            <BellRing className="size-3.5" /> {checkingHolds ? "Checking…" : "Check holds"}
-          </Button>
-          <Button variant="outline" size="sm" onClick={refresh}>
-            <RefreshCw className="size-3.5" /> Refresh
-          </Button>
-        </div>
-      </div>
+    <section className="space-y-6">
+      <RiseTitle
+        title="Bookings & Seat Holds"
+        subtitle="Manage bookings, 48-hour stranger trip seat holds, payments, and live itineraries."
+        actions={
+          <>
+            <button type="button" disabled={!visible.length} onClick={exportRequestsCsv} className="cb-btn cb-btn-sm disabled:opacity-50">
+              <Download className="size-3.5" /> Export CSV ({visible.length})
+            </button>
+            <button type="button" disabled={checkingHolds} onClick={runHoldDigest} className="cb-btn cb-btn-sm disabled:opacity-50">
+              <BellRing className="size-3.5" /> {checkingHolds ? "Checking…" : "Check holds"}
+            </button>
+            <button type="button" onClick={refresh} className="cb-btn cb-btn-sm">
+              <RefreshCw className="size-3.5" /> Refresh
+            </button>
+          </>
+        }
+      />
 
-      {/* Filter toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Corbel Filter toolbar */}
+      <Land delay={0.05} className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full max-w-sm">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="h-9 pl-8 text-sm"
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[var(--cb-muted)]" />
+          <input
+            className="h-9 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-4 text-xs outline-none focus:border-[var(--cb-text)]"
             placeholder="Search ref, customer, phone, or trip…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
           {filterOptions.map((f) => {
             const count = f === "all" ? all.length : f === "overdue" ? overdueCount : all.filter((r) => r.row.status === f).length;
             const isOverdueAlert = f === "overdue" && count > 0;
@@ -890,10 +1023,10 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                 type="button"
                 onClick={() => setFilter(f)}
                 className={cn(
-                  "h-8 rounded-lg border px-2.5 text-xs font-semibold transition",
+                  "h-8 rounded-full px-3 text-xs font-semibold transition",
                   filter === f
-                    ? isOverdueAlert ? "border-rose-600 bg-rose-600 text-white" : "border-primary bg-primary text-primary-foreground"
-                    : isOverdueAlert ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300" : "bg-card text-muted-foreground hover:text-foreground",
+                    ? isOverdueAlert ? "bg-[var(--cb-down)] text-white" : "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
+                    : isOverdueAlert ? "bg-[var(--cb-down-soft)] text-[var(--cb-down)]" : "bg-[var(--cb-well)] text-[var(--cb-muted)] hover:text-[var(--cb-text)]",
                 )}
               >
                 {f === "all" ? "All" : f === "overdue" ? "Overdue" : requestStatusLabels[f]} ({count})
@@ -901,16 +1034,17 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
             );
           })}
         </div>
-      </div>
+      </Land>
 
       <FeedStatus ready={Boolean(data)} error={error} refresh={refresh} />
 
-      {/* shadcn-admin Bookings Data Table */}
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
+      {/* Corbel Glass Bookings Data Table */}
+      <Land delay={0.1}>
+        <div className="cb-pane overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
                 <TableHead>Reference</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Trip / Request</TableHead>
@@ -1048,6 +1182,7 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
           </Table>
         </div>
       </div>
+      </Land>
 
       <Pagination page={page} setPage={setPage} hasMore={data?.hasMore} />
 

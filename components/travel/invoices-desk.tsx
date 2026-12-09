@@ -1,14 +1,14 @@
 "use client";
+
 import { useMemo, useState } from "react";
-import { CheckCircle2, Printer, ReceiptText, Search, Send, ShieldAlert, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Printer, Search, Send, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatINR } from "@/lib/site";
 import { postTravel, travelApi } from "@/lib/travel/client";
 import { requestStatusLabels, type TravelRequest } from "@/lib/travel/types";
-import { cn } from "@/lib/utils";
+import { KpiTile, MiniBars, MiniRing, Spark } from "./corbel/charts";
+import { Delta, Land, RiseTitle, Segmented, StatusDot } from "./corbel/primitives";
 import { useTravelFeed } from "./use-travel-feed";
 
 function getInvoiceStats(req: TravelRequest) {
@@ -19,7 +19,8 @@ function getInvoiceStats(req: TravelRequest) {
   const paid = payments.reduce((sum, p) => sum + p.amount, 0);
   const total = req.confirmedTotal ?? (isBooking ? req.row.estimate : null);
   const balance = total !== null ? Math.max(0, total - paid) : null;
-  const paidInFull = (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(req.row.status);
+  const paidInFull =
+    (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(req.row.status);
   const invoiceNumber = `INV-${req.row.reference.replace(/^TV-/, "")}`;
   return { contact, title, payments, paid, total, balance, paidInFull, invoiceNumber };
 }
@@ -67,9 +68,13 @@ export function InvoicesDesk() {
     }
   }
 
+  const allStats = useMemo(
+    () => (data?.requests ?? []).map((req) => ({ req, ...getInvoiceStats(req) })),
+    [data],
+  );
+
   const rows = useMemo(() => {
-    const list = (data?.requests ?? []).map((req) => ({ req, ...getInvoiceStats(req) }));
-    return list.filter((item) => {
+    return allStats.filter((item) => {
       if (filter === "paid" && !item.paidInFull) return false;
       if (filter === "pending" && item.paidInFull) return false;
       if (!search.trim()) return true;
@@ -82,171 +87,193 @@ export function InvoicesDesk() {
         item.title.toLowerCase().includes(q)
       );
     });
-  }, [data, filter, search]);
+  }, [allStats, filter, search]);
 
-  const paidCount = useMemo(() => (data?.requests ?? []).filter((r) => getInvoiceStats(r).paidInFull).length, [data]);
-  const totalCollected = useMemo(
-    () => (data?.requests ?? []).reduce((sum, r) => sum + getInvoiceStats(r).paid, 0),
-    [data]
+  const paidCount = useMemo(() => allStats.filter((r) => r.paidInFull).length, [allStats]);
+  const totalCollected = useMemo(() => allStats.reduce((sum, r) => sum + r.paid, 0), [allStats]);
+  const pendingBalance = useMemo(
+    () =>
+      allStats
+        .filter((r) => !["cancelled", "closed"].includes(r.req.row.status))
+        .reduce((sum, r) => sum + (r.balance ?? 0), 0),
+    [allStats],
   );
+  const paidPct = allStats.length > 0 ? Math.round((paidCount / allStats.length) * 100) : 0;
 
   const verifiedStats = verifiedRecord ? getInvoiceStats(verifiedRecord) : null;
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight">
-            <ReceiptText className="size-6 text-brand" /> Invoices &amp; Verification
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Verify any Invoice Number (<code className="font-mono">INV-…</code>) against live D1 records to prevent duplicate or altered invoices.
-          </p>
-        </div>
-        <div className="flex items-center gap-3 text-xs">
-          <div className="rounded-xl border bg-card px-3.5 py-2">
-            <span className="text-muted-foreground">Paid invoices: </span>
-            <strong className="font-bold tabular-nums">{paidCount}</strong>
-          </div>
-          <div className="rounded-xl border bg-card px-3.5 py-2">
-            <span className="text-muted-foreground">Collected: </span>
-            <strong className="font-bold text-emerald-700 tabular-nums dark:text-emerald-400">{formatINR(totalCollected)}</strong>
-          </div>
-        </div>
+      <RiseTitle
+        title="Invoices & Verification"
+        subtitle="Verify any Invoice Number (INV-…) against live D1 records and email official paid receipts."
+      />
+
+      {/* Corbel KPI Summary Strip */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Land delay={0.04}>
+          <KpiTile
+            tone="sky"
+            label="Total Collected"
+            value={totalCollected}
+            formatValue={(n) => formatINR(Math.round(n))}
+            badge={<Delta tone="up">Verified</Delta>}
+            sub="Recorded across all D1 receipts"
+            visual={<Spark values={allStats.slice(0, 10).map((s) => s.paid).reverse()} />}
+          />
+        </Land>
+        <Land delay={0.09}>
+          <KpiTile
+            tone="mint"
+            label="Paid in Full"
+            value={paidCount}
+            badge={<Delta tone="up">{paidPct}%</Delta>}
+            sub={`of ${allStats.length} total booking invoices`}
+            visual={<MiniRing percent={paidPct} />}
+          />
+        </Land>
+        <Land delay={0.14}>
+          <KpiTile
+            tone="lemon"
+            label="Pending Balance"
+            value={pendingBalance}
+            formatValue={(n) => formatINR(Math.round(n))}
+            badge={<Delta tone="warn">Receivable</Delta>}
+            sub="Open balance on active bookings"
+            visual={<MiniBars values={allStats.slice(0, 7).map((s) => s.balance ?? 0)} />}
+          />
+        </Land>
       </div>
 
       {/* Instant Anti-Forgery Verification Bar */}
-      <div className="rounded-2xl border bg-card p-5 shadow-xs">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-wide text-brand uppercase">
-          <ShieldCheck className="size-4" /> Instant Invoice Authenticity Check
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Paste an Invoice Number (e.g. <code className="font-mono">INV-EA2D2F94526D</code>) or Booking Reference (<code className="font-mono">TV-EA2D2F94526D</code>) to verify it directly from the database.
-        </p>
-
-        <form onSubmit={handleVerify} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={verifyInput}
-              onChange={(e) => setVerifyInput(e.target.value)}
-              placeholder="Enter Invoice No. (INV-...) or Booking Ref (TV-...)"
-              className="h-11 rounded-xl pl-10 font-mono text-sm uppercase"
-            />
+      <Land delay={0.18}>
+        <div className="cb-pane p-5 sm:p-6">
+          <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[var(--cb-primary)] uppercase">
+            <ShieldCheck className="size-4" /> Instant Invoice Authenticity Check
           </div>
-          <Button
-            type="submit"
-            disabled={verifying || !verifyInput.trim()}
-            className="h-11 rounded-xl bg-blue-600 px-6 text-xs font-bold text-white hover:bg-blue-700 hover:text-white"
-          >
-            <ShieldCheck className="size-4" /> {verifying ? "Verifying…" : "Verify invoice"}
-          </Button>
-        </form>
+          <p className="mt-1 text-xs text-[var(--cb-muted)]">
+            Paste an Invoice Number (e.g. <code className="font-mono">INV-EA2D2F94526D</code>) or Booking Reference (<code className="font-mono">TV-EA2D2F94526D</code>) to verify it directly from Cloudflare D1.
+          </p>
 
-        {verifiedRecord && verifiedStats && (
-          <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-                <div>
-                  <p className="font-display text-base font-extrabold text-emerald-950 dark:text-emerald-200">
-                    Genuine Invoice Verified · {verifiedStats.invoiceNumber}
-                  </p>
-                  <p className="mt-0.5 text-xs text-emerald-900/80 dark:text-emerald-300/80">
-                    {verifiedStats.contact.name} ({verifiedStats.contact.phone}
-                    {verifiedStats.contact.email ? ` · ${verifiedStats.contact.email}` : ""}) — <strong>{verifiedStats.title}</strong>
-                  </p>
-                  <p className="mt-1 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
-                    Total: {verifiedStats.total !== null ? formatINR(verifiedStats.total) : "TBA"} · Paid:{" "}
-                    {formatINR(verifiedStats.paid)} · Balance:{" "}
-                    {verifiedStats.balance === 0 ? "₹0 (Settled)" : verifiedStats.balance !== null ? formatINR(verifiedStats.balance) : "TBA"} ·{" "}
-                    {verifiedStats.payments.length} receipt{verifiedStats.payments.length === 1 ? "" : "s"}
-                  </p>
+          <form onSubmit={handleVerify} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[var(--cb-muted)]" />
+              <input
+                value={verifyInput}
+                onChange={(e) => setVerifyInput(e.target.value)}
+                placeholder="Enter Invoice No. (INV-...) or Booking Ref (TV-...)"
+                className="h-11 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-10 pr-4 font-mono text-sm uppercase outline-none focus:border-[var(--cb-text)]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={verifying || !verifyInput.trim()}
+              className="cb-btn cb-btn-ink h-11 px-6 disabled:opacity-50"
+            >
+              <ShieldCheck className="size-4" /> {verifying ? "Verifying…" : "Verify invoice"}
+            </button>
+          </form>
+
+          {verifiedRecord && verifiedStats && (
+            <div className="mt-4 rounded-2xl bg-[var(--cb-up-soft)] p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[var(--cb-up)]" />
+                  <div>
+                    <p className="font-display text-base font-bold text-[var(--cb-text)]">
+                      Genuine Invoice Verified · {verifiedStats.invoiceNumber}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
+                      {verifiedStats.contact.name} ({verifiedStats.contact.phone}
+                      {verifiedStats.contact.email ? ` · ${verifiedStats.contact.email}` : ""}) —{" "}
+                      <strong className="text-[var(--cb-text)]">{verifiedStats.title}</strong>
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-[var(--cb-text)]">
+                      Total: {verifiedStats.total !== null ? formatINR(verifiedStats.total) : "TBA"} · Paid:{" "}
+                      {formatINR(verifiedStats.paid)} · Balance:{" "}
+                      {verifiedStats.balance === 0
+                        ? "₹0 (Settled)"
+                        : verifiedStats.balance !== null
+                          ? formatINR(verifiedStats.balance)
+                          : "TBA"}{" "}
+                      · {verifiedStats.payments.length} receipt{verifiedStats.payments.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`/admin/invoice/${encodeURIComponent(verifiedRecord.row.reference)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="cb-btn cb-btn-sm"
+                  >
+                    <Printer className="size-3.5" /> Open / Print
+                  </a>
+                  {verifiedStats.paidInFull && verifiedStats.contact.email && (
+                    <button
+                      type="button"
+                      disabled={sendingRef === verifiedRecord.row.reference}
+                      onClick={() => handleSendInvoice(verifiedRecord.row.reference, verifiedStats.contact.email)}
+                      className="cb-btn cb-btn-ink cb-btn-sm disabled:opacity-50"
+                    >
+                      <Send className="size-3.5" />{" "}
+                      {sendingRef === verifiedRecord.row.reference ? "Sending…" : "Email Paid Invoice"}
+                    </button>
+                  )}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href={`/admin/invoice/${encodeURIComponent(verifiedRecord.row.reference)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 text-xs font-bold text-emerald-900 transition hover:bg-emerald-100/70"
-                >
-                  <Printer className="size-3.5" /> Open / Print
-                </a>
-                {verifiedStats.paidInFull && verifiedStats.contact.email && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={sendingRef === verifiedRecord.row.reference}
-                    onClick={() => handleSendInvoice(verifiedRecord.row.reference, verifiedStats.contact.email)}
-                    className="h-9 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white hover:bg-emerald-700 hover:text-white"
-                  >
-                    <Send className="size-3.5" /> {sendingRef === verifiedRecord.row.reference ? "Sending…" : "Email Paid Invoice"}
-                  </Button>
-                )}
+            </div>
+          )}
+
+          {verifyMissing && (
+            <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-[var(--cb-down-soft)] p-4 text-xs text-[var(--cb-down)]">
+              <ShieldAlert className="mt-0.5 size-5 shrink-0" />
+              <div>
+                <p className="font-bold">Unverified — No record matches &ldquo;{verifyMissing}&rdquo;</p>
+                <p className="mt-0.5 opacity-90">
+                  This invoice number does not exist in Through Vacations&apos; live database. Treat any printed or PDF copy as unverified until confirmed.
+                </p>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
+      </Land>
 
-        {verifyMissing && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
-            <ShieldAlert className="mt-0.5 size-5 shrink-0 text-rose-600" />
-            <div>
-              <p className="font-bold">Unverified — No record matches &ldquo;{verifyMissing}&rdquo;</p>
-              <p className="mt-0.5 opacity-85">
-                This invoice number does not exist in Through Vacations&apos; live database. Treat any printed or PDF copy as unverified until confirmed.
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Invoices Table */}
-      <div className="space-y-3">
+      {/* Invoices Ledger */}
+      <Land delay={0.22} className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1.5">
-            {(
-              [
-                { id: "all", label: "All invoices" },
-                { id: "paid", label: "Paid in full" },
-                { id: "pending", label: "Partial / Pending" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={cn(
-                  "rounded-xl border px-3 py-1.5 text-xs font-semibold transition",
-                  filter === tab.id
-                    ? "border-slate-900 bg-slate-900 text-white dark:border-blue-600 dark:bg-blue-600"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            layoutId="cb-inv-filter"
+            value={filter}
+            onChange={setFilter}
+            items={[
+              { id: "all", label: "All invoices" },
+              { id: "paid", label: "Paid in full" },
+              { id: "pending", label: "Partial / Pending" },
+            ]}
+          />
 
           <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-[var(--cb-muted)]" />
+            <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter by invoice, customer, trip…"
-              className="h-9 rounded-xl pl-8 text-xs"
+              className="h-9 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-3 text-xs outline-none focus:border-[var(--cb-text)]"
             />
           </div>
         </div>
 
         {error && (
-          <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-            {error} <button type="button" onClick={refresh} className="ml-2 font-bold underline">Retry</button>
+          <p className="rounded-2xl bg-[var(--cb-down-soft)] p-3 text-xs text-[var(--cb-down)]">
+            {error}{" "}
+            <button type="button" onClick={refresh} className="ml-2 font-bold underline">
+              Retry
+            </button>
           </p>
         )}
 
-        <div className="overflow-hidden rounded-2xl border bg-card">
+        <div className="cb-pane overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -262,7 +289,7 @@ export function InvoicesDesk() {
             <TableBody>
               {rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-10 text-center text-xs text-muted-foreground">
+                  <TableCell colSpan={7} className="py-10 text-center text-xs text-[var(--cb-muted)]">
                     No matching invoices found.
                   </TableCell>
                 </TableRow>
@@ -270,31 +297,27 @@ export function InvoicesDesk() {
                 rows.map(({ req, contact, title, paid, total, paidInFull, invoiceNumber }) => (
                   <TableRow key={req.row.reference}>
                     <TableCell>
-                      <p className="font-mono text-xs font-bold">{invoiceNumber}</p>
-                      <p className="font-mono text-[10px] text-muted-foreground">{req.row.reference}</p>
+                      <p className="font-mono text-xs font-bold text-[var(--cb-text)]">{invoiceNumber}</p>
+                      <p className="font-mono text-[10px] text-[var(--cb-faint)]">{req.row.reference}</p>
                     </TableCell>
                     <TableCell>
-                      <p className="text-xs font-semibold">{contact.name}</p>
-                      <p className="text-[11px] text-muted-foreground">{contact.phone || contact.email}</p>
+                      <p className="text-xs font-semibold text-[var(--cb-text)]">{contact.name}</p>
+                      <p className="text-[11px] text-[var(--cb-muted)]">{contact.phone || contact.email}</p>
                     </TableCell>
-                    <TableCell className="max-w-[220px] truncate text-xs font-medium">{title}</TableCell>
-                    <TableCell className="text-right text-xs font-semibold tabular-nums">
+                    <TableCell className="max-w-[220px] truncate text-xs font-medium text-[var(--cb-text)]">
+                      {title}
+                    </TableCell>
+                    <TableCell className="text-right text-xs font-semibold tabular-nums text-[var(--cb-text)]">
                       {total !== null ? formatINR(total) : "—"}
                     </TableCell>
-                    <TableCell className="text-right text-xs font-bold text-emerald-700 tabular-nums dark:text-emerald-400">
+                    <TableCell className="text-right text-xs font-bold tabular-nums text-[var(--cb-up)]">
                       {formatINR(paid)}
                     </TableCell>
                     <TableCell>
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase",
-                          paidInFull
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                            : "bg-secondary text-muted-foreground"
-                        )}
-                      >
-                        {paidInFull ? "Paid" : requestStatusLabels[req.row.status]}
-                      </span>
+                      <StatusDot
+                        status={paidInFull ? "success" : req.row.status === "held" ? "warn" : "neutral"}
+                        label={paidInFull ? "Paid" : requestStatusLabels[req.row.status]}
+                      />
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center gap-1.5">
@@ -302,7 +325,7 @@ export function InvoicesDesk() {
                           href={`/admin/invoice/${encodeURIComponent(req.row.reference)}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition hover:bg-muted"
+                          className="cb-btn cb-btn-sm"
                         >
                           <Printer className="size-3.5" /> Print
                         </a>
@@ -311,7 +334,7 @@ export function InvoicesDesk() {
                             type="button"
                             disabled={sendingRef === req.row.reference}
                             onClick={() => handleSendInvoice(req.row.reference, contact.email)}
-                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                            className="cb-btn cb-btn-ink cb-btn-sm disabled:opacity-50"
                           >
                             <Send className="size-3" /> {sendingRef === req.row.reference ? "…" : "Email"}
                           </button>
@@ -324,7 +347,7 @@ export function InvoicesDesk() {
             </TableBody>
           </Table>
         </div>
-      </div>
+      </Land>
     </section>
   );
 }

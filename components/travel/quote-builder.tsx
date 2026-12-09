@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { COMPANY, siteDefaults, whatsappLink } from "@/lib/site";
-import { cn } from "@/lib/utils";
+import { Land, RiseTitle, Segmented } from "./corbel/primitives";
 
 const steps = ["1. Client & Trip", "2. Stays, Transport & Meals", "3. Pricing, Terms & Preview"] as const;
 
@@ -57,36 +57,37 @@ export function QuoteBuilder() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <div className="flex flex-wrap gap-2">
-          {steps.map((label, idx) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => setStep(idx)}
-              className={cn(
-                "min-h-10 rounded-full px-4 text-xs font-extrabold transition",
-                step === idx ? "bg-primary text-primary-foreground" : "border bg-card hover:border-primary/40",
-              )}
-            >
-              {label}
+      <RiseTitle
+        title="19-Point Quote Builder"
+        subtitle="Build print-ready & WhatsApp-ready client quotations in 3 quick steps."
+        className="print:hidden"
+        actions={
+          <>
+            <button type="button" onClick={() => window.print()} className="cb-btn cb-btn-sm">
+              <Printer className="size-3.5" /> Print / Save PDF
             </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="size-4" /> Print / Save PDF</Button>
-          <a href={whatsappLink(summaryText)} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-xs font-bold hover:bg-muted">
-            <MessageCircle className="size-4 text-emerald-600" /> Share on WhatsApp
-          </a>
-          <a href={`mailto:?subject=${encodeURIComponent(`Through Vacations Quotation ${q.quoteNo} — ${q.destination}`)}&body=${encodeURIComponent(summaryText)}`} className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-xs font-bold hover:bg-muted">
-            <Mail className="size-4 text-brand" /> Draft Email
-          </a>
-        </div>
-      </div>
+            <a href={whatsappLink(summaryText)} target="_blank" rel="noopener noreferrer" className="cb-btn cb-btn-sm">
+              <MessageCircle className="size-3.5 text-[var(--cb-up)]" /> Share on WhatsApp
+            </a>
+            <a href={`mailto:?subject=${encodeURIComponent(`Through Vacations Quotation ${q.quoteNo} — ${q.destination}`)}&body=${encodeURIComponent(summaryText)}`} className="cb-btn cb-btn-ink cb-btn-sm">
+              <Mail className="size-3.5" /> Draft Email
+            </a>
+          </>
+        }
+      />
+
+      <Land delay={0.05} className="print:hidden">
+        <Segmented
+          layoutId="cb-quote-step"
+          value={String(step)}
+          onChange={(v) => setStep(Number(v))}
+          items={steps.map((label, idx) => ({ id: String(idx), label }))}
+        />
+      </Land>
 
       <div className="grid gap-8 xl:grid-cols-[1.05fr_0.95fr] xl:items-start">
         {/* Spacious 3-step input form */}
-        <div className="rounded-3xl border bg-card p-6 sm:p-8 print:hidden">
+        <div className="cb-pane p-6 sm:p-8 print:hidden">
           {step === 0 && (
             <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
               <div className="grid gap-2"><Label className="font-bold">1. Quotation number</Label><Input className="h-12" value={q.quoteNo} onChange={set("quoteNo")} /></div>
