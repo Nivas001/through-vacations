@@ -53,8 +53,9 @@ export function Header() {
   const { saved, setOpen } = useSaved();
 
   const aboutHeader = path === "/about";
-  /** Clear glass with white text while the home hero is behind it. */
-  const over = path === "/" && !pastHero;
+  /** Frosted adaptive glass everywhere so the bright Tactile Pass home hero keeps crisp text contrast in Light & Dark modes. */
+  const over = false;
+  void pastHero;
   const loginHref = path && path !== "/" && !path.startsWith("/sign-")
     ? `/sign-in?redirect_url=${encodeURIComponent(path)}`
     : "/sign-in?redirect_url=%2Fprofile";

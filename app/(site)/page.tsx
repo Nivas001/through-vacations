@@ -2,10 +2,10 @@ import Link from "next/link";
 import {
   ArrowUpRight, Briefcase, Building2, CalendarRange, Compass, Globe2, ShieldCheck,
 } from "lucide-react";
-import { getPackage, getPackages, shownPrice } from "@/lib/data/packages";
-import { COMPANY, GOOGLE_REVIEW_URL, SOCIALS, monthName, siteDefaults, siteUrl } from "@/lib/site";
+import { getPackages, shownPrice } from "@/lib/data/packages";
+import { COMPANY, GOOGLE_REVIEW_URL, SOCIALS, siteDefaults, siteUrl } from "@/lib/site";
 import { SocialLinks } from "@/components/brand/social-icons";
-import { HeroShowcase, type HeroSlide } from "@/components/home/hero-showcase";
+import { HeroTactilePass } from "@/components/home/hero-tactile-pass";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { LinkButton } from "@/components/brand/link-button";
 import { BounceCards, type BounceCardItem } from "@/components/fx/bounce-cards";
@@ -87,17 +87,6 @@ const travellerWays: BounceCardItem[] = [
   },
 ];
 
-/** Hero slides: specific places, each backed by a published trip. */
-const gate: { slug: string; place: string; image: string; alt: string }[] = [
-  { slug: "phuket-krabi", place: "Phi Phi Islands", image: "/media/thailand-2.webp", alt: "Turquoise water between limestone cliffs at Maya Bay, Phi Phi" },
-  { slug: "kashmir", place: "Dal Lake, Kashmir", image: "/media/kashmir.webp", alt: "Fishermen in boats on Dal Lake below snow-capped mountains" },
-  { slug: "andaman", place: "Havelock Island", image: "/media/andaman.webp", alt: "Radhanagar Beach on Havelock Island" },
-  { slug: "ladakh", place: "Nubra Valley", image: "/media/ladakh.webp", alt: "Camels crossing the Nubra Valley dunes" },
-  { slug: "munnar-alleppey", place: "Alleppey backwaters", image: "/media/munnar-alleppey-2.webp", alt: "A Kerala houseboat on the backwaters" },
-  { slug: "udaipur-jaipur", place: "Udaipur", image: "/media/udaipur-jaipur.webp", alt: "City Palace and Lake Pichola in Udaipur" },
-  { slug: "maldives", place: "Maldives", image: "/media/maldives.webp", alt: "Water villas along a jetty in the Maldives" },
-];
-
 export default async function HomePage() {
   const all = await getPackages();
   const destinationPackages = new Map<string, string>();
@@ -106,7 +95,6 @@ export default async function HomePage() {
       destinationPackages.set(pkg.destination, pkg.slug);
     }
   }
-  const destinations = [...destinationPackages.keys()];
   const marqueeItems = Array.from(destinationPackages, ([name, slug]) => ({ name, slug }));
   const countries = new Set(all.filter((p) => p.region === "International").map((p) => (p.slug === "phuket-krabi" || p.slug === "bangkok-pattaya" ? "Thailand" : p.destination))).size + 1;
   const stats = [
@@ -138,26 +126,6 @@ export default async function HomePage() {
       };
     });
 
-  const slides: HeroSlide[] = (
-    await Promise.all(
-      gate.map(async (g) => {
-        const p = await getPackage(g.slug);
-        if (!p || !p.facts) return null;
-        return {
-          slug: g.slug,
-          place: g.place,
-          title: p.title,
-          image: g.image,
-          alt: g.alt,
-          code: p.facts.code,
-          nights: p.nights,
-          flight: p.facts.fromChennai,
-          months: p.bestMonths.slice(0, 3).map((m) => monthName(m).slice(0, 3)).join(", "),
-        } satisfies HeroSlide;
-      }),
-    )
-  ).filter((x): x is HeroSlide => x !== null);
-
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TravelAgency",
@@ -188,7 +156,7 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <HeroShowcase slides={slides} destinations={destinations} />
+      <HeroTactilePass packages={all} />
       <Marquee items={marqueeItems} />
 
       <BlurHighlightIntro />
