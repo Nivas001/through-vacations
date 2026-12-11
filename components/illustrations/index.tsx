@@ -331,3 +331,39 @@ export function ArtCoast({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** Contact: a calm Puducherry travel concierge postcard with compass stamp and paper plane. */
+export function ArtConciergeDesk({ className }: { className?: string }) {
+  return (
+    <Frame label="A travel postcard from Puducherry with a compass stamp and paper plane" className={className}>
+      <Blob d="M44 198C36 122 108 58 214 54s152 46 146 130-74 114-168 112S52 272 44 198Z" />
+      {/* Back boarding pass */}
+      <g transform="rotate(-6 196 172)">
+        <L d="M74 96H306Q318 96 318 108V230Q318 242 306 242H74Q62 242 62 230V108Q62 96 74 96Z" fill="var(--brand-soft)" delay={60} />
+      </g>
+      {/* Front postcard */}
+      <L d="M84 112H324Q336 112 336 124V246Q336 258 324 258H84Q72 258 72 246V124Q72 112 84 112Z" fill="var(--card)" delay={140} />
+      {/* Vertical divider */}
+      <L d="M214 132V238" strokeWidth={2} opacity={0.35} delay={260} />
+      {/* Left: warm message lines */}
+      <L d="M98 150H186M98 172H172M98 194H188M98 216H150" strokeWidth={2.5} delay={340} />
+      {/* Right: Puducherry postage stamp */}
+      <L d="M266 132H312V178H266Z" fill="var(--sun)" delay={420} />
+      <L d="M278 164Q289 144 300 164" strokeWidth={2.2} delay={520} />
+      <Pop d={380}><circle cx={289} cy={146} r={5} fill="var(--brand)" stroke="none" /></Pop>
+      {/* Postmark waves */}
+      <L d="M234 148q8 -5 16 0t16 0M234 160q8 -5 16 0t16 0" strokeWidth={1.8} opacity={0.55} delay={580} />
+      {/* Address lines */}
+      <L d="M236 204H310M236 222H296" strokeWidth={2.2} opacity={0.7} delay={620} />
+      {/* Paper plane taking off */}
+      <path d="M54 96C116 56 206 46 292 78" stroke="var(--brand)" strokeWidth={2.5} className="dash" />
+      <g className="drift">
+        <Pop d={250}>
+          <path d="M294 68L348 84L312 104L306 88L294 68Z" fill="var(--brand)" stroke="currentColor" strokeWidth={2.5} />
+        </Pop>
+      </g>
+      <Sparkle x={56} y={248} d={450} />
+      <Sparkle x={348} y={136} d={550} s={0.75} fill="var(--brand)" />
+    </Frame>
+  );
+}

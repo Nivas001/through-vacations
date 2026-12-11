@@ -22,6 +22,7 @@ import {
   quoteInput, referenceInput, sendInvoiceInput, statusInput, teamChatInput, tripMetaUpdateInput,
 } from "@/lib/travel/schemas";
 import { indiaDate, requestStatusLabels, type CmsKey, type TravelRequest } from "@/lib/travel/types";
+import { getCreatorApplicationsForUser } from "@/lib/creators/db";
 import { formatINR, siteUrl } from "@/lib/site";
 
 type Context = RouteContext<"/api/travel/[resource]">;
@@ -166,7 +167,19 @@ export async function GET(request: Request, { params }: Context) {
           getUserAchievements(db, userId),
           getUserSubmittedReviews(db, userId),
         ]);
-        return output({ ...feed, profile, achievements, reviewedBookings });
+        const creatorInfo = await getCreatorApplicationsForUser(
+          db,
+          session?.user?.email ?? null,
+          profile?.phone ?? null,
+        );
+        return output({
+          ...feed,
+          profile,
+          achievements,
+          reviewedBookings,
+          creatorApplications: creatorInfo.applications,
+          isPartneredCreator: creatorInfo.isPartneredCreator,
+        });
       }
       case "saved": return output({ slugs: await getUserSaved(db, userId) });
       case "achievements": {
@@ -405,6 +418,7 @@ export async function POST(request: Request, { params }: Context) {
           bookingReference: ref,
           customerName,
           destination,
+          packageSlug: booking.packageSlug || "",
           tripDuration,
           travelDate: booking.startDate || "",
           rating: input.data.rating,

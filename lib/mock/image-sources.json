@@ -718,5 +718,53 @@
     "author": "Rainer Halama",
     "license": "CC BY-SA 4.0",
     "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Munnar%20-%20Top%20Station%20Highway-WUS07294.jpg?width=1800"
+  },
+  {
+    "name": "creators-hero-creator",
+    "file": "/media/creators/hero-creator.webp",
+    "page": "https://commons.wikimedia.org/wiki/File:Pl%C3%A9mont_ocean_photography_(Unsplash).jpg",
+    "author": "Luke Porter lukeporter",
+    "license": "CC0",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Pl%C3%A9mont%20ocean%20photography%20%28Unsplash%29.jpg?width=1600"
+  },
+  {
+    "name": "creators-creators-community",
+    "file": "/media/creators/creators-community.webp",
+    "page": "https://commons.wikimedia.org/wiki/File:Jet_Lag_Mountain_(Unsplash).jpg",
+    "author": "Zachary Staines antibodies",
+    "license": "CC0",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Jet%20Lag%20Mountain%20%28Unsplash%29.jpg?width=1600"
+  },
+  {
+    "name": "creators-pondicherry-editorial",
+    "file": "/media/creators/pondicherry-editorial.webp",
+    "page": "https://commons.wikimedia.org/wiki/File:Doors_of_Pondicherry_-_Yellow_walls,_Blue_gate_and_White_frame.jpg",
+    "author": "iMahesh",
+    "license": "CC BY-SA 4.0",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Doors%20of%20Pondicherry%20-%20Yellow%20walls%2C%20Blue%20gate%20and%20White%20frame.jpg?width=1600"
+  },
+  {
+    "name": "creators-workflow-shoot",
+    "file": "/media/creators/workflow-shoot.webp",
+    "page": "https://commons.wikimedia.org/wiki/File:Camera_tripod_on_a_beach_(Unsplash).jpg",
+    "author": "Nikola Jovanovic danteov_seen",
+    "license": "CC0",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Camera%20tripod%20on%20a%20beach%20%28Unsplash%29.jpg?width=1600"
+  },
+  {
+    "name": "creators-rules-studio",
+    "file": "/media/creators/rules-studio.webp",
+    "page": "https://commons.wikimedia.org/wiki/File:Battle-_%26_Workstation_(Unsplash).jpg",
+    "author": "Caspar Rubin casparrubin",
+    "license": "CC0",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Battle-%20%26%20Workstation%20%28Unsplash%29.jpg?width=1600"
+  },
+  {
+    "name": "creators-faq-support",
+    "file": "/media/creators/faq-support.webp",
+    "page": "https://commons.wikimedia.org/wiki/File:Reviewing_photography_(Unsplash).jpg",
+    "author": "Glenn Carstens-Peters glenncarstenspeters",
+    "license": "CC0",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Reviewing%20photography%20%28Unsplash%29.jpg?width=1600"
   }
 ]

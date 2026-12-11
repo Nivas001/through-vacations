@@ -31,9 +31,11 @@ import {
 import { useTravelFeed } from "@/components/travel/use-travel-feed";
 import { AchievementsPanel } from "@/components/achievements/achievements-panel";
 import { TripReviewCard } from "./trip-review-card";
+import { PartneredCreatorBadge, ProfileCreatorPanel } from "./profile-creator-panel";
+import type { UserCreatorSummary } from "@/lib/creators/types";
 import { cn } from "@/lib/utils";
 
-type Tab = "active" | "past" | "saved" | "achievements" | "account";
+type Tab = "active" | "past" | "saved" | "achievements" | "creator" | "account";
 
 function tripPayment(trip: TravelRequest) {
   const paid = (trip.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0);
@@ -128,12 +130,14 @@ function SignedInProfile({
     profile: UserProfileInfo;
     achievements?: UserAchievement[];
     reviewedBookings?: Record<string, { id: string; published: boolean }>;
+    creatorApplications?: UserCreatorSummary[];
+    isPartneredCreator?: boolean;
   }>("account?offset=0");
   const { saved, toggle } = useSaved();
   const packages = useLivePackages();
   const searchParams = useSearchParams();
   const rawTabParam = searchParams.get("tab") as Tab | null;
-  const validTabs: Tab[] = ["active", "past", "saved", "achievements", "account"];
+  const validTabs: Tab[] = ["active", "past", "saved", "achievements", "creator", "account"];
   const validUrlTab = rawTabParam && validTabs.includes(rawTabParam) ? rawTabParam : null;
   const [tabSelection, setTabSelection] = useState<{ param: Tab | null; value: Tab }>(() => ({
     param: validUrlTab,
@@ -233,11 +237,17 @@ function SignedInProfile({
 
   if (!data && !error) return <ProfileSkeleton />;
 
+  const creatorApplications = data?.creatorApplications ?? [];
+  const isPartneredCreator = Boolean(data?.isPartneredCreator);
+
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "active", label: "Active trips", count: activeTrips.length },
     { id: "past", label: "Past trips", count: pastTrips.length },
     { id: "saved", label: "Favourites", count: savedPackages.length },
     { id: "achievements", label: "Achievements", count: data?.achievements?.length ?? 0 },
+    ...(creatorApplications.length > 0 || tab === "creator"
+      ? [{ id: "creator" as Tab, label: "Creator Programme", count: creatorApplications.length }]
+      : []),
     { id: "account", label: "Account" },
   ];
 
@@ -256,7 +266,10 @@ function SignedInProfile({
           </button>
           <div>
             <p className="font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">Traveller Profile</p>
-            <h2 className="font-display text-2xl font-extrabold sm:text-3xl">{user.name}</h2>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
+              <h2 className="font-display text-2xl font-extrabold sm:text-3xl">{user.name}</h2>
+              {isPartneredCreator && <PartneredCreatorBadge />}
+            </div>
             <p className="text-sm text-muted-foreground">{user.email}{data?.profile?.phone ? ` · ${data.profile.phone}` : ""}</p>
           </div>
         </div>
@@ -612,6 +625,15 @@ function SignedInProfile({
 
       {/* Achievements */}
       {tab === "achievements" && <AchievementsPanel earned={data?.achievements ?? []} />}
+
+      {/* Creator Programme Status & Application Tracker */}
+      {tab === "creator" && (
+        <ProfileCreatorPanel
+          applications={creatorApplications}
+          isPartneredCreator={isPartneredCreator}
+          userEmail={user.email}
+        />
+      )}
 
       {/* Account info */}
       {tab === "account" && (
