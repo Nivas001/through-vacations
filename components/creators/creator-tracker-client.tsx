@@ -105,30 +105,30 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
   const isPartnered = result ? isPartneredCreatorStatus(result.status) : false;
 
   return (
-    <div className="min-h-[80vh] bg-[#09090b] py-14 text-zinc-100 sm:py-20">
+    <div className="min-h-[80vh] bg-[#f8f9fb] py-14 text-slate-900 sm:py-20">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <Link
           href="/creator-opportunities"
-          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-zinc-400 transition hover:text-[#ffd23f]"
+          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-[#1e4be6]"
         >
           <ArrowLeft className="size-3.5" /> Back to Creator Programme
         </Link>
 
         <div className="mt-5">
-          <p className="font-mono text-xs font-bold tracking-[0.18em] text-[#ffd23f] uppercase">
+          <p className="font-mono text-xs font-bold tracking-[0.18em] text-[#1e4be6] uppercase">
             Through Vacations Creator Studio
           </p>
-          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
             Track Your Application
           </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-zinc-400">
+          <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
             Enter your Application Token Number along with your registered email address or mobile number to verify your identity and check live review progress.
           </p>
         </div>
 
         <form
           onSubmit={handleLookup}
-          className="mt-8 rounded-[2rem] border border-white/12 bg-[#11131b] p-6 shadow-2xl sm:p-8"
+          className="mt-8 rounded-[2rem] border border-slate-200/90 bg-white p-6 shadow-sm sm:p-8"
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <StudioField label="Application Token Number" htmlFor="track-token" required>
@@ -158,21 +158,21 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
           {error && (
             <div
               role="alert"
-              className="mt-5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-300"
+              className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
             >
               {error}
             </div>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
-            <div className="flex items-center gap-2 text-xs text-zinc-400">
-              <ShieldCheck className="size-4 text-emerald-400" />
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <ShieldCheck className="size-4 text-emerald-600" />
               Verified lookup — only safe status fields are shown.
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#ffd23f] px-7 text-sm font-extrabold text-[#09090b] transition hover:bg-[#ffd23f]/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#1e4be6] px-7 text-sm font-bold text-white shadow-sm transition hover:bg-[#1a3fc4] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
               Check Status
@@ -181,8 +181,8 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
         </form>
 
         {result && (
-          <div className="mt-8 overflow-hidden rounded-[2rem] border border-white/15 bg-[#11131b] shadow-2xl">
-            <div className="border-b border-white/10 bg-gradient-to-r from-[#161b29] via-[#121622] to-[#0d0f16] px-6 py-6 sm:px-8">
+          <div className="mt-8 overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-md">
+            <div className="border-b border-slate-100 bg-gradient-to-r from-[#1e4be6] via-[#1a3fc4] to-[#132d8f] px-6 py-6 text-white sm:px-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="font-mono text-xs font-bold text-[#ffd23f]">{result.token}</div>
@@ -191,7 +191,7 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
                       {result.applicantName}
                     </h2>
                     {isPartnered && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#ffd23f]/50 bg-[#ffd23f]/15 px-3 py-0.5 text-[11px] font-extrabold text-[#ffd23f]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ffd23f] px-3 py-0.5 text-[11px] font-extrabold text-slate-950">
                         <BadgeCheck className="size-3.5" /> Partnered Creator
                       </span>
                     )}
@@ -201,10 +201,10 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold",
                     isPartnered
-                      ? "bg-emerald-500/20 text-emerald-300"
+                      ? "bg-emerald-400/20 text-emerald-200"
                       : isTerminalAlt
-                        ? "bg-rose-500/20 text-rose-300"
-                        : "bg-white/10 text-zinc-200",
+                        ? "bg-rose-400/20 text-rose-200"
+                        : "bg-white/15 text-white",
                   )}
                 >
                   {isPartnered ? (
@@ -218,7 +218,7 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
                 </span>
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-4 text-xs text-zinc-300">
+              <div className="mt-4 flex flex-wrap gap-4 text-xs text-white/85">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="size-3.5 text-[#ffd23f]" /> {result.preferredDestination}
                 </span>
@@ -232,7 +232,7 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
             </div>
 
             <div className="space-y-6 p-6 sm:p-8">
-              <p className="text-sm leading-relaxed text-zinc-300">
+              <p className="text-sm leading-relaxed text-slate-600">
                 {CREATOR_STATUS_DESCRIPTIONS[result.status]}
               </p>
 
@@ -249,9 +249,9 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
                               "flex size-8 items-center justify-center rounded-full border text-xs font-bold transition",
                               done
                                 ? current
-                                  ? "border-[#ffd23f] bg-[#ffd23f] text-[#09090b] ring-4 ring-[#ffd23f]/20"
-                                  : "border-emerald-400 bg-emerald-500 text-[#09090b]"
-                                : "border-white/15 bg-[#0d0f14] text-zinc-500",
+                                  ? "border-[#1e4be6] bg-[#1e4be6] text-white ring-4 ring-[#1e4be6]/15"
+                                  : "border-emerald-500 bg-emerald-500 text-white"
+                                : "border-slate-200 bg-slate-50 text-slate-400",
                             )}
                           >
                             {done ? <CheckCircle2 className="size-4" /> : idx + 1}
@@ -259,7 +259,7 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
                           <span
                             className={cn(
                               "mt-2 text-[10px] leading-tight font-semibold",
-                              current ? "font-extrabold text-[#ffd23f]" : done ? "text-zinc-200" : "text-zinc-500",
+                              current ? "font-extrabold text-[#1e4be6]" : done ? "text-slate-800" : "text-slate-400",
                             )}
                           >
                             {SHORT_LABELS[st]}
@@ -272,22 +272,22 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
               )}
 
               {result.publicMessage && (
-                <div className="rounded-2xl border border-[#ffd23f]/25 bg-[#ffd23f]/[0.06] p-4">
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-wider text-[#ffd23f] uppercase">
+                <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold tracking-wider text-[#1e4be6] uppercase">
                     <MessageSquare className="size-3.5" /> Latest Update from Through Vacations
                   </div>
-                  <p className="mt-1.5 text-sm text-zinc-100">{result.publicMessage}</p>
+                  <p className="mt-1.5 text-sm text-slate-800">{result.publicMessage}</p>
                 </div>
               )}
 
               {isPartnered && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-4 text-xs text-emerald-200">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
                   <span>
                     Your <strong>Partnered Creator</strong> badge is live in your Through Vacations account profile!
                   </span>
                   <Link
                     href="/profile?tab=creator"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-400 px-3.5 py-1.5 font-extrabold text-[#09090b] transition hover:bg-emerald-300"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 font-bold text-white transition hover:bg-emerald-700"
                   >
                     View in Profile
                   </Link>

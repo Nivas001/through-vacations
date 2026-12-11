@@ -70,11 +70,11 @@ export function PartneredCreatorBadge({ className }: { className?: string }) {
     <span
       title="Official Selected Partner — Through Vacations Creator Programme"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-gradient-to-r from-[#11131a] via-[#1b1f2c] to-[#11131a] px-3 py-1 text-[11px] font-extrabold tracking-wide text-[#ffd23f] shadow-sm",
+        "inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-gradient-to-r from-amber-50 via-[#fff7d6] to-amber-50 px-3 py-1 text-[11px] font-extrabold tracking-wide text-amber-900 shadow-xs",
         className,
       )}
     >
-      <BadgeCheck className="size-3.5 shrink-0 fill-[#ffd23f] text-[#11131a]" />
+      <BadgeCheck className="size-3.5 shrink-0 fill-[#1e4be6] text-white" />
       <span>Partnered Creator</span>
     </span>
   );
@@ -108,7 +108,7 @@ function ApplicationMilestoneCard({ app }: { app: UserCreatorSummary | CreatorTr
         className={cn(
           "flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6",
           isSelected
-            ? "border-amber-400/20 bg-gradient-to-r from-[#0d1018] via-[#151a28] to-[#0d1018] text-white"
+            ? "border-[#1e4be6]/20 bg-gradient-to-r from-[#1e4be6] via-[#1a3fc4] to-[#132d8f] text-white"
             : "border-border bg-muted/40",
         )}
       >
@@ -289,7 +289,7 @@ export function ProfileCreatorPanel({
   return (
     <section className="space-y-6">
       {isPartneredCreator && (
-        <div className="overflow-hidden rounded-[1.75rem] border border-amber-400/40 bg-gradient-to-br from-[#090b10] via-[#131724] to-[#0c101b] p-6 text-white shadow-lg sm:p-8">
+        <div className="overflow-hidden rounded-[1.75rem] border border-[#1e4be6]/25 bg-gradient-to-br from-[#1e4be6] via-[#1a3fc4] to-[#132d8f] p-6 text-white shadow-lg sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <PartneredCreatorBadge />

@@ -348,22 +348,22 @@ export function CreatorApplicationForm({
 
   if (receipt) {
     return (
-      <div className="overflow-hidden rounded-[2rem] border border-[#ffd23f]/30 bg-[#11131b] shadow-2xl">
-        <div className="border-b border-white/10 bg-gradient-to-br from-[#161b29] via-[#111420] to-[#0c0e14] px-6 py-8 text-white sm:px-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold tracking-wider text-emerald-300 uppercase">
+      <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-xl">
+        <div className="border-b border-slate-100 bg-gradient-to-br from-[#1e4be6] via-[#1a3fc4] to-[#122b8a] px-6 py-8 text-white sm:px-10">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold tracking-wider text-[#ffd23f] uppercase">
             <CheckCircle2 className="size-3.5" /> Application Received
           </div>
           <h3 className="mt-4 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
             You&apos;re in the queue, {receipt.applicantName}!
           </h3>
-          <p className="mt-2 max-w-xl text-sm text-zinc-300">
+          <p className="mt-2 max-w-xl text-sm text-white/85">
             Save your unique Creator Application Token below. You can track live review milestones anytime—or right inside your Through Vacations profile.
           </p>
 
           {/* Digital Boarding-Pass Token Stub */}
-          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#ffd23f]/30 bg-[#090b10] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="text-[11px] font-bold tracking-[0.18em] text-zinc-400 uppercase">
+              <div className="text-[11px] font-bold tracking-[0.18em] text-white/75 uppercase">
                 Creator Application Token
               </div>
               <button
@@ -374,14 +374,14 @@ export function CreatorApplicationForm({
               >
                 {receipt.token}
               </button>
-              <div className="mt-1 text-xs text-zinc-400">
+              <div className="mt-1 text-xs text-white/80">
                 Destination: {receipt.preferredDestination} · Status: Application Received
               </div>
             </div>
             <button
               type="button"
               onClick={copyToken}
-              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ffd23f] px-6 text-sm font-extrabold text-[#09090b] transition hover:bg-[#ffd23f]/90"
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ffd23f] px-6 text-sm font-extrabold text-slate-950 transition hover:bg-[#ffd23f]/90"
             >
               {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
               {copied ? "Copied" : "Copy Token"}
@@ -390,16 +390,16 @@ export function CreatorApplicationForm({
         </div>
 
         <div className="space-y-4 p-6 sm:p-10">
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-slate-600">
             Our creator curation team will review your channels and samples, and reach out via your registered email or WhatsApp.
           </p>
-          <p className="rounded-xl border border-white/10 bg-[#0d0f14] px-4 py-3 text-xs text-zinc-400">
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
             Note: Your application token confirms successful submission only. Selection notifications are issued after editorial review.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
               href={`/creator-opportunities/track?token=${encodeURIComponent(receipt.token)}`}
-              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#ffd23f] px-6 text-sm font-extrabold text-[#09090b] transition hover:bg-[#ffd23f]/90"
+              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#1e4be6] px-6 text-sm font-bold text-white transition hover:bg-[#1a3fc4]"
             >
               Track Your Application <ArrowRight className="size-4" />
             </Link>
@@ -407,7 +407,7 @@ export function CreatorApplicationForm({
               href={receipt.whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 text-sm font-semibold text-zinc-100 transition hover:bg-white/10"
+              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
             >
               Save Copy on WhatsApp
             </a>
@@ -418,20 +418,20 @@ export function CreatorApplicationForm({
   }
 
   return (
-    <div className="overflow-hidden rounded-[2rem] border border-white/12 bg-[#11131b] shadow-2xl">
+    <div className="overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.06)]">
       {/* Studio Step Header */}
-      <div className="border-b border-white/10 bg-[#0d0f16] px-5 py-6 sm:px-8">
+      <div className="border-b border-slate-200/80 bg-slate-50/80 px-5 py-6 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-[#ffd23f] uppercase">
+            <p className="font-mono text-[11px] font-bold tracking-[0.18em] text-[#1e4be6] uppercase">
               Creator Application Studio · Step 0{step} / 05
             </p>
-            <h3 className="mt-1 font-display text-xl font-extrabold text-white sm:text-2xl">
+            <h3 className="mt-1 font-display text-xl font-extrabold text-slate-900 sm:text-2xl">
               {STEPS[step - 1].title} — {STEPS[step - 1].subtitle}
             </h3>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-zinc-300">
-            <Sparkles className="size-3.5 text-[#ffd23f]" /> Instant Token Issued
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-800">
+            <Sparkles className="size-3.5 text-amber-500" /> Instant Token Issued
           </span>
         </div>
 
@@ -453,9 +453,9 @@ export function CreatorApplicationForm({
                 }}
                 className={cn(
                   "flex min-h-11 flex-col justify-center rounded-xl border px-2.5 py-2 text-left transition",
-                  active && "cursor-default border-[#ffd23f] bg-[#ffd23f]/12 text-[#ffd23f]",
-                  done && "cursor-pointer border-emerald-400/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15",
-                  locked && "cursor-not-allowed border-white/8 bg-white/[0.02] text-zinc-500",
+                  active && "cursor-default border-[#1e4be6] bg-[#1e4be6]/8 text-[#1e4be6] shadow-xs",
+                  done && "cursor-pointer border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70",
+                  locked && "cursor-not-allowed border-slate-200 bg-white text-slate-400",
                 )}
               >
                 <span className="truncate text-[11px] font-bold">
@@ -483,7 +483,7 @@ export function CreatorApplicationForm({
         {error && (
           <div
             role="alert"
-            className="mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-300"
+            className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
           >
             {error}
           </div>
@@ -548,18 +548,16 @@ export function CreatorApplicationForm({
             </StudioField>
 
             <div className="min-w-0 space-y-1.5">
-              <label className="block text-xs font-semibold tracking-wide text-zinc-200">
-                Mobile Number <span className="text-[#ffd23f]">*</span>
+              <label className="block text-xs font-semibold tracking-wide text-slate-800">
+                Mobile Number <span className="text-[#1e4be6]">*</span>
               </label>
-              <div className="[&_input]:border-white/12 [&_input]:bg-[#0d0f14] [&_input]:text-zinc-100 [&_input]:placeholder:text-zinc-500 [&_input]:focus:border-[#ffd23f] [&_span]:border-white/12 [&_span]:bg-[#141722] [&_span]:text-zinc-300">
-                <IndiaPhoneInput value={mobile} onChange={setMobile} required />
-              </div>
-              <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300 select-none">
+              <IndiaPhoneInput value={mobile} onChange={setMobile} required />
+              <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600 select-none">
                 <input
                   type="checkbox"
                   checked={sameAsMobile}
                   onChange={(e) => setSameAsMobile(e.target.checked)}
-                  className="size-4 cursor-pointer rounded border-white/20 bg-[#0d0f14] accent-[#ffd23f]"
+                  className="size-4 cursor-pointer rounded border-slate-300 accent-[#1e4be6]"
                 />
                 WhatsApp number is the same as mobile
               </label>
@@ -567,12 +565,10 @@ export function CreatorApplicationForm({
 
             {!sameAsMobile && (
               <div className="min-w-0 space-y-1.5">
-                <label className="block text-xs font-semibold tracking-wide text-zinc-200">
-                  WhatsApp Number <span className="text-[#ffd23f]">*</span>
+                <label className="block text-xs font-semibold tracking-wide text-slate-800">
+                  WhatsApp Number <span className="text-[#1e4be6]">*</span>
                 </label>
-                <div className="[&_input]:border-white/12 [&_input]:bg-[#0d0f14] [&_input]:text-zinc-100 [&_input]:placeholder:text-zinc-500 [&_input]:focus:border-[#ffd23f] [&_span]:border-white/12 [&_span]:bg-[#141722] [&_span]:text-zinc-300">
-                  <IndiaPhoneInput value={whatsapp} onChange={setWhatsapp} required />
-                </div>
+                <IndiaPhoneInput value={whatsapp} onChange={setWhatsapp} required />
               </div>
             )}
 
@@ -607,16 +603,16 @@ export function CreatorApplicationForm({
           </div>
         )}
 
-        {/* STEP 2: SOCIAL CHANNELS (YouTube, Instagram, Twitch, Facebook) */}
+        {/* STEP 2: SOCIAL CHANNELS (Instagram, YouTube, Twitch, Facebook) */}
         {step === 2 && (
           <div className="space-y-5">
-            <p className="rounded-xl border border-white/10 bg-[#0d0f14] px-4 py-3 text-xs leading-relaxed text-zinc-300">
-              Add at least <strong className="text-white">one active creator channel</strong> (Instagram, YouTube, Twitch, or another platform). No minimum follower count is mandatory — we value storytelling quality.
+            <p className="rounded-xl border border-blue-200/80 bg-blue-50/70 px-4 py-3 text-xs leading-relaxed text-slate-700">
+              Add at least <strong className="text-slate-900">one active creator channel</strong> (Instagram, YouTube, Twitch, or another platform). No minimum follower count is mandatory — we value storytelling quality.
             </p>
 
             {/* Instagram */}
-            <div className="rounded-2xl border border-pink-500/20 bg-[#0d0f14]/80 p-4 sm:p-5">
-              <div className="mb-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wider text-pink-400 uppercase">
+            <div className="rounded-2xl border border-pink-200/80 bg-pink-50/35 p-4 sm:p-5">
+              <div className="mb-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wider text-pink-600 uppercase">
                 <AtSign className="size-4" /> Instagram
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
@@ -651,8 +647,8 @@ export function CreatorApplicationForm({
             </div>
 
             {/* YouTube */}
-            <div className="rounded-2xl border border-red-500/20 bg-[#0d0f14]/80 p-4 sm:p-5">
-              <div className="mb-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wider text-red-400 uppercase">
+            <div className="rounded-2xl border border-red-200/80 bg-red-50/35 p-4 sm:p-5">
+              <div className="mb-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wider text-red-600 uppercase">
                 <PlayCircle className="size-4" /> YouTube
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
@@ -686,8 +682,8 @@ export function CreatorApplicationForm({
             </div>
 
             {/* Twitch / Other Platform */}
-            <div className="rounded-2xl border border-purple-500/20 bg-[#0d0f14]/80 p-4 sm:p-5">
-              <div className="mb-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wider text-purple-400 uppercase">
+            <div className="rounded-2xl border border-purple-200/80 bg-purple-50/35 p-4 sm:p-5">
+              <div className="mb-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wider text-purple-700 uppercase">
                 <Radio className="size-4" /> Twitch / X / Blog / Other
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
@@ -721,8 +717,8 @@ export function CreatorApplicationForm({
             </div>
 
             {/* Facebook (Optional) */}
-            <div className="rounded-2xl border border-white/10 bg-[#0d0f14]/60 p-4 sm:p-5">
-              <div className="mb-3.5 flex items-center gap-2 text-xs font-bold tracking-wider text-zinc-400 uppercase">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+              <div className="mb-3.5 flex items-center gap-2 text-xs font-bold tracking-wider text-slate-600 uppercase">
                 <Users className="size-4" /> Facebook (Optional)
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -753,10 +749,10 @@ export function CreatorApplicationForm({
         {step === 3 && (
           <div className="space-y-6">
             <div>
-              <span className="block text-xs font-semibold tracking-wide text-zinc-200">
-                Content Categories <span className="text-[#ffd23f]">*</span>
+              <span className="block text-xs font-semibold tracking-wide text-slate-800">
+                Content Categories <span className="text-[#1e4be6]">*</span>
               </span>
-              <p className="mt-0.5 text-xs text-zinc-400">Pick all niches that represent your style.</p>
+              <p className="mt-0.5 text-xs text-slate-500">Pick all niches that represent your style.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {CREATOR_CATEGORIES.map((cat) => {
                   const active = categories.includes(cat);
@@ -768,8 +764,8 @@ export function CreatorApplicationForm({
                       className={cn(
                         "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition",
                         active
-                          ? "border-[#ffd23f] bg-[#ffd23f] text-[#09090b]"
-                          : "border-white/12 bg-[#0d0f14] text-zinc-300 hover:border-white/30 hover:text-white",
+                          ? "border-[#1e4be6] bg-[#1e4be6] text-white shadow-xs"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:text-slate-950",
                       )}
                     >
                       {active && <Check className="size-3.5" />}
@@ -781,8 +777,8 @@ export function CreatorApplicationForm({
             </div>
 
             <div>
-              <span className="block text-xs font-semibold tracking-wide text-zinc-200">
-                Creator Experience Level <span className="text-[#ffd23f]">*</span>
+              <span className="block text-xs font-semibold tracking-wide text-slate-800">
+                Creator Experience Level <span className="text-[#1e4be6]">*</span>
               </span>
               <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 {CREATOR_EXPERIENCE_LEVELS.map((lvl) => {
@@ -795,8 +791,8 @@ export function CreatorApplicationForm({
                       className={cn(
                         "min-h-11 cursor-pointer rounded-xl border px-3.5 py-2.5 text-left text-xs font-bold transition",
                         active
-                          ? "border-[#ffd23f] bg-[#ffd23f]/15 text-[#ffd23f]"
-                          : "border-white/12 bg-[#0d0f14] text-zinc-300 hover:border-white/25 hover:text-white",
+                          ? "border-[#1e4be6] bg-[#1e4be6]/8 text-[#1e4be6]"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:text-slate-950",
                       )}
                     >
                       {lvl}
@@ -809,10 +805,10 @@ export function CreatorApplicationForm({
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <span className="block text-xs font-semibold tracking-wide text-zinc-200">
-                    Best Content Samples <span className="text-[#ffd23f]">*</span>
+                  <span className="block text-xs font-semibold tracking-wide text-slate-800">
+                    Best Content Samples <span className="text-[#1e4be6]">*</span>
                   </span>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-slate-500">
                     Share 1–5 links to your strongest Reels, YouTube videos, Shorts, or photo stories.
                   </p>
                 </div>
@@ -820,7 +816,7 @@ export function CreatorApplicationForm({
                   <button
                     type="button"
                     onClick={() => setSampleLinks((prev) => [...prev, ""])}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-white/10"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
                   >
                     <Plus className="size-3.5" /> Add link
                   </button>
@@ -848,7 +844,7 @@ export function CreatorApplicationForm({
                         type="button"
                         aria-label="Remove sample link"
                         onClick={() => setSampleLinks((prev) => prev.filter((_, i) => i !== idx))}
-                        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#0d0f14] text-zinc-400 transition hover:border-rose-500/40 hover:text-rose-400"
+                        className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-500 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -873,15 +869,15 @@ export function CreatorApplicationForm({
               />
             </StudioField>
 
-            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/12 bg-[#0d0f14] p-4 transition hover:border-white/25">
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-slate-300">
               <input
                 type="checkbox"
                 checked={comfortableReels}
                 onChange={(e) => setComfortableReels(e.target.checked)}
-                className="size-4 cursor-pointer rounded accent-[#ffd23f]"
+                className="size-4 cursor-pointer rounded accent-[#1e4be6]"
               />
-              <span className="text-xs leading-relaxed text-zinc-200 sm:text-sm">
-                I am comfortable creating short-form travel videos (Reels / Shorts / Vlogs) and tagging <strong>@throughvacations</strong>.
+              <span className="text-xs leading-relaxed text-slate-700 sm:text-sm">
+                I am comfortable creating short-form travel videos (Reels / Shorts / Vlogs) and tagging <strong className="text-slate-900">@throughvacations</strong>.
               </span>
             </label>
           </div>
@@ -915,11 +911,11 @@ export function CreatorApplicationForm({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-white/10 bg-[#0d0f14] p-4">
-                <span className="block text-xs font-semibold text-zinc-200">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                <span className="block text-xs font-semibold text-slate-800">
                   Valid Two-Wheeler Driving Licence?
                 </span>
-                <p className="mt-0.5 text-[11px] text-zinc-400">
+                <p className="mt-0.5 text-[11px] text-slate-500">
                   Needed only if you plan to ride a rental scooter during the Pondicherry trip.
                 </p>
                 <div className="mt-3 grid grid-cols-3 gap-2">
@@ -937,8 +933,8 @@ export function CreatorApplicationForm({
                       className={cn(
                         "h-10 cursor-pointer rounded-xl border text-xs font-bold transition",
                         hasTwoWheelerLicence === opt.id
-                          ? "border-[#ffd23f] bg-[#ffd23f]/15 text-[#ffd23f]"
-                          : "border-white/10 bg-[#141722] text-zinc-300 hover:border-white/25",
+                          ? "border-[#1e4be6] bg-[#1e4be6] text-white"
+                          : "border-slate-300 bg-white text-slate-700 hover:border-slate-400",
                       )}
                     >
                       {opt.label}
@@ -947,31 +943,31 @@ export function CreatorApplicationForm({
                 </div>
               </div>
 
-              <div className="space-y-2.5 rounded-2xl border border-white/10 bg-[#0d0f14] p-4">
-                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-zinc-200">
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-700">
                   <input
                     type="checkbox"
                     checked={comfortableGroup}
                     onChange={(e) => setComfortableGroup(e.target.checked)}
-                    className="mt-0.5 size-4 cursor-pointer accent-[#ffd23f]"
+                    className="mt-0.5 size-4 cursor-pointer accent-[#1e4be6]"
                   />
                   <span>I am comfortable travelling in a curated creator group setting.</span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-zinc-200">
+                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-700">
                   <input
                     type="checkbox"
                     checked={interestedCommunityActivity}
                     onChange={(e) => setInterestedCommunityActivity(e.target.checked)}
-                    className="mt-0.5 size-4 cursor-pointer accent-[#ffd23f]"
+                    className="mt-0.5 size-4 cursor-pointer accent-[#1e4be6]"
                   />
                   <span>Interested in group photo walks, sunrise shoots &amp; community sessions.</span>
                 </label>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-[#0d0f14]/80 p-4 sm:p-5">
-              <div className="mb-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wider text-amber-300 uppercase">
-                <ShieldCheck className="size-4" /> Emergency Contact (Safety Requirement)
+            <div className="rounded-2xl border border-amber-200/80 bg-amber-50/40 p-4 sm:p-5">
+              <div className="mb-3.5 flex items-center gap-2 text-xs font-extrabold tracking-wider text-amber-800 uppercase">
+                <ShieldCheck className="size-4 text-amber-600" /> Emergency Contact (Safety Requirement)
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
                 <StudioField label="Contact Name" htmlFor="cr-em-name" required>
@@ -991,12 +987,10 @@ export function CreatorApplicationForm({
                   />
                 </StudioField>
                 <div className="min-w-0 space-y-1.5">
-                  <label className="block text-xs font-semibold tracking-wide text-zinc-200">
-                    Emergency Phone <span className="text-[#ffd23f]">*</span>
+                  <label className="block text-xs font-semibold tracking-wide text-slate-800">
+                    Emergency Phone <span className="text-[#1e4be6]">*</span>
                   </label>
-                  <div className="[&_input]:border-white/12 [&_input]:bg-[#0d0f14] [&_input]:text-zinc-100 [&_input]:placeholder:text-zinc-500 [&_input]:focus:border-[#ffd23f] [&_span]:border-white/12 [&_span]:bg-[#141722] [&_span]:text-zinc-300">
-                    <IndiaPhoneInput value={emergencyPhone} onChange={setEmergencyPhone} required />
-                  </div>
+                  <IndiaPhoneInput value={emergencyPhone} onChange={setEmergencyPhone} required />
                 </div>
               </div>
             </div>
@@ -1025,13 +1019,13 @@ export function CreatorApplicationForm({
         {/* STEP 5: DECLARATIONS & SUBMIT */}
         {step === 5 && (
           <div className="space-y-6">
-            <div className="rounded-2xl border border-white/12 bg-[#0d0f14] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3.5">
                 <div>
-                  <h4 className="font-display text-base font-extrabold text-white">
+                  <h4 className="font-display text-base font-extrabold text-slate-900">
                     Mandatory Applicant Declarations (7/7 Required)
                   </h4>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-slate-500">
                     Please confirm each statement before generating your Application Token.
                   </p>
                 </div>
@@ -1040,7 +1034,7 @@ export function CreatorApplicationForm({
                   onClick={() =>
                     setCheckedDeclarations(MANDATORY_DECLARATIONS.map(() => !allDeclarationsChecked))
                   }
-                  className="cursor-pointer rounded-full border border-[#ffd23f]/40 bg-[#ffd23f]/10 px-3.5 py-1.5 text-xs font-bold text-[#ffd23f] transition hover:bg-[#ffd23f]/20"
+                  className="cursor-pointer rounded-full border border-[#1e4be6]/30 bg-[#1e4be6]/10 px-3.5 py-1.5 text-xs font-bold text-[#1e4be6] transition hover:bg-[#1e4be6]/15"
                 >
                   {allDeclarationsChecked ? "Uncheck All" : "Accept All 7"}
                 </button>
@@ -1053,8 +1047,8 @@ export function CreatorApplicationForm({
                     className={cn(
                       "flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-xs leading-relaxed transition sm:text-sm",
                       checkedDeclarations[idx]
-                        ? "border-emerald-500/35 bg-emerald-500/8 text-zinc-100"
-                        : "border-white/8 bg-white/[0.02] text-zinc-300 hover:border-white/20",
+                        ? "border-emerald-300 bg-emerald-50/80 text-slate-900"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300",
                     )}
                   >
                     <input
@@ -1065,7 +1059,7 @@ export function CreatorApplicationForm({
                         next[idx] = e.target.checked;
                         setCheckedDeclarations(next);
                       }}
-                      className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#ffd23f]"
+                      className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#1e4be6]"
                     />
                     <span>{decl}</span>
                   </label>
@@ -1074,22 +1068,22 @@ export function CreatorApplicationForm({
             </div>
 
             {/* Separate Optional Media Consent */}
-            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/12 bg-[#141722] p-4 transition hover:border-white/25">
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-300">
               <input
                 type="checkbox"
                 checked={mediaConsentOptIn}
                 onChange={(e) => setMediaConsentOptIn(e.target.checked)}
-                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#ffd23f]"
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#1e4be6]"
               />
-              <span className="text-xs leading-relaxed text-zinc-300">
-                <strong className="text-white">Optional Media Feature Consent:</strong> I allow Through Vacations to repost or feature my tagged programme reels/photos on official social channels with full creator credit. (Optional — you can opt out anytime.)
+              <span className="text-xs leading-relaxed text-slate-600">
+                <strong className="text-slate-900">Optional Media Feature Consent:</strong> I allow Through Vacations to repost or feature my tagged programme reels/photos on official social channels with full creator credit. (Optional — you can opt out anytime.)
               </span>
             </label>
           </div>
         )}
 
         {/* Wizard Navigation Footer */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6">
           <button
             type="button"
             disabled={step === 1 || submitting}
@@ -1097,7 +1091,7 @@ export function CreatorApplicationForm({
               setError(null);
               setStep((s) => Math.max(1, s - 1));
             }}
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 text-sm font-semibold text-zinc-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <ArrowLeft className="size-4" /> Previous
           </button>
@@ -1106,7 +1100,7 @@ export function CreatorApplicationForm({
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#ffd23f] px-7 text-sm font-extrabold text-[#09090b] shadow-lg transition hover:bg-[#ffd23f]/90"
+              className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#1e4be6] px-7 text-sm font-bold text-white shadow-sm transition hover:bg-[#1a3fc4]"
             >
               Continue to {STEPS[step].title} <ArrowRight className="size-4" />
             </button>
@@ -1114,7 +1108,7 @@ export function CreatorApplicationForm({
             <button
               type="submit"
               disabled={submitting || !allDeclarationsChecked}
-              className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-[#ffd23f] px-8 text-sm font-extrabold text-[#09090b] shadow-lg transition hover:bg-[#ffd23f]/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-[#1e4be6] px-8 text-sm font-bold text-white shadow-md transition hover:bg-[#1a3fc4] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? (
                 <>
