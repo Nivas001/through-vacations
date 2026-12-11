@@ -1,39 +1,3 @@
-.package-duration-range {
-  --duration-track: linear-gradient(to right, var(--primary) var(--package-duration-progress), var(--border) var(--package-duration-progress));
-  appearance: none;
-  display: block;
-  height: 44px;
-  border-radius: 12px;
-  background: transparent;
-  cursor: grab;
-  touch-action: pan-y;
-}
-.package-duration-range:active { cursor: grabbing; }
-.package-duration-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.package-duration-range::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: var(--duration-track); }
-.package-duration-range::-moz-range-track { height: 6px; border-radius: 999px; background: var(--duration-track); }
-.package-duration-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 26px;
-  height: 26px;
-  margin-top: -10px;
-  border: 2px solid var(--primary);
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 2px 5px rgb(0 0 0 / 18%);
-}
-.package-duration-range::-moz-range-thumb {
-  box-sizing: border-box;
-  width: 26px;
-  height: 26px;
-  border: 2px solid var(--primary);
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 2px 5px rgb(0 0 0 / 18%);
-}
-@media (forced-colors: active) {
-  .package-duration-range { appearance: auto; }
-}
 @media (prefers-reduced-motion: reduce) {
   .package-route-list [data-slot="accordion-content"],
   #package-details [data-slot="accordion-content"] { animation: none; }
@@ -41,6 +5,18 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .package-gallery { animation: package-enter 400ms ease-out both; }
+  .package-gallery > button {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease, filter 280ms ease;
+  }
+  .package-gallery:has(> button:hover) > button:not(:hover) {
+    filter: brightness(0.88) saturate(0.95);
+  }
+  .package-gallery > button:hover {
+    box-shadow: 0 18px 36px -16px rgb(8 20 48 / 38%);
+  }
+  .package-gallery > button:active {
+    transform: scale(0.988);
+  }
   .package-route-list { animation: package-enter 240ms ease-out both; }
   .package-route-card { transition: border-color 180ms ease, box-shadow 180ms ease; }
   .package-route-card:hover, .package-route-card:focus-within {
@@ -51,4 +27,127 @@
 @keyframes package-enter {
   from { opacity: .65; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+.trip-pass {
+  --pass-padding: clamp(18px, 2.3vw, 26px);
+  --pass-sun: #ffd158;
+  padding: var(--pass-padding) var(--pass-padding) 12px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, #173b70 0%, #102c55 52%, #0c2345 100%);
+  box-shadow: 0 16px 34px -12px rgb(8 32 72 / 32%);
+  color: white;
+  overflow-wrap: anywhere;
+}
+.trip-pass :is(button, a):focus-visible,
+.pass-control:focus-within {
+  outline: 3px solid #a4ceff;
+  outline-offset: 3px;
+}
+.pass-field {
+  display: block;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pass-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 7px;
+  padding: 10px 14px;
+  border: 1px solid rgb(190 215 255 / 35%);
+  border-radius: 11px;
+  background: rgb(144 190 255 / 11%);
+  text-align: left;
+  font-weight: 500;
+}
+.pass-control > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--pass-sun);
+  pointer-events: none;
+}
+.pass-control > svg:last-child {
+  width: 16px;
+  margin-left: auto;
+  color: white;
+}
+.pass-control:is(button, :has(input,select)):hover { border-color: #b7d5ff; }
+.pass-control :is(select, input) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 36px 0 42px;
+  border: 0;
+  appearance: none;
+  outline: none;
+  color: white;
+  background: transparent;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.pass-control option { color: #102952; background: white; }
+.pass-date input { color-scheme: dark; }
+.pass-date:has(span) input:not(:focus) { opacity: 0; }
+.pass-date:focus-within span { visibility: hidden; }
+.pass-date input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pass-tear {
+  position: relative;
+  margin: 24px calc(-1 * var(--pass-padding)) 20px;
+  border-top: 2px dashed rgb(203 225 255 / 40%);
+}
+.pass-tear::before, .pass-tear::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  width: 12px;
+  height: 24px;
+  background: var(--background);
+}
+.pass-tear::before { left: 0; border-radius: 0 12px 12px 0; }
+.pass-tear::after { right: 0; border-radius: 12px 0 0 12px; }
+.pass-review {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 17px;
+  padding: 10px;
+  border-radius: 11px;
+  background: var(--pass-sun);
+  color: #0c2447;
+  font-weight: 700;
+}
+.pass-review:enabled:hover { background: #ffdc7a; }
+.pass-review:disabled { opacity: .6; cursor: not-allowed; }
+@media (max-width: 639px) {
+  .pass-control :is(select,input) { font-size: 1rem; }
+}
+@media (min-width: 1024px) and (max-height: 870px) {
+  .trip-pass { padding-block: 18px 8px; }
+  .pass-field { margin-top: 12px; }
+  .pass-control { min-height: 46px; margin-top: 5px; }
+  .pass-tear { margin-block: 18px 14px; }
+  .pass-review { min-height: 48px; margin-top: 12px; }
+}
+@media (min-width: 1024px) and (max-height: 779px) {
+  #book-trip-panel { position: static; }
 }
