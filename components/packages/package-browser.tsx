@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   GalleryHorizontalEnd,
+  Layers,
   LayoutGrid,
   Search,
   SlidersHorizontal,
@@ -47,21 +48,23 @@ const sortOptions: { v: NonNullable<PackageFilters["sort"]>; label: string }[] =
 ];
 const MAX_NIGHTS = 10;
 
-type State = { q: string; region: Region | ""; style: TravelStyle | ""; maxNights: number; maxPrice: number; month: number; sort: NonNullable<PackageFilters["sort"]> };
-const empty: State = { q: "", region: "", style: "", maxNights: 0, maxPrice: 0, month: 0, sort: "featured" };
+type State = { q: string; region: Region | ""; style: TravelStyle | ""; combo: boolean; maxNights: number; maxPrice: number; month: number; sort: NonNullable<PackageFilters["sort"]> };
+const empty: State = { q: "", region: "", style: "", combo: false, maxNights: 0, maxPrice: 0, month: 0, sort: "featured" };
 
 export function PackageBrowser({
   packages: published,
   initial = {},
   lockedRegion,
+  lockedCombo = false,
 }: {
   packages: TravelPackage[];
   initial?: Partial<State>;
   lockedRegion?: Region;
+  lockedCombo?: boolean;
 }) {
   return (
     <Suspense fallback={<CardGridSkeleton count={6} />}>
-      <PackageBrowserInner packages={published} initial={initial} lockedRegion={lockedRegion} />
+      <PackageBrowserInner packages={published} initial={initial} lockedRegion={lockedRegion} lockedCombo={lockedCombo} />
     </Suspense>
   );
 }
@@ -70,10 +73,12 @@ function PackageBrowserInner({
   packages: published,
   initial,
   lockedRegion,
+  lockedCombo,
 }: {
   packages: TravelPackage[];
   initial: Partial<State>;
   lockedRegion?: Region;
+  lockedCombo: boolean;
 }) {
   const packages = useLivePackages(published);
   const sp = useSearchParams();
@@ -81,6 +86,7 @@ function PackageBrowserInner({
     ...empty,
     q: sp.get("q") ?? initial.q ?? "",
     style: ((sp.get("style") as TravelStyle | null) ?? initial.style ?? "") as TravelStyle | "",
+    combo: lockedCombo || sp.get("combo") === "1" || Boolean(initial.combo),
     maxNights: Number(sp.get("maxNights")) || initial.maxNights || 0,
     maxPrice: Number(sp.get("maxPrice")) || initial.maxPrice || 0,
     month: Number(sp.get("month")) || initial.month || 0,
@@ -90,6 +96,7 @@ function PackageBrowserInner({
   const [view, setView] = useState<"grid" | "swipe">("grid");
 
   const effectiveRegion = lockedRegion ?? s.region;
+  const effectiveCombo = lockedCombo || s.combo;
 
   const results = useMemo(
     () =>
@@ -97,12 +104,13 @@ function PackageBrowserInner({
         q: s.q,
         region: effectiveRegion || undefined,
         style: s.style || undefined,
+        comboOnly: effectiveCombo || undefined,
         maxNights: s.maxNights || undefined,
         maxPrice: s.maxPrice || undefined,
         month: s.month || undefined,
         sort: s.sort,
       }),
-    [packages, s, effectiveRegion],
+    [packages, s, effectiveRegion, effectiveCombo],
   );
 
   function set<K extends keyof State>(k: K, v: State[K]) {
@@ -111,21 +119,24 @@ function PackageBrowserInner({
     const p = new URLSearchParams();
     (["q", "style", "maxNights", "maxPrice", "month"] as const).forEach((key) => next[key] && p.set(key, String(next[key])));
     if (!lockedRegion && next.region) p.set("region", next.region);
+    if (!lockedCombo && next.combo) p.set("combo", "1");
     window.history.replaceState(null, "", p.size ? `?${p}` : window.location.pathname);
   }
 
   const reset = () => {
-    setS({ ...empty, ...(lockedRegion ? { region: lockedRegion } : {}) });
+    setS({ ...empty, ...(lockedRegion ? { region: lockedRegion } : {}), ...(lockedCombo ? { combo: true } : {}) });
     window.history.replaceState(null, "", window.location.pathname);
   };
 
   const chips: { key: keyof State; label: string }[] = [
+    !lockedCombo && s.combo && { key: "combo" as const, label: "Combo packages" },
     s.style && { key: "style" as const, label: s.style },
     s.maxNights && { key: "maxNights" as const, label: `Up to ${s.maxNights} nights` },
     s.month && { key: "month" as const, label: `Best in ${monthName(s.month)}` },
     s.maxPrice && { key: "maxPrice" as const, label: `Under ₹${s.maxPrice / 1000}k` },
   ].filter(Boolean) as { key: keyof State; label: string }[];
-  const clearChip = (k: keyof State) => set(k, (typeof empty[k] === "number" ? 0 : "") as never);
+  const clearChip = (k: keyof State) =>
+    set(k, (typeof empty[k] === "number" ? 0 : typeof empty[k] === "boolean" ? false : "") as never);
   const hasAnyFilter = chips.length > 0 || (!lockedRegion && Boolean(s.region)) || Boolean(s.q);
 
   const stylePicker = (
@@ -209,6 +220,22 @@ function PackageBrowserInner({
             </button>
           );
         })}
+        {!lockedCombo && (
+          <button
+            type="button"
+            aria-pressed={s.combo}
+            onClick={() => set("combo", !s.combo)}
+            className={cn(
+              "inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition sm:h-9 sm:px-4 sm:text-[0.84rem]",
+              s.combo
+                ? "border-brand bg-brand text-white shadow-[0_6px_16px_-8px_rgba(30,75,230,0.75)]"
+                : "border-brand/35 bg-brand/8 text-brand hover:border-brand/60 hover:bg-brand/14",
+            )}
+          >
+            <Layers className="size-3.5 shrink-0" />
+            <span>Combo Packages</span>
+          </button>
+        )}
       </div>
 
       {/* Unified sticky search & filter console */}
@@ -223,11 +250,13 @@ function PackageBrowserInner({
                 value={s.q}
                 onChange={(e) => set("q", e.target.value)}
                 placeholder={
-                  lockedRegion === "India"
-                    ? "Search Ooty, Coorg, Kodaikanal, Kashmir…"
-                    : lockedRegion === "International"
-                      ? "Search Thailand, Malaysia, Bali, Dubai…"
-                      : "Search destinations, places, activities…"
+                  lockedCombo
+                    ? "Search Singapore–Malaysia, Munnar–Alleppey, Da Nang–Hoi An…"
+                    : lockedRegion === "India"
+                      ? "Search Ooty, Coorg, Kodaikanal, Kashmir…"
+                      : lockedRegion === "International"
+                        ? "Search Thailand, Malaysia, Bali, Dubai…"
+                        : "Search destinations, places, activities…"
                 }
                 aria-label="Search tour packages"
                 className="h-10 w-full rounded-xl bg-muted/55 pr-9 pl-9.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/80 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-primary/50"

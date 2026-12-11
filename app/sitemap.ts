@@ -7,8 +7,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const corePages: Array<{ path: string; priority: number; freq: "daily" | "weekly" | "monthly" }> = [
     { path: "", priority: 1.0, freq: "daily" },
+    { path: "/pondicherry-tours", priority: 0.95, freq: "weekly" },
     { path: "/domestic", priority: 0.95, freq: "weekly" },
     { path: "/international", priority: 0.95, freq: "weekly" },
+    { path: "/combos", priority: 0.95, freq: "weekly" },
     { path: "/upcoming", priority: 0.95, freq: "daily" },
     { path: "/services", priority: 0.9, freq: "weekly" },
     { path: "/packages", priority: 0.85, freq: "weekly" },

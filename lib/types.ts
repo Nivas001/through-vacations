@@ -180,6 +180,8 @@ export type TravelPackage = {
   extraDetailsBody?: string;
   sourceUrl: string;
   facts?: TripFacts;
+  /** True for multi-destination combo packages (e.g., Munnar & Alleppey, Singapore & Malaysia). */
+  isCombo?: boolean;
   featured: boolean;
   published: boolean;
 };

@@ -32,6 +32,17 @@ const preferred = [
   "malaysia",
   "kashmir",
   "phuket-krabi",
+  "singapore-malaysia",
+  "bangkok-pattaya-phuket",
+  "da-nang-hoi-an",
+  "hanoi-ha-long-bay",
+  "dubai-abu-dhabi",
+  "kuala-lumpur-langkawi",
+  "munnar-alleppey",
+  "mysore-coorg",
+  "shillong-cherrapunji-dawki",
+  "rishikesh-mussoorie-dehradun",
+  "kodaikanal-munnar",
 ];
 const rank = (slug: string) => (preferred.includes(slug) ? preferred.indexOf(slug) : preferred.length);
 
@@ -65,6 +76,30 @@ export function RegionTeaser({ region }: { region: "India" | "International" }) 
       label={region === "India" ? "Domestic tour packages" : "International tour packages"}
       className="mt-4 sm:mt-6 lg:mt-8"
       hint="Swipe left or right"
+    >
+      {list.map((p) => (
+        <div
+          key={p.id}
+          data-sr-skip=""
+          className="w-[74vw] max-w-[265px] shrink-0 snap-start sm:w-[calc((100%_-_1rem)/2)] sm:max-w-none md:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)]"
+        >
+          <PackageCard pkg={p} />
+        </div>
+      ))}
+    </SwipeRail>
+  );
+}
+
+export function ComboTeaser() {
+  const list = useLivePackages()
+    .filter((p) => p.isCombo)
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || rank(a.slug) - rank(b.slug))
+    .slice(0, 12);
+  return (
+    <SwipeRail
+      label="Multi-destination combo packages"
+      className="mt-4 sm:mt-6 lg:mt-8"
+      hint="Swipe combo packages"
     >
       {list.map((p) => (
         <div

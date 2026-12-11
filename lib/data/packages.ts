@@ -42,6 +42,7 @@ export function mergeWithStaticPackages(stored: TravelPackage[]): TravelPackage[
       optionalSightseeing: item.optionalSightseeing?.length ? item.optionalSightseeing : base.optionalSightseeing,
       destinationSignature: item.destinationSignature ?? base.destinationSignature,
       facts: item.facts ?? base.facts,
+      isCombo: item.isCombo ?? base.isCombo,
     };
   });
   for (const pkg of staticPackages) {
@@ -76,6 +77,7 @@ export type PackageFilters = {
   q?: string;
   region?: Region;
   style?: TravelStyle;
+  comboOnly?: boolean;
   maxNights?: number;
   maxPrice?: number;
   month?: number;
@@ -151,6 +153,7 @@ export function filterPackages(list: TravelPackage[], f: PackageFilters): Travel
   let out = list.filter((p) => {
     if (q && !`${p.title} ${p.destination} ${p.tagline} ${p.summary} ${p.highlights.join(" ")}`.toLowerCase().includes(q)) return false;
     if (f.region && p.region !== f.region) return false;
+    if (f.comboOnly && !p.isCombo) return false;
     if (f.style && !p.styles.includes(f.style)) return false;
     if (f.maxNights && p.nights > f.maxNights) return false;
     if (f.maxPrice && (p.price === null || p.price > f.maxPrice)) return false;

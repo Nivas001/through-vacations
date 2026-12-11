@@ -78,6 +78,14 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
             <Link href={pkg.region === "India" ? "/domestic" : "/international"} className="hover:text-foreground">
               {pkg.region === "India" ? "Domestic" : "International"}
             </Link>
+            {pkg.isCombo && (
+              <>
+                <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
+                <Link href="/combos" className="hover:text-foreground">
+                  Combos
+                </Link>
+              </>
+            )}
             <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
             <span aria-current="page" className="font-medium text-foreground">{pkg.destination}</span>
           </nav>

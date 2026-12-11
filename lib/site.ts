@@ -16,6 +16,12 @@ export const SOCIALS = [
 
 export const COMPANY = {
   brand: "Through Vacations",
+  alternateNames: [
+    "Through Vacation",
+    "ThroughVacations",
+    "Through Vacations Destinations LLP",
+    "throughvacations.com",
+  ] as const,
   legalName: "Through Vacations Destinations LLP",
   tagline: "Travel Made Seamless",
   motto: "Explore. Experience. Enjoy.",
@@ -97,6 +103,7 @@ export const nav = [
   { href: "/", label: "Home", sub: "Start here", img: "/media/thailand.webp" },
   { href: "/domestic", label: "Domestic", sub: "Tours across India", img: "/media/kashmir.webp" },
   { href: "/international", label: "International", sub: "Overseas holidays", img: "/media/maldives.webp" },
+  { href: "/combos", label: "Combos", sub: "Multi-city combo tours", img: "/media/da-nang-hoi-an.webp" },
   { href: "/upcoming", label: "Upcoming", sub: "Stranger & group trips", img: "/media/ladakh.webp" },
   { href: "/about", label: "About", sub: "Our founders & story", img: "/media/pondicherry.webp" },
   { href: "/contact", label: "Contact", sub: "Puducherry head office", img: "/media/pondicherry-2.webp" },
@@ -110,8 +117,10 @@ export const nav = [
 ] as const;
 
 export const footerLinks = [
+  { href: "/pondicherry-tours", label: "Pondicherry tours" },
   { href: "/domestic", label: "Domestic tours" },
   { href: "/international", label: "International tours" },
+  { href: "/combos", label: "Combo packages" },
   { href: "/upcoming", label: "Upcoming trips" },
   { href: "/services", label: "Services we provide" },
   { href: "/couples", label: "Couples & honeymoons" },
@@ -148,7 +157,20 @@ export const formatINR = (n: number) =>
 export const monthName = (m: number) =>
   new Date(2000, m - 1, 1).toLocaleString("en-IN", { month: "long" });
 
+/** Clean canonical profile URLs (no tracking query params) for Schema.org sameAs. */
+export const CANONICAL_SAME_AS = [
+  "https://www.instagram.com/throughvacations/",
+  "https://facebook.com/share/1AqUfYrl_x5",
+  "https://x.com/ThroughVacation",
+  "https://whatsapp.com/channel/0029VbAWSPT5q08YDNKzce1Q",
+  "https://www.threads.com/@throughvacations",
+  "https://www.linkedin.com/company/throughvacations/",
+  "https://www.youtube.com/@ThroughVacations",
+  GOOGLE_REVIEW_URL,
+] as const;
+
 /** Public origin for absolute URLs (sitemap, Open Graph). Set NEXT_PUBLIC_SITE_URL once the domain is live. */
-export const siteUrl =
+export const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://throughvacations.com");
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://throughvacations.com")
+).replace(/\/+$/, "");

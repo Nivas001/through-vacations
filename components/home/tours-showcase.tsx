@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Compass, Globe2 } from "lucide-react";
+import { ArrowUpRight, Compass, Globe2, Layers } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { LinkButton } from "@/components/brand/link-button";
 import { LiquidGlass } from "@/components/fx/liquid-glass";
-import { RegionTeaser } from "@/components/home/live-sections";
+import { ComboTeaser, RegionTeaser } from "@/components/home/live-sections";
 import { cn } from "@/lib/utils";
 
-type RegionKey = "India" | "International";
+type ShowcaseTab = "India" | "International" | "Combos";
 
-const REGION_META: Record<
-  RegionKey,
+const TAB_META: Record<
+  ShowcaseTab,
   {
     eyebrow: string;
     title: string;
@@ -25,7 +25,7 @@ const REGION_META: Record<
     eyebrow: "Domestic tours · India",
     title: "Across India, *done right*",
     description:
-      "Ooty, Pondicherry, Coorg, Chikkamagaluru, Kodaikanal, Kashmir & more — tailored for Solo, Couples, Family & Groups.",
+      "Ooty, Pondicherry, Coorg, Chikkamagaluru, Kodaikanal, Kashmir, Meghalaya & more — tailored for Solo, Couples, Family & Groups.",
     href: "/domestic",
     cta: "View all Domestic",
   },
@@ -37,19 +37,28 @@ const REGION_META: Record<
     href: "/international",
     cta: "View all International",
   },
+  Combos: {
+    eyebrow: "Multi-city combos · India & Abroad",
+    title: "Two worlds, *one smooth route*",
+    description:
+      "Singapore & Malaysia, Bangkok–Pattaya–Phuket, Dubai & Abu Dhabi, Vietnam combos, Munnar & Alleppey, Mysore & Coorg, Shillong & Dawki.",
+    href: "/combos",
+    cta: "View all Combos",
+  },
 };
 
-const OPTIONS: { key: RegionKey; label: string; icon: typeof Compass }[] = [
+const OPTIONS: { key: ShowcaseTab; label: string; icon: typeof Compass }[] = [
   { key: "India", label: "Domestic", icon: Compass },
   { key: "International", label: "International", icon: Globe2 },
+  { key: "Combos", label: "Combos", icon: Layers },
 ];
 
 /**
- * Combined Domestic & International showcase with a Liquid Glass pill toggle on the right.
+ * Combined Domestic, International & Combo showcase with a Liquid Glass pill toggle on the right.
  */
 export function ToursShowcase() {
-  const [region, setRegion] = useState<RegionKey>("India");
-  const meta = REGION_META[region];
+  const [tab, setTab] = useState<ShowcaseTab>("India");
+  const meta = TAB_META[tab];
 
   return (
     <section
@@ -73,14 +82,14 @@ export function ToursShowcase() {
             aria-label="Switch between Domestic and International tours"
           >
             {OPTIONS.map(({ key, label, icon: Icon }) => {
-              const active = region === key;
+              const active = tab === key;
               return (
                 <button
                   key={key}
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setRegion(key)}
+                  onClick={() => setTab(key)}
                   className={cn(
                     "relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[0.74rem] font-bold tracking-tight transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-9 sm:px-4 sm:text-xs lg:h-10 lg:px-4.5 lg:text-[0.82rem]",
                     active
@@ -114,13 +123,13 @@ export function ToursShowcase() {
 
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={region}
+          key={tab}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         >
-          <RegionTeaser region={region} />
+          {tab === "Combos" ? <ComboTeaser /> : <RegionTeaser region={tab} />}
         </motion.div>
       </AnimatePresence>
     </section>
