@@ -978,7 +978,7 @@ const basePackages: TravelPackage[] = [
       "Explore Meghalaya's misty Khasi Hills from Shillong across 2N/3D, 3N/4D, and 4N/5D — covering Umiam Lake, Elephant Falls, Nohkalikai Falls, Mawsmai & Arwah Caves, Dawki's transparent Umngot River, and Mawlynnong's Riwai Living Root Bridge.",
     image: "/media/shillong-dawki.webp",
     imageAlt: "Wooden boats floating on the crystal-clear turquoise Umngot River in Dawki, Meghalaya",
-    gallery: ["/media/shillong-dawki.webp", "/media/coorg-2.webp", "/media/chikkamagaluru-2.webp"],
+    gallery: ["/media/coorg-2.webp", "/media/chikkamagaluru-2.webp", "/media/munnar-2.webp"],
     styles: ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Nature"],
     bestMonths: [10, 11, 12, 1, 2, 3, 4],
     highlights: [
@@ -1054,7 +1054,7 @@ const basePackages: TravelPackage[] = [
       "Pair Mysore's royal heritage with Coorg's emerald coffee hills across four durations (1N/2D to 4N/5D) — featuring Mysore Palace, Chamundi Hills, Brindavan Gardens, Bylakuppe Golden Temple, Dubare Elephant Camp, Abbey Falls, Raja's Seat & Talakaveri.",
     image: "/media/mysore-coorg.webp",
     imageAlt: "Illuminated Mysore Palace at dusk paired with lush Coorg coffee hills",
-    gallery: ["/media/mysore-coorg.webp", "/media/coorg.webp", "/media/coorg-2.webp", "/media/coorg-3.webp"],
+    gallery: ["/media/coorg.webp", "/media/coorg-2.webp", "/media/coorg-3.webp"],
     styles: ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Culture", "Nature"],
     bestMonths: [9, 10, 11, 12, 1, 2, 3, 4],
     highlights: [
@@ -1092,7 +1092,7 @@ const basePackages: TravelPackage[] = [
       "From Rishikesh's riverside ghats and evening Ganga Aarti to Mussoorie's waterfalls and colonial ridge walks — private Dehradun pickup & drop across 2N/3D, 3N/4D, and 4N/5D covering Ram Jhula, Beatles Ashram, Kempty Falls, Gun Hill & Lal Tibba.",
     image: "/media/rishikesh-mussoorie.webp",
     imageAlt: "Golden hour aerial view of Rishikesh suspension bridge and emerald Ganges river in Uttarakhand",
-    gallery: ["/media/rishikesh-mussoorie.webp", "/media/manali-2.webp", "/media/manali-3.webp"],
+    gallery: ["/media/manali-2.webp", "/media/manali-3.webp", "/media/manali.webp"],
     styles: ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Nature", "Culture"],
     bestMonths: [2, 3, 4, 5, 6, 9, 10, 11],
     highlights: [
@@ -1129,7 +1129,7 @@ const basePackages: TravelPackage[] = [
       "Unwind in Kerala's wildlife and spice heartland with private Kochi Airport/Rail pickup & drop across 2N/3D, 3N/4D, and 4N/5D — featuring Periyar Wildlife Sanctuary, fragrant spice plantations, forest walks, bamboo rafting & cultural shows.",
     image: "/media/thekkady.webp",
     imageAlt: "Misty Periyar Lake surrounded by emerald Western Ghats rainforest in Thekkady, Kerala",
-    gallery: ["/media/thekkady.webp", "/media/munnar-2.webp", "/media/alleppey-2.webp"],
+    gallery: ["/media/munnar-2.webp", "/media/alleppey-2.webp", "/media/munnar-alleppey-3.webp"],
     styles: ["Solo", "Couples", "Family", "Friends", "Group", "Nature"],
     bestMonths: [9, 10, 11, 12, 1, 2, 3, 4],
     highlights: [
@@ -1244,7 +1244,7 @@ const basePackages: TravelPackage[] = [
       "Pair Kuala Lumpur's twin-tower skyline and Batu Caves with Langkawi's duty-free beaches across 3N/4D, 4N/5D, and 5N/6D — featuring Cenang Beach, Dayang Bunting & Beras Basah Island Hopping, Oriental Village, and Langkawi Sky Bridge.",
     image: "/media/kuala-lumpur-langkawi.webp",
     imageAlt: "Curved Langkawi Sky Bridge suspended above lush rainforest overlooking the Andaman Sea",
-    gallery: ["/media/kuala-lumpur-langkawi.webp", "/media/malaysia.webp", "/media/malaysia-2.webp", "/media/malaysia-3.webp"],
+    gallery: ["/media/malaysia.webp", "/media/malaysia-2.webp", "/media/malaysia-3.webp"],
     styles: ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Beach", "City"],
     bestMonths: [11, 12, 1, 2, 3, 4, 5],
     highlights: [
@@ -1282,7 +1282,7 @@ const basePackages: TravelPackage[] = [
       "Experience both UAE powerhouse emirates in one seamless DXB road combo across 3N/4D, 4N/5D, and 5N/6D — combining Dubai Marina, Palm Jumeirah, Desert Safari with BBQ dinner, Sheikh Zayed Grand Mosque, Qasr Al Watan, Louvre Abu Dhabi & Yas Island.",
     image: "/media/dubai-abu-dhabi.webp",
     imageAlt: "Sheikh Zayed Grand Mosque in Abu Dhabi reflected in turquoise pools at golden sunset",
-    gallery: ["/media/dubai-abu-dhabi.webp", "/media/dubai.webp", "/media/dubai-2.webp", "/media/dubai-3.webp"],
+    gallery: ["/media/dubai.webp", "/media/dubai-2.webp", "/media/dubai-3.webp"],
     styles: ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "City", "Culture"],
     bestMonths: [10, 11, 12, 1, 2, 3, 4],
     highlights: [
@@ -1320,7 +1320,7 @@ const basePackages: TravelPackage[] = [
       "Pair dazzling Dubai with the UAE's UNESCO cultural capital Sharjah across 3N/4D, 4N/5D, and 5N/6D — covering Dubai Marina, Palm Jumeirah, Desert Safari BBQ, Museum of Islamic Civilization, Heart of Sharjah, Al Majaz Waterfront & Blue Souk.",
     image: "/media/dubai-sharjah.webp",
     imageAlt: "Illuminated Khalid Lagoon waterfront and Islamic arches at twilight in Sharjah, UAE",
-    gallery: ["/media/dubai-sharjah.webp", "/media/dubai.webp", "/media/dubai-2.webp", "/media/dubai-4.webp"],
+    gallery: ["/media/dubai.webp", "/media/dubai-2.webp", "/media/dubai-4.webp"],
     styles: ["Solo", "Couples", "Family", "Friends", "Group", "City", "Culture"],
     bestMonths: [10, 11, 12, 1, 2, 3, 4],
     highlights: [
@@ -1358,7 +1358,7 @@ const basePackages: TravelPackage[] = [
       "Central Vietnam's photogenic coast & heritage duo from Da Nang Airport across 3N/4D, 4N/5D, and 5N/6D — featuring My Khe Beach, Ba Na Hills & Golden Bridge, Marble Mountains, Dragon Bridge, and glowing lantern evenings in Hoi An Ancient Town.",
     image: "/media/da-nang-hoi-an.webp",
     imageAlt: "Iconic Golden Bridge held by giant stone hands above misty Ba Na Hills in Da Nang, Vietnam",
-    gallery: ["/media/da-nang-hoi-an.webp", "/media/phu-quoc-2.webp", "/media/hanoi-halong.webp"],
+    gallery: ["/media/hanoi-halong.webp", "/media/phu-quoc-2.webp", "/media/phu-quoc-3.webp"],
     styles: ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Culture", "Beach"],
     bestMonths: [2, 3, 4, 5, 6, 7, 8],
     highlights: [
@@ -1396,7 +1396,7 @@ const basePackages: TravelPackage[] = [
       "Northern Vietnam's signature duo from Hanoi (HAN) across 3N/4D, 4N/5D, and 5N/6D — pairing Hanoi Old Quarter, Hoan Kiem Lake, Temple of Literature & Train Street with an overnight Ha Long Bay cruise and optional Ninh Binh (Trang An / Tam Coc).",
     image: "/media/hanoi-halong.webp",
     imageAlt: "Traditional wooden cruise boat sailing through emerald limestone karsts in Ha Long Bay, Vietnam",
-    gallery: ["/media/hanoi-halong.webp", "/media/da-nang-hoi-an.webp", "/media/phu-quoc-3.webp"],
+    gallery: ["/media/da-nang-hoi-an.webp", "/media/phu-quoc-3.webp", "/media/phu-quoc-2.webp"],
     styles: ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Culture", "Nature"],
     bestMonths: [10, 11, 12, 1, 2, 3, 4],
     highlights: [
@@ -1434,7 +1434,7 @@ const basePackages: TravelPackage[] = [
       "Journey the full length of Vietnam from Hanoi (HAN) to Ho Chi Minh City (SGN) across 5N/6D, 6N/7D, and 7N/8D — covering Hanoi Old Quarter, Ninh Binh, Da Nang's Ba Na Hills Golden Bridge, lantern-lit Hoi An, and Saigon's Ben Thanh Market.",
     image: "/media/da-nang-hoi-an.webp",
     imageAlt: "Golden Bridge at Ba Na Hills and Vietnam's north-to-south coastal highlights",
-    gallery: ["/media/hanoi-halong.webp", "/media/da-nang-hoi-an.webp", "/media/phu-quoc.webp"],
+    gallery: ["/media/hanoi-halong.webp", "/media/phu-quoc.webp", "/media/phu-quoc-2.webp"],
     styles: ["Solo", "Couples", "Honeymoon", "Family", "Friends", "Group", "Culture", "City"],
     bestMonths: [11, 12, 1, 2, 3, 4],
     highlights: [

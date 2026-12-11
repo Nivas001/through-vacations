@@ -11,6 +11,7 @@ import { LinkButton } from "@/components/brand/link-button";
 import { Reveal } from "@/components/fx/reveal";
 import { ReadingProgress } from "@/components/journal/reading-progress";
 import { Carousel } from "@/components/fx/carousel";
+import { dedupePhotoUrls } from "@/components/ui/photo-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** A journal story, kept in step with the travel desk's journal edits. */
@@ -36,9 +37,10 @@ export function StoryView({ slug }: { slug: string }) {
       <div className="mx-auto mt-10 max-w-6xl px-4 sm:px-6">
         <Carousel
           priority
+          lightboxTitle={s.title}
           className="overflow-hidden rounded-[1.75rem] card-lift"
           aspect="aspect-[4/3] sm:aspect-[16/8]"
-          slides={[s.image, ...(pkg?.gallery ?? [])].map((src, k) => ({ src, alt: k === 0 ? pkg?.imageAlt : "", caption: s.captions?.[k] }))}
+          slides={dedupePhotoUrls([s.image, ...(pkg?.gallery ?? [])]).map((src, k) => ({ src, alt: k === 0 ? pkg?.imageAlt : "", caption: s.captions?.[k] }))}
         />
         <p className="mt-3 text-center text-xs text-muted-foreground">Swipe or drag to see more photos from this route.</p>
       </div>

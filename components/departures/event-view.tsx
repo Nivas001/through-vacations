@@ -8,8 +8,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft, ArrowUpRight, CalendarRange, Check, CheckCircle2, Clock, Copy, Lock,
-  MapPin, MessageCircle, Minus, Plane, Plus, ShieldAlert, ShieldCheck, Ticket, Users, X,
+  MapPin, Maximize2, MessageCircle, Minus, Plane, Plus, ShieldAlert, ShieldCheck, Ticket, Users, X,
 } from "lucide-react";
+import { PhotoLightbox, dedupePhotoUrls } from "@/components/ui/photo-lightbox";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth/client";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
@@ -61,6 +62,7 @@ export function EventView({ id }: { id: string }) {
   const [submitError, setSubmitError] = useState("");
   const [existingHold, setExistingHold] = useState<TravelRequest | null>(null);
   const [createdBooking, setCreatedBooking] = useState<Booking | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const requestKey = useRef<string | null>(null);
   const blockerRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +119,8 @@ export function EventView({ id }: { id: string }) {
   const allowedTypes = event.travellerTypes?.length ? event.travellerTypes : TRAVELLER_TYPES;
   const holdHours = event.holdHours ?? 48;
   const indicativeTotal = event.price ? event.price * safeSeats : null;
+  const eventPhotos = dedupePhotoUrls([event.pkg.image, ...(event.pkg.gallery ?? [])]);
+  const eventGalleryTiles = eventPhotos.filter((src) => src !== event.pkg.image).slice(0, 3);
 
   function redirectToLogin() {
     const q = new URLSearchParams({
@@ -202,7 +206,19 @@ export function EventView({ id }: { id: string }) {
             <Image src={event.pkg.image} alt={event.pkg.imageAlt} fill priority sizes="(min-width:768px) 58vw, 100vw" className="-z-20 object-cover" />
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#08132d] via-[#08132d]/55 to-transparent" />
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
-              <span className="inline-flex items-center gap-2 self-start rounded-full bg-sun px-3 py-1 text-xs font-bold text-sun-foreground sm:py-1.5"><Clock className="size-3.5 sm:size-4" />Fixed departure</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-2 self-start rounded-full bg-sun px-3 py-1 text-xs font-bold text-sun-foreground sm:py-1.5"><Clock className="size-3.5 sm:size-4" />Fixed departure</span>
+                {eventPhotos.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(0)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/60 px-3 py-1 text-xs font-bold text-white backdrop-blur-md transition hover:bg-slate-950/85 sm:py-1.5"
+                  >
+                    <Maximize2 className="size-3.5 text-sun" />
+                    <span>{eventPhotos.length} photos</span>
+                  </button>
+                )}
+              </div>
               <DepartureCountdown startDate={event.startDate} />
             </div>
             <div>
@@ -243,19 +259,31 @@ export function EventView({ id }: { id: string }) {
 
       {/* Pictorial gallery + 4-step how joining works strip */}
       <section className="mt-6 space-y-4">
-        {event.pkg.gallery && event.pkg.gallery.length > 0 && (
+        {eventGalleryTiles.length > 0 && (
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
-            {event.pkg.gallery.slice(0, 3).map((img, idx) => (
-              <div key={`${img}-${idx}`} className="relative aspect-[16/10] overflow-hidden rounded-2xl border bg-muted">
-                <Image
-                  src={img}
-                  alt={`${title} view ${idx + 1}`}
-                  fill
-                  sizes="(min-width:1024px) 33vw, 33vw"
-                  className="object-cover transition duration-500 hover:scale-105"
-                />
-              </div>
-            ))}
+            {eventGalleryTiles.map((img, idx) => {
+              const photoIdx = eventPhotos.indexOf(img);
+              return (
+                <button
+                  key={`${img}-${idx}`}
+                  type="button"
+                  onClick={() => setLightboxIndex(photoIdx >= 0 ? photoIdx : 0)}
+                  aria-label={`View ${title} photo ${idx + 2} fullscreen`}
+                  className="group relative aspect-[16/10] cursor-pointer overflow-hidden rounded-2xl border bg-muted text-left"
+                >
+                  <Image
+                    src={img}
+                    alt={`${title} view ${idx + 1}`}
+                    fill
+                    sizes="(min-width:1024px) 33vw, 33vw"
+                    className="object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <span className="pointer-events-none absolute right-2.5 bottom-2.5 grid size-8 place-items-center rounded-full bg-slate-950/65 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
+                    <Maximize2 className="size-3.5" />
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
@@ -606,6 +634,21 @@ export function EventView({ id }: { id: string }) {
           </SwipeRail>
         </section>
       )}
+      <PhotoLightbox
+        open={lightboxIndex !== null}
+        initialIndex={lightboxIndex ?? 0}
+        onOpenChange={(open) => {
+          if (!open) setLightboxIndex(null);
+        }}
+        title={title}
+        subtitle={`${event.pkg.destination} · ${long(event.startDate)}`}
+        photos={eventPhotos.map((src, i) => ({
+          src,
+          alt: (i === 0 && event.pkg.imageAlt) || `${title} photo ${i + 1}`,
+          caption: title,
+          subcaption: `${event.pkg.destination} · ${event.pkg.durationLabel}`,
+        }))}
+      />
     </div>
   );
 }

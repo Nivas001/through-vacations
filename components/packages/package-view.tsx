@@ -3,10 +3,10 @@ import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useState } from "react";
 import {
-  ArrowUpRight, ChevronRight, Clock, Compass, Heart, Images, MapPin, Moon, Sparkles,
+  ArrowUpRight, ChevronRight, Clock, Compass, Heart, Images, MapPin, Maximize2, Moon, Sparkles,
   Sun, Sunrise, Sunset, Users, X,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { PhotoLightbox, dedupePhotoUrls } from "@/components/ui/photo-lightbox";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { ItineraryExplorer } from "@/components/packages/itinerary-explorer";
 import { DestinationSignatureShowcase } from "@/components/packages/destination-signature";
@@ -40,7 +40,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
   const [selectedModeId, setSelectedModeId] = useState<string>("");
   const [selectedPlanIndex, setSelectedPlanIndex] = useState<number>(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string>("mahabalipuram");
-  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   usePageTitle(pkg ? `${pkg.destination}: ${pkg.tagline || pkg.title}` : null);
   if (!pkg) return hydrated || initial ? <Unavailable /> : <Loading />;
@@ -51,7 +51,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
     .filter((p) => p.slug !== pkg.slug && (p.region === pkg.region || p.styles.some((s) => pkg.styles.includes(s))))
     .slice(0, 6);
 
-  const photos = [pkg.image, ...pkg.gallery].filter(Boolean);
+  const photos = dedupePhotoUrls([pkg.image, ...pkg.gallery]);
   const mosaic = photos.slice(0, 4);
 
   const modes = pkg.modes?.filter((mode) => mode.plans.length) ?? [];
@@ -103,17 +103,17 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
           {/* Mobile: swipeable horizontal photo strip showing all gallery photos */}
           <div className="sm:hidden">
             <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1">
-              {mosaic.map((src, idx) => (
+              {photos.map((src, idx) => (
                 <button
                   key={`${src}-${idx}`}
                   type="button"
-                  onClick={() => setGalleryOpen(true)}
-                  aria-label={`View ${pkg.destination} photo ${idx + 1} of ${photos.length}`}
+                  onClick={() => setLightboxIndex(idx)}
+                  aria-label={`View ${pkg.destination} photo ${idx + 1} of ${photos.length} fullscreen`}
                   className={`${galleryButton} aspect-[16/10] w-[85vw] shrink-0 snap-center rounded-2xl`}
                 >
                   <Image
                     src={src}
-                    alt=""
+                    alt={(idx === 0 && pkg.imageAlt) || `${pkg.title} photo ${idx + 1}`}
                     fill
                     preload={idx === 0}
                     sizes="86vw"
@@ -121,7 +121,7 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
                     className={galleryImage}
                   />
                   <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-full bg-card/95 px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur">
-                    <Images aria-hidden="true" className="size-3.5 text-brand" /> {idx + 1}/{photos.length}
+                    <Maximize2 aria-hidden="true" className="size-3.5 text-brand" /> {idx + 1}/{photos.length}
                   </span>
                 </button>
               ))}
@@ -132,40 +132,57 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
           <div className="package-gallery hidden gap-2 sm:grid sm:grid-cols-4 sm:grid-rows-2">
             <button
               type="button"
-              onClick={() => setGalleryOpen(true)}
+              onClick={() => setLightboxIndex(0)}
+              aria-label={`Open ${pkg.title} photo 1 of ${photos.length} fullscreen`}
               className={`${galleryButton} rounded-3xl sm:row-span-2 sm:min-h-[300px] lg:min-h-[360px] ${mosaic.length === 1 ? "sm:col-span-4" : "sm:col-span-2"}`}
             >
               <Image
                 src={mosaic[0]}
-                alt=""
+                alt={pkg.imageAlt || pkg.title}
                 fill
                 preload
                 sizes={mosaic.length === 1 ? "100vw" : "(min-width: 1280px) 620px, 50vw"}
                 quality={85}
                 className={galleryImage}
               />
-              <span className="absolute right-4 bottom-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-card px-3.5 text-sm font-semibold text-foreground shadow-sm">
-                <Images aria-hidden="true" className="size-4 text-brand" /> {photos.length === 1 ? "View photo" : `View all ${photos.length} photos`}
+              <span className="absolute right-4 bottom-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-card/95 px-3.5 text-sm font-semibold text-foreground shadow-md backdrop-blur transition group-hover:bg-card">
+                <Maximize2 aria-hidden="true" className="size-4 text-brand" />{" "}
+                {photos.length === 1 ? "View fullscreen" : `Fullscreen · ${photos.length} photos`}
               </span>
             </button>
-            {mosaic.slice(1, 4).map((src, idx) => (
-              <button
-                key={`${src}-${idx}`}
-                type="button"
-                onClick={() => setGalleryOpen(true)}
-                aria-label={`View ${pkg.destination} photo gallery`}
-                className={`${galleryButton} rounded-2xl ${mosaic.length === 2 ? "sm:col-span-2 sm:row-span-2" : mosaic.length === 3 || idx === 2 ? "sm:col-span-2" : ""}`}
-              >
-                <Image
-                  src={src}
-                  alt=""
-                  fill
-                  sizes={mosaic.length < 4 || idx === 2 ? "(min-width: 1280px) 620px, 50vw" : "(min-width: 1280px) 310px, 25vw"}
-                  quality={85}
-                  className={galleryImage}
-                />
-              </button>
-            ))}
+            {mosaic.slice(1, 4).map((src, idx) => {
+              const photoIdx = idx + 1;
+              const remaining = photos.length - 4;
+              return (
+                <button
+                  key={`${src}-${idx}`}
+                  type="button"
+                  onClick={() => setLightboxIndex(photoIdx)}
+                  aria-label={`Open ${pkg.title} photo ${photoIdx + 1} of ${photos.length} fullscreen`}
+                  className={`${galleryButton} rounded-2xl ${mosaic.length === 2 ? "sm:col-span-2 sm:row-span-2" : mosaic.length === 3 || idx === 2 ? "sm:col-span-2" : ""}`}
+                >
+                  <Image
+                    src={src}
+                    alt={`${pkg.title} photo ${photoIdx + 1}`}
+                    fill
+                    sizes={mosaic.length < 4 || idx === 2 ? "(min-width: 1280px) 620px, 50vw" : "(min-width: 1280px) 310px, 25vw"}
+                    quality={85}
+                    className={galleryImage}
+                  />
+                  {idx === 2 && remaining > 0 ? (
+                    <span className="absolute inset-0 flex items-center justify-center bg-slate-950/45 text-sm font-extrabold text-white backdrop-blur-[2px] transition group-hover:bg-slate-950/55">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-slate-950/70 px-3.5 py-1.5">
+                        <Images aria-hidden="true" className="size-4 text-sun" /> +{remaining} more photos
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="pointer-events-none absolute right-2.5 bottom-2.5 grid size-8 place-items-center rounded-full bg-slate-950/65 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
+                      <Maximize2 aria-hidden="true" className="size-3.5" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -342,19 +359,22 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
         </section>
       )}
 
-      {/* Full Gallery Lightbox Modal */}
-      <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl p-4 sm:max-w-4xl sm:p-5">
-          <DialogTitle className="pr-8 font-display text-xl leading-snug font-extrabold sm:text-2xl">{pkg.title} photo gallery</DialogTitle>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {photos.map((src, i) => (
-              <div key={`${src}-${i}`} className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-secondary">
-                <Image src={src} alt={(i === 0 && pkg.imageAlt) || `${pkg.title} photo ${i + 1}`} fill sizes="(min-width:640px) 45vw, 95vw" className="object-cover" />
-              </div>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Fullscreen Immersive Photo Lightbox */}
+      <PhotoLightbox
+        open={lightboxIndex !== null}
+        initialIndex={lightboxIndex ?? 0}
+        onOpenChange={(open) => {
+          if (!open) setLightboxIndex(null);
+        }}
+        title={pkg.title}
+        subtitle={`${pkg.destination} · ${pkg.durationLabel}`}
+        photos={photos.map((src, i) => ({
+          src,
+          alt: (i === 0 && pkg.imageAlt) || `${pkg.title} photo ${i + 1}`,
+          caption: pkg.title,
+          subcaption: `${pkg.destination} · ${pkg.durationLabel}`,
+        }))}
+      />
     </>
   );
 }

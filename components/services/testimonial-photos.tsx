@@ -3,7 +3,7 @@
 import Image from "@/components/ui/loading-image";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { PhotoLightbox } from "@/components/ui/photo-lightbox";
 import { isSafeTestimonialPhoto } from "@/lib/url-safety";
 import { cn } from "@/lib/utils";
 
@@ -92,30 +92,26 @@ export function TestimonialPhotos({ photos, caption, className }: { photos: stri
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-2 border-t bg-card px-4 py-1.5 text-xs font-semibold text-muted-foreground">
         <span aria-live="polite">Photo {index + 1} of {images.length}</span>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger className="inline-flex min-h-9 items-center gap-1.5 rounded text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            <Maximize2 aria-hidden="true" className="size-3.5" /> Full photo
-          </DialogTrigger>
-          <DialogContent
-            className="max-h-[90dvh] max-w-[calc(100%-2rem)] sm:max-w-3xl"
-            onKeyDown={(event) => {
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-              event.preventDefault();
-              move(event.key === "ArrowLeft" ? -1 : 1);
-            }}
-          >
-            <DialogTitle className="pr-10">{caption}</DialogTitle>
-            <div className="relative flex h-[60dvh] max-h-[32rem] overflow-hidden rounded-lg bg-muted">
-              <Photo key={index} src={images[index]} alt={`${caption}, photo ${index + 1}`} />
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-3" aria-label="Photo viewer controls">
-              {last > 0 && <button type="button" aria-label="Previous full photo" onClick={() => move(-1)} disabled={index === 0} className={arrowClass}><ChevronLeft aria-hidden="true" className="size-5" /></button>}
-              <p aria-live="polite" className="text-xs font-bold text-muted-foreground">Photo {index + 1} of {images.length}</p>
-              {last > 0 && <button type="button" aria-label="Next full photo" onClick={() => move(1)} disabled={index === last} className={arrowClass}><ChevronRight aria-hidden="true" className="size-5" /></button>}
-            </div>
-          </DialogContent>
-        </Dialog>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded text-brand underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <Maximize2 aria-hidden="true" className="size-3.5" /> Fullscreen
+        </button>
       </div>
+      <PhotoLightbox
+        open={open}
+        initialIndex={index}
+        onOpenChange={setOpen}
+        title={caption}
+        unoptimized
+        photos={images.map((src, i) => ({
+          src,
+          alt: `${caption}, photo ${i + 1}`,
+          caption,
+        }))}
+      />
     </div>
   );
 }

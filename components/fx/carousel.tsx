@@ -1,15 +1,17 @@
 "use client";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Maximize2 } from "lucide-react";
+import { PhotoLightbox } from "@/components/ui/photo-lightbox";
 import { cn } from "@/lib/utils";
 
 export type Slide = { src: string; alt?: string; caption?: string };
 
-/** Swipeable photo carousel: native scroll-snap (touch swipe), drag with a mouse, arrows, dots and keys. */
-export function Carousel({ slides, className, aspect = "aspect-[16/10]", priority }: { slides: Slide[]; className?: string; aspect?: string; priority?: boolean }) {
+/** Swipeable photo carousel: native scroll-snap (touch swipe), drag with a mouse, arrows, dots, keys, and fullscreen lightbox. */
+export function Carousel({ slides, className, aspect = "aspect-[16/10]", priority, lightboxTitle }: { slides: Slide[]; className?: string; aspect?: string; priority?: boolean; lightboxTitle?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const drag = useRef<{ x: number; left: number } | null>(null);
 
   const go = useCallback((n: number) => {
@@ -46,6 +48,16 @@ export function Carousel({ slides, className, aspect = "aspect-[16/10]", priorit
           </figure>
         ))}
       </div>
+      <button
+        type="button"
+        onClick={() => setLightboxIndex(i)}
+        aria-label="Open photo fullscreen"
+        title="View fullscreen"
+        className="absolute top-3 left-3 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-bold text-white backdrop-blur transition hover:bg-black/80"
+      >
+        <Maximize2 className="size-3.5" />
+        <span className="hidden sm:inline">Fullscreen</span>
+      </button>
       {slides.length > 1 && (
         <>
           <button type="button" aria-label="Previous photo" onClick={() => go(i - 1)} className="liquid absolute top-1/2 left-3 hidden size-11 -translate-y-1/2 place-items-center rounded-full text-ink opacity-0 transition group-hover/c:opacity-100 focus-visible:opacity-100 sm:grid"><ArrowLeft className="size-5" /></button>
@@ -58,6 +70,19 @@ export function Carousel({ slides, className, aspect = "aspect-[16/10]", priorit
           </div>
         </>
       )}
+      <PhotoLightbox
+        open={lightboxIndex !== null}
+        initialIndex={lightboxIndex ?? 0}
+        onOpenChange={(open) => {
+          if (!open) setLightboxIndex(null);
+        }}
+        title={lightboxTitle || "Route photos"}
+        photos={slides.map((s, idx) => ({
+          src: s.src,
+          alt: s.alt || `Photo ${idx + 1}`,
+          caption: s.caption,
+        }))}
+      />
     </div>
   );
 }
