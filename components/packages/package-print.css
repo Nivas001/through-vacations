@@ -1,0 +1,1357 @@
+/* ==========================================================================
+   Through Vacations — Print & PDF Holiday Dossier Stylesheet
+   Page geometry (@page / @page :first) is injected per-package by
+   PackagePrintBrochure so invoice/admin prints stay completely untouched.
+   Uses Inter for all paragraph/body copy, Bricolage Grotesque for display
+   headings, DM Serif Display for editorial accents, Archivo Italic for the
+   brand wordmark, and JetBrains Mono for aviation/tariff metadata.
+   ========================================================================== */
+
+.tv-print-brochure {
+  display: none;
+}
+
+@media print {
+  /* Reset screen dark/christmas theme artifacts so paper always prints crisp */
+  html:has(.tv-print-brochure),
+  body:has(.tv-print-brochure) {
+    background: #ffffff !important;
+    color: #070b24 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body:has(.tv-print-brochure) main#main {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  [data-sonner-toaster],
+  .scroll-progress {
+    display: none !important;
+  }
+
+  .tv-print-brochure {
+    display: block !important;
+    width: 100%;
+    background: #ffffff;
+    color: #070b24;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-size: 9pt;
+    line-height: 1.5;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Guarantee ScrollFX or screen animations never hide print content */
+  .tv-print-brochure [data-srw],
+  .tv-print-brochure h1,
+  .tv-print-brochure h2,
+  .tv-print-brochure h3 {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+    animation: none !important;
+  }
+
+  .tv-print-brochure *,
+  .tv-print-brochure *::before,
+  .tv-print-brochure *::after {
+    box-sizing: border-box;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Destination Print Themes (always anchored by Through Vacations Royal Blue brand) */
+  .tv-print-brochure[data-print-theme="royal"] {
+    --pb-accent: #1e4be6;
+    --pb-accent-deep: #0c2370;
+    --pb-tint: #f1f4fe;
+    --pb-tint-strong: #e3eafe;
+    --pb-border: #d5ddf5;
+  }
+
+  .tv-print-brochure[data-print-theme="ocean"] {
+    --pb-accent: #0b5d8a;
+    --pb-accent-deep: #073652;
+    --pb-tint: #eef7fc;
+    --pb-tint-strong: #dcedf8;
+    --pb-border: #c9e2f2;
+  }
+
+  .tv-print-brochure[data-print-theme="alpine"] {
+    --pb-accent: #146356;
+    --pb-accent-deep: #0b3b33;
+    --pb-tint: #edf8f5;
+    --pb-tint-strong: #d8f0ea;
+    --pb-border: #c5e3da;
+  }
+
+  .tv-print-brochure[data-print-theme="heritage"] {
+    --pb-accent: #9a4e10;
+    --pb-accent-deep: #5c2c06;
+    --pb-tint: #fdf6ee;
+    --pb-tint-strong: #fae9d4;
+    --pb-border: #ecd4b7;
+  }
+
+  /* Typography Helpers */
+  .tv-pb-display {
+    font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.026em;
+  }
+
+  .tv-pb-body {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .tv-pb-serif {
+    font-family: var(--font-editorial), Georgia, ui-serif, serif;
+  }
+
+  .tv-pb-mono {
+    font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tv-pb-logo-word {
+    font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  /* ========================================================================
+     PAGE 1 — FULL-BLEED BRANDED COVER SHEET (STRICT 210mm x 296.5mm)
+     ======================================================================== */
+  .tv-pb-cover {
+    width: 210mm;
+    height: 296.5mm;
+    max-height: 296.5mm;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  /* Top Royal Blue Brand Masthead */
+  .tv-pb-masthead {
+    background: linear-gradient(110deg, #1e4be6 0%, #163bc2 68%, #0f2a8f 100%);
+    color: #ffffff;
+    padding: 5.2mm 13mm;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8mm;
+    border-bottom: 1.2mm solid #ffd23f;
+    flex-shrink: 0;
+  }
+
+  .tv-pb-brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 3.5mm;
+  }
+
+  .tv-pb-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.6mm;
+    padding: 1.6mm 3.4mm 1.6mm 2.4mm;
+    border-radius: 2.4mm;
+    background: rgba(255, 255, 255, 0.13);
+    border: 0.35mm solid rgba(255, 255, 255, 0.28);
+  }
+
+  .tv-pb-brand-sep {
+    width: 0.35mm;
+    height: 8.2mm;
+    background: rgba(255, 255, 255, 0.65);
+  }
+
+  .tv-pb-brand-words {
+    display: flex;
+    flex-direction: column;
+    line-height: 0.96;
+    font-size: 11.5pt;
+    color: #ffffff;
+  }
+
+  .tv-pb-brand-tagline {
+    border-left: 0.3mm solid rgba(255, 255, 255, 0.3);
+    padding-left: 3.5mm;
+  }
+
+  .tv-pb-brand-tagline-main {
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 9pt;
+    font-weight: 700;
+    color: #ffd23f;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
+  .tv-pb-brand-tagline-sub {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.4pt;
+    color: rgba(255, 255, 255, 0.85);
+    margin-top: 0.6mm;
+  }
+
+  .tv-pb-masthead-contact {
+    text-align: right;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.8pt;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .tv-pb-masthead-phone {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 8.8pt;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.02em;
+  }
+
+  /* Cover Inner Canvas */
+  .tv-pb-cover-inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 6mm 13mm 4.5mm;
+    min-height: 0;
+  }
+
+  /* Hero Photo Showcase — Strictly clamped height using absolute-fill images */
+  .tv-pb-hero-grid {
+    display: grid;
+    grid-template-columns: 1.92fr 1fr;
+    grid-template-rows: 79mm;
+    gap: 2.5mm;
+    height: 79mm;
+    max-height: 79mm;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .tv-pb-hero-grid[data-single="true"] {
+    grid-template-columns: 1fr;
+  }
+
+  .tv-pb-hero-main {
+    position: relative;
+    height: 79mm;
+    min-height: 0;
+    border-radius: 3.5mm;
+    overflow: hidden;
+    background: var(--pb-tint);
+    border: 0.3mm solid var(--pb-border);
+  }
+
+  .tv-pb-hero-side {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2.5mm;
+    height: 79mm;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .tv-pb-hero-side[data-count="1"] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .tv-pb-hero-sub {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-radius: 3mm;
+    overflow: hidden;
+    background: var(--pb-tint);
+    border: 0.3mm solid var(--pb-border);
+  }
+
+  .tv-pb-cover-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .tv-pb-hero-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      180deg,
+      rgba(7, 11, 36, 0.28) 0%,
+      rgba(7, 11, 36, 0) 35%,
+      rgba(7, 11, 36, 0) 62%,
+      rgba(7, 11, 36, 0.64) 100%
+    );
+  }
+
+  .tv-pb-hero-top-pills {
+    position: absolute;
+    z-index: 2;
+    top: 3mm;
+    left: 3.2mm;
+    display: flex;
+    gap: 1.8mm;
+  }
+
+  .tv-pb-pill-dark {
+    background: rgba(7, 11, 36, 0.84);
+    color: #ffffff;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 6.8pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1.1mm 2.6mm;
+    border-radius: 999px;
+  }
+
+  .tv-pb-pill-sun {
+    background: #ffd23f;
+    color: #070b24;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 6.8pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1.1mm 2.6mm;
+    border-radius: 999px;
+  }
+
+  .tv-pb-hero-bottom-caption {
+    position: absolute;
+    z-index: 2;
+    left: 3.5mm;
+    right: 3.5mm;
+    bottom: 3mm;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #ffffff;
+  }
+
+  .tv-pb-hero-location {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.2pt;
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  }
+
+  .tv-pb-hero-iata {
+    background: rgba(255, 255, 255, 0.94);
+    color: #070b24;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 7pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 0.9mm 2.4mm;
+    border-radius: 1.6mm;
+  }
+
+  /* Title + Boarding-Pass Tariff Header */
+  .tv-pb-title-row {
+    margin-top: 5.5mm;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 63mm;
+    gap: 6mm;
+    align-items: start;
+    flex-shrink: 0;
+  }
+
+  .tv-pb-venue-kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.8mm;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8pt;
+    font-weight: 600;
+    color: var(--pb-accent);
+  }
+
+  .tv-pb-venue-dot {
+    width: 1.2mm;
+    height: 1.2mm;
+    border-radius: 999px;
+    background: var(--pb-accent);
+    display: inline-block;
+  }
+
+  .tv-pb-title {
+    margin: 1.5mm 0 0;
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 24.5pt;
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: #070b24;
+  }
+
+  .tv-pb-title[data-long="true"] {
+    font-size: 20pt;
+    line-height: 1.06;
+  }
+
+  .tv-pb-tagline {
+    margin: 2mm 0 0;
+    font-family: var(--font-editorial), Georgia, ui-serif, serif;
+    font-style: italic;
+    font-size: 11.8pt;
+    line-height: 1.28;
+    color: #3b4463;
+  }
+
+  .tv-pb-style-row {
+    margin-top: 2.8mm;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5mm;
+  }
+
+  .tv-pb-style-chip {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.4pt;
+    font-weight: 600;
+    color: var(--pb-accent-deep);
+    background: var(--pb-tint);
+    border: 0.28mm solid var(--pb-border);
+    border-radius: 999px;
+    padding: 0.65mm 2.4mm;
+  }
+
+  .tv-pb-rating-chip {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.4pt;
+    font-weight: 700;
+    color: #7c4a03;
+    background: #fff7db;
+    border: 0.28mm solid #f3d27a;
+    border-radius: 999px;
+    padding: 0.65mm 2.5mm;
+  }
+
+  /* Boarding-Pass Tariff Ticket on Cover */
+  .tv-pb-ticket {
+    border-radius: 3.2mm;
+    overflow: hidden;
+    border: 0.35mm solid #070b24;
+    background: #ffffff;
+  }
+
+  .tv-pb-ticket-head {
+    background: #070b24;
+    color: #ffffff;
+    padding: 2mm 3.4mm;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2mm;
+  }
+
+  .tv-pb-ticket-head-label {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 6.6pt;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #ffd23f;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tv-pb-ticket-head-dur {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 6.7pt;
+    font-weight: 700;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .tv-pb-ticket-body {
+    background: #ffd23f;
+    color: #070b24;
+    padding: 2.8mm 3.4mm 2.5mm;
+  }
+
+  .tv-pb-ticket-price {
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 20pt;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+
+  .tv-pb-ticket-price-quote {
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 14.5pt;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .tv-pb-ticket-per {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.5pt;
+    font-weight: 600;
+    color: #1f2937;
+    margin-top: 1mm;
+    line-height: 1.32;
+  }
+
+  .tv-pb-ticket-foot {
+    border-top: 0.4mm dashed rgba(7, 11, 36, 0.35);
+    background: #fff9e0;
+    padding: 1.5mm 3.4mm;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 6.8pt;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  /* Venue & Trip Essentials 3x2 Specification Grid */
+  .tv-pb-venue-section {
+    margin-top: 5mm;
+    flex-shrink: 0;
+  }
+
+  .tv-pb-micro-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2mm;
+  }
+
+  .tv-pb-micro-heading-text {
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 9.5pt;
+    font-weight: 800;
+    color: #070b24;
+    letter-spacing: -0.01em;
+  }
+
+  .tv-pb-micro-heading-line {
+    flex: 1;
+    height: 0.3mm;
+    background: var(--pb-border);
+    margin-left: 3mm;
+  }
+
+  .tv-pb-spec-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 0.3mm solid var(--pb-border);
+    border-radius: 2.8mm;
+    overflow: hidden;
+    background: var(--pb-border);
+    gap: 0.3mm;
+  }
+
+  .tv-pb-spec-cell {
+    background: #ffffff;
+    padding: 2.5mm 3.1mm;
+  }
+
+  .tv-pb-spec-cell:nth-child(-n + 3) {
+    background: var(--pb-tint);
+  }
+
+  .tv-pb-spec-label {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.2pt;
+    font-weight: 700;
+    color: var(--pb-accent);
+    line-height: 1.2;
+  }
+
+  .tv-pb-spec-value {
+    margin-top: 0.8mm;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.2pt;
+    font-weight: 600;
+    color: #070b24;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Cover Summary & Key Highlights */
+  .tv-pb-cover-overview {
+    margin-top: 4.8mm;
+    flex-shrink: 0;
+  }
+
+  .tv-pb-summary-para {
+    margin: 0;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 9pt;
+    line-height: 1.54;
+    color: #29324b;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .tv-pb-highlights-grid {
+    margin-top: 3mm;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.8mm 5mm;
+    list-style: none;
+    padding: 0;
+  }
+
+  .tv-pb-highlight-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 2mm;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.3pt;
+    line-height: 1.4;
+    color: #1e293b;
+  }
+
+  .tv-pb-check-dot {
+    width: 3.5mm;
+    height: 3.5mm;
+    border-radius: 999px;
+    background: var(--pb-tint-strong);
+    color: var(--pb-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 6.4pt;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 0.3mm;
+  }
+
+  /* Cover Bottom Contact & QR Strip */
+  .tv-pb-cover-footer {
+    margin-top: auto;
+    padding: 3.4mm 13mm;
+    background: #f5f7fc;
+    border-top: 0.4mm solid #d5ddf5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6mm;
+    flex-shrink: 0;
+  }
+
+  .tv-pb-cover-footer-org {
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 9pt;
+    font-weight: 800;
+    color: #070b24;
+  }
+
+  .tv-pb-cover-footer-meta {
+    margin-top: 0.7mm;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.4pt;
+    line-height: 1.42;
+    color: #475569;
+  }
+
+  .tv-pb-cover-qr {
+    display: flex;
+    align-items: center;
+    gap: 2.6mm;
+    flex-shrink: 0;
+  }
+
+  .tv-pb-cover-qr-caption {
+    text-align: right;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.1pt;
+    line-height: 1.35;
+    color: #334155;
+  }
+
+  .tv-pb-cover-qr-url {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 6.7pt;
+    font-weight: 700;
+    color: #1e4be6;
+  }
+
+  /* ========================================================================
+     PAGE 2 ONWARD — STRUCTURED EDITORIAL DETAILS
+     ======================================================================== */
+  .tv-pb-body-pages {
+    width: 100%;
+  }
+
+  .tv-pb-section {
+    margin-bottom: 5.2mm;
+  }
+
+  .tv-pb-section:last-child {
+    margin-bottom: 0;
+  }
+
+  .tv-pb-sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4mm;
+    padding-bottom: 1.9mm;
+    border-bottom: 0.55mm solid var(--pb-accent);
+    margin-bottom: 3.4mm;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .tv-pb-sec-head-left {
+    display: flex;
+    align-items: baseline;
+    gap: 2.4mm;
+  }
+
+  .tv-pb-sec-num {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 8.2pt;
+    font-weight: 800;
+    color: var(--pb-accent);
+  }
+
+  .tv-pb-sec-title {
+    margin: 0;
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 13.8pt;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.024em;
+    color: #070b24;
+  }
+
+  .tv-pb-sec-sub {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8pt;
+    font-weight: 600;
+    color: #4a5568;
+    text-align: right;
+  }
+
+  /* Rate Comparison Table */
+  .tv-pb-card-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tv-pb-matrix-wrap {
+    border: 0.35mm solid var(--pb-border);
+    border-radius: 2.8mm;
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .tv-pb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.3pt;
+  }
+
+  .tv-pb-table th {
+    background: var(--pb-tint);
+    color: var(--pb-accent-deep);
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 7pt;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2.2mm 2mm;
+    border-bottom: 0.35mm solid var(--pb-border);
+    text-align: center;
+  }
+
+  .tv-pb-table th:first-child {
+    text-align: left;
+    padding-left: 3.2mm;
+  }
+
+  .tv-pb-table td {
+    padding: 2.2mm 2mm;
+    border-bottom: 0.25mm solid #e5ebf6;
+    text-align: center;
+    vertical-align: middle;
+    color: #0f172a;
+  }
+
+  .tv-pb-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .tv-pb-table td:first-child {
+    text-align: left;
+    padding-left: 3.2mm;
+    font-weight: 700;
+    color: #070b24;
+    background: #fafbfe;
+    width: 31%;
+  }
+
+  .tv-pb-table-mode-sub {
+    display: block;
+    font-size: 7pt;
+    font-weight: 500;
+    color: #5b647d;
+    margin-top: 0.35mm;
+    line-height: 1.28;
+  }
+
+  .tv-pb-table-price {
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 9.6pt;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    display: block;
+    line-height: 1.1;
+  }
+
+  .tv-pb-table-unit {
+    font-size: 6.7pt;
+    font-weight: 500;
+    color: #5b647d;
+    display: block;
+    margin-top: 0.35mm;
+  }
+
+  .tv-pb-table td[data-selected="true"] {
+    background: #1e4be6;
+    color: #ffffff;
+  }
+
+  .tv-pb-table td[data-selected="true"] .tv-pb-table-unit {
+    color: #ffd23f;
+    font-weight: 700;
+  }
+
+  .tv-pb-matrix-note {
+    margin: 2mm 0 0;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.9pt;
+    line-height: 1.46;
+    color: #475569;
+  }
+
+  /* Single-Mode Duration Cards / Quote-Only Banner */
+  .tv-pb-single-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(48mm, 1fr));
+    gap: 2.8mm;
+  }
+
+  .tv-pb-plan-box {
+    border: 0.35mm solid var(--pb-border);
+    border-radius: 2.6mm;
+    padding: 2.8mm 3.4mm;
+    background: #ffffff;
+  }
+
+  .tv-pb-plan-box[data-selected="true"] {
+    border-color: #1e4be6;
+    background: #f1f4fe;
+  }
+
+  .tv-pb-quote-banner {
+    border: 0.35mm solid var(--pb-border);
+    border-left: 1.2mm solid #1e4be6;
+    border-radius: 2.6mm;
+    padding: 3mm 4mm;
+    background: var(--pb-tint);
+  }
+
+  /* Destination Signature ("Only in ...") */
+  .tv-pb-signature-card {
+    border: 0.35mm solid var(--pb-border);
+    border-radius: 3mm;
+    padding: 3.4mm 4mm;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tv-pb-sig-lead {
+    margin: 0 0 2.8mm;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.6pt;
+    line-height: 1.5;
+    color: #334155;
+  }
+
+  .tv-pb-sig-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.4mm;
+  }
+
+  .tv-pb-sig-grid[data-cols="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tv-pb-sig-tile {
+    border: 0.28mm solid var(--pb-border);
+    border-radius: 2.2mm;
+    padding: 2.2mm 2.6mm;
+    background: var(--pb-tint);
+  }
+
+  .tv-pb-sig-tile-title {
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 8.6pt;
+    font-weight: 800;
+    color: #070b24;
+    line-height: 1.2;
+  }
+
+  .tv-pb-sig-tile-meta {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 6.7pt;
+    font-weight: 700;
+    color: var(--pb-accent);
+    margin-top: 0.5mm;
+  }
+
+  .tv-pb-sig-tile-text {
+    margin: 0.9mm 0 0;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.8pt;
+    line-height: 1.4;
+    color: #334155;
+  }
+
+  .tv-pb-flavours-row {
+    margin-top: 2.6mm;
+    padding-top: 2.4mm;
+    border-top: 0.25mm solid var(--pb-border);
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 3.8mm;
+    align-items: start;
+  }
+
+  .tv-pb-insider-box {
+    border-left: 0.9mm solid #ffd23f;
+    background: #fffbeb;
+    border-radius: 0 2mm 2mm 0;
+    padding: 2mm 2.8mm;
+  }
+
+  /* Day-by-Day Itinerary Cards (NEVER split mid-day!) */
+  .tv-pb-day-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2.8mm;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .tv-pb-day-card {
+    display: grid;
+    grid-template-columns: 26mm minmax(0, 1fr);
+    border: 0.32mm solid #dce3f2;
+    border-radius: 2.6mm;
+    overflow: hidden;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tv-pb-day-rail {
+    background: var(--pb-tint);
+    border-right: 0.3mm solid var(--pb-border);
+    padding: 2.8mm 2.6mm;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6mm;
+  }
+
+  .tv-pb-day-badge {
+    display: inline-block;
+    align-self: flex-start;
+    background: var(--pb-accent);
+    color: #ffffff;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 7.4pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 0.9mm 2.2mm;
+    border-radius: 1.4mm;
+  }
+
+  .tv-pb-day-tag {
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7pt;
+    font-weight: 700;
+    color: var(--pb-accent-deep);
+    line-height: 1.28;
+  }
+
+  .tv-pb-day-overnight {
+    margin-top: auto;
+    padding-top: 1.4mm;
+    border-top: 0.25mm dashed var(--pb-border);
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.1pt;
+    line-height: 1.32;
+    color: #334155;
+  }
+
+  .tv-pb-day-overnight strong {
+    display: block;
+    font-size: 6.5pt;
+    color: var(--pb-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+  }
+
+  .tv-pb-day-body {
+    padding: 2.8mm 3.8mm;
+  }
+
+  .tv-pb-day-title {
+    margin: 0;
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 10.6pt;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #070b24;
+  }
+
+  .tv-pb-day-stops {
+    margin-top: 1.2mm;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8mm 1.6mm;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.6pt;
+    font-weight: 600;
+    color: var(--pb-accent);
+  }
+
+  .tv-pb-stop-arrow {
+    color: #94a3b8;
+    font-weight: 400;
+  }
+
+  .tv-pb-day-bullets {
+    margin: 1.8mm 0 0;
+    padding-left: 4.2mm;
+    list-style-type: disc !important;
+    list-style-position: outside;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.5pt;
+    line-height: 1.48;
+    color: #29324b;
+  }
+
+  .tv-pb-day-bullets li {
+    margin-bottom: 0.8mm;
+  }
+
+  .tv-pb-day-bullets li::marker {
+    color: var(--pb-accent);
+  }
+
+  .tv-pb-day-bullets li:last-child {
+    margin-bottom: 0;
+  }
+
+  .tv-pb-day-desc {
+    margin: 1.8mm 0 0;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.6pt;
+    line-height: 1.52;
+    color: #29324b;
+  }
+
+  .tv-pb-day-tip {
+    margin-top: 1.8mm;
+    padding: 1.6mm 2.6mm;
+    border-left: 0.8mm solid #ffd23f;
+    background: #fffbeb;
+    border-radius: 0 1.6mm 1.6mm 0;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.9pt;
+    line-height: 1.44;
+    color: #3f3615;
+  }
+
+  .tv-pb-day-alt-option {
+    margin-top: 1.8mm;
+    padding-top: 1.6mm;
+    border-top: 0.25mm dashed #cbd5e1;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 7.8pt;
+    line-height: 1.42;
+    color: #475569;
+  }
+
+  /* Inclusions & Exclusions Side-by-Side */
+  .tv-pb-incexc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.6mm;
+    align-items: start;
+  }
+
+  .tv-pb-box {
+    border: 0.32mm solid #dce3f2;
+    border-radius: 2.6mm;
+    overflow: hidden;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tv-pb-box-head {
+    padding: 2.1mm 3.2mm;
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 9.4pt;
+    font-weight: 800;
+    border-bottom: 0.3mm solid #dce3f2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tv-pb-box-head[data-kind="inc"] {
+    background: #ecf8f2;
+    color: #0e5a3d;
+    border-bottom-color: #c5e8d6;
+  }
+
+  .tv-pb-box-head[data-kind="exc"] {
+    background: #f8fafc;
+    color: #334155;
+    border-bottom-color: #e2e8f0;
+  }
+
+  .tv-pb-box-list {
+    list-style: none;
+    margin: 0;
+    padding: 2.5mm 3.2mm;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5mm;
+  }
+
+  .tv-pb-box-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.8mm;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.2pt;
+    line-height: 1.44;
+    color: #1e293b;
+  }
+
+  .tv-pb-mark-inc {
+    color: #0e7a4f;
+    font-weight: 800;
+    flex-shrink: 0;
+    width: 3mm;
+  }
+
+  .tv-pb-mark-exc {
+    color: #94a3b8;
+    font-weight: 800;
+    flex-shrink: 0;
+    width: 3mm;
+  }
+
+  /* Optional Sightseeing & Couples Cards */
+  .tv-pb-two-col-cards {
+    margin-top: 3mm;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.6mm;
+  }
+
+  .tv-pb-soft-card {
+    border: 0.3mm solid var(--pb-border);
+    border-radius: 2.4mm;
+    padding: 2.4mm 3.2mm;
+    background: var(--pb-tint);
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tv-pb-soft-card-title {
+    margin: 0;
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 8.8pt;
+    font-weight: 800;
+    color: #070b24;
+  }
+
+  .tv-pb-soft-card-body {
+    margin: 0.9mm 0 0;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8pt;
+    line-height: 1.44;
+    color: #334155;
+  }
+
+  /* Notes, Paperwork & Terms */
+  .tv-pb-notes-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2.6mm;
+  }
+
+  .tv-pb-note-panel {
+    border: 0.3mm solid #dce3f2;
+    border-radius: 2.6mm;
+    padding: 2.6mm 3.5mm;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tv-pb-note-panel-title {
+    margin: 0 0 1.4mm;
+    font-family: var(--font-bricolage), ui-sans-serif, sans-serif;
+    font-size: 9.2pt;
+    font-weight: 800;
+    color: #070b24;
+  }
+
+  .tv-pb-ul {
+    margin: 0;
+    padding-left: 4.4mm;
+    list-style-type: disc !important;
+    list-style-position: outside;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.1pt;
+    line-height: 1.46;
+    color: #334155;
+  }
+
+  .tv-pb-ol {
+    margin: 0;
+    padding-left: 4.8mm;
+    list-style-type: decimal !important;
+    list-style-position: outside;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.1pt;
+    line-height: 1.46;
+    color: #334155;
+  }
+
+  .tv-pb-ul li,
+  .tv-pb-ol li {
+    margin-bottom: 0.8mm;
+  }
+
+  .tv-pb-ul li::marker,
+  .tv-pb-ol li::marker {
+    color: var(--pb-accent);
+    font-weight: 700;
+  }
+
+  .tv-pb-ul li:last-child,
+  .tv-pb-ol li:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Reviews */
+  .tv-pb-reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.8mm;
+  }
+
+  .tv-pb-reviews-grid[data-single="true"] {
+    grid-template-columns: 1fr;
+  }
+
+  .tv-pb-review-card {
+    border: 0.3mm solid #dce3f2;
+    border-radius: 2.6mm;
+    padding: 2.6mm 3.4mm;
+    background: #fafbfe;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tv-pb-review-quote {
+    margin: 1.2mm 0 0;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8.1pt;
+    line-height: 1.46;
+    color: #29324b;
+  }
+
+  /* Closing Concierge Booking Card */
+  .tv-pb-closing-card {
+    margin-top: 4mm;
+    border: 0.45mm solid #1e4be6;
+    border-radius: 3mm;
+    overflow: hidden;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tv-pb-closing-band {
+    background: linear-gradient(110deg, #1e4be6 0%, #1232a8 100%);
+    color: #ffffff;
+    padding: 2.4mm 4mm;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tv-pb-closing-body {
+    padding: 3mm 4mm;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr auto;
+    gap: 4.5mm;
+    align-items: center;
+  }
+
+  .tv-pb-closing-label {
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
+    font-size: 6.7pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1e4be6;
+  }
+
+  .tv-pb-closing-text {
+    margin: 0.9mm 0 0;
+    font-family: var(--font-inter), "Inter", ui-sans-serif, sans-serif;
+    font-size: 8pt;
+    line-height: 1.45;
+    color: #334155;
+  }
+}

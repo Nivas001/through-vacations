@@ -1,17 +1,16 @@
 "use client";
 import Image from "@/components/ui/loading-image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowUpRight, ChevronRight, Clock, Compass, Heart, Images, MapPin, Maximize2, Moon, Sparkles,
-  Sun, Sunrise, Sunset, Users, X,
+  ArrowDown, ArrowUpRight, ChevronRight, Clock, Compass, Heart, Images, MapPin, Maximize2, Moon, Sparkles,
+  Star, Sun, Sunrise, Sunset, Users, X,
 } from "lucide-react";
 import { PhotoLightbox, dedupePhotoUrls } from "@/components/ui/photo-lightbox";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { ItineraryExplorer } from "@/components/packages/itinerary-explorer";
 import { DestinationSignatureShowcase } from "@/components/packages/destination-signature";
-import { PackageOverview, PackagePlanPicker, TieredPackageExplorer, type ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
-import { CustomInquiryCard } from "@/components/packages/custom-inquiry-card";
+import { PackageOverview, TieredPackageExplorer, type ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
 import { getRomance } from "@/lib/mock/romance";
 import { useHydrated } from "@/lib/data/store";
 import { usePageTitle } from "@/lib/use-page-title";
@@ -26,6 +25,9 @@ import { SectionHeading } from "@/components/brand/section-heading";
 import { LinkButton } from "@/components/brand/link-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DepartureList } from "@/components/departures/departures";
+import { PackageReviews } from "@/components/packages/package-reviews";
+import { PackagePrintBrochure } from "@/components/packages/package-print-brochure";
+import { DEFAULT_TESTIMONIALS, matchTestimonialsForPackage, type TestimonialItem } from "@/lib/data/testimonials";
 import { monthName } from "@/lib/site";
 import "./package-detail.css";
 
@@ -33,7 +35,48 @@ const packageColumns = "mx-auto grid max-w-7xl gap-4 px-4 sm:gap-6 sm:px-6 lg:gr
 const galleryImage = "object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105";
 const galleryButton = "group relative isolate overflow-hidden bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-export function PackageView({ slug, initial }: { slug: string; initial: TravelPackage | null }) {
+async function triggerBrochurePrint(coverUrls: string[], printTitle: string) {
+  await Promise.race([
+    Promise.all(
+      coverUrls.map(
+        (src) =>
+          new Promise<void>((resolve) => {
+            const img = new window.Image();
+            img.onload = () => {
+              if (typeof img.decode === "function") {
+                img.decode().then(() => resolve(), () => resolve());
+              } else {
+                resolve();
+              }
+            };
+            img.onerror = () => resolve();
+            img.src = src;
+          }),
+      ),
+    ),
+    new Promise<void>((resolve) => setTimeout(resolve, 900)),
+  ]);
+
+  const prevTitle = document.title;
+  document.title = printTitle;
+  const restoreTitle = () => {
+    document.title = prevTitle;
+    window.removeEventListener("afterprint", restoreTitle);
+  };
+  window.addEventListener("afterprint", restoreTitle);
+  window.print();
+  setTimeout(restoreTitle, 1500);
+}
+
+export function PackageView({
+  slug,
+  initial,
+  initialReviews,
+}: {
+  slug: string;
+  initial: TravelPackage | null;
+  initialReviews?: TestimonialItem[];
+}) {
   const pkg = useLivePackage(slug, initial);
   const all = useLivePackages();
   const hydrated = useHydrated();
@@ -41,6 +84,32 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
   const [selectedPlanIndex, setSelectedPlanIndex] = useState<number>(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string>("mahabalipuram");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [allReviews, setAllReviews] = useState<TestimonialItem[]>(initialReviews ?? DEFAULT_TESTIMONIALS);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/services?kind=testimonials", { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { testimonials?: TestimonialItem[] } | null) => {
+        if (!controller.signal.aborted && d?.testimonials && d.testimonials.length > 0) {
+          setAllReviews(d.testimonials);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  const packageReviews = useMemo(
+    () => (pkg ? matchTestimonialsForPackage(allReviews, pkg) : []),
+    [allReviews, pkg],
+  );
+  const avgRating = useMemo(
+    () =>
+      packageReviews.length
+        ? (packageReviews.reduce((sum, r) => sum + r.rating, 0) / packageReviews.length).toFixed(1)
+        : null,
+    [packageReviews],
+  );
 
   usePageTitle(pkg ? `${pkg.destination}: ${pkg.tagline || pkg.title}` : null);
   if (!pkg) return hydrated || initial ? <Unavailable /> : <Loading />;
@@ -70,8 +139,17 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
         }
       : undefined;
 
+  function handlePrintBrochure() {
+    if (!pkg) return;
+    const durTag = (activePlan?.durationLabel ?? pkg.durationLabel ?? "").replace(/\//g, "-");
+    const modeTag = activeMode ? ` - ${activeMode.shortLabel}` : "";
+    const printTitle = `${pkg.title}${modeTag}${durTag ? ` (${durTag})` : ""} - Through Vacations`;
+    void triggerBrochurePrint(photos.slice(0, 3), printTitle);
+  }
+
   return (
     <>
+      <div className="print:hidden">
       <header className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 sm:pt-7">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
@@ -89,12 +167,35 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
             <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
             <span aria-current="page" className="font-medium text-foreground">{pkg.destination}</span>
           </nav>
-          <ShareActions slug={pkg.slug} title={pkg.title} />
+          <ShareActions slug={pkg.slug} title={pkg.title} onPrint={handlePrintBrochure} />
         </div>
 
         <div className="mt-3 sm:mt-6">
           <h1 className="font-display text-3xl leading-[1.05] font-extrabold text-balance sm:text-5xl lg:text-6xl">{pkg.title}</h1>
           {pkg.tagline && <p className="mt-1.5 text-sm leading-snug text-muted-foreground sm:mt-2 sm:text-lg lg:text-xl">{pkg.tagline}</p>}
+          {avgRating && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <a
+                href="#reviews"
+                onClick={(e) => {
+                  const target = document.getElementById("reviews");
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3.5 py-1.5 text-xs font-bold text-foreground shadow-2xs transition hover:border-brand/50 hover:text-brand"
+              >
+                <Star aria-hidden="true" className="size-3.5 fill-amber-400 text-amber-400" />
+                <span>{avgRating}</span>
+                <span className="text-muted-foreground">·</span>
+                <span>
+                  {packageReviews.length} {packageReviews.length === 1 ? "traveller review" : "traveller reviews"}
+                </span>
+                <ArrowDown aria-hidden="true" className="size-3 text-muted-foreground" />
+              </a>
+            </div>
+          )}
         </div>
       </header>
 
@@ -187,24 +288,25 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
         </section>
       )}
 
-      <div className={`${packageColumns} mt-5 sm:mt-8 ${activeTier ? "lg:grid-rows-[max-content_1fr]" : "lg:grid-rows-1"}`}>
-        {/* Plan Picker: First on mobile/tablet so visitors pick Mode & Days right away; top of right column on desktop */}
-        {activeTier && (
-          <div className="card-lift order-1 min-w-0 rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6 lg:col-start-2 lg:row-start-1 print:hidden">
-            <PackagePlanPicker
-              modes={modes}
-              mode={activeTier.mode}
-              modeSelectorLabel={pkg.modeSelectorLabel}
-              planSelectorLabel={pkg.planSelectorLabel}
-              planIndex={safePlanIdx}
-              onSelectMode={setSelectedModeId}
-              onSelectPlanIndex={setSelectedPlanIndex}
-            />
-          </div>
-        )}
+      <div className={`${packageColumns} mt-5 sm:mt-8`}>
+        <aside
+          id="book-trip-panel"
+          aria-label="Trip planning and booking"
+          className="min-w-0 scroll-mt-24 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 print:hidden"
+        >
+          <BookingWidget
+            key={pkg.slug}
+            pkg={pkg}
+            modes={modes}
+            activeTier={activeTier}
+            planIndex={safePlanIdx}
+            onSelectMode={setSelectedModeId}
+            onSelectPlanIndex={setSelectedPlanIndex}
+          />
+        </aside>
 
         {/* Main Content Column: Overview, Unique Destination Showcase, Compare Rates, Day-by-Day Route & Details */}
-        <div className="order-2 min-w-0 space-y-6 sm:space-y-8 lg:col-start-1 lg:row-start-1 lg:row-span-2">
+        <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-start-1 lg:row-start-1">
           {activeTier && <PackageOverview mode={activeTier.mode} plan={activeTier.plan} />}
 
           {pkg.destinationSignature && (
@@ -323,25 +425,9 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
           )}
 
           <DepartureList packageSlug={pkg.slug} heading />
-        </div>
 
-        {/* Booking & Customise Panel: Below itinerary on mobile (1-tap anchor from top picker); sticky right column on desktop */}
-        <aside
-          id="book-trip-panel"
-          aria-label="Trip planning and booking"
-          data-lenis-prevent
-          className="card-lift order-3 min-w-0 scroll-mt-24 self-start rounded-2xl border bg-card p-4 sm:rounded-3xl sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-2 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain print:hidden"
-        >
-          <BookingWidget key={`${activeTier?.mode.id ?? pkg.slug}-${activeTier?.plan.tabLabel ?? ""}`} pkg={pkg} activeTier={activeTier} />
-          <CustomInquiryCard
-            destinationTitle={pkg.title}
-            region={pkg.region}
-            modeLabel={activeTier?.mode.label}
-            durationLabel={activeTier?.plan.durationLabel ?? pkg.durationLabel}
-            optionLabel={activeTier?.optionLabel}
-            startingPrice={activeTier?.plan.pricePerPerson ?? pkg.price}
-          />
-        </aside>
+          <PackageReviews reviews={packageReviews} packageTitle={pkg.title} />
+        </div>
       </div>
 
       <RecentlyViewed exclude={pkg.slug} className="mx-auto mt-12 max-w-7xl px-4 sm:mt-16 sm:px-6" />
@@ -374,6 +460,17 @@ export function PackageView({ slug, initial }: { slug: string; initial: TravelPa
           caption: pkg.title,
           subcaption: `${pkg.destination} · ${pkg.durationLabel}`,
         }))}
+      />
+      </div>
+
+      {/* Dedicated A4 Print / PDF Holiday Dossier (shown only when printing) */}
+      <PackagePrintBrochure
+        pkg={pkg}
+        photos={photos}
+        modes={modes}
+        activeTier={activeTier}
+        selectedOptionId={selectedOptionId}
+        packageReviews={packageReviews}
       />
     </>
   );

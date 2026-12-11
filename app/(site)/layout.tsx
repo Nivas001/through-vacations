@@ -74,7 +74,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         </main>
         <Footer />
         <Suspense fallback={null}><ScrollFX /></Suspense>
-        <div className="scroll-progress" aria-hidden />
+        <div className="scroll-progress print:hidden" aria-hidden />
         <ContactFab />
         <FloatingEventBanner />
         <FloatingAchievementBanner />

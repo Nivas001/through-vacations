@@ -84,7 +84,7 @@ export function Header() {
 
   return (
     <>
-      <div className={cn("h-[calc(62px+var(--banner-h,0px))] sm:h-[calc(68px+var(--banner-h,0px))] lg:h-[calc(88px+var(--banner-h,0px))]", aboutHeader && "about-header-spacer")} aria-hidden />
+      <div className={cn("h-[calc(62px+var(--banner-h,0px))] sm:h-[calc(68px+var(--banner-h,0px))] lg:h-[calc(88px+var(--banner-h,0px))] print:hidden", aboutHeader && "about-header-spacer")} aria-hidden />
       <header className={cn("pointer-events-none fixed inset-x-0 top-0 z-40 transition-transform duration-500 ease-out print:hidden", aboutHeader && "about-header")} style={scrolled ? { transform: "translateY(calc(-1 * var(--banner-h, 0px)))" } : undefined}>
         <div className="pointer-events-auto">
           <DeparturesTicker />
