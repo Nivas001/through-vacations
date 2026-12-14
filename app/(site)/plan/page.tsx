@@ -6,7 +6,18 @@ import { BoardingPassCta } from "@/components/home/boarding-pass-cta";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtMap } from "@/components/illustrations";
 
-export const metadata: Metadata = { title: "Plan your trip" };
+import { COMPANY, siteUrl } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Plan Your Custom Trip",
+  description: "Request a personalised domestic or international holiday quote from Through Vacations in Puducherry — tailored stays, flights, and pacing.",
+  alternates: { canonical: `${siteUrl}/plan` },
+  openGraph: {
+    title: `Plan Your Trip | ${COMPANY.brand}`,
+    description: "Get a custom holiday quote tailored to your dates, budget, and travel style from Through Vacations.",
+    url: `${siteUrl}/plan`,
+  },
+};
 
 export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
   const sp = await searchParams;
@@ -23,7 +34,7 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
   const travellers = (Number(one("adults")) || 0) + (Number(one("kids")) || 0) || undefined;
   return (
     <>
-      <PageIntro art={<ArtMap />} eyebrow="Tailor-made" title="Tell us the trip you have in *mind*">
+      <PageIntro compactTitle="Plan your trip" art={<ArtMap />} eyebrow="Tailor-made" title="Tell us the trip you have in *mind*">
         Three short steps. A planner replies with a personal itinerary and price. International enquiries are welcome.
       </PageIntro>
       <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_340px]">

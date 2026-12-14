@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth/auth-form";
 import { AuthPage } from "@/components/auth/auth-page";
 import { getAuthEnv } from "@/lib/auth/server";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  robots: { index: false, follow: false },
+};
 
 async function SignInLoader() {
   const env = await getAuthEnv().catch(() => null);

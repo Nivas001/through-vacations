@@ -202,3 +202,41 @@ export function boardRow(d: Destination): BoardRow {
     trips: d.packages.length, image: p.image, tagline: p.tagline,
   };
 }
+
+/**
+ * Strips heavy detail-only fields (full day-by-day itineraries, exclusions, galleries,
+ * destination signatures, pricing notes) before serializing packages into listing/home RSC props.
+ * Preserves all fields needed by HeroTactilePass, PackageBrowser, cards, map view, and filters.
+ */
+export function slimPackageForListing(p: TravelPackage): TravelPackage {
+  return {
+    ...p,
+    gallery: [],
+    itinerary: p.itinerary.map(() => ({ title: "", description: "" })),
+    highlights: p.highlights.slice(0, 4),
+    inclusions: p.inclusions.slice(0, 3),
+    exclusions: [],
+    modes: p.modes?.map((m) => ({
+      ...m,
+      pickupDrop: "",
+      subtitle: "",
+      idealFor: "",
+      terms: [],
+      plans: m.plans.map((pl) => ({
+        nights: pl.nights,
+        days: pl.days,
+        durationLabel: pl.durationLabel,
+        pricePerPerson: pl.pricePerPerson,
+        minPax: pl.minPax,
+        priceBasis: "",
+        summary: "",
+        itinerary: [],
+        inclusions: [],
+        exclusions: [],
+      })),
+    })),
+    priceNotes: undefined,
+    optionalSightseeing: undefined,
+    destinationSignature: undefined,
+  };
+}

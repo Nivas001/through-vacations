@@ -1,145 +1,243 @@
 "use client";
-import { useRouter } from "next/navigation";
+
 import { useState } from "react";
-import { ArrowUpRight, CalendarDays, MessageCircle, Minus, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight, BedDouble, CalendarDays, Car, ChevronDown, Clock3, Info, MessageCircle,
+  Minus, Plus, SlidersHorizontal, Ticket, UsersRound, type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { LinkButton } from "@/components/brand/link-button";
-import { estimate, isTooSoon } from "@/lib/pricing";
-import { toast } from "sonner";
+import { CustomInquiryCard } from "./custom-inquiry-card";
+import { isTooSoon } from "@/lib/pricing";
 import { formatINR, whatsappLink } from "@/lib/site";
 import { shownPrice } from "@/lib/data/packages";
-import type { TravelPackage, TravellerType } from "@/lib/types";
-import type { ActiveTierSelection } from "@/components/packages/tiered-package-explorer";
+import { useHydrated } from "@/lib/data/store";
+import { indiaDate } from "@/lib/travel/types";
+import type { PackageMode, TravelPackage, TravellerType } from "@/lib/types";
+import type { ActiveTierSelection } from "./tiered-package-explorer";
 import { cn } from "@/lib/utils";
 
 const TRAVELLER_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
+const GROUP_MODES = ["couple", "solo", "family", "friends", "group"];
 
-export function BookingWidget({ pkg, activeTier }: { pkg: TravelPackage; activeTier?: ActiveTierSelection }) {
-  const router = useRouter();
-  const preset = activeTier?.plan.travellerPreset ?? activeTier?.mode.travellerPreset;
-  const [travellerType, setTravellerType] = useState<TravellerType>(
-    preset?.type ?? (pkg.styles.includes("Honeymoon") || pkg.styles.includes("Couples") ? "Couples" : "Family"),
+type BookingProps = {
+  pkg: TravelPackage;
+  modes: PackageMode[];
+  activeTier?: ActiveTierSelection;
+  planIndex: number;
+  onSelectMode: (id: string) => void;
+  onSelectPlanIndex: (index: number) => void;
+};
+
+function PassSelect({ label, icon: Icon, choices, index, onSelect }: {
+  label: string;
+  icon: LucideIcon;
+  choices: string[];
+  index: number;
+  onSelect: (index: number) => void;
+}) {
+  return (
+    <label className="pass-field">
+      {label}
+      <span className="pass-control">
+        <Icon aria-hidden />
+        {choices.length === 1 ? <span>{choices[0]}</span> : (
+          <>
+            <select value={index} aria-label={label} onChange={(e) => onSelect(Number(e.target.value))}>
+              {choices.map((choice, i) => <option key={i} value={i}>{choice}</option>)}
+            </select>
+            <ChevronDown aria-hidden />
+          </>
+        )}
+      </span>
+    </label>
   );
-  const [date, setDate] = useState("");
-  const [adults, setAdults] = useState(preset?.adults ?? 2);
-  const [children, setChildren] = useState(preset?.children ?? 0);
-  const price = activeTier ? activeTier.plan.pricePerPerson : shownPrice(pkg);
-  const total = activeTier ? price! * (adults + children) : estimate(pkg, adults, children);
+}
 
-  function pickType(t: TravellerType) {
-    setTravellerType(t);
-    if (t === "Solo") { setAdults(1); setChildren(0); }
-    else if (t === "Couples") { setAdults(2); setChildren(0); }
-    else if (t === "Family" && adults < 2) { setAdults(2); }
-    else if (t === "Group" && adults < 4) { setAdults(4); }
+export function BookingWidget({ pkg, activeTier, modes, planIndex, onSelectMode, onSelectPlanIndex }: BookingProps) {
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const [date, setDate] = useState("");
+  const [editing, setEditing] = useState(false);
+  const mode = activeTier?.mode;
+  const plan = activeTier?.plan;
+  const minPax = plan?.minPax ?? 1;
+  const preset = plan?.travellerPreset ?? mode?.travellerPreset;
+  const initialType: TravellerType = preset?.type ?? (pkg.styles.includes("Honeymoon") || pkg.styles.includes("Couples") ? "Couples" : "Family");
+  const defaults = { type: initialType, adults: preset?.adults ?? Math.max(2, minPax), children: preset?.children ?? 0 };
+  // An occupancy change from either the pass or the rate matrix sets a new party.
+  // Date and manual counts survive switches between equivalent plans.
+  const presetKey = `${defaults.type}-${defaults.adults}-${defaults.children}-${minPax}`;
+  const [party, setParty] = useState({ ...defaults, presetKey });
+  if (party.presetKey !== presetKey) setParty({ ...defaults, presetKey });
+
+  const { type, adults, children } = party;
+  const count = adults + children;
+  const expired = hydrated && pkg.validUntil && pkg.validUntil < indiaDate();
+  const price = expired ? null : plan?.pricePerPerson ?? shownPrice(pkg);
+  const total = price ? price * count : null;
+  const dateError = date && isTooSoon(date);
+  const groupModes = modes.length > 1 && modes.every((m) => GROUP_MODES.includes(m.vehicleKind));
+  const groupPlan = mode?.plans.some((p) => p.tabLabel);
+  const description = [mode?.shortLabel, plan?.tabLabel, plan?.durationLabel ?? pkg.durationLabel, activeTier?.optionLabel].filter(Boolean).join(" · ");
+  const guests = `${adults} adult${adults === 1 ? "" : "s"}${children ? `, ${children} ${children === 1 ? "child" : "children"}` : ""}`;
+  const modeLabel = pkg.modeSelectorLabel?.replace(/^Choose (.)/, (_, first: string) => first.toUpperCase()) || "Package";
+  const ModeIcon = groupModes ? UsersRound : /hotel|stay/i.test(modeLabel) ? BedDouble : Car;
+
+  function pickType(next: TravellerType) {
+    if (next === "Solo") setParty({ presetKey, type: next, adults: 1, children: 0 });
+    else if (next === "Couples") setParty({ presetKey, type: next, adults: 2, children: 0 });
+    else setParty({ ...party, type: next, adults: Math.max(adults, next === "Group" ? 4 : 2) });
   }
 
   function reserve() {
-    if (date && isTooSoon(date)) return toast.error("Please choose a start date at least 3 days from today");
-    const p = new URLSearchParams({
-      type: travellerType,
-      adults: String(adults),
-      children: String(children),
-    });
-    if (date) p.set("date", date);
+    if (dateError || count < minPax) return;
+    const params = new URLSearchParams({ type, adults: String(adults), children: String(children) });
+    if (date) params.set("date", date);
     if (activeTier) {
-      p.set("mode", activeTier.mode.id);
-      p.set("nights", String(activeTier.plan.nights));
-      if (activeTier.plan.tabLabel) p.set("tier", activeTier.plan.tabLabel);
-      if (activeTier.optionId) p.set("option", activeTier.optionId);
+      params.set("mode", activeTier.mode.id);
+      params.set("nights", String(activeTier.plan.nights));
+      if (activeTier.plan.tabLabel) params.set("tier", activeTier.plan.tabLabel);
+      if (activeTier.optionId) params.set("option", activeTier.optionId);
     }
-    router.push(`/book/${pkg.slug}?${p}`);
+    router.push(`/book/${pkg.slug}?${params}`);
   }
 
   return (
-    <section aria-labelledby="package-booking">
-      <h2 id="package-booking" className="font-display text-2xl leading-tight font-extrabold">Book this trip</h2>
-      {activeTier?.optionLabel && (
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{activeTier.optionLabel}</p>
-      )}
-      {!activeTier && (
-        <>
-          {price ? (
-            <p className="mt-3 tabular-nums">
-              <span className="text-sm font-medium text-muted-foreground">From </span>
-              <span className="font-display text-4xl font-extrabold">{formatINR(price)}</span>
-              <span className="text-sm font-medium text-muted-foreground"> / person</span>
-            </p>
-          ) : (
-            <p className="mt-2 text-lg font-semibold">Quote on request</p>
-          )}
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{pkg.priceNote}</p>
-        </>
-      )}
-
-      {/* Traveller type: Solo / Couples / Family / Group */}
-      <div className="mt-5">
-        <span id="package-traveller-type" className="mb-2 block text-sm font-semibold">
-          Travelling as
+    <section aria-labelledby="package-booking" className="trip-pass">
+      <h2 id="package-booking" className="flex items-center gap-2.5 font-display text-2xl leading-tight font-extrabold">
+        <Ticket aria-hidden className="size-6 -rotate-12 text-[#ffd35c]" /> Your trip pass
+      </h2>
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-2">
+        <span className="font-display text-[2.125rem] leading-tight font-extrabold tabular-nums">
+          {price ? formatINR(price) : "Custom quote"}
         </span>
-        <div className="grid grid-cols-2 gap-1.5 min-[390px]:grid-cols-4" role="group" aria-labelledby="package-traveller-type">
-          {TRAVELLER_TYPES.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={travellerType === t}
-              onClick={() => pickType(t)}
-              className={cn(
-                "min-h-10 rounded-xl border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                travellerType === t ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:border-primary/50",
-              )}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
+        {price && <span className="text-sm text-blue-100">per person</span>}
+        <Popover>
+          <PopoverTrigger aria-label="View package and pricing details" className="ml-auto grid size-10 place-items-center self-center rounded-full text-blue-100 hover:bg-white/10">
+            <Info aria-hidden className="size-4" />
+          </PopoverTrigger>
+          <PopoverContent align="end" data-lenis-prevent className="max-h-[70dvh] max-w-[90vw] overflow-auto p-4">
+            <PopoverTitle>{plan?.upgradeBadge || pkg.title}</PopoverTitle>
+            {mode?.idealFor && <p>{mode.idealFor}</p>}
+            <p>{expired ? "Ask a planner for updated rates." : plan?.priceBasis ?? pkg.priceNote}</p>
+          </PopoverContent>
+        </Popover>
       </div>
 
-      <div className="mt-4 space-y-3">
-        <label className="block">
-          <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
-            <CalendarDays aria-hidden="true" className="size-4 text-brand" /> Preferred start date
-          </span>
+      <PassSelect
+        icon={groupPlan ? UsersRound : Clock3}
+        label={pkg.planSelectorLabel || (groupPlan ? "Traveller group" : "Duration")}
+        choices={mode?.plans.map((p) => p.tabLabel ? `${p.tabLabel} · ${p.durationLabel}` : p.durationLabel.toLowerCase()) ?? [pkg.durationLabel]}
+        index={planIndex}
+        onSelect={onSelectPlanIndex}
+      />
+      {mode && (
+        <PassSelect
+          icon={ModeIcon}
+          label={modeLabel}
+          choices={modes.map((m) => m.shortLabel)}
+          index={modes.indexOf(mode)}
+          onSelect={(i) => onSelectMode(modes[i].id)}
+        />
+      )}
+      {activeTier?.optionLabel && <p className="mt-2 text-sm text-blue-100">{activeTier.optionLabel}</p>}
+
+      <label className="pass-field">
+        Start date
+        <span className="pass-control pass-date">
+          <CalendarDays aria-hidden />
+          {!date && <span aria-hidden>Choose a date</span>}
           <input
             type="date"
+            aria-label="Start date"
             value={date}
+            aria-invalid={!!dateError}
+            aria-describedby={dateError ? "pass-date-error" : undefined}
             onChange={(e) => setDate(e.target.value)}
-            className="h-11 w-full rounded-xl border bg-background px-3 text-sm"
           />
-        </label>
-        <Counter label="Adults" sub="12+ years" value={adults} min={1} max={30} onChange={setAdults} />
-        <Counter label="Children" sub="Under 12" value={children} min={0} max={20} onChange={setChildren} />
+          <ChevronDown aria-hidden />
+        </span>
+      </label>
+      {dateError && <p role="alert" id="pass-date-error" className="mt-1.5 text-sm text-amber-200">Choose a date at least 3 days from today.</p>}
+
+      <div className="pass-field">
+        <span id="pass-travellers">Travellers</span>
+        <Popover open={editing} onOpenChange={setEditing}>
+          <PopoverTrigger className="pass-control" aria-labelledby="pass-travellers pass-party">
+            <UsersRound aria-hidden />
+            <span id="pass-party">{guests} · {type}</span>
+            <ChevronDown aria-hidden />
+          </PopoverTrigger>
+          <PopoverContent data-lenis-prevent className="max-h-[min(80dvh,var(--available-height))] w-[min(21rem,calc(100vw-2rem))] overflow-auto rounded-2xl p-4">
+            <PopoverTitle className="text-base font-bold">Travellers</PopoverTitle>
+            {groupModes || groupPlan ? (
+              <p className="text-muted-foreground">Choose a different group in the trip pass to change your rate.</p>
+            ) : (
+              <div role="group" aria-label="Travelling as" className="grid grid-cols-2 gap-1.5 min-[375px]:grid-cols-4">
+                {TRAVELLER_TYPES.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={type === t}
+                    disabled={(t === "Solo" && minPax > 1) || (t === "Couples" && minPax > 2)}
+                    onClick={() => pickType(t)}
+                    className={cn("min-h-11 rounded-lg border text-xs font-semibold disabled:opacity-40", type === t && "border-primary bg-primary text-primary-foreground")}
+                  >{t}</button>
+                ))}
+              </div>
+            )}
+            <Counter label="Adults" sub="12+ years" value={adults} min={1} max={30} onChange={(value) => setParty({ ...party, adults: value })} />
+            <Counter label="Children" sub="Under 12" value={children} min={0} max={20} onChange={(value) => setParty({ ...party, children: value })} />
+            {minPax > 1 && <p className="text-xs text-muted-foreground">Minimum {minPax} travellers for this plan.</p>}
+            <Button type="button" className="h-11" onClick={() => setEditing(false)}>Done</Button>
+          </PopoverContent>
+        </Popover>
       </div>
-
-      {total && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-2 rounded-xl bg-secondary px-4 py-3 text-sm tabular-nums">
-          <span className="font-medium text-secondary-foreground">Indicative total</span>
-          <span className="font-display text-2xl font-extrabold text-secondary-foreground tabular-nums">{formatINR(total)}</span>
+      <div className="pass-tear" aria-hidden />
+      <div className="flex flex-wrap items-center justify-between gap-2" aria-live="polite" aria-atomic="true">
+        <div>
+          <p className="text-sm font-semibold">{total ? "Estimated total" : "Price on request"}</p>
+          <p className="mt-0.5 text-[0.8125rem] text-blue-100">
+            {price ? `${formatINR(price)} × ${count} traveller${count === 1 ? "" : "s"}` : guests}
+          </p>
         </div>
-      )}
-
-      <Button onClick={reserve} size="lg" className="mt-5 h-12 w-full rounded-full text-base">
-        Book seats for this tour <ArrowUpRight />
-      </Button>
-      <LinkButton
-        href={`/plan?trip=${pkg.slug}`}
-        variant="outline"
-        size="lg"
-        className="mt-2.5 h-11 w-full rounded-full text-sm"
-      >
-        Customise itinerary
-      </LinkButton>
-      <a
-        href={whatsappLink(`Hi Through Vacations! I'm interested in the ${pkg.title} tour (${[activeTier?.mode.shortLabel, activeTier?.plan.tabLabel, activeTier?.plan.durationLabel ?? pkg.durationLabel, activeTier?.optionLabel].filter(Boolean).join(" · ")}) for ${travellerType} (${adults} adults${children ? `, ${children} children` : ""}).`)}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-4 inline-flex w-full items-center justify-center gap-1.5 text-sm font-bold text-brand underline-offset-4 hover:underline"
-      >
-        <MessageCircle className="size-4" /> Ask a planner on WhatsApp
-      </a>
-      <p className="mt-3 text-center text-sm leading-relaxed text-muted-foreground">
-        We confirm your trip details and payment over WhatsApp. You can follow your booking in your profile.
-      </p>
+        {total && <strong className="font-display text-[1.75rem] leading-tight font-extrabold tabular-nums">{formatINR(total)}</strong>}
+      </div>
+      {count < minPax && <p role="alert" className="mt-2 text-sm text-amber-200">This plan requires at least {minPax} travellers. Update your group or choose another plan.</p>}
+      <button className="pass-review" type="button" disabled={!!dateError || count < minPax} onClick={reserve}>
+        {price ? "Review trip" : "Request a quote"} <ArrowRight aria-hidden className="size-5" />
+      </button>
+      <p className="mt-3 text-center text-xs leading-relaxed text-blue-100">Final price and availability confirmed on WhatsApp.</p>
+      <div className="mt-2 flex flex-wrap items-center justify-evenly gap-x-3 text-[0.8125rem] font-semibold">
+        <Dialog>
+          <DialogTrigger className="inline-flex min-h-11 items-center gap-1.5 hover:underline">
+            <SlidersHorizontal aria-hidden className="size-4" /> Customise
+          </DialogTrigger>
+          <DialogContent data-lenis-prevent className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+            <DialogTitle className="sr-only">Customise your trip</DialogTitle>
+            <CustomInquiryCard
+              destinationTitle={pkg.title}
+              region={pkg.region}
+              modeLabel={mode?.label}
+              durationLabel={plan?.durationLabel ?? pkg.durationLabel}
+              optionLabel={activeTier?.optionLabel}
+              startingPrice={price}
+            />
+            <LinkButton href={`/plan?trip=${pkg.slug}`} variant="outline" className="h-11">Customise itinerary</LinkButton>
+          </DialogContent>
+        </Dialog>
+        <a
+          href={whatsappLink(`Hi Through Vacations! I'm interested in the ${pkg.title} tour (${description}) for ${type} (${guests})${date ? ` starting ${date}` : ""}.`)}
+          target="_blank" rel="noreferrer"
+          className="inline-flex min-h-11 items-center gap-1.5 hover:underline"
+        >
+          <MessageCircle aria-hidden className="size-4" /> Ask a planner
+        </a>
+      </div>
     </section>
   );
 }

@@ -3,7 +3,18 @@ import { getPackages } from "@/lib/data/packages";
 import { TripShaper } from "@/components/shaper/trip-shaper";
 import { PageIntro } from "@/components/layout/page-intro";
 
-export const metadata: Metadata = { title: "Trip Shaper", description: "Pick where you board, choose your seats, shape your holiday and collect your trip ticket." };
+import { COMPANY, siteUrl } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Trip Shaper",
+  description: "Pick where you board, choose your seats, shape your holiday and collect your trip ticket with Through Vacations.",
+  alternates: { canonical: `${siteUrl}/trip-shaper` },
+  openGraph: {
+    title: `Trip Shaper | ${COMPANY.brand}`,
+    description: "Interactive holiday planner by Through Vacations — pick your boarding city, travel style, and destinations.",
+    url: `${siteUrl}/trip-shaper`,
+  },
+};
 
 export default async function TripShaperPage({ searchParams }: PageProps<"/trip-shaper">) {
   const t = (await searchParams).trip;

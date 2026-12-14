@@ -43,7 +43,7 @@ export function PackageCard({
         <div
           className={cn(
             "relative overflow-hidden rounded-[0.95rem] bg-secondary sm:rounded-[1.05rem]",
-            compact ? "aspect-[4/3]" : "aspect-[16/10] sm:aspect-[4/3]",
+            compact ? "aspect-[4/3] max-[540px]:aspect-[16/10]" : "aspect-[16/10] sm:aspect-[4/3]",
           )}
         >
           <Image
@@ -53,7 +53,7 @@ export function PackageCard({
             priority={priority}
             sizes={
               compact
-                ? "(min-width:1280px) 25vw, (min-width:768px) 33vw, 50vw"
+                ? "(min-width:1280px) 25vw, (min-width:1024px) 33vw, (min-width:540px) 50vw, 95vw"
                 : "(min-width:1280px) 25vw, (min-width:640px) 45vw, 75vw"
             }
             quality={85}
@@ -105,7 +105,7 @@ export function PackageCard({
           </h3>
           <p
             className={cn(
-              "font-editorial-italic mt-0.5 line-clamp-1 text-xs leading-snug text-muted-foreground sm:line-clamp-2 sm:text-[0.9rem]",
+              "max-lg:hidden font-editorial-italic mt-0.5 line-clamp-1 text-xs leading-snug text-muted-foreground sm:line-clamp-2 sm:text-[0.9rem]",
               compact && "hidden sm:block",
             )}
           >
@@ -115,7 +115,7 @@ export function PackageCard({
           <div
             className={cn(
               "mt-auto flex gap-1.5 pt-2 sm:flex-row sm:items-end sm:justify-between sm:gap-2 sm:pt-3.5",
-              compact ? "flex-col items-start" : "items-end justify-between",
+              compact ? "flex-col items-start max-[540px]:flex-row max-[540px]:items-end max-[540px]:justify-between" : "items-end justify-between",
             )}
           >
             <span className="flex items-center gap-1 text-[0.66rem] font-medium text-muted-foreground sm:text-xs">

@@ -30,15 +30,6 @@ const primary = ["/", "/domestic", "/international", "/upcoming", "/about", "/co
 /** How far the home page scrolls before the headline nears the bar and clear glass stops being readable. */
 const CLEAR_GLASS_PX = 96;
 
-/** Ticket perforation: a dashed tear line. The notches top and bottom are cut out of the glass (.nav-glass). */
-function Perf({ className, over }: { className?: string; over: boolean }) {
-  return (
-    <span aria-hidden className={cn("relative w-0 shrink-0", className)}>
-      <span className={cn("absolute inset-y-3 -left-px border-l-2 border-dashed transition-colors duration-300", over ? "border-white/45" : "border-foreground/20")} />
-    </span>
-  );
-}
-
 export function Header() {
   const contact = useContactLinks();
   const path = usePathname();
@@ -91,12 +82,12 @@ export function Header() {
         </div>
         <div className="py-1.5 sm:py-2 lg:py-2.5">
           <div className="mx-auto max-w-7xl px-2.5 sm:px-6">
-            <LiquidGlass radius={18} bezel={14} strength={46} frost={7} refract={over} className={cn("nav-glass pointer-events-auto flex h-[50px] items-stretch sm:h-[54px] lg:h-[68px]", !over && "lg-light")}>
-              {/* stub: who we are (royal-blue split boarding-pass brand badge) */}
+            <LiquidGlass radius={18} bezel={14} strength={46} frost={7} refract={over} className={cn("nav-glass pointer-events-auto flex h-12 items-stretch overflow-hidden sm:h-[50px] lg:h-[68px]", !over && "lg-light")}>
+              {/* brand block: royal-blue split logo & wordmark */}
               <Link
                 href="/"
                 aria-label="Through Vacations home"
-                className="nav-brand-stub group flex w-[var(--notch-a)] shrink-0 items-stretch overflow-hidden rounded-l-[18px] bg-brand text-white transition-[filter] duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
+                className="nav-brand-stub group flex w-[clamp(132px,42vw,174px)] shrink-0 items-stretch overflow-hidden border-r border-foreground/85 bg-brand text-white transition-[filter] duration-200 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80 lg:w-[228px] dark:border-white/25"
               >
                 <span className="flex w-[32%] shrink-0 items-center justify-center pl-1.5 pr-1 min-[380px]:pl-2 min-[380px]:pr-1.5 lg:pl-2.5 lg:pr-2">
                   <Image
@@ -108,7 +99,7 @@ export function Header() {
                     className="h-[26px] w-auto object-contain transition-transform duration-300 group-hover:scale-[1.04] min-[380px]:h-[29px] sm:h-[31px] lg:h-[38px]"
                   />
                 </span>
-                <span aria-hidden className="w-px shrink-0 self-stretch bg-white/80 lg:w-[1.5px]" />
+                <span aria-hidden className="shrink-0 self-stretch border-l border-dashed border-white/85 lg:border-l-[1.5px]" />
                 <span className="flex min-w-0 flex-1 flex-col justify-center pl-2 pr-2.5 min-[380px]:pl-2.5 min-[380px]:pr-3 lg:pl-3.5 lg:pr-4">
                   <span className="font-logo block text-[0.84rem] leading-[1.02] tracking-[-0.025em] whitespace-nowrap min-[380px]:text-[0.96rem] sm:text-[1.02rem] lg:text-[1.26rem]">
                     Through
@@ -118,7 +109,6 @@ export function Header() {
                   </span>
                 </span>
               </Link>
-              <Perf over={over} />
 
               {/* links: Home, Domestic, International, Upcoming, About, Contact */}
               <nav aria-label="Main" className="hidden flex-1 items-center justify-center gap-1 lg:flex">
@@ -149,7 +139,7 @@ export function Header() {
               </nav>
 
               {/* right utility icons: Favourite icon & Search icon */}
-              <div className={cn("ml-auto flex items-center gap-0.5 pr-1 transition-colors duration-300 lg:ml-0 lg:border-l lg:px-2.5", over ? "lg:border-white/30" : "lg:border-foreground/15")}>
+              <div className="ml-auto flex items-center gap-0.5 pr-1.5 transition-colors duration-300 sm:pr-2 lg:ml-0 lg:px-3">
                 <button
                   type="button"
                   onClick={() => setOpen(true)}
@@ -171,15 +161,14 @@ export function Header() {
                 </button>
               </div>
 
-              {/* yellow boarding pass stub: Next Trip Login / Profile Drawer with User Name */}
-              <Perf over={over} className="hidden lg:block" />
+              {/* yellow action block: Next Trip Login / Profile Drawer with User Name */}
               {isSignedIn ? (
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(true)}
                   aria-label="Open account drawer"
                   aria-expanded={drawerOpen}
-                  className="nav-stub hidden w-[196px] shrink-0 items-center gap-2.5 rounded-r-[18px] px-4 text-left text-sun-foreground transition hover:brightness-105 lg:flex"
+                  className="nav-stub hidden w-[196px] shrink-0 items-center gap-2.5 border-l border-foreground/85 px-4 text-left text-sun-foreground transition hover:brightness-105 lg:flex dark:border-white/25"
                 >
                   <UserAvatar
                     src={user?.image}
@@ -198,7 +187,7 @@ export function Header() {
               ) : (
                 <Link
                   href={loginHref}
-                  className="nav-stub hidden w-[196px] shrink-0 flex-col justify-center rounded-r-[18px] px-5 text-sun-foreground transition hover:brightness-105 lg:flex"
+                  className="nav-stub hidden w-[196px] shrink-0 flex-col justify-center border-l border-foreground/85 px-5 text-sun-foreground transition hover:brightness-105 lg:flex dark:border-white/25"
                 >
                   <span className="font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">NEXT TRIP</span>
                   <span className="flex items-center gap-1.5 font-display text-xl leading-tight font-extrabold">
@@ -207,10 +196,9 @@ export function Header() {
                 </Link>
               )}
 
-              {/* phone and tablet: the yellow stub opens the menu */}
-              <Perf over={over} className="lg:hidden" />
+              {/* phone and tablet: the yellow block opens the menu */}
               <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-                <SheetTrigger render={<button type="button" className="nav-stub grid w-12 shrink-0 place-items-center rounded-r-[18px] text-sun-foreground sm:w-14 lg:hidden" aria-label="Open menu" />}>
+                <SheetTrigger render={<button type="button" className="nav-stub grid w-12 shrink-0 place-items-center border-l border-foreground/85 text-sun-foreground sm:w-14 lg:hidden dark:border-white/25" aria-label="Open menu" />}>
                   <Menu className="size-5" />
                 </SheetTrigger>
                 <SheetContent side="top" showCloseButton={false} className="grain h-dvh overflow-y-auto border-0 bg-primary p-4 pb-8 text-white sm:p-6">
@@ -314,7 +302,7 @@ export function Header() {
 
       {/* phone & tablet: sleek floating liquid tab bar */}
       <nav aria-label="Quick" className="pointer-events-none fixed inset-x-0 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:hidden print:hidden">
-        <ul className="liquid pointer-events-auto flex w-full max-w-[356px] items-center justify-between gap-0.5 rounded-full p-1 shadow-[0_14px_34px_-10px_rgba(3,5,30,0.45)]">
+        <ul className="liquid pointer-events-auto flex w-full max-w-[390px] items-center justify-between gap-0.5 rounded-full p-0.5 shadow-[0_14px_34px_-10px_rgba(3,5,30,0.45)]">
           {mobileQuick.map(({ href, label, icon: Icon }) => {
             const active = href === "/" ? path === "/" : path.startsWith(href.split("?")[0]);
             if (isSignedIn && href === "/profile") {

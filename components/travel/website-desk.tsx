@@ -39,6 +39,7 @@ import { adminSectionFromPathname, adminSectionHref, type AdminSectionId } from 
 import { AnalyticsDesk } from "./analytics-desk";
 import { BroadcastsDesk } from "./broadcasts-desk";
 import { CalendarDesk } from "./calendar-desk";
+import { CreatorsDesk } from "./creators-desk";
 import { CustomersDesk } from "./customers-desk";
 import { FloatingBannerCms } from "./floating-banner-cms";
 import { InvoicesDesk } from "./invoices-desk";
@@ -81,6 +82,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Users & CRM",
     items: [
       { id: "users", label: "Users", icon: Users, keywords: "customers travellers badges roles" },
+      { id: "creators", label: "Creator Programme", icon: Sparkles, keywords: "creators influencers pondicherry token reels applications" },
       { id: "broadcasts", label: "Email Broadcasts", icon: Send, keywords: "campaigns newsletter resend announcement batch email" },
       { id: "reviews", label: "Reviews & Subscribers", icon: Star, keywords: "testimonials newsletter ratings" },
       { id: "enquiries", label: "Service Enquiries", icon: Inbox, keywords: "contact callback b2b flights passport" },
@@ -516,6 +518,7 @@ function WebsiteDeskShell({
                 {section === "events" && <Schedule packages={packages} onOpenBanner={() => setSection("banner")} />}
                 {section === "calendar" && <CalendarDesk />}
                 {section === "users" && <CustomersDesk />}
+                {section === "creators" && <CreatorsDesk />}
                 {section === "broadcasts" && <BroadcastsDesk />}
                 {section === "banner" && <FloatingBannerCms packages={packages} />}
                 {section === "themes" && <ThemeControlDesk />}

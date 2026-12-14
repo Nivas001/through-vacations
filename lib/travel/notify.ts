@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { COMPANY, whatsappLink } from "@/lib/site";
-import { recordEmailLogs, type EmailLogDb } from "@/lib/travel/email-log";
+import { recordEmailLogs, recordResendQuotaHeaders, type EmailLogDb } from "@/lib/travel/email-log";
 import {
   buildCustomerLeadEmail,
   buildDeskLeadEmail,
@@ -62,18 +62,21 @@ async function sendResend(
     const { env } = await getCloudflareContext({ async: true });
     const db = (env as NotifyEnv).TRAVEL_DB;
     if (db) {
-      await recordEmailLogs(
-        db,
-        payload.to.map((recipientEmail) => ({
-          source: "transactional",
-          category,
-          recipientEmail,
-          subject: cleanedSubject,
-          status: res.ok ? "sent" : "failed",
-          resendId,
-          errorMessage,
-        })),
-      );
+      await Promise.all([
+        recordResendQuotaHeaders(db, res.headers),
+        recordEmailLogs(
+          db,
+          payload.to.map((recipientEmail) => ({
+            source: "transactional",
+            category,
+            recipientEmail,
+            subject: cleanedSubject,
+            status: res.ok ? "sent" : "failed",
+            resendId,
+            errorMessage,
+          })),
+        ),
+      ]);
     }
   } catch {
     // non-fatal telemetry
@@ -258,7 +261,51 @@ export async function dispatchOtpEmail(input: { email: string; otp: string; type
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     console.error("OTP Resend delivery failed", { status: res.status, body });
+    try {
+      const { env } = await getCloudflareContext({ async: true });
+      const db = (env as NotifyEnv).TRAVEL_DB;
+      if (db) {
+        await Promise.all([
+          recordResendQuotaHeaders(db, res.headers),
+          recordEmailLogs(db, [
+            {
+              source: "transactional",
+              category: "auth_otp",
+              recipientEmail: input.email,
+              subject,
+              status: "failed",
+              errorMessage: `HTTP ${res.status}: ${body.slice(0, 160)}`,
+            },
+          ]),
+        ]);
+      }
+    } catch {
+      // non-fatal telemetry
+    }
     throw new Error("We couldn't deliver the verification email right now. Please try Continue with Google (Gmail).");
+  }
+
+  try {
+    const data = (await res.json().catch(() => null)) as { id?: string } | null;
+    const { env } = await getCloudflareContext({ async: true });
+    const db = (env as NotifyEnv).TRAVEL_DB;
+    if (db) {
+      await Promise.all([
+        recordResendQuotaHeaders(db, res.headers),
+        recordEmailLogs(db, [
+          {
+            source: "transactional",
+            category: "auth_otp",
+            recipientEmail: input.email,
+            subject,
+            status: "sent",
+            resendId: data?.id ?? null,
+          },
+        ]),
+      ]);
+    }
+  } catch {
+    // non-fatal telemetry
   }
 }
 

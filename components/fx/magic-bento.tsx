@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Briefcase, GraduationCap, Plane, Stamp } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Briefcase, GraduationCap, Plane, Stamp } from "lucide-react";
 import { Magnet } from "@/components/fx/magnet";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +76,29 @@ export function PassportFolder({ className }: { className?: string }) {
 /** Homepage 4-card Services Magic Bento with interactive mini stages & magnetic pills. */
 export function ServicesBento({ className }: { className?: string }) {
   return (
-    <MagicBentoGrid className={cn("mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3.5 lg:grid-cols-4", className)}>
+    <>
+    <div className="mt-4 grid grid-cols-2 items-start gap-3 lg:hidden">
+      {[
+        { id: "b2b", title: "B2B travel", icon: Briefcase, detail: "Hotels and transport for South India tours." },
+        { id: "passport", title: "Passports", icon: Stamp, detail: "Get help with documents and applications." },
+        { id: "flights", title: "Flights", icon: Plane, detail: "Compare domestic and international fares." },
+        { id: "groups", title: "Group travel", icon: GraduationCap, detail: "Plan trips for teams, schools and colleges." },
+      ].map(({ id, title, icon: Icon, detail }) => (
+        <details key={id} className="group rounded-2xl border bg-card p-3 sm:p-5">
+          <summary className="cursor-pointer list-none text-sm font-bold sm:text-lg [&::-webkit-details-marker]:hidden">
+            <span className="mb-3 flex items-center justify-between text-brand">
+              <Icon className="size-6" /><ChevronDown className="size-4 group-open:rotate-180" />
+            </span>
+            {title}
+          </summary>
+          <p className="mt-2 text-sm text-muted-foreground">{detail}</p>
+          <Link href={`/services#${id}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand">
+            Details <ArrowUpRight className="size-4" />
+          </Link>
+        </details>
+      ))}
+    </div>
+    <MagicBentoGrid className={cn("max-lg:hidden mt-6 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-3.5 lg:grid-cols-4", className)}>
       {/* 1. B2B Ground Handling */}
       <MagicBentoCard>
         <div className="group flex h-full flex-col p-3 sm:p-5">
@@ -225,5 +247,6 @@ export function ServicesBento({ className }: { className?: string }) {
         </div>
       </MagicBentoCard>
     </MagicBentoGrid>
+    </>
   );
 }

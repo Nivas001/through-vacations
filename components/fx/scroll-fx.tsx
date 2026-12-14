@@ -56,9 +56,18 @@ export function ScrollFX() {
       });
     };
     scan();
-    const mo = new MutationObserver(() => scan());
+    let rafId = 0;
+    const scheduleScan = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        scan();
+      });
+    };
+    const mo = new MutationObserver(scheduleScan);
     mo.observe(document.body, { childList: true, subtree: true });
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       io.disconnect();
       mo.disconnect();
     };

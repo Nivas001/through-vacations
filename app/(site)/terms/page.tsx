@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/layout/legal-page";
-import { siteDefaults } from "@/lib/site";
+import { siteDefaults, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms & conditions",
   description: "How quotes, bookings, payments, changes and cancellations work with Through Vacations.",
+  alternates: { canonical: `${siteUrl}/terms` },
 };
 
 // Specific charges and deadlines depend on the hotels, airlines and operators in each trip,

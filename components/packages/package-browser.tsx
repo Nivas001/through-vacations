@@ -1,6 +1,7 @@
 "use client";
 import { CardGridSkeleton } from "@/components/ui/loading-skeletons";
 
+import dynamic from "next/dynamic";
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -32,7 +33,15 @@ import { monthName } from "@/lib/site";
 import type { Region, TravelPackage, TravelStyle } from "@/lib/types";
 import { PackageCard } from "./package-card";
 import { PackageDetailedCard, PackageListCard } from "./package-list-card";
-import { PackageMapView } from "./package-map-view";
+const PackageMapView = dynamic(
+  () => import("./package-map-view").then((m) => m.PackageMapView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[540px] w-full animate-pulse rounded-[1.5rem] border border-border/60 bg-muted/40" />
+    ),
+  },
+);
 import { LinkButton } from "@/components/brand/link-button";
 import { cn } from "@/lib/utils";
 
@@ -235,7 +244,7 @@ function PackageBrowserInner({
     <div>
       {/* Quick traveller type Liquid Glass capsules */}
       <div
-        className="no-scrollbar -mx-4 mb-3.5 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        className="no-scrollbar -mx-4 mb-3.5 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 lg:flex-wrap lg:overflow-visible sm:px-0"
         role="group"
         aria-label="Filter by traveller type"
       >
@@ -289,7 +298,7 @@ function PackageBrowserInner({
             {/* Primary row: Search + Region + Inline Filter Popovers */}
             <div className="flex flex-wrap items-center gap-2 p-2.5 sm:flex-nowrap sm:gap-2.5 sm:px-3.5 sm:py-3">
               {/* Liquid glass search well */}
-              <div className="relative flex min-w-0 flex-1 basis-full items-center sm:basis-auto">
+              <div className="relative flex min-w-0 flex-1 items-center">
                 <Search className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
                 <input
                   value={s.q}
@@ -304,7 +313,7 @@ function PackageBrowserInner({
                           : "Search destinations, places, activities…"
                   }
                   aria-label="Search tour packages"
-                  className="lg-filter-well h-10 w-full cursor-text rounded-xl pr-9 pl-10 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/80"
+                  className="lg-filter-well max-lg:text-base h-10 w-full cursor-text rounded-xl pr-9 pl-10 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/80"
                 />
                 {s.q && (
                   <button
@@ -368,14 +377,14 @@ function PackageBrowserInner({
               </div>
 
               {/* Mobile / tablet filter sheet trigger */}
-              <div className="flex w-full items-center gap-2 sm:w-auto lg:hidden">
+              <div className="flex shrink-0 items-center gap-2 lg:hidden">
                 <Sheet>
                   <SheetTrigger
                     render={
                       <button
                         type="button"
                         className={cn(
-                          "inline-flex h-9.5 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition sm:h-10 sm:flex-none sm:text-sm",
+                          "inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition sm:h-10 sm:flex-none sm:text-sm",
                           chips.length > 0
                             ? "lg-filter-btn-active text-primary"
                             : "lg-filter-btn text-foreground",
@@ -384,7 +393,7 @@ function PackageBrowserInner({
                     }
                   >
                     <SlidersHorizontal className="size-3.5" />
-                    <span>Filters</span>
+                    <span className="max-sm:sr-only">Filters</span>
                     {chips.length > 0 && (
                       <span className="grid size-4.5 place-items-center rounded-full bg-primary text-[0.65rem] font-bold text-primary-foreground">
                         {chips.length}
@@ -470,7 +479,7 @@ function PackageBrowserInner({
                     className="lg-filter-btn inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-foreground transition outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                   >
                     <ArrowUpDown className="size-3.5 text-muted-foreground" />
-                    <span>{sortOptions.find((o) => o.v === s.sort)?.label ?? "Featured first"}</span>
+                    <span className="max-[380px]:sr-only">{sortOptions.find((o) => o.v === s.sort)?.label ?? "Featured first"}</span>
                     <ChevronDown className="size-3.5 text-muted-foreground" />
                   </PopoverTrigger>
                   <PopoverContent align="end" className="lg-filter-popover w-52 rounded-2xl p-1.5">
@@ -518,14 +527,14 @@ function PackageBrowserInner({
                         title={opt.ariaLabel}
                         onClick={() => setView(opt.id)}
                         className={cn(
-                          "inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[0.6rem] px-2 text-xs font-semibold transition sm:px-2.5",
+                          "inline-flex max-lg:h-9 h-7.5 cursor-pointer items-center gap-1.5 rounded-[0.6rem] px-2 text-xs font-semibold transition sm:px-2.5",
                           active
                             ? "lg-filter-dock-active text-foreground dark:text-white"
                             : "text-muted-foreground hover:text-foreground",
                         )}
                       >
                         <Icon className="size-3.5 shrink-0" />
-                        <span className="hidden md:inline">{opt.label}</span>
+                        <span className="hidden lg:inline">{opt.label}</span>
                       </button>
                     );
                   })}
@@ -561,7 +570,7 @@ function PackageBrowserInner({
             ))}
           </div>
         ) : (
-          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-5 grid grid-cols-1 gap-4 min-[540px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {results.map((p) => (
               <PackageCard key={p.id} pkg={p} compact />
             ))}

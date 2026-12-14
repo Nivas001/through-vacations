@@ -3,7 +3,7 @@ import Image from "@/components/ui/loading-image";
 import { ArrowDown, ArrowUpRight, Cake, Camera, Flower2, Gift, Heart, Sparkles, Utensils, Waves } from "lucide-react";
 import { getPackages } from "@/lib/data/packages";
 import { occasions, romance } from "@/lib/mock/romance";
-import { whatsappLink } from "@/lib/site";
+import { COMPANY, siteUrl, whatsappLink } from "@/lib/site";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { LinkButton, ExternalButton } from "@/components/brand/link-button";
 import { SectionHeading } from "@/components/brand/section-heading";
@@ -16,8 +16,14 @@ import { HoneymoonQuiz, type QuizTrip } from "@/components/couples/honeymoon-qui
 import { Wave } from "@/components/brand/wave";
 
 export const metadata: Metadata = {
-  title: "Couples and honeymoons",
-  description: "Honeymoons, anniversaries and first trips together. Romantic date ideas for Maldives, Bali, Kashmir and more, plus a quiz to find your match.",
+  title: "Couples & Honeymoon Packages",
+  description: "Honeymoons, anniversaries and first trips together by Through Vacations. Romantic date ideas for Maldives, Bali, Kashmir and more, plus a quiz to find your match.",
+  alternates: { canonical: `${siteUrl}/couples` },
+  openGraph: {
+    title: `Couples & Honeymoon Packages | ${COMPANY.brand}`,
+    description: "Curated honeymoon and romantic getaway packages to Maldives, Bali, Kashmir, Kerala & more from Through Vacations.",
+    url: `${siteUrl}/couples`,
+  },
 };
 
 const touches = [

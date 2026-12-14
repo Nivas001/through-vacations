@@ -2,6 +2,7 @@ export type TestimonialItem = {
   id: string;
   customerName: string;
   destination: string;
+  packageSlug?: string;
   tripDuration: string;
   travelDate: string;
   rating: number;
@@ -15,6 +16,107 @@ export type TestimonialItem = {
   travelerId?: string | null;
   bookingReference?: string | null;
 };
+
+export type PackageReviewTarget = {
+  slug: string;
+  title: string;
+  destination: string;
+  region?: string;
+};
+
+const DESTINATION_ALIASES: Array<[RegExp, string]> = [
+  [/\b(puducherry|pondichery|pondy)\b/g, "pondicherry"],
+  [/\bchikmagalur\b/g, "chikkamagaluru"],
+  [/\bdanang\b/g, "da nang"],
+  [/\bphuquoc\b/g, "phu quoc"],
+  [/\bhalong\b/g, "ha long"],
+  [/\bhoian\b/g, "hoi an"],
+  [/\b(alleppy|alappuzha)\b/g, "alleppey"],
+  [/\bsrilanka\b/g, "sri lanka"],
+  [/\bkualalumpur\b/g, "kuala lumpur"],
+  [/\babudhabi\b/g, "abu dhabi"],
+];
+
+const BROAD_COUNTRIES = new Set([
+  "vietnam",
+  "thailand",
+  "malaysia",
+  "indonesia",
+  "uae",
+  "united arab emirates",
+  "sri lanka",
+  "maldives",
+  "singapore",
+]);
+
+function normalizeDestinationText(raw: string): string {
+  let text = raw
+    .toLowerCase()
+    .replaceAll(/[&,/|·–—-]+/g, " ")
+    .replaceAll(/[^a-z0-9\s]/g, " ")
+    .replaceAll(/\s+/g, " ")
+    .trim();
+  for (const [pattern, replacement] of DESTINATION_ALIASES) {
+    text = text.replace(pattern, replacement);
+  }
+  return text.replaceAll(/\s+/g, " ").trim();
+}
+
+function containsPhrase(haystack: string, phrase: string): boolean {
+  if (!haystack || !phrase) return false;
+  return ` ${haystack} `.includes(` ${phrase} `);
+}
+
+/**
+ * Match published testimonials to a specific package:
+ * 1. If a review has an explicit `packageSlug`, it matches ONLY that exact package.
+ * 2. Otherwise, auto-match by destination name (handling aliases like Pondicherry/Puducherry
+ *    and avoiding false positives between cities in the same country).
+ */
+export function matchTestimonialsForPackage(
+  reviews: TestimonialItem[],
+  pkg: PackageReviewTarget,
+): TestimonialItem[] {
+  const targetSlug = pkg.slug.trim().toLowerCase();
+  const slugPhrase = normalizeDestinationText(pkg.slug);
+  const titlePhrase = normalizeDestinationText(pkg.title);
+  const destPhrase = normalizeDestinationText(pkg.destination);
+  const regionPhrase = normalizeDestinationText(pkg.region ?? "");
+  const primaryHaystack = `${slugPhrase} ${titlePhrase} ${destPhrase}`.trim();
+  const fullHaystack = `${primaryHaystack} ${regionPhrase !== "india" ? regionPhrase : ""}`.trim();
+
+  return reviews.filter((review) => {
+    if (!review.published) return false;
+
+    const explicitSlug = review.packageSlug?.trim().toLowerCase();
+    if (explicitSlug) {
+      return explicitSlug === targetSlug;
+    }
+
+    const segments = review.destination
+      .split(/[,&/|·–—]+/)
+      .map((s) => normalizeDestinationText(s))
+      .filter((s) => s.length >= 3 && s !== "india");
+
+    if (segments.length === 0) return false;
+
+    const specificSegments = segments.filter((s) => !BROAD_COUNTRIES.has(s));
+    const countrySegments = segments.filter((s) => BROAD_COUNTRIES.has(s));
+
+    if (specificSegments.length > 0) {
+      if (specificSegments.some((seg) => containsPhrase(primaryHaystack, seg))) {
+        return true;
+      }
+      // Also allow a country-wide package (e.g., slug "vietnam") to show city reviews from that country
+      if (countrySegments.some((c) => slugPhrase === c || titlePhrase === c)) {
+        return true;
+      }
+      return false;
+    }
+
+    return countrySegments.some((c) => containsPhrase(fullHaystack, c));
+  });
+}
 
 /** Verified Google Reviews & real customer trip photos supplied by Through Vacations. */
 export const DEFAULT_TESTIMONIALS: TestimonialItem[] = [

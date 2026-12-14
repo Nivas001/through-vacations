@@ -6,11 +6,17 @@ import { PageIntro } from "@/components/layout/page-intro";
 import { ArtTag } from "@/components/illustrations";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { OffersGrid, SeasonalPicks } from "@/components/offers/offers";
-import { whatsappLink } from "@/lib/site";
+import { COMPANY, siteUrl, whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Offers",
+  title: "Holiday Offers & Seasonal Deals",
   description: "Current holiday offers from Through Vacations, plus the best places to go in the coming months.",
+  alternates: { canonical: `${siteUrl}/offers` },
+  openGraph: {
+    title: `Holiday Offers & Seasonal Deals | ${COMPANY.brand}`,
+    description: "Seasonal travel deals and curated getaway picks from Through Vacations.",
+    url: `${siteUrl}/offers`,
+  },
 };
 
 const collections = [

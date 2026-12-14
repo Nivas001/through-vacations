@@ -526,19 +526,14 @@ form[data-lit="true"] .glass-lens { opacity: 1; }
 @layer components {
   .glass-well { background-color: color-mix(in oklab, var(--foreground) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 14%, transparent), inset 0 1px 2px rgb(7 11 36 / .08); }
 }
-/* The navbar ticket. The notches are cut out of the glass itself, so whatever is behind shows through them. */
-.nav-glass { --notch-a: clamp(132px, 42vw, 174px); --notch-b: calc(100% - 48px); transition: color .3s, box-shadow .3s; box-shadow: inset 0 12px 20px -14px rgb(255 255 255 / .6), inset 0 -10px 18px -12px rgb(255 255 255 / .3), 0 22px 50px -18px rgb(3 5 30 / .7); }
-.nav-glass.lg-light { --glass-tint: 88%; box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 12px 30px -16px rgb(7 11 36 / .4); }
-@media (min-width: 640px) { .nav-glass { --notch-b: calc(100% - 56px); } }
-@media (min-width: 1024px) { .nav-glass { --notch-a: 228px; --notch-b: calc(100% - 188px); } }
-.nav-glass > .lg-lens { background: none; background-color: rgb(7 11 36 / .3); transition: background-color .3s;
-  -webkit-mask: radial-gradient(circle 9px at var(--notch-a) 0, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-a) 100%, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-b) 0, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-b) 100%, #0000 97%, #000);
-  -webkit-mask-composite: source-in; mask: radial-gradient(circle 9px at var(--notch-a) 0, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-a) 100%, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-b) 0, #0000 97%, #000), radial-gradient(circle 9px at var(--notch-b) 100%, #0000 97%, #000); mask-composite: intersect; }
+/* The navbar. Straight pill outline with clean section dividers (no ticket notches). */
+.nav-glass { transition: color .3s, box-shadow .3s; box-shadow: 0 22px 50px -18px rgb(3 5 30 / .7); }
+.nav-glass.lg-light { --glass-tint: 94%; border: 1px solid color-mix(in oklab, var(--foreground) 85%, transparent); box-shadow: 0 10px 28px -16px rgb(7 11 36 / .32); }
+.dark .nav-glass.lg-light { border-color: rgb(255 255 255 / .25); box-shadow: 0 14px 32px -16px rgb(0 0 0 / .75); }
+.nav-glass > .lg-lens { background: none; background-color: rgb(7 11 36 / .3); transition: background-color .3s; }
 .nav-glass.lg-light > .lg-lens { background-color: color-mix(in oklab, var(--card) var(--glass-tint), transparent); }
-.nav-stub { background: color-mix(in oklab, var(--sun) 90%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .75), inset 0 -6px 12px -8px rgb(255 255 255 / .5); }
-.nav-brand-stub { background: #1e4be6; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 -8px 14px -10px rgb(7 11 36 / .28);
-  -webkit-mask: radial-gradient(circle 9px at 100% 0, #0000 97%, #000), radial-gradient(circle 9px at 100% 100%, #0000 97%, #000);
-  -webkit-mask-composite: source-in; mask: radial-gradient(circle 9px at 100% 0, #0000 97%, #000), radial-gradient(circle 9px at 100% 100%, #0000 97%, #000); mask-composite: intersect; }
+.nav-stub { background: var(--sun); }
+.nav-brand-stub { background: #1e4be6; }
 .dark .nav-brand-stub { background: #224fed; }
 @media (prefers-reduced-transparency: reduce) {
   .lg-lens, .glass-chip, .glass-btn, .glass-pop, .glass-tag, .postcard { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(9 13 48 / .92); }

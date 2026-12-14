@@ -133,12 +133,12 @@ export function UpcomingStrip() {
   if (!hydrated) return <CardGridSkeleton gridClassName="grid-cols-1 sm:grid-cols-2" label="Loading upcoming trips…" className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20" />;
 
   return (
-    <section className="mx-auto max-w-7xl px-3.5 pt-8 sm:px-6 sm:pt-14 lg:pt-20">
+    <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-14 lg:pt-20">
       <div className="flex flex-wrap items-end justify-between gap-2.5 lg:gap-4">
-        <SectionHeading eyebrow="Upcoming events · Stranger & group trips" title="Fixed departures, *seats open*">
+        <SectionHeading compactTitle="Group trips" eyebrow="Upcoming events · Stranger & group trips" title="Fixed departures, *seats open*">
           Inspect the full itinerary, rules, and live seats — then block your seats and finalize on WhatsApp. Open to Solo, Couples, Family &amp; Friends.
         </SectionHeading>
-        <LinkButton href="/upcoming" variant="outline" className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-5 sm:text-xs lg:h-11 lg:px-6 lg:text-sm">View all upcoming <ArrowUpRight /></LinkButton>
+        <LinkButton href="/upcoming" variant="outline" className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-5 sm:text-xs lg:h-11 lg:px-6 lg:text-sm"><span className="lg:hidden">View all</span><span className="hidden lg:inline">View all upcoming</span> <ArrowUpRight /></LinkButton>
       </div>
       {departures.length > 0 ? (
         <>
@@ -252,12 +252,12 @@ export function UpcomingBoard() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Region">
           {([["All", "All Regions"], ["India", "Domestic"], ["International", "International"]] as const).map(([v, label]) => (
-            <button key={v} type="button" aria-pressed={region === v} onClick={() => setRegion(v)} className={cn("h-10 rounded-full border px-5 text-sm font-semibold transition", region === v ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/50")}>{label}</button>
+            <button key={v} type="button" aria-pressed={region === v} onClick={() => setRegion(v)} className={cn("h-10 rounded-full border px-5 text-sm font-semibold transition max-sm:px-2 max-sm:text-xs", region === v ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:border-primary/50")}>{label}</button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Traveller type">
+        <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto sm:flex-wrap" role="group" aria-label="Traveller type">
           {(["All", "Solo", "Couples", "Family", "Group"] as const).map((t) => (
-            <button key={t} type="button" aria-pressed={travellerType === t} onClick={() => setTravellerType(t)} className={cn("h-9 rounded-full border px-4 text-xs font-bold transition", travellerType === t ? "border-sun bg-sun text-sun-foreground" : "bg-card text-muted-foreground hover:text-foreground")}>
+            <button key={t} type="button" aria-pressed={travellerType === t} onClick={() => setTravellerType(t)} className={cn("h-9 shrink-0 rounded-full border px-4 text-xs font-bold transition max-sm:px-2", travellerType === t ? "border-sun bg-sun text-sun-foreground" : "bg-card text-muted-foreground hover:text-foreground")}>
               {t === "All" ? "Any traveller" : t}
             </button>
           ))}
@@ -268,7 +268,7 @@ export function UpcomingBoard() {
         <StrangerWaitlistCard hasAnyDepartures={departures.length > 0} onResetFilters={() => { setRegion("All"); setTravellerType("All"); }} />
       ) : (
         groups.map(([month, list]) => (
-          <section key={month} className="mt-10 sm:mt-12">
+          <section key={month} className="mt-6 sm:mt-12">
             <h2 className="flex items-center gap-3 text-xl font-extrabold sm:text-2xl">{month}<span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-secondary-foreground">{list.length}</span></h2>
             <SwipeRail
               label={`${month} departures`}

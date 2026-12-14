@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "@/components/ui/loading-image";
 import Link from "next/link";
-import { getPackages } from "@/lib/data/packages";
+import { getPackages, slimPackageForListing } from "@/lib/data/packages";
 import { PackageBrowser } from "@/components/packages/package-browser";
 import { PageIntro } from "@/components/layout/page-intro";
 import { COMPANY, siteUrl } from "@/lib/site";
@@ -62,12 +62,12 @@ export default async function CombosPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <PageIntro
+      <PageIntro compactTitle="Multi-stop trips"
         eyebrow="Multi-destination combos · India & Abroad"
         title="Two worlds, *one smooth route*"
         aside={
           <ul
-            className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2.5 sm:overflow-visible sm:px-0 sm:pb-0"
+            className="no-scrollbar -mr-4 flex snap-x gap-2 overflow-x-auto pr-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-2.5 sm:overflow-visible sm:px-0 sm:pb-0"
             aria-label="Browse combo collections"
           >
             {highlights.map((m, i) => (
@@ -81,7 +81,7 @@ export default async function CombosPage() {
               >
                 <Link
                   href={m.href}
-                  className="group relative block aspect-[4/5] overflow-hidden rounded-xl sm:aspect-[3/5] sm:rounded-2xl"
+                  className="group relative block aspect-[4/5] overflow-hidden rounded-xl sm:aspect-square lg:aspect-[3/5] sm:rounded-2xl"
                 >
                   <Image
                     src={m.img}
@@ -104,7 +104,7 @@ export default async function CombosPage() {
       </PageIntro>
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-        <PackageBrowser packages={packages} lockedCombo />
+        <PackageBrowser packages={packages.map(slimPackageForListing)} lockedCombo />
       </div>
     </>
   );

@@ -75,9 +75,9 @@ export function FloatingEventBanner() {
       aria-label="Upcoming trip notification"
       data-floating-banner={visible ? "true" : undefined}
       className={cn(
-        "fixed right-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 w-[calc(100vw-1.5rem)] max-w-[430px] transition-all duration-300 ease-out sm:right-6 lg:bottom-[5.25rem] print:hidden",
+        "max-lg:mx-auto max-lg:mt-6 lg:fixed lg:z-40 w-[calc(100vw-1.5rem)] max-w-[430px] transition-all duration-300 ease-out lg:right-6 lg:bottom-[5.25rem] print:hidden",
         "max-lg:[body:has([data-hide-fab])_&]:hidden [body:has([data-achievement-banner])_&]:hidden",
-        visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0",
+        visible ? "translate-y-0 opacity-100" : "max-lg:hidden pointer-events-none translate-y-4 opacity-0",
       )}
     >
       <div className="relative flex overflow-hidden rounded-2xl border border-border/80 bg-card text-card-foreground shadow-[0_18px_48px_-12px_rgba(15,23,42,0.22)] ring-1 ring-black/5 dark:ring-white/10">
@@ -137,8 +137,7 @@ export function FloatingEventBanner() {
             <Link
               href={banner.href || "/upcoming"}
               onClick={() => {
-                if (banner.id) saveDismissed(banner.id);
-                setVisible(false);
+                dismiss();
               }}
               className="inline-flex h-8 items-center justify-center rounded-lg bg-primary px-3.5 text-xs font-bold text-primary-foreground shadow-xs transition hover:bg-primary/90"
             >

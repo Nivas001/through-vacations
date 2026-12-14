@@ -76,9 +76,10 @@ export function StrangerTripsGuide({
           </div>
 
           <h3 className="mt-3 font-display text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl">
-            A shared trip, with a group that feels right.
+            <span className="lg:hidden">Join 20–30 fellow travellers</span>
+            <span className="hidden lg:inline">A shared trip, with a group that feels right.</span>
           </h3>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <p className="max-lg:hidden mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             Join 20–30 fellow travellers on a seasonal route, with the itinerary, group size and joining rules clear before you reserve a seat.
           </p>
 
@@ -104,7 +105,7 @@ export function StrangerTripsGuide({
           {/* 4 clean visual highlight tiles */}
         </div>
 
-        <div className="divide-y rounded-xl border bg-background px-4 sm:px-5">
+        <div className="max-lg:hidden divide-y rounded-xl border bg-background px-4 sm:px-5">
           {PICTORIAL_PILLARS.map(({ title, desc, icon: Icon }) => (
             <div key={title} className="flex gap-3 py-3.5 first:pt-4 last:pb-4 sm:gap-4 sm:py-4">
               <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-brand">

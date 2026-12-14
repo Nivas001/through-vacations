@@ -3,7 +3,10 @@ import { getPackage } from "@/lib/data/packages";
 import { BookView } from "@/components/booking/book-view";
 import type { TravellerType } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Book your tour seats" };
+export const metadata: Metadata = {
+  title: "Book your tour seats",
+  robots: { index: false, follow: false },
+};
 
 const TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
 

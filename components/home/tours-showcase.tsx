@@ -62,11 +62,11 @@ export function ToursShowcase() {
 
   return (
     <section
-      className="mx-auto max-w-7xl px-3.5 pt-9 sm:px-6 sm:pt-14 lg:pt-24"
+      className="mx-auto max-w-7xl px-4 pt-9 sm:px-6 sm:pt-14 lg:pt-24"
       aria-label="Domestic and International tours"
     >
       <div className="flex flex-wrap items-end justify-between gap-3 lg:gap-4">
-        <SectionHeading eyebrow={meta.eyebrow} title={meta.title}>
+        <SectionHeading compactTitle="Explore trips" eyebrow={meta.eyebrow} title={meta.title}>
           {meta.description}
         </SectionHeading>
 
@@ -91,7 +91,7 @@ export function ToursShowcase() {
                   aria-selected={active}
                   onClick={() => setTab(key)}
                   className={cn(
-                    "relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[0.74rem] font-bold tracking-tight transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-9 sm:px-4 sm:text-xs lg:h-10 lg:px-4.5 lg:text-[0.82rem]",
+                    "relative inline-flex max-sm:px-2 max-sm:h-10 h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[0.74rem] font-bold tracking-tight transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:h-9 sm:px-4 sm:text-xs lg:h-10 lg:px-4.5 lg:text-[0.82rem]",
                     active
                       ? "text-primary-foreground"
                       : "text-foreground/75 hover:text-foreground",
@@ -104,7 +104,7 @@ export function ToursShowcase() {
                       className="absolute inset-0 -z-10 rounded-full bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/.35),0_6px_16px_-6px_color-mix(in_oklab,var(--primary)_75%,transparent)]"
                     />
                   )}
-                  <Icon className="size-3.5 shrink-0 sm:size-4" />
+                  <Icon className="max-[390px]:hidden size-3.5 shrink-0 sm:size-4" />
                   <span>{label}</span>
                 </button>
               );
@@ -116,7 +116,7 @@ export function ToursShowcase() {
             variant="outline"
             className="h-8 border-2 border-foreground px-3.5 text-[0.72rem] sm:h-10 sm:px-5 sm:text-xs lg:h-11 lg:px-6 lg:text-sm"
           >
-            {meta.cta} <ArrowUpRight />
+            <span className="lg:hidden">View all</span><span className="hidden lg:inline">{meta.cta}</span> <ArrowUpRight />
           </LinkButton>
         </div>
       </div>

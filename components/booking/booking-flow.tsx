@@ -186,13 +186,16 @@ export function BookingFlow({ pkg, initial, departure }: {
   const redirectTarget = `/book/${pkg.slug}?${returnQuery.toString()}`;
 
   return (
-    <div className="grid grid-cols-1 gap-10 pb-16 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid grid-cols-1 gap-5 lg:gap-10 pb-16 max-lg:[&_input]:text-base max-lg:[&_select]:text-base lg:grid-cols-[minmax(0,1fr)_360px]">
       <div>
         {!authPending && !user ? (
           <section className="rounded-3xl border bg-card p-7 sm:p-10">
             <span className="grid size-12 place-items-center rounded-2xl bg-sun text-sun-foreground"><Lock className="size-6" /></span>
             <h2 className="mt-5 font-display text-3xl font-extrabold sm:text-4xl">Login to book your seats</h2>
-            <p className="mt-2 max-w-lg text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground lg:hidden">
+              Reserve your seats here. We’ll confirm the details and payment on WhatsApp.
+            </p>
+            <p className="mt-2 max-w-lg text-muted-foreground max-lg:hidden">
               Sign in or create a quick account to reserve seats for <strong>{pkg.title}</strong>. Once we confirm details and payment on WhatsApp, your full itinerary, hotels, receipts, and vouchers will appear live in your Profile.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">

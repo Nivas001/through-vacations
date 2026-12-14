@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "@/components/ui/loading-image";
 import { ArrowUpRight, Briefcase, CalendarRange, Heart, MapPin, User, Users } from "lucide-react";
-import { COMPANY, GOOGLE_REVIEW_URL, IG, about, whatsappLink } from "@/lib/site";
+import { COMPANY, GOOGLE_REVIEW_URL, IG, about, siteUrl, whatsappLink } from "@/lib/site";
 import { getPackage } from "@/lib/data/packages";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
@@ -21,7 +21,14 @@ import { SwipeRail } from "@/components/ui/swipe-rail";
 export const metadata: Metadata = {
   title: "About Us",
   description:
-    "Established on 19 April 2025 in Puducherry by partners Vijay and Pagalavan (BCA, MBA – Tourism). Through Vacations delivers domestic & international holidays, flights, passport assistance, and South India B2B ground arrangements.",
+    "Established on 19 April 2025 in Puducherry by partners Vijay and Pagalavan (BCA, MBA – Tourism). Through Vacations (Through Vacation) delivers domestic & international holidays, flights, passport assistance, and South India B2B ground arrangements.",
+  alternates: { canonical: `${siteUrl}/about` },
+  openGraph: {
+    title: `About ${COMPANY.brand} — Our Founders & Story`,
+    description:
+      "Established on 19 April 2025 in Puducherry by partners Vijay and Pagalavan. Domestic & international holidays, stranger trips, flights, and South India B2B DMC.",
+    url: `${siteUrl}/about`,
+  },
 };
 
 const beliefs = [

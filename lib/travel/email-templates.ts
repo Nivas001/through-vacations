@@ -727,6 +727,392 @@ export function buildExpiredHoldsEmail(items: ExpiredHoldRow[]): { subject: stri
   };
 }
 
+export type BroadcastTheme = "royal" | "editorial" | "sunset" | "midnight";
+
+export type BroadcastGalleryItem = {
+  url: string;
+  caption?: string;
+};
+
+export type BroadcastTripCard = {
+  title: string;
+  subtitle?: string;
+  price?: string;
+  imageUrl?: string;
+  href?: string;
+  tag?: string;
+};
+
+export type BroadcastFactPill = {
+  label: string;
+  value: string;
+};
+
+export type BroadcastDesign = {
+  theme?: BroadcastTheme;
+  preheader?: string;
+  heroImageUrl?: string;
+  heroCaption?: string;
+  heroLinkUrl?: string;
+  galleryImages?: BroadcastGalleryItem[];
+  factPills?: BroadcastFactPill[];
+  checklistTitle?: string;
+  checklistItems?: string[];
+  featuredTrips?: BroadcastTripCard[];
+  secondaryCtaLabel?: string;
+  secondaryCtaUrl?: string;
+  includeWhatsappCta?: boolean;
+  whatsappMessage?: string;
+  showTrustBar?: boolean;
+  showSignature?: boolean;
+  signatureName?: string;
+  signatureRole?: string;
+};
+
+function resolveEmailImageUrl(rawUrl: string | undefined, assetOrigin?: string): string {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("/")) {
+    if (assetOrigin) {
+      return `${assetOrigin.replace(/\/+$/, "")}${trimmed}`;
+    }
+    const base = siteUrl.replace(/\/+$/, "");
+    const isPublicHttps =
+      base.startsWith("https://") && !base.includes("localhost") && !base.includes("127.0.0.1");
+    return `${isPublicHttps ? base : PUBLIC_FALLBACK_ORIGIN}${trimmed}`;
+  }
+  return "";
+}
+
+function resolveSafeHref(rawUrl: string | undefined): string {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("/")) {
+    const base = siteUrl.replace(/\/+$/, "");
+    const isPublicHttps =
+      base.startsWith("https://") && !base.includes("localhost") && !base.includes("127.0.0.1");
+    return `${isPublicHttps ? base : PUBLIC_FALLBACK_ORIGIN}${trimmed}`;
+  }
+  return "";
+}
+
+function formatRichInline(raw: string): string {
+  const safe = escHtml(raw);
+  return safe
+    .replace(/\*\*([^*]+)\*\*/g, '<strong style="color:#0f172a;font-weight:700;">$1</strong>')
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
+function renderBroadcastMessageHtml(message: string): string {
+  return message
+    .trim()
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+      const isBulletList = lines.length > 0 && lines.every((l) => /^[-•*]\s+/.test(l));
+      if (isBulletList) {
+        const items = lines
+          .map(
+            (l) =>
+              `<li style="margin:0 0 7px;font-family:${FONT_STACK};font-size:14px;line-height:1.65;color:#334155;">${formatRichInline(l.replace(/^[-•*]\s+/, ""))}</li>`,
+          )
+          .join("");
+        return `<ul style="margin:0 0 16px;padding-left:20px;">${items}</ul>`;
+      }
+      const htmlLines = lines.map((l) => formatRichInline(l)).join("<br/>");
+      return `<p style="margin:0 0 15px;font-family:${FONT_STACK};font-size:14.5px;line-height:1.72;color:#334155;">${htmlLines}</p>`;
+    })
+    .join("");
+}
+
+type ThemeTokens = {
+  outerBg: string;
+  topBarPrimary: string;
+  topBarSecondary: string;
+  headerBg: string;
+  headerBorder: string;
+  headerDark: boolean;
+  badgeBg: string;
+  badgeFg: string;
+  headlineFont: string;
+  headlineSize: string;
+  accent: string;
+  ctaBg: string;
+  ctaFg: string;
+  voucherBg: string;
+  voucherBorder: string;
+  voucherEyebrow: string;
+  voucherValue: string;
+  voucherNote: string;
+};
+
+function getBroadcastThemeTokens(theme: BroadcastTheme): ThemeTokens {
+  switch (theme) {
+    case "editorial":
+      return {
+        outerBg: "#f5f2ec",
+        topBarPrimary: "#b8893a",
+        topBarSecondary: "#d4af63",
+        headerBg: "#fdfbf7",
+        headerBorder: "#ece5d8",
+        headerDark: false,
+        badgeBg: "#f5ebd4",
+        badgeFg: "#7c581c",
+        headlineFont: "Georgia,Times New Roman,Times,serif",
+        headlineSize: "25px",
+        accent: "#b8893a",
+        ctaBg: "#1c1917",
+        ctaFg: "#ffffff",
+        voucherBg: "#fdfaf3",
+        voucherBorder: "#d6b87c",
+        voucherEyebrow: "#8f6722",
+        voucherValue: "#1c1917",
+        voucherNote: "#57534e",
+      };
+    case "sunset":
+      return {
+        outerBg: "#fff7ed",
+        topBarPrimary: "#f59e0b",
+        topBarSecondary: "#ea580c",
+        headerBg: "#ffffff",
+        headerBorder: "#ffedd5",
+        headerDark: false,
+        badgeBg: "#fef3c7",
+        badgeFg: "#9a3412",
+        headlineFont: FONT_STACK,
+        headlineSize: "23px",
+        accent: "#ea580c",
+        ctaBg: "#ea580c",
+        ctaFg: "#ffffff",
+        voucherBg: "#fffbeb",
+        voucherBorder: "#f59e0b",
+        voucherEyebrow: "#b45309",
+        voucherValue: "#1c1917",
+        voucherNote: "#78350f",
+      };
+    case "midnight":
+      return {
+        outerBg: "#e9eef6",
+        topBarPrimary: "#facc15",
+        topBarSecondary: "#1e4be6",
+        headerBg: "#0b1636",
+        headerBorder: "#172554",
+        headerDark: true,
+        badgeBg: "#1e3a8a",
+        badgeFg: "#fde047",
+        headlineFont: FONT_STACK,
+        headlineSize: "23px",
+        accent: "#1e4be6",
+        ctaBg: "#0b1636",
+        ctaFg: "#ffffff",
+        voucherBg: "#0b1636",
+        voucherBorder: "#3b82f6",
+        voucherEyebrow: "#facc15",
+        voucherValue: "#ffffff",
+        voucherNote: "#cbd5e1",
+      };
+    default:
+      return {
+        outerBg: "#f1f5fb",
+        topBarPrimary: "#1e4be6",
+        topBarSecondary: "#facc15",
+        headerBg: "#ffffff",
+        headerBorder: "#f1f5f9",
+        headerDark: false,
+        badgeBg: "#e8eeff",
+        badgeFg: "#0a1a7a",
+        headlineFont: FONT_STACK,
+        headlineSize: "23px",
+        accent: "#1e4be6",
+        ctaBg: "#1e4be6",
+        ctaFg: "#ffffff",
+        voucherBg: "#f8faff",
+        voucherBorder: "#93b4ff",
+        voucherEyebrow: "#1e4be6",
+        voucherValue: "#0f172a",
+        voucherNote: "#475569",
+      };
+  }
+}
+
+function renderBroadcastFactPills(pills: BroadcastFactPill[] | undefined, accent: string): string {
+  const valid = (pills ?? []).filter((p) => p.label.trim() && p.value.trim()).slice(0, 4);
+  if (valid.length === 0) return "";
+  const colWidth = `${Math.floor(100 / valid.length)}%`;
+  const cells = valid
+    .map((pill, idx) => {
+      const border = idx < valid.length - 1 ? "border-right:1px dashed #cbd5e1;" : "";
+      return `
+        <td width="${colWidth}" style="width:${colWidth};padding:12px 10px;text-align:center;vertical-align:top;${border}">
+          <div style="font-family:${FONT_STACK};font-size:9.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${accent};margin-bottom:4px;">${escHtml(pill.label.trim())}</div>
+          <div style="font-family:${FONT_STACK};font-size:13px;font-weight:800;color:#0f172a;line-height:1.25;">${escHtml(pill.value.trim())}</div>
+        </td>
+      `;
+    })
+    .join("");
+
+  return `
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:separate;border-spacing:0;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;overflow:hidden;margin:18px 0 20px;">
+      <tr>${cells}</tr>
+    </table>
+  `;
+}
+
+function renderBroadcastGallery(items: BroadcastGalleryItem[] | undefined, assetOrigin?: string): string {
+  const valid = (items ?? [])
+    .map((item) => ({
+      url: resolveEmailImageUrl(item.url, assetOrigin),
+      caption: (item.caption || "").trim(),
+    }))
+    .filter((item) => Boolean(item.url))
+    .slice(0, 4);
+
+  if (valid.length === 0) return "";
+
+  const renderCard = (item: { url: string; caption: string }, heightPx: number) => `
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background-color:#ffffff;">
+      <tr>
+        <td style="padding:0;line-height:0;font-size:0;">
+          <img src="${escHtml(item.url)}" alt="${escHtml(item.caption || "Through Vacations destination")}" width="524" style="display:block;width:100%;height:${heightPx}px;object-fit:cover;border:0;" />
+        </td>
+      </tr>
+      ${
+        item.caption
+          ? `<tr><td style="padding:8px 11px;font-family:${FONT_STACK};font-size:11.5px;font-weight:600;color:#475569;background-color:#fafbfe;line-height:1.35;">${escHtml(item.caption)}</td></tr>`
+          : ""
+      }
+    </table>
+  `;
+
+  if (valid.length === 1) {
+    return `<div style="margin:20px 0;">${renderCard(valid[0], 240)}</div>`;
+  }
+
+  const rows: string[] = [];
+  let startIdx = 0;
+  if (valid.length === 3) {
+    rows.push(`<tr><td colspan="2" style="padding-bottom:10px;">${renderCard(valid[0], 210)}</td></tr>`);
+    startIdx = 1;
+  }
+
+  for (let i = startIdx; i < valid.length; i += 2) {
+    const left = valid[i];
+    const right = valid[i + 1];
+    const padBottom = i + 2 < valid.length ? "padding-bottom:10px;" : "";
+    if (right) {
+      rows.push(`
+        <tr>
+          <td width="50%" style="width:50%;vertical-align:top;padding-right:5px;${padBottom}">${renderCard(left, 155)}</td>
+          <td width="50%" style="width:50%;vertical-align:top;padding-left:5px;${padBottom}">${renderCard(right, 155)}</td>
+        </tr>
+      `);
+    } else {
+      rows.push(`<tr><td colspan="2" style="${padBottom}">${renderCard(left, 200)}</td></tr>`);
+    }
+  }
+
+  return `
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;margin:20px 0;">
+      ${rows.join("")}
+    </table>
+  `;
+}
+
+function renderBroadcastChecklist(title: string | undefined, items: string[] | undefined, accent: string): string {
+  const valid = (items ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 8);
+  if (valid.length === 0) return "";
+  const rows = valid
+    .map(
+      (item, idx) => `
+      <tr>
+        <td width="22" style="width:22px;vertical-align:top;padding:${idx === 0 ? "0" : "7px"} 8px 0 0;font-family:${FONT_STACK};font-size:13px;font-weight:800;color:${accent};line-height:1.5;">✓</td>
+        <td style="vertical-align:top;padding:${idx === 0 ? "0" : "7px"} 0 0;font-family:${FONT_STACK};font-size:13.5px;line-height:1.55;color:#1e293b;">${formatRichInline(item)}</td>
+      </tr>
+    `,
+    )
+    .join("");
+
+  return `
+    <div style="margin:20px 0;padding:16px 18px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;">
+      ${
+        title?.trim()
+          ? `<div style="font-family:${FONT_STACK};font-size:10.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${accent};margin:0 0 10px;">${escHtml(title.trim())}</div>`
+          : ""
+      }
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;">
+        ${rows}
+      </table>
+    </div>
+  `;
+}
+
+function renderFeaturedTrips(
+  trips: BroadcastTripCard[] | undefined,
+  accent: string,
+  assetOrigin?: string,
+): string {
+  const valid = (trips ?? []).filter((t) => t.title.trim()).slice(0, 3);
+  if (valid.length === 0) return "";
+
+  const cards = valid
+    .map((trip) => {
+      const imgUrl = resolveEmailImageUrl(trip.imageUrl, assetOrigin);
+      const href = resolveSafeHref(trip.href) || `${PUBLIC_FALLBACK_ORIGIN}/packages`;
+      return `
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:separate;border-spacing:0;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:12px;">
+          <tr>
+            ${
+              imgUrl
+                ? `<td width="136" style="width:136px;vertical-align:top;padding:0;line-height:0;font-size:0;background-color:#e2e8f0;">
+                    <a href="${escHtml(href)}" style="text-decoration:none;display:block;">
+                      <img src="${escHtml(imgUrl)}" alt="${escHtml(trip.title)}" width="136" height="118" style="display:block;width:136px;height:118px;object-fit:cover;border:0;" />
+                    </a>
+                  </td>`
+                : ""
+            }
+            <td style="padding:13px 16px;vertical-align:middle;">
+              ${
+                trip.tag?.trim()
+                  ? `<div style="font-family:${FONT_STACK};font-size:9.5px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:${accent};margin-bottom:4px;">${escHtml(trip.tag.trim())}</div>`
+                  : ""
+              }
+              <div style="font-family:${FONT_STACK};font-size:15px;font-weight:800;color:#0f172a;line-height:1.25;">
+                <a href="${escHtml(href)}" style="color:#0f172a;text-decoration:none;">${escHtml(trip.title.trim())}</a>
+              </div>
+              ${
+                trip.subtitle?.trim()
+                  ? `<div style="font-family:${FONT_STACK};font-size:12px;color:#64748b;margin-top:3px;line-height:1.4;">${escHtml(trip.subtitle.trim())}</div>`
+                  : ""
+              }
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;margin-top:9px;">
+                <tr>
+                  <td style="vertical-align:middle;font-family:${FONT_STACK};font-size:13px;font-weight:800;color:#0f172a;">
+                    ${trip.price?.trim() ? escHtml(trip.price.trim()) : "&nbsp;"}
+                  </td>
+                  <td align="right" style="vertical-align:middle;text-align:right;">
+                    <a href="${escHtml(href)}" style="font-family:${FONT_STACK};font-size:12px;font-weight:700;color:${accent};text-decoration:none;white-space:nowrap;">View Trip &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      `;
+    })
+    .join("");
+
+  return `
+    <div style="margin:22px 0 12px;">
+      <div style="font-family:${FONT_STACK};font-size:10.5px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#64748b;margin:0 0 10px;">CURATED FOR YOU</div>
+      ${cards}
+    </div>
+  `;
+}
+
 export function buildBroadcastEmail(input: {
   subject: string;
   badgeText?: string;
@@ -739,54 +1125,258 @@ export function buildBroadcastEmail(input: {
   ctaLabel?: string;
   ctaUrl?: string;
   unsubscribeUrl?: string;
+  design?: BroadcastDesign;
+  assetOrigin?: string;
 }): { subject: string; html: string } {
-  const paragraphs = input.message
-    .trim()
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean)
-    .map(
-      (block) =>
-        `<p style="margin:0 0 14px;font-family:${FONT_STACK};font-size:14px;line-height:1.7;color:#334155;">${escHtml(block).replace(/\n/g, "<br/>")}</p>`,
-    )
-    .join("");
+  const design = input.design ?? {};
+  const theme: BroadcastTheme = design.theme ?? "royal";
+  const t = getBroadcastThemeTokens(theme);
+  const resolvedLogo = input.assetOrigin
+    ? `${input.assetOrigin.replace(/\/+$/, "")}/media/logo.jpg`
+    : logoUrl();
+
+  const heroUrl = resolveEmailImageUrl(design.heroImageUrl, input.assetOrigin);
+  const heroLink = resolveSafeHref(design.heroLinkUrl);
+  const heroCaption = (design.heroCaption || "").trim();
+
+  const heroImgTag = heroUrl
+    ? `<img src="${escHtml(heroUrl)}" alt="${escHtml(heroCaption || input.headline)}" width="580" style="display:block;width:100%;max-height:310px;object-fit:cover;border:0;" />`
+    : "";
+
+  const heroRowHtml = heroUrl
+    ? `
+      <tr>
+        <td style="padding:0;line-height:0;font-size:0;background-color:#0f172a;">
+          ${heroLink ? `<a href="${escHtml(heroLink)}" style="display:block;text-decoration:none;">${heroImgTag}</a>` : heroImgTag}
+        </td>
+      </tr>
+      ${
+        heroCaption
+          ? `<tr>
+              <td style="padding:10px 28px;background-color:#f8fafc;border-bottom:1px solid #f1f5f9;font-family:${FONT_STACK};font-size:11.5px;font-weight:600;color:#64748b;line-height:1.4;">
+                ${escHtml(heroCaption)}
+              </td>
+            </tr>`
+          : ""
+      }
+    `
+    : "";
+
+  const paragraphsHtml = renderBroadcastMessageHtml(input.message);
+  const factsHtml = renderBroadcastFactPills(design.factPills, t.accent);
+  const galleryHtml = renderBroadcastGallery(design.galleryImages, input.assetOrigin);
+  const checklistHtml = renderBroadcastChecklist(design.checklistTitle, design.checklistItems, t.accent);
+  const tripsHtml = renderFeaturedTrips(design.featuredTrips, t.accent, input.assetOrigin);
 
   const hasHighlight = Boolean(input.highlightValue?.trim());
   const highlightHtml = hasHighlight
     ? `
-      <div style="margin:20px 0;padding:18px 20px;border-radius:12px;background-color:#f8fafc;border:1px solid #dbe4ff;border-left:4px solid #1e4be6;">
-        ${
-          input.highlightLabel?.trim()
-            ? `<div style="font-family:${FONT_STACK};font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1e4be6;margin:0 0 6px;">${escHtml(input.highlightLabel.trim())}</div>`
-            : ""
-        }
-        <div style="font-family:${MONO_STACK};font-size:19px;font-weight:800;letter-spacing:0.04em;color:#0f172a;line-height:1.3;">${escHtml(input.highlightValue!.trim())}</div>
-        ${
-          input.highlightNote?.trim()
-            ? `<div style="font-family:${FONT_STACK};font-size:12px;line-height:1.5;color:#475569;margin-top:6px;">${escHtml(input.highlightNote.trim())}</div>`
-            : ""
-        }
-      </div>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:separate;border-spacing:0;margin:20px 0;background-color:${t.voucherBg};border:1.5px dashed ${t.voucherBorder};border-radius:12px;">
+        <tr>
+          <td style="padding:18px 20px;">
+            ${
+              input.highlightLabel?.trim()
+                ? `<div style="font-family:${FONT_STACK};font-size:10px;font-weight:800;letter-spacing:0.15em;text-transform:uppercase;color:${t.voucherEyebrow};margin:0 0 6px;">${escHtml(input.highlightLabel.trim())}</div>`
+                : ""
+            }
+            <div style="font-family:${MONO_STACK};font-size:20px;font-weight:800;letter-spacing:0.05em;color:${t.voucherValue};line-height:1.3;">${escHtml(input.highlightValue!.trim())}</div>
+            ${
+              input.highlightNote?.trim()
+                ? `<div style="font-family:${FONT_STACK};font-size:12.5px;line-height:1.55;color:${t.voucherNote};margin-top:6px;">${escHtml(input.highlightNote.trim())}</div>`
+                : ""
+            }
+          </td>
+        </tr>
+      </table>
     `
     : "";
 
-  const buttons: EmailButton[] = [];
-  if (input.ctaLabel && input.ctaUrl && /^https?:\/\//i.test(input.ctaUrl)) {
-    buttons.push({ label: input.ctaLabel.trim(), href: input.ctaUrl.trim(), variant: "primary" });
+  // Buttons: Primary CTA + Optional Secondary CTA + Optional WhatsApp Concierge CTA
+  const buttonCells: string[] = [];
+  const primaryHref = resolveSafeHref(input.ctaUrl);
+  if (input.ctaLabel?.trim() && primaryHref) {
+    buttonCells.push(`
+      <td style="padding:0 10px 8px 0;">
+        <a href="${escHtml(primaryHref)}" style="display:inline-block;background-color:${t.ctaBg};color:${t.ctaFg};border:1px solid ${t.ctaBg};padding:12px 22px;border-radius:9px;text-decoration:none;font-family:${FONT_STACK};font-size:13.5px;font-weight:700;line-height:1.2;">${escHtml(input.ctaLabel.trim())}</a>
+      </td>
+    `);
+  }
+  const secondaryHref = resolveSafeHref(design.secondaryCtaUrl);
+  if (design.secondaryCtaLabel?.trim() && secondaryHref) {
+    buttonCells.push(`
+      <td style="padding:0 10px 8px 0;">
+        <a href="${escHtml(secondaryHref)}" style="display:inline-block;background-color:#ffffff;color:#0f172a;border:1px solid #cbd5e1;padding:12px 20px;border-radius:9px;text-decoration:none;font-family:${FONT_STACK};font-size:13.5px;font-weight:700;line-height:1.2;">${escHtml(design.secondaryCtaLabel.trim())}</a>
+      </td>
+    `);
+  }
+  if (design.includeWhatsappCta) {
+    const waHref = whatsappLink(
+      design.whatsappMessage?.trim() || `Hi Through Vacations! I saw your email "${input.headline.trim()}" and would love to know more.`,
+    );
+    buttonCells.push(`
+      <td style="padding:0 0 8px 0;">
+        <a href="${escHtml(waHref)}" style="display:inline-block;background-color:#16a34a;color:#ffffff;border:1px solid #16a34a;padding:12px 20px;border-radius:9px;text-decoration:none;font-family:${FONT_STACK};font-size:13.5px;font-weight:700;line-height:1.2;">Chat on WhatsApp</a>
+      </td>
+    `);
   }
 
+  const buttonsHtml =
+    buttonCells.length > 0
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:22px 0 6px;"><tr>${buttonCells.join("")}</tr></table>`
+      : "";
+
+  const signatureHtml =
+    design.showSignature && (design.signatureName?.trim() || design.signatureRole?.trim())
+      ? `
+        <div style="margin:22px 0 0;padding-top:16px;border-top:1px solid #f1f5f9;">
+          <div style="font-family:${FONT_STACK};font-size:12px;color:#64748b;margin-bottom:3px;">Warm regards,</div>
+          <div style="font-family:${FONT_STACK};font-size:14px;font-weight:800;color:#0f172a;">${escHtml((design.signatureName || "Team Through Vacations").trim())}</div>
+          ${
+            design.signatureRole?.trim()
+              ? `<div style="font-family:${FONT_STACK};font-size:11.5px;color:#64748b;margin-top:2px;">${escHtml(design.signatureRole.trim())}</div>`
+              : ""
+          }
+        </div>
+      `
+      : "";
+
+  const trustBarHtml =
+    design.showTrustBar !== false
+      ? `
+        <tr>
+          <td style="padding:12px 28px;background-color:#f8fafc;border-top:1px solid #f1f5f9;text-align:center;">
+            <span style="font-family:${FONT_STACK};font-size:10.5px;font-weight:700;letter-spacing:0.06em;color:#475569;">&#10003; Verified Stays &nbsp;&nbsp;&middot;&nbsp;&nbsp; &#10003; Transparent Pricing &nbsp;&nbsp;&middot;&nbsp;&nbsp; &#10003; Dedicated Trip Support</span>
+          </td>
+        </tr>
+      `
+      : "";
+
   const unsubHtml = input.unsubscribeUrl
-    ? `<p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #f1f5f9;font-family:${FONT_STACK};font-size:11px;color:#94a3b8;">You're receiving this exclusive update because you subscribed on Through Vacations. <a href="${escHtml(input.unsubscribeUrl)}" style="color:#64748b;text-decoration:underline;">Unsubscribe in 1 click</a>.</p>`
+    ? `<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #f1f5f9;font-family:${FONT_STACK};font-size:11px;color:#94a3b8;">You're receiving this exclusive update because you subscribed on Through Vacations. <a href="${escHtml(input.unsubscribeUrl)}" style="color:#64748b;text-decoration:underline;">Unsubscribe in 1 click</a>.</p>`
     : "";
 
-  const html = renderSwissShell({
-    preheader: input.headline,
-    badgeText: (input.badgeText || "ANNOUNCEMENT").trim().toUpperCase().slice(0, 32),
-    badgeTone: input.badgeTone ?? "brand",
-    headline: input.headline.trim(),
-    bodyHtml: `${paragraphs}${highlightHtml}${unsubHtml}`,
-    buttons,
-  });
+  const badgeLabel = (input.badgeText || "ANNOUNCEMENT").trim().toUpperCase().slice(0, 32);
+  const preheaderText = (design.preheader || input.headline).trim();
+  const waFooterHref = whatsappLink("Hi Through Vacations! I have a question regarding my email.");
+  const brandTitleColor = t.headerDark ? "#ffffff" : "#0f172a";
+  const brandSubColor = t.headerDark ? "#94a3b8" : "#64748b";
+  const logoBorder = t.headerDark ? "#334155" : "#e8eeff";
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no" />
+  <meta name="color-scheme" content="light" />
+  <meta name="supported-color-schemes" content="light" />
+  <title>${escHtml(input.headline.trim())}</title>
+  <style>
+    a[x-apple-data-detectors],
+    #MessageViewBody a,
+    u + .tv-body .tv-no-link a {
+      color: inherit !important;
+      text-decoration: none !important;
+      font-size: inherit !important;
+      font-family: inherit !important;
+      font-weight: inherit !important;
+      line-height: inherit !important;
+    }
+  </style>
+</head>
+<body class="tv-body" style="margin:0;padding:0;background-color:${t.outerBg};font-family:${FONT_STACK};color:#0f172a;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${t.outerBg};">
+    ${escHtml(preheaderText)}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
+  </div>
+
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;background-color:${t.outerBg};border-collapse:collapse;">
+    <tr>
+      <td align="center" style="padding:28px 14px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="580" style="width:100%;max-width:580px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;border-collapse:separate;border-spacing:0;">
+          <!-- Signature Split Top Accent Bar -->
+          <tr>
+            <td style="padding:0;line-height:0;font-size:0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;">
+                <tr>
+                  <td width="78%" style="height:5px;line-height:5px;font-size:5px;background-color:${t.topBarPrimary};">&nbsp;</td>
+                  <td width="22%" style="height:5px;line-height:5px;font-size:5px;background-color:${t.topBarSecondary};">&nbsp;</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Brand Header -->
+          <tr>
+            <td style="padding:18px 28px;background-color:${t.headerBg};border-bottom:1px solid ${t.headerBorder};">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                      <tr>
+                        <td style="vertical-align:middle;padding-right:12px;">
+                          <a href="${escHtml(siteUrl)}" style="text-decoration:none;display:block;">
+                            <img src="${escHtml(resolvedLogo)}" width="40" height="40" alt="${escHtml(COMPANY.brand)}" style="display:block;width:40px;height:40px;border-radius:50%;background-color:#1e4be6;border:2px solid ${logoBorder};color:#ffffff;font-family:${FONT_STACK};font-size:14px;font-weight:800;text-align:center;line-height:40px;" />
+                          </a>
+                        </td>
+                        <td style="vertical-align:middle;">
+                          <a href="${escHtml(siteUrl)}" style="text-decoration:none;color:${brandTitleColor};display:block;">
+                            <div style="font-family:${FONT_STACK};font-size:17px;font-weight:800;letter-spacing:-0.02em;color:${brandTitleColor};line-height:1.15;">Through Vacations</div>
+                            <div style="font-family:${FONT_STACK};font-size:9.5px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:${brandSubColor};margin-top:2px;line-height:1.1;">Travel Made Seamless</div>
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" style="vertical-align:middle;text-align:right;">
+                    <span style="display:inline-block;padding:5px 11px;border-radius:999px;background-color:${t.badgeBg};color:${t.badgeFg};font-family:${FONT_STACK};font-size:10px;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;white-space:nowrap;">${escHtml(badgeLabel)}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Full-Bleed Hero Banner Photo (optional) -->
+          ${heroRowHtml}
+
+          <!-- Main Editorial Body -->
+          <tr>
+            <td style="padding:28px 28px 26px;">
+              <h1 style="margin:0 0 14px;font-family:${t.headlineFont};font-size:${t.headlineSize};font-weight:800;letter-spacing:-0.02em;color:#0f172a;line-height:1.26;">${escHtml(input.headline.trim())}</h1>
+              ${factsHtml}
+              ${paragraphsHtml}
+              ${galleryHtml}
+              ${checklistHtml}
+              ${highlightHtml}
+              ${tripsHtml}
+              ${buttonsHtml}
+              ${signatureHtml}
+              ${unsubHtml}
+            </td>
+          </tr>
+
+          <!-- Trust Strip (optional) -->
+          ${trustBarHtml}
+
+          <!-- Minimal HQ Footer -->
+          <tr>
+            <td style="padding:18px 28px 20px;border-top:1px solid #f1f5f9;background-color:#fafbfe;">
+              <div class="tv-no-link" style="font-family:${FONT_STACK};font-size:11px;line-height:1.65;color:#64748b;">
+                <strong style="color:#334155;">${escHtml(COMPANY.legalName)}</strong><br />
+                <span style="color:#64748b;text-decoration:none;">${preventAutoLink(COMPANY.address)}</span><br />
+                <a href="tel:${escHtml(siteDefaults.phone.replace(/\s+/g, ""))}" style="color:#64748b;text-decoration:none;">${escHtml(siteDefaults.phone)}</a> &nbsp;&middot;&nbsp; <a href="mailto:${escHtml(COMPANY.emails.general)}" style="color:#64748b;text-decoration:none;">${escHtml(COMPANY.emails.general)}</a>
+              </div>
+              <div style="font-family:${FONT_STACK};font-size:11px;margin-top:8px;color:#94a3b8;">
+                <a href="${escHtml(siteUrl)}" style="color:#1e4be6;text-decoration:none;font-weight:600;">Website</a> &nbsp;&middot;&nbsp; <a href="${escHtml(waFooterHref)}" style="color:#1e4be6;text-decoration:none;font-weight:600;">WhatsApp</a> &nbsp;&middot;&nbsp; <a href="${escHtml(IG)}" style="color:#1e4be6;text-decoration:none;font-weight:600;">Instagram</a> &nbsp;&middot;&nbsp; <a href="${escHtml(siteUrl)}/profile" style="color:#1e4be6;text-decoration:none;font-weight:600;">My Profile</a>
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
   return {
     subject: cleanSubject(input.subject),

@@ -1,5 +1,5 @@
 import { COMPANY } from "../site";
-import { recordEmailLogs, type EmailLogDb } from "./email-log";
+import { recordEmailLogs, recordResendQuotaHeaders, type EmailLogDb } from "./email-log";
 import { buildExpiredHoldsEmail } from "./email-templates";
 
 export type HoldMonitorDb = {
@@ -154,6 +154,7 @@ export async function runExpiredHoldCheck(
           html,
         }),
       });
+      await recordResendQuotaHeaders(db as unknown as EmailLogDb, res.headers);
       if (res.ok) {
         emailSent = true;
         const data = (await res.json().catch(() => null)) as { id?: string } | null;

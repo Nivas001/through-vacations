@@ -31,13 +31,13 @@ export function FlightSteps() {
     <section className="relative mt-9 overflow-hidden bg-[linear-gradient(180deg,#dfe8ff_0%,#f1f3fa_100%)] py-9 sm:mt-16 sm:py-14 lg:mt-28 lg:py-24 dark:bg-[linear-gradient(180deg,#0b1340_0%,#050817_100%)]">
       <div className="relative mx-auto max-w-7xl px-3.5 sm:px-6">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-[0.58rem] font-bold tracking-[0.16em] text-secondary-foreground uppercase sm:mb-3 sm:gap-2 sm:px-3.5 sm:py-1 sm:text-[0.65rem] lg:mb-4 lg:py-1.5 lg:text-[0.7rem] lg:tracking-[0.18em]">
+          <p className="max-lg:hidden mb-2 inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 text-[0.58rem] font-bold tracking-[0.16em] text-secondary-foreground uppercase sm:mb-3 sm:gap-2 sm:px-3.5 sm:py-1 sm:text-[0.65rem] lg:mb-4 lg:py-1.5 lg:text-[0.7rem] lg:tracking-[0.18em]">
             <span className="size-1.5 rounded-full bg-sun ring-2 ring-sun/40 lg:size-2" />How it works
           </p>
           <h2 className="text-[1.6rem] leading-[1.05] font-extrabold sm:text-4xl lg:text-6xl lg:leading-[1]">
             From idea to <span className="accent-word text-brand">boarding pass</span>
           </h2>
-          <p className="mx-auto mt-1.5 max-w-xl text-xs text-muted-foreground sm:mt-2.5 sm:text-sm">
+          <p className="max-lg:hidden mx-auto mt-1.5 max-w-xl text-xs text-muted-foreground sm:mt-2.5 sm:text-sm">
             Four quick steps from picking a trip to live itinerary &amp; voucher tracking in your Profile.
           </p>
         </div>
@@ -68,7 +68,7 @@ export function FlightSteps() {
                     </span>
                   </div>
                   <h3 className="mt-2 text-sm leading-tight font-extrabold sm:text-base">{s.title}</h3>
-                  <p className="mt-1 line-clamp-3 text-[0.7rem] leading-snug text-muted-foreground sm:text-xs">{s.body}</p>
+                  <p className="mt-1 text-xs leading-snug text-muted-foreground">{["Choose a destination and dates.", "Hold seats without paying online.", "Finalise plans with our team.", "Find tickets and vouchers here."][i]}</p>
                 </button>
               </li>
             );

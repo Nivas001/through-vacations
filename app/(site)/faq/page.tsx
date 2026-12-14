@@ -6,9 +6,18 @@ import { ArtQuestions } from "@/components/illustrations";
 import { FaqBrowser } from "@/components/faq/faq-browser";
 import { defaultFaqs, faqTopics } from "@/lib/mock/faqs";
 import { CallbackButton } from "@/components/contact/callback-dialog";
-import { whatsappLink } from "@/lib/site";
+import { COMPANY, siteUrl, whatsappLink } from "@/lib/site";
 
-export const metadata: Metadata = { title: "FAQs", description: "Answers about booking, payments, changes, visas and travelling with Through Vacations." };
+export const metadata: Metadata = {
+  title: "FAQs",
+  description: "Answers about booking, payments, changes, visas and travelling with Through Vacations.",
+  alternates: { canonical: `${siteUrl}/faq` },
+  openGraph: {
+    title: `Frequently Asked Questions | ${COMPANY.brand}`,
+    description: "Answers about bookings, 50% advance payments, visas, cancellations, and stranger trips with Through Vacations.",
+    url: `${siteUrl}/faq`,
+  },
+};
 
 export default function FaqPage() {
   const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: defaultFaqs.filter((f) => f.published).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };

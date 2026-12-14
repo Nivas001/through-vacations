@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getPackage, getPackages } from "@/lib/data/packages";
+import { DEFAULT_TESTIMONIALS, matchTestimonialsForPackage } from "@/lib/data/testimonials";
 import { PackageView } from "@/components/packages/package-view";
 import { COMPANY, siteUrl } from "@/lib/site";
 
@@ -10,13 +11,18 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/packages/[slug]">): Promise<Metadata> {
   const pkg = await getPackage((await params).slug);
   if (!pkg) return { title: "Holiday" };
+  const isPondicherry = pkg.slug === "pondicherry";
+  const title = isPondicherry
+    ? `Pondicherry Tour Packages (${pkg.durationLabel}) — Book Sightseeing & Weekend Tours`
+    : `${pkg.title} Tour Package (${pkg.durationLabel})`;
   return {
-    title: `${pkg.title} Tour Package (${pkg.durationLabel})`,
+    title,
     description: pkg.summary,
     alternates: { canonical: `${siteUrl}/packages/${pkg.slug}` },
     openGraph: {
       title: `${pkg.title} — ${pkg.tagline} | ${COMPANY.brand}`,
       description: pkg.summary,
+      url: `${siteUrl}/packages/${pkg.slug}`,
       images: [{ url: pkg.image, alt: pkg.imageAlt || pkg.title }],
     },
   };
@@ -25,6 +31,11 @@ export async function generateMetadata({ params }: PageProps<"/packages/[slug]">
 export default async function PackagePage({ params }: PageProps<"/packages/[slug]">) {
   const { slug } = await params;
   const pkg = await getPackage(slug);
+  const matchedReviews = pkg ? matchTestimonialsForPackage(DEFAULT_TESTIMONIALS, pkg) : [];
+  const averageRating =
+    matchedReviews.length > 0
+      ? Number((matchedReviews.reduce((sum, r) => sum + r.rating, 0) / matchedReviews.length).toFixed(1))
+      : null;
 
   const jsonLd = pkg
     ? {
@@ -58,6 +69,28 @@ export default async function PackagePage({ params }: PageProps<"/packages/[slug
                 availability: "https://schema.org/InStock",
               },
             }),
+            ...(matchedReviews.length > 0 &&
+              averageRating !== null && {
+                aggregateRating: {
+                  "@type": "AggregateRating",
+                  ratingValue: averageRating,
+                  reviewCount: matchedReviews.length,
+                  bestRating: 5,
+                  worstRating: 1,
+                },
+                review: matchedReviews.map((r) => ({
+                  "@type": "Review",
+                  author: { "@type": "Person", name: r.customerName },
+                  reviewRating: {
+                    "@type": "Rating",
+                    ratingValue: r.rating,
+                    bestRating: 5,
+                    worstRating: 1,
+                  },
+                  reviewBody: r.quote,
+                  ...(r.createdAt && { datePublished: r.createdAt.slice(0, 10) }),
+                })),
+              }),
           },
           {
             "@type": "BreadcrumbList",

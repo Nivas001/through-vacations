@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import sources from "@/lib/mock/image-sources.json";
 import { PageIntro } from "@/components/layout/page-intro";
 
-export const metadata: Metadata = { title: "Image credits" };
+import { siteUrl } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Image credits",
+  description: "Destination photography credits and attribution for Through Vacations.",
+  alternates: { canonical: `${siteUrl}/credits` },
+};
 
 type Src = { name: string; page: string; author?: string; license?: string };
 

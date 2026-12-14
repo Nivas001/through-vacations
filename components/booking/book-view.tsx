@@ -39,7 +39,7 @@ export function BookView({ slug, pkg: published, initial }: { slug: string; pkg:
   }
   return (
     <>
-      <PageIntro eyebrow="Reserve" title={`Let's plan ${pkg.destination}`} />
+      <PageIntro compactTitle={`Plan your trip to ${pkg.destination}`} eyebrow="Reserve" title={`Let's plan ${pkg.destination}`} />
       <div className="mx-auto max-w-7xl px-4 sm:px-6"><BookingFlow key={departure?.id ?? pkg.slug} pkg={pkg} initial={initial} departure={departure} /></div>
     </>
   );

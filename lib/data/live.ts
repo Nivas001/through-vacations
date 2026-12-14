@@ -5,62 +5,156 @@ import type { Story } from "../mock/stories";
 import { packages as catalogue } from "../mock/packages";
 import { stories as defaultStories } from "../mock/stories";
 import { defaultFaqs } from "../mock/faqs";
-import { useDb } from "./store";
+import { useDb, useHydrated } from "./store";
 import { travelApi } from "@/lib/travel/client";
 import type { CmsKey, GalleryPhoto, PublishedDeparture } from "@/lib/travel/types";
 
-function useLiveCms<T>(key: CmsKey, fallback: T): { value: T; loaded: boolean } {
-  const [remote, setRemote] = useState<T | null>(null);
-  const [loaded, setLoaded] = useState(false);
+const CACHE_TTL_MS = 60_000;
+
+type CacheEntry<T> = {
+  data: T | undefined;
+  loaded: boolean;
+  error: boolean;
+  fetchedAt: number;
+  inflight: Promise<void> | null;
+  listeners: Set<() => void>;
+};
+
+const resourceCache = new Map<string, CacheEntry<unknown>>();
+
+function getEntry<T>(key: string): CacheEntry<T> {
+  let entry = resourceCache.get(key) as CacheEntry<T> | undefined;
+  if (!entry) {
+    entry = { data: undefined, loaded: false, error: false, fetchedAt: 0, inflight: null, listeners: new Set() };
+    resourceCache.set(key, entry as CacheEntry<unknown>);
+  }
+  return entry;
+}
+
+function notifyEntry<T>(entry: CacheEntry<T>) {
+  entry.listeners.forEach((fn) => fn());
+}
+
+function fetchShared<T>(key: string, fetcher: () => Promise<T>, force = false): void {
+  const entry = getEntry<T>(key);
+  const fresh = entry.loaded && !entry.error && Date.now() - entry.fetchedAt < CACHE_TTL_MS;
+  if (!force && (fresh || entry.inflight)) return;
+
+  const task = fetcher()
+    .then((value) => {
+      entry.data = value;
+      entry.error = false;
+      entry.fetchedAt = Date.now();
+    })
+    .catch(() => {
+      entry.error = true;
+    })
+    .finally(() => {
+      entry.loaded = true;
+      entry.inflight = null;
+      notifyEntry(entry);
+    });
+
+  entry.inflight = task;
+}
+
+/** Clear one or all cached client-side live data entries. */
+export function invalidateLiveCache(key?: string) {
+  if (key) {
+    const entry = resourceCache.get(key);
+    if (entry) {
+      entry.fetchedAt = 0;
+      entry.loaded = false;
+    }
+    return;
+  }
+  resourceCache.forEach((entry) => {
+    entry.fetchedAt = 0;
+    entry.loaded = false;
+  });
+}
+
+function useSharedResource<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  options: { enabled?: boolean; deferMs?: number } = {},
+): { data: T | undefined; loaded: boolean; error: boolean; retry: () => void } {
+  const { enabled = true, deferMs = 0 } = options;
+  const entry = getEntry<T>(key);
+  const hydrated = useHydrated();
+  const [, setVersion] = useState(0);
 
   useEffect(() => {
-    const controller = new AbortController();
-    travelApi<{ key: CmsKey; data: T | null }>(`cms?key=${key}`, { signal: controller.signal })
-      .then((res) => {
-        if (res?.data !== null && res?.data !== undefined) setRemote(res.data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!controller.signal.aborted) setLoaded(true);
-      });
-    return () => controller.abort();
-  }, [key]);
+    const onUpdate = () => setVersion((v) => v + 1);
+    entry.listeners.add(onUpdate);
+    if (enabled) {
+      if (deferMs > 0 && !entry.loaded && !entry.inflight && typeof window !== "undefined") {
+        let idleId: number | null = null;
+        let timerId: ReturnType<typeof setTimeout> | null = null;
+        const run = () => fetchShared(key, fetcher);
+        if (typeof window.requestIdleCallback === "function") {
+          idleId = window.requestIdleCallback(run, { timeout: deferMs });
+        } else {
+          timerId = globalThis.setTimeout(run, deferMs);
+        }
+        return () => {
+          entry.listeners.delete(onUpdate);
+          if (idleId !== null && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+          if (timerId !== null) globalThis.clearTimeout(timerId);
+        };
+      }
+      fetchShared(key, fetcher);
+    }
+    return () => {
+      entry.listeners.delete(onUpdate);
+    };
+    // fetcher is tied to key; intentionally keyed on key/enabled/deferMs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, enabled, deferMs]);
 
-  return { value: remote ?? fallback, loaded };
+  const retry = () => fetchShared(key, fetcher, true);
+  // A sibling can finish fetching before a later Suspense boundary hydrates.
+  // Use the same initial snapshot as the server until this consumer mounts.
+  if (!hydrated) return { data: undefined, loaded: false, error: false, retry };
+  return { data: entry.data, loaded: entry.loaded, error: entry.error, retry };
+}
+
+function useLiveCms<T>(key: CmsKey, fallback: T): { value: T; loaded: boolean } {
+  const { data, loaded } = useSharedResource<T | null>(`cms:${key}`, async () => {
+    const res = await travelApi<{ key: CmsKey; data: T | null }>(`cms?key=${key}`);
+    return res?.data ?? null;
+  });
+
+  return { value: data !== null && data !== undefined ? data : fallback, loaded };
 }
 
 /** Every holiday, drafts included: for lookups that must still resolve a hidden trip. */
 export function useAllPackages(): TravelPackage[] {
-  const [remote, setRemote] = useState<TravelPackage[] | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    travelApi<TravelPackage[]>("packages", { signal: controller.signal })
-      .then((rows) => { if (Array.isArray(rows) && rows.length) setRemote(rows); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-
-  return remote ?? catalogue;
+  const { data } = useSharedResource<TravelPackage[]>("packages", async () => {
+    const rows = await travelApi<TravelPackage[]>("packages");
+    return Array.isArray(rows) && rows.length ? rows : catalogue;
+  });
+  return data && data.length ? data : catalogue;
 }
 
-/** Published holidays. Reads from D1 /api/travel/packages with SSR catalogue fallback. */
+/** Published holidays. Reads from deduplicated D1 /api/travel/packages cache with SSR catalogue fallback. */
 export function useLivePackages(initial?: TravelPackage[]): TravelPackage[] {
   const edited = useDb().packages;
-  const [remote, setRemote] = useState<TravelPackage[] | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    travelApi<TravelPackage[]>("packages", { signal: controller.signal })
-      .then((rows) => { if (Array.isArray(rows) && rows.length) setRemote(rows); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
+  // When SSR already provided the full catalogue, defer background revalidation until idle so LCP/hydration stays unblocked.
+  const deferMs = initial && initial.length >= 10 ? 1500 : 0;
+  const { data } = useSharedResource<TravelPackage[]>(
+    "packages",
+    async () => {
+      const rows = await travelApi<TravelPackage[]>("packages");
+      return Array.isArray(rows) && rows.length ? rows : catalogue;
+    },
+    { deferMs },
+  );
 
   return useMemo(() => {
-    const src = remote ?? edited ?? initial ?? catalogue;
+    const src = data && data.length ? data : edited ?? initial ?? catalogue;
     return src.filter((p) => p.published);
-  }, [remote, edited, initial]);
+  }, [data, edited, initial]);
 }
 
 /** One published holiday by slug, or null when it is unknown or hidden. */
@@ -125,20 +219,11 @@ export function useContactLinks() {
 export type LiveDeparture = PublishedDeparture & { pkg: TravelPackage; seatsLeft: number; endDate: string };
 
 export function useLiveDepartures(packageSlug?: string, enabled = true) {
-  const [data, setData] = useState<PublishedDeparture[] | null>(null);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    if (!enabled) return;
-    const controller = new AbortController();
-    travelApi<PublishedDeparture[]>("departures", { signal: controller.signal })
-      .then((rows) => { setData(rows); setError(""); })
-      .catch(() => {
-        if (!controller.signal.aborted) setError("Upcoming dates are temporarily unavailable.");
-      });
-    return () => controller.abort();
-  }, [attempt, enabled]);
+  const { data, loaded, error, retry } = useSharedResource<PublishedDeparture[]>(
+    "departures",
+    () => travelApi<PublishedDeparture[]>("departures"),
+    { enabled },
+  );
 
   const livePackages = useLivePackages();
 
@@ -148,7 +233,12 @@ export function useLiveDepartures(packageSlug?: string, enabled = true) {
     return pkg ? [{ ...d, pkg, seatsLeft: Math.max(0, d.seatsTotal - d.seatsBooked - d.websiteSeats), endDate: d.endDate || addDays(d.startDate, pkg.nights) }] : [];
   }), [data, packageSlug, livePackages]);
 
-  return { departures, hydrated: data !== null || Boolean(error), error, retry: () => setAttempt((value) => value + 1) };
+  return {
+    departures,
+    hydrated: loaded,
+    error: error ? "Upcoming dates are temporarily unavailable." : "",
+    retry,
+  };
 }
 
 export function addDays(iso: string, n: number) {

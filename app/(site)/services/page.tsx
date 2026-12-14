@@ -3,6 +3,7 @@ import Image from "@/components/ui/loading-image";
 import {
   ArrowUpRight, Mail, MapPin, MessageCircle, Phone, ShieldCheck,
 } from "lucide-react";
+import { ServiceDetails } from "@/components/services/service-details";
 import { PageIntro } from "@/components/layout/page-intro";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
@@ -15,9 +16,9 @@ import { serviceStyles as styles } from "@/components/services/service-art";
 import { COMPANY, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Services We Provide — B2B DMC, Passport, Flights & Group Travel",
+  title: "Travel Services in Pondicherry — B2B DMC, Passport, Flights & Group Tours",
   description:
-    "Explore all travel services provided by Through Vacations in Puducherry: South India B2B ground handling, passport assistance, domestic & international flight bookings, corporate & student groups, and tailored holiday planning.",
+    "Explore all travel services provided by Through Vacations in Pondicherry (Puducherry): South India B2B ground handling, passport assistance, domestic & international flight bookings, corporate & student groups, and tailored holiday planning.",
   alternates: { canonical: `${siteUrl}/services` },
 };
 
@@ -84,7 +85,7 @@ const anchors = [
 export default function ServicesPage() {
   return (
     <div className={styles.page}>
-      <PageIntro eyebrow="Travel, taken care of" title="Our Services" art={<div className={styles.heroArt}><ServiceArt theme="ground" /><span className={styles.heroNote}>You go. We handle the details.</span></div>}>
+      <PageIntro compactTitle="Travel services" eyebrow="Travel, taken care of" title="Our Services" art={<div className={styles.heroArt}><ServiceArt theme="ground" /><span className={styles.heroNote}>You go. We handle the details.</span></div>}>
         From the first passport stamp to the last ride home. Explore our travel services, each with a dedicated desk to help you get going.
       </PageIntro>
 
@@ -105,7 +106,7 @@ export default function ServicesPage() {
         {/* 1. B2B Ground Handling */}
         <section id="b2b" className={`${styles.panel} ${styles.ground} scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:rounded-[2rem] sm:p-10`}>
           <div className={styles.sectionTop}><div><div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading eyebrow="B2B Partner DMC" title="South India *B2B* ground handling">
+            <SectionHeading compactTitle="South India B2B travel" eyebrow="B2B Partner DMC" title="South India *B2B* ground handling">
               Reliable ground arrangements across Puducherry, Tamil Nadu, and Kerala for travel agencies, tour operators, and DMCs.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
@@ -117,40 +118,41 @@ export default function ServicesPage() {
               </a>
             </div>
           </div>
-          </div><div className={styles.sectionArt}><ServiceArt theme="ground" /></div></div>
+          </div><div className={`${styles.sectionArt} max-lg:hidden`}><ServiceArt theme="ground" /></div></div>
+          <ServiceDetails label="Destinations and services">
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+              {b2bServices.map((item, index) => (
+                <ServiceFeature key={item.name} {...item} theme="ground" index={index} />
+              ))}
+            </div>
 
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
-            {b2bServices.map((item, index) => (
-              <ServiceFeature key={item.name} {...item} theme="ground" index={index} />
-            ))}
-          </div>
-
-          <SwipeRail
-            label="B2B South India regions"
-            className="mt-6 sm:mt-8"
-            hint="Swipe regions"
-            desktopGridClassName="md:grid md:grid-cols-3 md:gap-4 md:overflow-visible"
-          >
-            {b2bRegions.map(({ name, caption, image, places }) => (
-              <article key={name} className="relative flex min-h-52 w-[72vw] max-w-[270px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl bg-ink p-4 text-white sm:p-5 md:min-h-64 md:w-auto md:max-w-none">
-                <Image src={image} alt={name} fill sizes="(min-width:768px) 33vw, 75vw" className="object-cover opacity-65" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
-                <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-black/50 px-2.5 py-0.5 text-[0.68rem] font-bold backdrop-blur sm:px-3 sm:py-1 sm:text-xs">
-                  <MapPin className="size-3 text-sun sm:size-3.5" /> {caption}
-                </span>
-                <div className="relative mt-auto pt-10 sm:pt-16">
-                  <h3 className="font-display text-xl font-extrabold sm:text-2xl">{name}</h3>
-                  <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-white/85 sm:mt-1.5 sm:line-clamp-none">{places}</p>
-                </div>
-              </article>
-            ))}
-          </SwipeRail>
+            <SwipeRail
+              label="B2B South India regions"
+              className="mt-6 sm:mt-8"
+              hint="Swipe regions"
+              desktopGridClassName="md:grid md:grid-cols-3 md:gap-4 md:overflow-visible"
+            >
+              {b2bRegions.map(({ name, caption, image, places }) => (
+                <article key={name} className="relative flex min-h-52 w-[72vw] max-w-[270px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-2xl bg-ink p-4 text-white sm:p-5 md:min-h-64 md:w-auto md:max-w-none">
+                  <Image src={image} alt={name} fill sizes="(min-width:768px) 33vw, 75vw" className="object-cover opacity-65" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20" />
+                  <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full border border-white/25 bg-black/50 px-2.5 py-0.5 text-[0.68rem] font-bold backdrop-blur sm:px-3 sm:py-1 sm:text-xs">
+                    <MapPin className="size-3 text-sun sm:size-3.5" /> {caption}
+                  </span>
+                  <div className="relative mt-auto pt-10 sm:pt-16">
+                    <h3 className="font-display text-xl font-extrabold sm:text-2xl">{name}</h3>
+                    <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-white/85 sm:mt-1.5 sm:line-clamp-none">{places}</p>
+                  </div>
+                </article>
+              ))}
+            </SwipeRail>
+          </ServiceDetails>
         </section>
 
         {/* 2. Passport Assistance */}
         <section id="passport" className={`${styles.panel} ${styles.passport} mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10`}>
           <div className={styles.sectionTop}><div><div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading eyebrow="Passport Desk" title="Passport application *assistance*">
+            <SectionHeading compactTitle="Passport help" eyebrow="Passport Desk" title="Passport application *assistance*">
               Fresh passports, renewals, reissues, minor passports, and PSK slot guidance for travellers across Puducherry and Tamil Nadu.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
@@ -162,36 +164,37 @@ export default function ServicesPage() {
               </a>
             </div>
           </div>
-          </div><div className={styles.sectionArt}><ServiceArt theme="passport" /></div></div>
-
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-secondary/40 px-4 py-3.5 sm:mt-6 sm:px-5 sm:py-4">
-            <div className="flex items-center gap-4 sm:gap-5">
-              <PassportFolder />
-              <div>
-                <p className="font-display text-sm font-extrabold sm:text-base">Tap or hover the document folder</p>
-                <p className="text-xs text-muted-foreground">Fresh applications, renewals &amp; PSK slot checklists organized before your appointment.</p>
+          </div><div className={`${styles.sectionArt} max-lg:hidden`}><ServiceArt theme="passport" /></div></div>
+          <ServiceDetails label="Application steps">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-secondary/40 px-4 py-3.5 sm:mt-6 sm:px-5 sm:py-4">
+              <div className="flex items-center gap-4 sm:gap-5">
+                <PassportFolder />
+                <div>
+                  <p className="font-display text-sm font-extrabold sm:text-base">Tap or hover the document folder</p>
+                  <p className="text-xs text-muted-foreground">Fresh applications, renewals &amp; PSK slot checklists organized before your appointment.</p>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-6 sm:gap-4 lg:grid-cols-4">
-            {passportSteps.map((item, index) => (
-              <ServiceFeature key={item.name} {...item} theme="passport" index={index} />
-            ))}
-          </div>
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-6 sm:gap-4 lg:grid-cols-4">
+              {passportSteps.map((item, index) => (
+                <ServiceFeature key={item.name} {...item} theme="passport" index={index} />
+              ))}
+            </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary/70 px-4 py-3 text-xs sm:mt-6 sm:px-5 sm:py-3.5 sm:text-sm">
-            <p className="flex items-center gap-2 font-bold text-foreground">
-              <ShieldCheck className="size-4 shrink-0 text-brand" /> Privacy-first document handling — identity proofs are never collected on web forms and are used strictly for appointment guidance.
-            </p>
-            <a href="/privacy" className="font-bold text-brand underline-offset-4 hover:underline">Privacy policy</a>
-          </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary/70 px-4 py-3 text-xs sm:mt-6 sm:px-5 sm:py-3.5 sm:text-sm">
+              <p className="flex items-center gap-2 font-bold text-foreground">
+                <ShieldCheck className="size-4 shrink-0 text-brand" /> Privacy-first document handling — identity proofs are never collected on web forms and are used strictly for appointment guidance.
+              </p>
+              <a href="/privacy" className="font-bold text-brand underline-offset-4 hover:underline">Privacy policy</a>
+            </div>
+          </ServiceDetails>
         </section>
 
         {/* 3. Flight Bookings */}
         <section id="flights" className={`${styles.panel} ${styles.flight} mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10`}>
           <div className={styles.sectionTop}><div><div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading eyebrow="Air Ticketing" title="Domestic &amp; international *flights*">
+            <SectionHeading compactTitle="Flight bookings" eyebrow="Air Ticketing" title="Domestic &amp; international *flights*">
               One-way, round-trip, multi-city, and coordinated family or group airfares with transparent fare breakdowns before ticketing.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
@@ -203,19 +206,20 @@ export default function ServicesPage() {
               </a>
             </div>
           </div>
-          </div><div className={styles.sectionArt}><ServiceArt theme="flight" /></div></div>
-
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
-            {flightCapabilities.map((item, index) => (
-              <ServiceFeature key={item.name} {...item} theme="flight" index={index} />
-            ))}
-          </div>
+          </div><div className={`${styles.sectionArt} max-lg:hidden`}><ServiceArt theme="flight" /></div></div>
+          <ServiceDetails label="Flight options">
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+              {flightCapabilities.map((item, index) => (
+                <ServiceFeature key={item.name} {...item} theme="flight" index={index} />
+              ))}
+            </div>
+          </ServiceDetails>
         </section>
 
         {/* 4. Groups, Corporate & Custom Planning */}
         <section id="groups" className={`${styles.panel} ${styles.group} mt-8 scroll-mt-28 rounded-[1.5rem] border bg-card p-4 sm:mt-12 sm:rounded-[2rem] sm:p-10`}>
           <div className={styles.sectionTop}><div><div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading eyebrow="Groups & Custom" title="Corporate, student &amp; *tailored* trips">
+            <SectionHeading compactTitle="Group travel" eyebrow="Groups & Custom" title="Corporate, student &amp; *tailored* trips">
               Whether it is a 40-student industrial visit, a company retreat, or a bespoke honeymoon or family vacation, our planners coordinate everything end-to-end.
             </SectionHeading>
             <div className="flex flex-wrap gap-2.5">
@@ -227,13 +231,14 @@ export default function ServicesPage() {
               </LinkButton>
             </div>
           </div>
-          </div><div className={styles.sectionArt}><ServiceArt theme="group" /></div></div>
-
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-4">
-            {groupOfferings.map((item, index) => (
-              <ServiceFeature key={item.name} {...item} theme="group" index={index} />
-            ))}
-          </div>
+          </div><div className={`${styles.sectionArt} max-lg:hidden`}><ServiceArt theme="group" /></div></div>
+          <ServiceDetails label="Group options">
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-4">
+              {groupOfferings.map((item, index) => (
+                <ServiceFeature key={item.name} {...item} theme="group" index={index} />
+              ))}
+            </div>
+          </ServiceDetails>
         </section>
 
         {/* Direct Contact Strip */}

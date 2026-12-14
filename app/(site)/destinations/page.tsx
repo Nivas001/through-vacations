@@ -11,7 +11,18 @@ import { DepartureBoard } from "@/components/destinations/departure-board";
 import { CurvedRibbon, type RibbonItem } from "@/components/fx/curved-ribbon";
 import { Reveal } from "@/components/fx/reveal";
 
-export const metadata: Metadata = { title: "Destinations" };
+import { COMPANY, siteUrl } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Destinations",
+  description: "Explore domestic India and international holiday destinations planned by Through Vacations — Kashmir, Ladakh, Kerala, Andaman, Maldives, Thailand, Bali, Dubai & more.",
+  alternates: { canonical: `${siteUrl}/destinations` },
+  openGraph: {
+    title: `Holiday Destinations | ${COMPANY.brand}`,
+    description: "India and international holiday destinations with published itineraries and custom quotes from Through Vacations.",
+    url: `${siteUrl}/destinations`,
+  },
+};
 
 export default async function DestinationsPage() {
   const dests = await getDestinations();

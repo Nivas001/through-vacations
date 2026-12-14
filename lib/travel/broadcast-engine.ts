@@ -1,6 +1,6 @@
 import { COMPANY, siteUrl } from "../site";
-import { recordEmailLogs, type EmailLogDb } from "./email-log";
-import { buildBroadcastEmail } from "./email-templates";
+import { recordEmailLogs, recordResendQuotaHeaders, type EmailLogDb } from "./email-log";
+import { buildBroadcastEmail, type BroadcastDesign } from "./email-templates";
 import { hmacUnsubscribeHex } from "./unsubscribe-hmac";
 
 export type BroadcastDb = EmailLogDb;
@@ -36,6 +36,7 @@ export type BroadcastCampaign = {
   highlightLabel: string;
   highlightValue: string;
   highlightNote: string;
+  design: BroadcastDesign | null;
   audienceKind: AudienceKind;
   audienceLabel: string;
   departureId: string | null;
@@ -292,6 +293,7 @@ export type DispatchBroadcastInput = {
   highlightNote?: string;
   ctaLabel?: string;
   ctaUrl?: string;
+  design?: BroadcastDesign;
   recipients: BroadcastRecipient[];
 };
 
@@ -321,6 +323,17 @@ export async function dispatchBroadcastBatch(
           ? personalizeText(input.highlightNote, recipient.name)
           : undefined;
 
+        const personalizedDesign: BroadcastDesign | undefined = input.design
+          ? {
+              ...input.design,
+              preheader: input.design.preheader ? personalizeText(input.design.preheader, recipient.name) : undefined,
+              heroCaption: input.design.heroCaption ? personalizeText(input.design.heroCaption, recipient.name) : undefined,
+              whatsappMessage: input.design.whatsappMessage
+                ? personalizeText(input.design.whatsappMessage, recipient.name)
+                : undefined,
+            }
+          : undefined;
+
         const built = buildBroadcastEmail({
           subject: personalizedSubject,
           badgeText: input.badgeText,
@@ -332,6 +345,7 @@ export async function dispatchBroadcastBatch(
           ctaLabel: input.ctaLabel || undefined,
           ctaUrl: input.ctaUrl || undefined,
           unsubscribeUrl: unsubUrl,
+          design: personalizedDesign,
         });
 
         return {
@@ -358,6 +372,7 @@ export async function dispatchBroadcastBatch(
         body: JSON.stringify(prepared.map((p) => p.payload)),
       });
 
+      await recordResendQuotaHeaders(db, res.headers);
       if (res.ok) {
         const body = (await res.json().catch(() => null)) as { data?: { id?: string }[] } | null;
         const ids = body?.data ?? [];
@@ -429,6 +444,7 @@ type DueScheduledRow = {
   highlight_label: string;
   highlight_value: string;
   highlight_note: string;
+  design_json?: string | null;
   audience_kind: string;
   departure_id: string | null;
   include_held: number;
@@ -460,7 +476,7 @@ export async function processScheduledBroadcasts(env: BroadcastWorkerEnv): Promi
   const { results } = await db
     .prepare(
       `SELECT id, subject, headline, badge_text, message, cta_label, cta_url,
-              highlight_label, highlight_value, highlight_note,
+              highlight_label, highlight_value, highlight_note, design_json,
               audience_kind, departure_id, include_held, selected_recipients_json
        FROM travel_broadcasts
        WHERE status = 'scheduled'
@@ -529,6 +545,15 @@ export async function processScheduledBroadcasts(env: BroadcastWorkerEnv): Promi
       continue;
     }
 
+    let parsedDesign: BroadcastDesign | undefined;
+    if (row.design_json) {
+      try {
+        parsedDesign = JSON.parse(row.design_json) as BroadcastDesign;
+      } catch {
+        parsedDesign = undefined;
+      }
+    }
+
     const result = await dispatchBroadcastBatch(
       db,
       { apiKey, from, signingSecret },
@@ -544,6 +569,7 @@ export async function processScheduledBroadcasts(env: BroadcastWorkerEnv): Promi
         highlightNote: row.highlight_note || undefined,
         ctaLabel: row.cta_label || undefined,
         ctaUrl: row.cta_url || undefined,
+        design: parsedDesign,
         recipients,
       },
     );

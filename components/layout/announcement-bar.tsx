@@ -101,7 +101,10 @@ export function DeparturesTicker() {
               <span aria-hidden className="rounded-[4px] bg-[#1a2042] px-1 py-[2px] leading-none sm:hidden">{date[1]}</span>
             </span>
           )}
-          <span className="truncate text-white">{n.title}</span>
+          <span className="truncate text-white">
+            <span className="lg:hidden">{n.title === "18+ curated Domestic & International itineraries now live" ? "India & abroad" : n.title.replace(/^Coming soon: /i, "").replace(/ [–—-] Stranger Trip$/i, "")}</span>
+            <span className="hidden lg:inline">{n.title}</span>
+          </span>
           {n.detail && <span className="hidden shrink-0 rounded-[4px] bg-[#1a2042] px-2 py-[3px] leading-none text-[#7ee2a8] sm:inline">{n.detail}</span>}
         </div>
         {notices.length > 1 && (

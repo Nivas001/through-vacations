@@ -32,7 +32,7 @@ export function HomeTestimonials() {
       <TestimonialsHero reviews={items} />
 
       <div className="mx-auto mt-4 flex w-[calc(100%-1.5rem)] max-w-7xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border bg-card/70 px-3.5 py-3 text-xs sm:mt-6 sm:w-[calc(100%-3rem)] sm:px-5 sm:py-4 sm:text-sm lg:mt-8 lg:gap-4">
-        <p className="text-muted-foreground">
+        <p className="max-lg:hidden text-muted-foreground">
           Travelled with Through Vacations? Share your experience on Google.
         </p>
         <div className="flex flex-wrap items-center gap-3.5 lg:gap-4">

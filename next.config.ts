@@ -29,6 +29,9 @@ const nextConfig: NextConfig = {
   // OpenNext's Cache Components support is incomplete.
   cacheComponents: !cloudflareBuild,
   images: { qualities: [75, 85, 90], formats: ["image/avif", "image/webp"] },
+  experimental: {
+    optimizePackageImports: ["lucide-react", "date-fns", "recharts", "motion", "@base-ui/react"],
+  },
   partialPrefetching: !cloudflareBuild,
   async headers() {
     return [

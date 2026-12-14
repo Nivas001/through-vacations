@@ -39,19 +39,20 @@ const DIRECTORY = [
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 pb-24 sm:px-6 lg:pt-14">
+    <div className="mx-auto max-w-7xl max-lg:[overflow-wrap:anywhere] max-lg:[&_input]:text-base max-lg:[&_textarea]:text-base px-4 pt-5 pb-24 sm:px-6 lg:pt-14">
       {/* 1. ABOVE-THE-FOLD EDITORIAL CONCIERGE SPLIT */}
-      <section className="grid gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
-        <div className="space-y-8">
+      <section className="grid grid-cols-1 gap-6 lg:gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
+        <div className="space-y-5 lg:space-y-8">
           <div>
             <p className="inline-flex items-center gap-2 font-mono text-xs font-bold tracking-[0.18em] text-brand uppercase">
               <Clock className="size-3.5" /> Puducherry Desk · {COMPANY.hours}
             </p>
             <h1 className="mt-3 font-display text-4xl leading-[1.06] font-extrabold tracking-tight text-foreground sm:text-5xl">
-              Talk to a real planner,{" "}
-              <span className="font-serif font-normal text-brand italic">not a bot.</span>
+              <span className="lg:hidden">Talk to a planner</span>
+              <span className="hidden lg:inline">Talk to a real planner,{" "}
+              <span className="font-serif font-normal text-brand italic">not a bot.</span></span>
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground">
+            <p className="max-lg:hidden mt-4 max-w-lg text-base leading-relaxed text-muted-foreground">
               {COMPANY.legalName} — our Puducherry head office plans custom domestic and international holidays, group departures, and B2B itineraries across India and worldwide.
             </p>
           </div>
@@ -63,7 +64,7 @@ export default function ContactPage() {
               href={whatsappLink("Hi Through Vacations! I'd like to speak with a travel planner.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition hover:bg-muted/40"
+              className="group flex cursor-pointer items-center justify-between max-sm:gap-2 max-sm:px-3 gap-4 px-5 py-4 transition hover:bg-muted/40"
             >
               <div className="flex items-center gap-3.5">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#25D366]/15 text-[#1a9e4b] dark:text-[#4ade80]">
@@ -80,7 +81,7 @@ export default function ContactPage() {
             <a
               data-no-sync
               href={tel(siteDefaults.phone)}
-              className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition hover:bg-muted/40"
+              className="group flex cursor-pointer items-center justify-between max-sm:gap-2 max-sm:px-3 gap-4 px-5 py-4 transition hover:bg-muted/40"
             >
               <div className="flex items-center gap-3.5">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
@@ -97,7 +98,7 @@ export default function ContactPage() {
             <a
               data-no-sync
               href={`mailto:${COMPANY.emails.info}`}
-              className="group flex cursor-pointer items-center justify-between gap-4 px-5 py-4 transition hover:bg-muted/40"
+              className="group flex cursor-pointer items-center justify-between max-sm:gap-2 max-sm:px-3 gap-4 px-5 py-4 transition hover:bg-muted/40"
             >
               <div className="flex items-center gap-3.5">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
@@ -146,7 +147,7 @@ export default function ContactPage() {
       </section>
 
       {/* 2. PUDUCHERRY HEAD OFFICE & MAP */}
-      <section className="mt-20 border-t border-border pt-16">
+      <section className="mt-10 border-t border-border pt-8 lg:mt-20 lg:pt-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-mono text-xs font-bold tracking-[0.18em] text-brand uppercase">
@@ -163,7 +164,7 @@ export default function ContactPage() {
       </section>
 
       {/* 3. CLEAN DEPARTMENT DIRECTORY & REVIEW STRIP */}
-      <section className="mt-16 grid gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:items-start">
+      <section className="mt-16 grid grid-cols-1 gap-8 lg:grid-cols-[1.35fr_0.65fr] lg:items-start">
         <div className="rounded-[1.75rem] border border-border bg-card p-6 sm:p-8">
           <p className="font-mono text-xs font-bold tracking-[0.18em] text-brand uppercase">
             Direct Email Directory

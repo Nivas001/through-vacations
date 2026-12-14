@@ -2,12 +2,13 @@
 import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
 import Image from "@/components/ui/loading-image";
-import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, Home, ImagePlus, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Eye, EyeOff, Home, ImagePlus, Package, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLivePackages } from "@/lib/data/live";
 import type { TestimonialItem } from "@/lib/data/testimonials";
 import { isSafeTestimonialPhoto } from "@/lib/url-safety";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ type Draft = {
   id?: string;
   customerName: string;
   destination: string;
+  packageSlug: string;
   tripDuration: string;
   travelDate: string;
   rating: number;
@@ -30,6 +32,7 @@ type Draft = {
 const emptyDraft: Draft = {
   customerName: "",
   destination: "",
+  packageSlug: "",
   tripDuration: "",
   travelDate: "",
   rating: 5,
@@ -57,6 +60,15 @@ async function compressImage(file: File): Promise<string> {
 }
 
 export function TestimonialsAdminManager() {
+  const packages = useLivePackages();
+  const sortedPackages = useMemo(
+    () => [...packages].sort((a, b) => a.title.localeCompare(b.title)),
+    [packages],
+  );
+  const packageTitleBySlug = useMemo(
+    () => new Map(packages.map((p) => [p.slug, p.title])),
+    [packages],
+  );
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [reviews, setReviews] = useState<TestimonialItem[]>([]);
@@ -194,6 +206,24 @@ export function TestimonialsAdminManager() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5"><Label className="font-bold">Customer name</Label><Input required className="h-11" value={draft.customerName} onChange={(e) => setDraft({ ...draft, customerName: e.target.value })} placeholder="e.g. Bhuvaneswar" /></div>
             <div className="grid gap-1.5"><Label className="font-bold">Destination</Label><Input required className="h-11" value={draft.destination} onChange={(e) => setDraft({ ...draft, destination: e.target.value })} placeholder="e.g. Phu Quoc, Vietnam" /></div>
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label className="font-bold">Linked package (optional)</Label>
+              <select
+                value={draft.packageSlug}
+                onChange={(e) => setDraft({ ...draft, packageSlug: e.target.value })}
+                className="h-11 rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="">Auto-match by destination</option>
+                {sortedPackages.map((p) => (
+                  <option key={p.slug} value={p.slug}>
+                    {p.title} ({p.region === "India" ? "Domestic" : "International"}{p.isCombo ? " · Combo" : ""})
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                Pick a specific package to show this review only on that package page, or leave on auto-match to match by destination name.
+              </p>
+            </div>
             <div className="grid gap-1.5"><Label className="font-bold">Trip duration (optional)</Label><Input className="h-11" value={draft.tripDuration} onChange={(e) => setDraft({ ...draft, tripDuration: e.target.value })} placeholder="e.g. 5 Nights / 6 Days" /></div>
             <div className="grid gap-1.5"><Label className="font-bold">Review platform</Label><Input className="h-11" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} placeholder="Google Reviews" /></div>
             <div className="grid gap-1.5">
@@ -289,6 +319,11 @@ export function TestimonialsAdminManager() {
                       Pending Customer Review · {r.bookingReference}
                     </span>
                   )}
+                  {r.packageSlug && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-[10px] font-bold text-brand">
+                      <Package className="size-3" /> {packageTitleBySlug.get(r.packageSlug) ?? r.packageSlug}
+                    </span>
+                  )}
                   {r.featured && r.published && <span className="rounded-full bg-sun px-2.5 py-0.5 text-[10px] font-extrabold text-sun-foreground uppercase">Homepage</span>}
                   {!r.published && !isPendingCustomer && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-bold uppercase">Hidden</span>}
                 </div>
@@ -332,7 +367,7 @@ export function TestimonialsAdminManager() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => { setError(""); setDraft({ ...r }); }}
+                  onClick={() => { setError(""); setDraft({ ...r, packageSlug: r.packageSlug ?? "" }); }}
                   title="Edit testimonial & photos"
                 >
                   <Pencil className="size-3.5" /> Edit

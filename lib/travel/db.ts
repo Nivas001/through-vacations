@@ -450,6 +450,7 @@ export async function createCustomerReview(
     bookingReference: string;
     customerName: string;
     destination: string;
+    packageSlug?: string;
     tripDuration: string;
     travelDate: string;
     rating: number;
@@ -459,16 +460,18 @@ export async function createCustomerReview(
 ) {
   const id = `rev-cust-${crypto.randomUUID().slice(0, 12)}`;
   const now = new Date().toISOString();
+  const slug = (input.packageSlug ?? "").trim();
   await db
     .prepare(
       `INSERT INTO travel_testimonials
-       (id, customer_name, destination, trip_duration, travel_date, rating, quote, source, photos, featured, sort_order, published, traveler_id, booking_reference, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'Verified Traveller', ?, 0, 50, 0, ?, ?, ?)`,
+       (id, customer_name, destination, package_slug, trip_duration, travel_date, rating, quote, source, photos, featured, sort_order, published, traveler_id, booking_reference, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Verified Traveller', ?, 0, 50, 0, ?, ?, ?)`,
     )
     .bind(
       id,
       input.customerName,
       input.destination,
+      slug,
       input.tripDuration,
       input.travelDate,
       input.rating,
@@ -478,7 +481,29 @@ export async function createCustomerReview(
       input.bookingReference,
       now,
     )
-    .run();
+    .run()
+    .catch(() =>
+      db
+        .prepare(
+          `INSERT INTO travel_testimonials
+           (id, customer_name, destination, trip_duration, travel_date, rating, quote, source, photos, featured, sort_order, published, traveler_id, booking_reference, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'Verified Traveller', ?, 0, 50, 0, ?, ?, ?)`,
+        )
+        .bind(
+          id,
+          input.customerName,
+          input.destination,
+          input.tripDuration,
+          input.travelDate,
+          input.rating,
+          input.quote,
+          JSON.stringify(input.photos),
+          input.userId,
+          input.bookingReference,
+          now,
+        )
+        .run(),
+    );
   return { id, createdAt: now };
 }
 

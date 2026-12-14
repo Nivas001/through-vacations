@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { getPackages } from "@/lib/data/packages";
+import { getPackages, slimPackageForListing } from "@/lib/data/packages";
 import { PackageBrowser } from "@/components/packages/package-browser";
 import { PageIntro } from "@/components/layout/page-intro";
 import { siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "International Tours — Overseas Holiday Packages (Solo, Couples & Family)",
+  title: "International Tours — Book Overseas Holiday Packages from Pondicherry & India",
   description:
-    "Explore curated international tour packages from Through Vacations — Thailand, Maldives, Bali, Dubai, Singapore, Malaysia, Sri Lanka, and Vietnam.",
+    "Book curated international tour packages from Pondicherry & Chennai with Through Vacations — Thailand, Maldives, Bali, Dubai, Singapore, Malaysia, Sri Lanka, and Vietnam.",
   alternates: { canonical: `${siteUrl}/international` },
 };
 
@@ -20,7 +20,7 @@ export default async function InternationalPage() {
 
   return (
     <>
-      <PageIntro
+      <PageIntro compactTitle="International trips"
         eyebrow="International tours · Overseas holidays"
         title="Beyond borders, *sorted*"
         aside={hasBaliPackage && (
@@ -51,7 +51,7 @@ export default async function InternationalPage() {
       </PageIntro>
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-        <PackageBrowser packages={packages} lockedRegion="International" />
+        <PackageBrowser packages={packages.map(slimPackageForListing)} lockedRegion="International" />
       </div>
     </>
   );

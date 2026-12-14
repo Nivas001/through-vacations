@@ -72,11 +72,11 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         <main id="main">
           <Suspense fallback={<SitePageLoader />}>{children}</Suspense>
         </main>
+        <FloatingEventBanner />
         <Footer />
         <Suspense fallback={null}><ScrollFX /></Suspense>
         <div className="scroll-progress print:hidden" aria-hidden />
         <ContactFab />
-        <FloatingEventBanner />
         <FloatingAchievementBanner />
         <BackToTop />
         <SavedSheet />

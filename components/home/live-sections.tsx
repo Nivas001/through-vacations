@@ -121,10 +121,10 @@ export function JournalTeaser() {
       label="Journal stories"
       className="mt-4 sm:mt-6 lg:mt-8"
       hint="Swipe stories"
-      desktopGridClassName="md:grid md:grid-cols-3 md:gap-5 md:overflow-visible lg:grid-cols-4"
+      desktopGridClassName="lg:grid lg:gap-5 lg:overflow-visible lg:grid-cols-4"
     >
       {stories.map((j) => (
-        <GlareCard key={j.slug} radiusClass="rounded-[1.25rem]" className="w-[66vw] max-w-[245px] shrink-0 snap-start md:w-auto md:max-w-none">
+        <GlareCard key={j.slug} radiusClass="rounded-[1.25rem]" className="w-[66vw] max-w-[245px] shrink-0 snap-start lg:w-auto lg:max-w-none">
           <Link
             href={`/journal/${j.slug}`}
             className="group card-lift block h-full rounded-[1.25rem] border bg-card p-1.5 sm:p-2"

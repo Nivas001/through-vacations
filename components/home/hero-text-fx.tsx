@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useHydrated } from "@/lib/data/store";
 import { cn } from "@/lib/utils";
 
 const LOWER_GLYPHS = "abcdefghjkmnpqrstuvwxyz";
@@ -23,7 +24,7 @@ export function GlyphLottery({
   const reduce = useReducedMotion();
   const chars = Array.from(word);
 
-  if (reduce) {
+  if (useHydrated() && reduce) {
     return (
       <span
         className={cn(

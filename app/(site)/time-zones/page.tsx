@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { PageIntro } from "@/components/layout/page-intro";
 import { WorldClock } from "@/components/clock/world-clock";
 
+import { siteUrl } from "@/lib/site";
+
 export const metadata: Metadata = {
   title: "World clock",
   description: "See the time in Dubai, the Maldives, Thailand, Bali, Singapore and anywhere else at a glance, slide through the day, and find the best time to call home.",
+  alternates: { canonical: `${siteUrl}/time-zones` },
 };
 
 export default function TimeZonesPage() {

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, CalendarRange, Heart, User, Users } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { SwipeRail } from "@/components/ui/swipe-rail";
 import { cn } from "@/lib/utils";
 
 export type BounceCardIcon = "solo" | "couples" | "family" | "group";
@@ -43,34 +42,17 @@ export function BounceCards({ items, className }: { items: BounceCardItem[]; cla
 
   return (
     <div className={cn("mt-4 sm:mt-6 lg:mt-8", className)}>
-      {/* Mobile & tablet: clean horizontal swipe rail */}
-      <div className="lg:hidden">
-        <SwipeRail label="Ways to travel" hint="Swipe styles">
-          {items.map((item) => {
-            const Icon = ICONS[item.icon];
-            return (
-              <Link
-                key={item.badge}
-                href={item.href}
-                className="group relative flex min-h-[210px] w-[66vw] max-w-[245px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[1.3rem] border-2 border-white/80 bg-ink p-3.5 text-white shadow-lg dark:border-white/15"
-              >
-                <Image src={item.image} alt={item.title} fill sizes="70vw" className="object-cover transition duration-700 group-hover:scale-105" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/35 to-black/20" />
-                <span className="relative inline-flex w-fit items-center gap-1 rounded-full bg-sun px-2 py-0.5 text-[0.58rem] font-extrabold tracking-wider text-sun-foreground uppercase">
-                  <Icon className="size-2.5" /> {item.badge}
-                </span>
-                <div className="relative mt-auto">
-                  <h3 className="font-display text-base leading-tight font-extrabold">{item.title}</h3>
-                  <p className="mt-0.5 line-clamp-2 text-[0.7rem] leading-snug text-white/80">{item.desc}</p>
-                  <div className="mt-2.5 flex items-center justify-between text-[0.7rem] font-extrabold text-sun">
-                    <span>{item.meta}</span>
-                    <span className="inline-flex items-center gap-0.5">Explore <ArrowUpRight className="size-3" /></span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </SwipeRail>
+      <div className="grid grid-cols-2 gap-3 lg:hidden">
+        {items.map((item) => (
+          <Link key={item.icon} href={item.href} className="relative flex aspect-[5/6] items-end overflow-hidden rounded-2xl bg-ink p-3 text-white sm:aspect-[3/2] sm:p-5">
+            <Image src={item.image} alt="" fill sizes="(min-width:1024px) 1px, 48vw" className="object-cover" />
+            <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
+            <span className="relative flex w-full items-center justify-between font-display text-base font-bold sm:text-xl">
+              {{ solo: "Solo", couples: "Couples", family: "Family", group: "Groups" }[item.icon]}
+              <ArrowUpRight className="size-5" />
+            </span>
+          </Link>
+        ))}
       </div>
 
       {/* Desktop: React Bits Bounce Cards fanned postcard deck */}

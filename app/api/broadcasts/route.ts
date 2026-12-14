@@ -15,8 +15,8 @@ import {
   type BroadcastStatus,
 } from "@/lib/travel/broadcast-engine";
 import { departures, travelDb } from "@/lib/travel/db";
-import { getResendQuotaSummary, recordEmailLogs } from "@/lib/travel/email-log";
-import { buildBroadcastEmail } from "@/lib/travel/email-templates";
+import { getResendQuotaSummary, recordEmailLogs, recordResendQuotaHeaders } from "@/lib/travel/email-log";
+import { buildBroadcastEmail, type BroadcastDesign } from "@/lib/travel/email-templates";
 import { signUnsubscribeEmail } from "@/lib/travel/unsubscribe-sig";
 
 type BroadcastEnv = CloudflareEnv & {
@@ -30,6 +30,69 @@ const recipientSchema = z.object({
   name: z.string().trim().max(120).optional().default(""),
   meta: z.string().trim().max(120).optional(),
 });
+
+const safeUrlString = z
+  .string()
+  .trim()
+  .max(500)
+  .optional()
+  .default("")
+  .refine((v) => !v || /^https?:\/\//i.test(v) || v.startsWith("/"), "URL must start with https://, http://, or /");
+
+const designSchema = z
+  .object({
+    theme: z.enum(["royal", "editorial", "sunset", "midnight"]).optional().default("royal"),
+    preheader: z.string().trim().max(180).optional().default(""),
+    heroImageUrl: safeUrlString,
+    heroCaption: z.string().trim().max(160).optional().default(""),
+    heroLinkUrl: safeUrlString,
+    galleryImages: z
+      .array(
+        z.object({
+          url: safeUrlString,
+          caption: z.string().trim().max(120).optional().default(""),
+        }),
+      )
+      .max(4)
+      .optional()
+      .default([]),
+    factPills: z
+      .array(
+        z.object({
+          label: z.string().trim().max(40),
+          value: z.string().trim().max(60),
+        }),
+      )
+      .max(4)
+      .optional()
+      .default([]),
+    checklistTitle: z.string().trim().max(80).optional().default(""),
+    checklistItems: z.array(z.string().trim().max(180)).max(8).optional().default([]),
+    featuredTrips: z
+      .array(
+        z.object({
+          title: z.string().trim().max(100),
+          subtitle: z.string().trim().max(120).optional().default(""),
+          price: z.string().trim().max(60).optional().default(""),
+          imageUrl: safeUrlString,
+          href: safeUrlString,
+          tag: z.string().trim().max(32).optional().default(""),
+        }),
+      )
+      .max(3)
+      .optional()
+      .default([]),
+    secondaryCtaLabel: z.string().trim().max(60).optional().default(""),
+    secondaryCtaUrl: safeUrlString,
+    includeWhatsappCta: z.boolean().optional().default(false),
+    whatsappMessage: z.string().trim().max(300).optional().default(""),
+    showTrustBar: z.boolean().optional().default(true),
+    showSignature: z.boolean().optional().default(false),
+    signatureName: z.string().trim().max(80).optional().default(""),
+    signatureRole: z.string().trim().max(100).optional().default(""),
+  })
+  .optional()
+  .default({});
 
 const composerSchema = z.object({
   mode: z.enum(["preview", "test", "draft", "schedule", "send"]),
@@ -55,7 +118,16 @@ const composerSchema = z.object({
     .default("")
     .refine((v) => !v || /^https?:\/\//i.test(v), "CTA URL must start with https:// or http://"),
   scheduledFor: z.string().trim().max(64).optional().default(""),
+  design: designSchema,
 });
+
+async function ensureDesignColumn(db: BroadcastDb) {
+  await db
+    .prepare("ALTER TABLE travel_broadcasts ADD COLUMN design_json TEXT")
+    .bind()
+    .run()
+    .catch(() => {});
+}
 
 const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("send_now"), id: z.string().trim().min(1).max(80) }),
@@ -95,6 +167,7 @@ type RawCampaignRow = {
   highlightLabel: string | null;
   highlightValue: string | null;
   highlightNote: string | null;
+  designJson?: string | null;
   audienceKind: string;
   audienceLabel: string;
   departureId: string | null;
@@ -132,6 +205,15 @@ function mapCampaignRow(row: RawCampaignRow): BroadcastCampaign {
       : "sent"
   ) as BroadcastStatus;
 
+  let design: BroadcastDesign | null = null;
+  if (row.designJson) {
+    try {
+      design = JSON.parse(row.designJson) as BroadcastDesign;
+    } catch {
+      design = null;
+    }
+  }
+
   return {
     id: row.id,
     subject: row.subject,
@@ -143,6 +225,7 @@ function mapCampaignRow(row: RawCampaignRow): BroadcastCampaign {
     highlightLabel: row.highlightLabel || "",
     highlightValue: row.highlightValue || "",
     highlightNote: row.highlightNote || "",
+    design,
     audienceKind,
     audienceLabel: row.audienceLabel,
     departureId: row.departureId,
@@ -167,6 +250,7 @@ export async function GET(request: Request) {
 
   try {
     const db = (await travelDb()) as unknown as BroadcastDb;
+  await ensureDesignColumn(db);
     const url = new URL(request.url);
     const queryDepartureId = url.searchParams.get("departureId")?.trim();
 
@@ -178,6 +262,8 @@ export async function GET(request: Request) {
       });
       return Response.json(resolved, { headers: { "Cache-Control": "private, no-store" } });
     }
+
+    const { apiKey, from } = await getResendConfig();
 
     const [usersRes, subRes, deps, depCountRows, campaignsRes, quota] = await Promise.all([
       resolveAudienceRecipients(db, "users"),
@@ -198,6 +284,7 @@ export async function GET(request: Request) {
         .prepare(
           `SELECT id, subject, headline, badge_text AS badgeText, message, cta_label AS ctaLabel, cta_url AS ctaUrl,
                   highlight_label AS highlightLabel, highlight_value AS highlightValue, highlight_note AS highlightNote,
+                  design_json AS designJson,
                   audience_kind AS audienceKind, audience_label AS audienceLabel,
                   departure_id AS departureId, include_held AS includeHeld,
                   selected_recipients_json AS selectedRecipientsJson,
@@ -212,7 +299,7 @@ export async function GET(request: Request) {
         )
         .all<RawCampaignRow>()
         .catch(() => ({ results: [] as RawCampaignRow[] })),
-      getResendQuotaSummary(db),
+      getResendQuotaSummary(db, apiKey),
     ]);
 
     const depEmailCounts = new Map<string, { confirmed: number; held: number }>();
@@ -222,8 +309,6 @@ export async function GET(request: Request) {
         held: Number(r.held_emails) || 0,
       });
     }
-
-    const { apiKey, from } = await getResendConfig();
 
     return Response.json(
       {
@@ -271,6 +356,7 @@ export async function POST(request: Request) {
   }
 
   const db = (await travelDb()) as unknown as BroadcastDb;
+  await ensureDesignColumn(db);
 
   // Handle quick actions (cancel, delete, send_now, add_subscriber, remove_subscriber)
   if ("action" in rawBody) {
@@ -325,6 +411,7 @@ export async function POST(request: Request) {
         .prepare(
           `SELECT id, subject, headline, badge_text AS badgeText, message, cta_label AS ctaLabel, cta_url AS ctaUrl,
                   highlight_label AS highlightLabel, highlight_value AS highlightValue, highlight_note AS highlightNote,
+                  design_json AS designJson,
                   audience_kind AS audienceKind, audience_label AS audienceLabel,
                   departure_id AS departureId, include_held AS includeHeld,
                   selected_recipients_json AS selectedRecipientsJson,
@@ -379,6 +466,7 @@ export async function POST(request: Request) {
           highlightNote: campaign.highlightNote,
           ctaLabel: campaign.ctaLabel,
           ctaUrl: campaign.ctaUrl,
+          design: campaign.design ?? undefined,
           recipients,
         },
       );
@@ -445,6 +533,15 @@ export async function POST(request: Request) {
       input.audienceKind === "subscribers"
         ? `${siteUrl}/api/broadcasts/unsubscribe?email=preview@example.com&sig=preview`
         : undefined;
+    const previewOrigin = new URL(request.url).origin;
+    const personalizedDesign: BroadcastDesign = {
+      ...input.design,
+      preheader: input.design.preheader ? personalizeText(input.design.preheader, sampleName) : undefined,
+      heroCaption: input.design.heroCaption ? personalizeText(input.design.heroCaption, sampleName) : undefined,
+      whatsappMessage: input.design.whatsappMessage
+        ? personalizeText(input.design.whatsappMessage, sampleName)
+        : undefined,
+    };
     const built = buildBroadcastEmail({
       subject: personalizeText(input.subject, sampleName),
       badgeText: input.badgeText,
@@ -456,6 +553,8 @@ export async function POST(request: Request) {
       ctaLabel: input.ctaLabel || undefined,
       ctaUrl: input.ctaUrl || undefined,
       unsubscribeUrl: sampleUnsub,
+      design: personalizedDesign,
+      assetOrigin: previewOrigin,
     });
     return Response.json({
       recipientCount: finalRecipients.length,
@@ -467,6 +566,8 @@ export async function POST(request: Request) {
 
   const sentBy = session.user?.email || "admin";
 
+  const designJson = JSON.stringify(input.design ?? {});
+
   if (input.mode === "draft") {
     const id = input.campaignId || `bc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
     const recipientsJson = JSON.stringify(finalRecipients);
@@ -477,6 +578,7 @@ export async function POST(request: Request) {
           `UPDATE travel_broadcasts
            SET subject = ?, headline = ?, badge_text = ?, message = ?,
                cta_label = ?, cta_url = ?, highlight_label = ?, highlight_value = ?, highlight_note = ?,
+               design_json = ?,
                audience_kind = ?, audience_label = ?, departure_id = ?, include_held = ?,
                selected_recipients_json = ?, recipient_count = ?, status = 'draft', scheduled_for = NULL,
                updated_at = datetime('now')
@@ -492,6 +594,7 @@ export async function POST(request: Request) {
           input.highlightLabel,
           input.highlightValue,
           input.highlightNote,
+          designJson,
           input.audienceKind,
           resolved.label,
           input.audienceKind === "departure" ? input.departureId || null : null,
@@ -506,11 +609,11 @@ export async function POST(request: Request) {
         .prepare(
           `INSERT INTO travel_broadcasts
             (id, subject, headline, badge_text, message, cta_label, cta_url,
-             highlight_label, highlight_value, highlight_note,
+             highlight_label, highlight_value, highlight_note, design_json,
              audience_kind, audience_label, departure_id, include_held,
              selected_recipients_json, recipient_count, sent_count, failed_count,
              status, scheduled_for, sent_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'draft', NULL, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'draft', NULL, ?)`,
         )
         .bind(
           id,
@@ -523,6 +626,7 @@ export async function POST(request: Request) {
           input.highlightLabel,
           input.highlightValue,
           input.highlightNote,
+          designJson,
           input.audienceKind,
           resolved.label,
           input.audienceKind === "departure" ? input.departureId || null : null,
@@ -559,6 +663,7 @@ export async function POST(request: Request) {
           `UPDATE travel_broadcasts
            SET subject = ?, headline = ?, badge_text = ?, message = ?,
                cta_label = ?, cta_url = ?, highlight_label = ?, highlight_value = ?, highlight_note = ?,
+               design_json = ?,
                audience_kind = ?, audience_label = ?, departure_id = ?, include_held = ?,
                selected_recipients_json = ?, recipient_count = ?, status = 'scheduled', scheduled_for = ?,
                updated_at = datetime('now')
@@ -574,6 +679,7 @@ export async function POST(request: Request) {
           input.highlightLabel,
           input.highlightValue,
           input.highlightNote,
+          designJson,
           input.audienceKind,
           resolved.label,
           input.audienceKind === "departure" ? input.departureId || null : null,
@@ -589,11 +695,11 @@ export async function POST(request: Request) {
         .prepare(
           `INSERT INTO travel_broadcasts
             (id, subject, headline, badge_text, message, cta_label, cta_url,
-             highlight_label, highlight_value, highlight_note,
+             highlight_label, highlight_value, highlight_note, design_json,
              audience_kind, audience_label, departure_id, include_held,
              selected_recipients_json, recipient_count, sent_count, failed_count,
              status, scheduled_for, sent_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'scheduled', ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'scheduled', ?, ?)`,
         )
         .bind(
           id,
@@ -606,6 +712,7 @@ export async function POST(request: Request) {
           input.highlightLabel,
           input.highlightValue,
           input.highlightNote,
+          designJson,
           input.audienceKind,
           resolved.label,
           input.audienceKind === "departure" ? input.departureId || null : null,
@@ -648,6 +755,14 @@ export async function POST(request: Request) {
         ? `${siteUrl}/api/broadcasts/unsubscribe?email=${encodeURIComponent(adminEmail)}&sig=${sig}`
         : undefined;
     const adminName = session.user?.name || "Admin";
+    const personalizedDesign: BroadcastDesign = {
+      ...input.design,
+      preheader: input.design.preheader ? personalizeText(input.design.preheader, adminName) : undefined,
+      heroCaption: input.design.heroCaption ? personalizeText(input.design.heroCaption, adminName) : undefined,
+      whatsappMessage: input.design.whatsappMessage
+        ? personalizeText(input.design.whatsappMessage, adminName)
+        : undefined,
+    };
     const built = buildBroadcastEmail({
       subject: `[TEST] ${personalizeText(input.subject, adminName)}`,
       badgeText: input.badgeText,
@@ -659,6 +774,7 @@ export async function POST(request: Request) {
       ctaLabel: input.ctaLabel || undefined,
       ctaUrl: input.ctaUrl || undefined,
       unsubscribeUrl: unsubUrl,
+      design: personalizedDesign,
     });
 
     const res = await fetch("https://api.resend.com/emails", {
@@ -676,6 +792,7 @@ export async function POST(request: Request) {
       }),
     });
 
+    await recordResendQuotaHeaders(db, res.headers);
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
       await recordEmailLogs(db, [
@@ -731,6 +848,7 @@ export async function POST(request: Request) {
       highlightNote: input.highlightNote || undefined,
       ctaLabel: input.ctaLabel || undefined,
       ctaUrl: input.ctaUrl || undefined,
+      design: input.design,
       recipients: finalRecipients,
     },
   );
@@ -743,6 +861,7 @@ export async function POST(request: Request) {
         `UPDATE travel_broadcasts
          SET subject = ?, headline = ?, badge_text = ?, message = ?,
              cta_label = ?, cta_url = ?, highlight_label = ?, highlight_value = ?, highlight_note = ?,
+             design_json = ?,
              audience_kind = ?, audience_label = ?, departure_id = ?, include_held = ?,
              selected_recipients_json = ?, recipient_count = ?, sent_count = ?, failed_count = ?,
              status = ?, scheduled_for = NULL, sent_at = ?, updated_at = datetime('now')
@@ -758,6 +877,7 @@ export async function POST(request: Request) {
         input.highlightLabel,
         input.highlightValue,
         input.highlightNote,
+        designJson,
         input.audienceKind,
         resolved.label,
         input.audienceKind === "departure" ? input.departureId || null : null,
@@ -777,11 +897,11 @@ export async function POST(request: Request) {
       .prepare(
         `INSERT INTO travel_broadcasts
           (id, subject, headline, badge_text, message, cta_label, cta_url,
-           highlight_label, highlight_value, highlight_note,
+           highlight_label, highlight_value, highlight_note, design_json,
            audience_kind, audience_label, departure_id, include_held,
            selected_recipients_json, recipient_count, sent_count, failed_count,
            status, scheduled_for, sent_at, sent_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
       )
       .bind(
         id,
@@ -794,6 +914,7 @@ export async function POST(request: Request) {
         input.highlightLabel,
         input.highlightValue,
         input.highlightNote,
+        designJson,
         input.audienceKind,
         resolved.label,
         input.audienceKind === "departure" ? input.departureId || null : null,

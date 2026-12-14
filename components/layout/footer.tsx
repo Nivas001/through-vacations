@@ -34,6 +34,16 @@ export async function Footer() {
       ],
     },
     {
+      title: "Creator Programme",
+      links: [
+        { href: "/creator-opportunities", label: "Become a Creator" },
+        { href: "/creator-opportunities#apply", label: "Apply Now" },
+        { href: "/creator-opportunities/track", label: "Track Application" },
+        { href: "/creator-opportunities#rules", label: "Rules & Regulations" },
+        { href: "/privacy#creator-programme", label: "Privacy Policy" },
+      ],
+    },
+    {
       title: "Company",
       links: [
         { href: "/about", label: "About us" },
@@ -73,14 +83,14 @@ export async function Footer() {
         <div className="grid gap-6 py-6 sm:gap-8 sm:py-8 lg:grid-cols-[1.25fr_2fr] lg:gap-16 lg:py-10">
           <div data-sr className="min-w-0">
             <Logo light className="[&_img]:size-8 [&_span:first-of-type>span:first-child]:text-lg lg:[&_img]:size-10 lg:[&_span:first-of-type>span:first-child]:text-[1.6rem]" />
-            <p className="mt-2.5 max-w-sm text-xs leading-relaxed text-white/65 sm:mt-3.5 sm:text-sm lg:mt-4">
+            <p className="max-lg:hidden mt-2.5 max-w-sm text-xs leading-relaxed text-white/65 sm:mt-3.5 sm:text-sm lg:mt-4">
               Travel Made Seamless. Domestic &amp; international tours for Solo, Couples, Family &amp; Groups, upcoming stranger trips, and travel services from Puducherry.
             </p>
             <FooterContact />
             <div className="mt-4 max-w-sm lg:mt-6"><Newsletter compact /></div>
           </div>
 
-          <nav aria-label="Footer" data-sr className="hidden grid-cols-3 gap-8 sm:grid">
+          <nav aria-label="Footer" data-sr className="hidden grid-cols-2 gap-8 lg:grid lg:grid-cols-4">
             {columns.map((c) => (
               <div key={c.title}>
                 <h2 className="text-[0.7rem] font-semibold tracking-[0.18em] text-white/45 uppercase">{c.title}</h2>
@@ -92,7 +102,7 @@ export async function Footer() {
           </nav>
 
           {/* Phone: compact disclosure rows */}
-          <nav aria-label="Footer" className="-mt-1 border-t border-white/10 sm:hidden">
+          <nav aria-label="Footer" className="-mt-1 border-t border-white/10 lg:hidden">
             {columns.map((c) => (
               <details key={c.title} className="ft-details group border-b border-white/10">
                 <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 text-xs font-semibold [&::-webkit-details-marker]:hidden">

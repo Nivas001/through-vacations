@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtPassport } from "@/components/illustrations";
 
-export const metadata: Metadata = { title: "Travel information" };
+import { siteUrl } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Travel Information",
+  description: "Essential travel information from Through Vacations — passports, visas, pricing, weather advisories, payments, and cancellation guidance.",
+  alternates: { canonical: `${siteUrl}/travel-information` },
+};
 
 const items = [
   ["Passports and visas", "Entry rules vary by destination and nationality. We offer visa assistance and passport services, and confirm what applies to you in your quote."],

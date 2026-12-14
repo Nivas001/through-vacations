@@ -78,14 +78,14 @@ export function QuoteForm({ prefill, dates, travellers, notes, presetStyles }: {
     );
 
   return (
-    <div className="rounded-3xl border bg-card p-6 sm:p-10">
+    <div className="rounded-3xl border bg-card p-4 sm:p-6 lg:p-10">
       {submitError && <p role="alert" className="mb-4 text-sm text-destructive">{submitError}</p>}
-      <div className="mb-8 flex items-center gap-3" aria-label={`Step ${step + 1} of 3`}>
+      <div className="mb-5 lg:mb-8 flex items-center gap-3" aria-label={`Step ${step + 1} of 3`}>
         {[0, 1, 2].map((i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full", i <= step ? "bg-primary" : "bg-muted")} />)}
       </div>
-      <h2 className="mb-7 text-4xl font-extrabold sm:text-5xl">{titles[step]}</h2>
+      <h2 className="mb-4 text-2xl font-extrabold sm:text-3xl lg:mb-7 lg:text-5xl">{titles[step]}</h2>
 
-      <form onSubmit={(e) => e.preventDefault()} noValidate className="grid gap-5 sm:grid-cols-2">
+      <form onSubmit={(e) => e.preventDefault()} noValidate className="grid gap-4 lg:gap-5 sm:grid-cols-2 max-lg:[&_input]:text-base max-lg:[&_textarea]:text-base">
         {step === 0 && (
           <>
             <div className="sm:col-span-2"><Field label="Destination(s) or idea" error={errors.destinations?.message}><Input placeholder="e.g. Bali, or 'somewhere with mountains'" {...register("destinations")} /></Field></div>

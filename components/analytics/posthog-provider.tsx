@@ -1,37 +1,20 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import posthog from "posthog-js";
 import { useEffect, useRef } from "react";
-import { markPostHogReady, trackTravelEvent } from "@/lib/analytics/posthog";
+import { registerPostHogClient, trackTravelEvent } from "@/lib/analytics/posthog";
 
 const BUILD_TIME_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY || "";
 const BUILD_TIME_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
 
-function initClient(key: string, uiHost: string) {
-  if (!key) return false;
-  posthog.init(key, {
-    api_host: "/ingest",
-    ui_host: uiHost,
-    capture_pageview: false,
-    capture_pageleave: true,
-    autocapture: true,
-    respect_dnt: true,
-    persistence: "localStorage+cookie",
-    session_recording: {
-      maskAllInputs: true,
-      maskTextSelector: "[data-ph-mask]",
-    },
-    loaded: () => {
-      markPostHogReady();
-    },
-  });
-  markPostHogReady();
-  return true;
-}
+type PostHogClient = {
+  init: (key: string, config: Record<string, unknown>) => void;
+  capture: (event: string, properties?: Record<string, unknown>) => void;
+};
 
 /**
  * Privacy-safe PostHog Web Analytics & Session Replay provider.
+ * - Lazily imports posthog-js after idle so analytics never blocks initial hydration or LCP
  * - Routes all traffic through first-party `/ingest` proxy (CSP-safe & ad-blocker resilient)
  * - Excludes `/admin` routes completely
  * - Masks all form inputs in session replays & respects Do-Not-Track
@@ -40,15 +23,17 @@ function initClient(key: string, uiHost: string) {
 export function PostHogProvider() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const readyRef = useRef(false);
+  const clientRef = useRef<PostHogClient | null>(null);
   const lastUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.location.pathname.startsWith("/admin")) return;
-    if (readyRef.current) return;
+    if (clientRef.current) return;
 
     let cancelled = false;
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
 
     async function boot() {
       let key = BUILD_TIME_KEY;
@@ -70,24 +55,55 @@ export function PostHogProvider() {
       }
 
       if (cancelled || !key) return;
-      if (initClient(key, uiHost)) {
-        readyRef.current = true;
-        const currentUrl = window.location.href;
-        lastUrlRef.current = currentUrl;
-        posthog.capture("$pageview", { $current_url: currentUrl });
-        captureRouteFunnelEvent(window.location.pathname);
-      }
+
+      const mod = await import("posthog-js");
+      if (cancelled) return;
+      const posthog = mod.default as unknown as PostHogClient;
+      posthog.init(key, {
+        api_host: "/ingest",
+        ui_host: uiHost,
+        capture_pageview: false,
+        capture_pageleave: true,
+        autocapture: true,
+        respect_dnt: true,
+        persistence: "localStorage+cookie",
+        session_recording: {
+          maskAllInputs: true,
+          maskTextSelector: "[data-ph-mask]",
+        },
+        loaded: () => {
+          registerPostHogClient(posthog);
+        },
+      });
+      registerPostHogClient(posthog);
+      clientRef.current = posthog;
+      const currentUrl = window.location.href;
+      lastUrlRef.current = currentUrl;
+      posthog.capture("$pageview", { $current_url: currentUrl });
+      captureRouteFunnelEvent(window.location.pathname);
     }
 
-    void boot();
+    const scheduleBoot = () => {
+      void boot();
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(scheduleBoot, { timeout: 2500 });
+    } else {
+      timerId = globalThis.setTimeout(scheduleBoot, 2000);
+    }
+
     return () => {
       cancelled = true;
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+      if (timerId !== null) globalThis.clearTimeout(timerId);
     };
   }, []);
 
   // Track SPA route changes
   useEffect(() => {
-    if (!readyRef.current || typeof window === "undefined") return;
+    const posthog = clientRef.current;
+    if (!posthog || typeof window === "undefined") return;
     if (!pathname || pathname.startsWith("/admin")) return;
     const query = searchParams?.toString();
     const url = `${window.location.origin}${pathname}${query ? `?${query}` : ""}`;

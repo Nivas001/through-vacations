@@ -172,7 +172,7 @@ export function PackageView({
 
         <div className="mt-3 sm:mt-6">
           <h1 className="font-display text-3xl leading-[1.05] font-extrabold text-balance sm:text-5xl lg:text-6xl">{pkg.title}</h1>
-          {pkg.tagline && <p className="mt-1.5 text-sm leading-snug text-muted-foreground sm:mt-2 sm:text-lg lg:text-xl">{pkg.tagline}</p>}
+          {pkg.tagline && <p className="max-lg:hidden mt-1.5 text-sm leading-snug text-muted-foreground sm:mt-2 sm:text-lg lg:text-xl">{pkg.tagline}</p>}
           {avgRating && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <a
@@ -210,7 +210,7 @@ export function PackageView({
                   type="button"
                   onClick={() => setLightboxIndex(idx)}
                   aria-label={`View ${pkg.destination} photo ${idx + 1} of ${photos.length} fullscreen`}
-                  className={`${galleryButton} aspect-[16/10] w-[85vw] shrink-0 snap-center rounded-2xl`}
+                  className={`${galleryButton} aspect-[5/4] w-[89vw] shrink-0 snap-center rounded-2xl`}
                 >
                   <Image
                     src={src}

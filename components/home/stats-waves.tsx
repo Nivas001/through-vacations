@@ -38,8 +38,8 @@ export function StatsWaves({ stats }: { stats: { value: number; label: string; s
         <path d="M78 52c-18-22-46-24-62-14 20-2 40 4 58 20zM80 50c6-26-6-46-22-50 10 14 14 30 18 50zM82 52c20-16 34-12 38-2-14-6-26-4-36 6zM80 52c26-6 36 6 38 22-10-12-22-18-38-18z" />
       </svg>
       <div className="relative mx-auto max-w-7xl px-3.5 sm:px-6">
-        <p className="text-[0.62rem] font-bold tracking-[0.22em] uppercase opacity-70 lg:text-xs lg:tracking-[0.25em]">Sun, sand and a plan</p>
-        <h2 className="mt-1.5 max-w-2xl text-[1.6rem] leading-[1.04] font-extrabold sm:mt-2.5 sm:text-4xl lg:mt-3 lg:text-6xl lg:leading-[1]">Holidays that feel like holidays.</h2>
+        <p className="max-lg:hidden text-[0.62rem] font-bold tracking-[0.22em] uppercase opacity-70 lg:text-xs lg:tracking-[0.25em]">Sun, sand and a plan</p>
+        <h2 className="max-lg:sr-only mt-1.5 max-w-2xl text-[1.6rem] leading-[1.04] font-extrabold sm:mt-2.5 sm:text-4xl lg:mt-3 lg:text-6xl lg:leading-[1]">Holidays that feel like holidays.</h2>
         <dl className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-8 sm:gap-4 lg:mt-12 lg:grid-cols-4 lg:gap-6">
           {stats.map((s) => (
             <div key={s.label} className="rounded-2xl border border-[#3b2a05]/10 bg-white/55 p-3 backdrop-blur sm:p-5 lg:rounded-3xl lg:p-6 dark:border-white/10 dark:bg-white/5">

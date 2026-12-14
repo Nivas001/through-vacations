@@ -95,6 +95,7 @@ const testimonialSchema = z.object({
   action: z.literal("create_testimonial"),
   customerName: text(120),
   destination: text(120),
+  packageSlug: optText(120),
   tripDuration: optText(60),
   travelDate: optText(40),
   rating: z.coerce.number().int().min(1).max(5).default(5),
@@ -111,6 +112,7 @@ const updateTestimonialSchema = z.object({
   id: text(80),
   customerName: text(120),
   destination: text(120),
+  packageSlug: optText(120),
   tripDuration: optText(60),
   travelDate: optText(40),
   rating: z.coerce.number().int().min(1).max(5).default(5),
@@ -159,6 +161,7 @@ function formatTestimonial(r: Record<string, unknown>) {
     id: String(r.id ?? ""),
     customerName: String(r.customerName ?? ""),
     destination: String(r.destination ?? ""),
+    packageSlug: typeof r.packageSlug === "string" ? r.packageSlug.trim() : "",
     tripDuration: String(r.tripDuration ?? ""),
     travelDate: String(r.travelDate ?? ""),
     rating: Number(r.rating ?? 5),
@@ -182,9 +185,15 @@ export async function GET(request: Request) {
     if (kind === "testimonials") {
       const featuredOnly = url.searchParams.get("featured") === "1";
       const sql = featuredOnly
+        ? "SELECT id, customer_name AS customerName, destination, package_slug AS packageSlug, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, created_at AS createdAt FROM travel_testimonials WHERE published = 1 AND featured = 1 ORDER BY sort_order ASC, created_at DESC LIMIT 24"
+        : "SELECT id, customer_name AS customerName, destination, package_slug AS packageSlug, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, created_at AS createdAt FROM travel_testimonials WHERE published = 1 ORDER BY featured DESC, sort_order ASC, created_at DESC LIMIT 100";
+      const fallbackSql = featuredOnly
         ? "SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, created_at AS createdAt FROM travel_testimonials WHERE published = 1 AND featured = 1 ORDER BY sort_order ASC, created_at DESC LIMIT 24"
         : "SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, created_at AS createdAt FROM travel_testimonials WHERE published = 1 ORDER BY featured DESC, sort_order ASC, created_at DESC LIMIT 100";
-      const { results } = await db.prepare(sql).all<Record<string, unknown>>();
+      const { results } = await db
+        .prepare(sql)
+        .all<Record<string, unknown>>()
+        .catch(() => db.prepare(fallbackSql).all<Record<string, unknown>>());
       return out({ testimonials: results.map(formatTestimonial) });
     }
 
@@ -199,8 +208,13 @@ export async function GET(request: Request) {
 
     if (kind === "all_testimonials") {
       const { results } = await db
-        .prepare("SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, traveler_id AS travelerId, booking_reference AS bookingReference, created_at AS createdAt FROM travel_testimonials ORDER BY published ASC, featured DESC, sort_order ASC, created_at DESC LIMIT 150")
-        .all<Record<string, unknown>>();
+        .prepare("SELECT id, customer_name AS customerName, destination, package_slug AS packageSlug, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, traveler_id AS travelerId, booking_reference AS bookingReference, created_at AS createdAt FROM travel_testimonials ORDER BY published ASC, featured DESC, sort_order ASC, created_at DESC LIMIT 150")
+        .all<Record<string, unknown>>()
+        .catch(() =>
+          db
+            .prepare("SELECT id, customer_name AS customerName, destination, trip_duration AS tripDuration, travel_date AS travelDate, rating, quote, source, photos, featured, sort_order AS sortOrder, published, traveler_id AS travelerId, booking_reference AS bookingReference, created_at AS createdAt FROM travel_testimonials ORDER BY published ASC, featured DESC, sort_order ASC, created_at DESC LIMIT 150")
+            .all<Record<string, unknown>>(),
+        );
       return out({ testimonials: results.map(formatTestimonial) });
     }
 
@@ -343,10 +357,17 @@ export async function PATCH(request: Request) {
       const p = testimonialSchema.safeParse(body);
       if (!p.success) return err(p.error.issues[0]?.message ?? "Check review fields.");
       const id = crypto.randomUUID();
+      const now = new Date().toISOString();
       await db
-        .prepare("INSERT INTO travel_testimonials (id, customer_name, destination, trip_duration, travel_date, rating, quote, source, photos, featured, sort_order, published, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, p.data.customerName, p.data.destination, p.data.tripDuration, p.data.travelDate, p.data.rating, p.data.quote, p.data.source || "Google Reviews", JSON.stringify(p.data.photos), p.data.featured ? 1 : 0, p.data.sortOrder, p.data.published ? 1 : 0, new Date().toISOString())
-        .run();
+        .prepare("INSERT INTO travel_testimonials (id, customer_name, destination, package_slug, trip_duration, travel_date, rating, quote, source, photos, featured, sort_order, published, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, p.data.customerName, p.data.destination, p.data.packageSlug, p.data.tripDuration, p.data.travelDate, p.data.rating, p.data.quote, p.data.source || "Google Reviews", JSON.stringify(p.data.photos), p.data.featured ? 1 : 0, p.data.sortOrder, p.data.published ? 1 : 0, now)
+        .run()
+        .catch(() =>
+          db
+            .prepare("INSERT INTO travel_testimonials (id, customer_name, destination, trip_duration, travel_date, rating, quote, source, photos, featured, sort_order, published, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+            .bind(id, p.data.customerName, p.data.destination, p.data.tripDuration, p.data.travelDate, p.data.rating, p.data.quote, p.data.source || "Google Reviews", JSON.stringify(p.data.photos), p.data.featured ? 1 : 0, p.data.sortOrder, p.data.published ? 1 : 0, now)
+            .run(),
+        );
       return out({ ok: true, id }, 201);
     }
 
@@ -354,9 +375,15 @@ export async function PATCH(request: Request) {
       const p = updateTestimonialSchema.safeParse(body);
       if (!p.success) return err(p.error.issues[0]?.message ?? "Check review fields.");
       await db
-        .prepare("UPDATE travel_testimonials SET customer_name = ?, destination = ?, trip_duration = ?, travel_date = ?, rating = ?, quote = ?, source = ?, photos = ?, featured = ?, sort_order = ?, published = ? WHERE id = ?")
-        .bind(p.data.customerName, p.data.destination, p.data.tripDuration, p.data.travelDate, p.data.rating, p.data.quote, p.data.source || "Google Reviews", JSON.stringify(p.data.photos), p.data.featured ? 1 : 0, p.data.sortOrder, p.data.published ? 1 : 0, p.data.id)
-        .run();
+        .prepare("UPDATE travel_testimonials SET customer_name = ?, destination = ?, package_slug = ?, trip_duration = ?, travel_date = ?, rating = ?, quote = ?, source = ?, photos = ?, featured = ?, sort_order = ?, published = ? WHERE id = ?")
+        .bind(p.data.customerName, p.data.destination, p.data.packageSlug, p.data.tripDuration, p.data.travelDate, p.data.rating, p.data.quote, p.data.source || "Google Reviews", JSON.stringify(p.data.photos), p.data.featured ? 1 : 0, p.data.sortOrder, p.data.published ? 1 : 0, p.data.id)
+        .run()
+        .catch(() =>
+          db
+            .prepare("UPDATE travel_testimonials SET customer_name = ?, destination = ?, trip_duration = ?, travel_date = ?, rating = ?, quote = ?, source = ?, photos = ?, featured = ?, sort_order = ?, published = ? WHERE id = ?")
+            .bind(p.data.customerName, p.data.destination, p.data.tripDuration, p.data.travelDate, p.data.rating, p.data.quote, p.data.source || "Google Reviews", JSON.stringify(p.data.photos), p.data.featured ? 1 : 0, p.data.sortOrder, p.data.published ? 1 : 0, p.data.id)
+            .run(),
+        );
       if (p.data.published) {
         const linked = await db
           .prepare("SELECT traveler_id, booking_reference FROM travel_testimonials WHERE id = ?")

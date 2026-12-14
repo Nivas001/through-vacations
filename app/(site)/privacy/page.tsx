@@ -55,6 +55,21 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: "creator-programme",
+    title: "Creator Programme applications & media consent",
+    body: (
+      <>
+        <p>When you apply to the <strong>Through Vacations Creator Programme</strong>, we collect your personal and contact information, social media profile links and creator details, content samples, travel preferences, emergency contact details, application token and status history, and programme registration/participation records.</p>
+        <ul>
+          <li><strong>How we use it:</strong> To review applications, verify submitted social profiles, send application/selection updates via email or WhatsApp, organise creator trips, and maintain participation records.</li>
+          <li><strong>Access &amp; security:</strong> Applicant records are restricted to authorised Through Vacations team members, are never publicly displayed, and status lookup requires both your unique Application Token and registered email or mobile verification.</li>
+          <li><strong>Separate media &amp; promotional consent:</strong> Permission to repost, feature, or use creator content for promotional purposes is optional and collected separately from your application declaration, with creator credit and agreed usage terms.</li>
+          <li><strong>Retention &amp; deletion:</strong> Unselected creator application records are retained for up to 12 months for future batch consideration (and participation records for as long as needed for accounting and certificate verification). You may withdraw consent or request deletion at any time by emailing <a className="text-brand underline" href={`mailto:${COMPANY.emails.general}`}>{COMPANY.emails.general}</a>.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
     id: "rights",
     title: "Your rights & contact",
     body: (
@@ -69,7 +84,7 @@ export default function PrivacyPage() {
       eyebrow="Privacy Policy"
       title="How we protect your *details*"
       intro="Clear, transparent practices on customer data, passport documents, supplier sharing, and your privacy rights."
-      updated="3 December 2026"
+      updated="11 December 2026"
       sections={sections}
     />
   );

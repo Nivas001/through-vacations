@@ -37,12 +37,14 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BroadcastDesignBuilder } from "@/components/travel/broadcast-design-builder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/loading-skeletons";
 import { Textarea } from "@/components/ui/textarea";
+import type { BroadcastDesign } from "@/lib/travel/email-templates";
 import { cn } from "@/lib/utils";
 
 type AudienceKind = "users" | "departure" | "subscribers" | "custom";
@@ -71,6 +73,7 @@ type BroadcastCampaign = {
   highlightLabel: string;
   highlightValue: string;
   highlightNote: string;
+  design?: BroadcastDesign | null;
   audienceKind: AudienceKind;
   audienceLabel: string;
   departureId: string | null;
@@ -100,6 +103,9 @@ type DepartureOption = {
 
 type ResendQuotaSummary = {
   tierName: string;
+  source?: "resend_api" | "resend_headers" | "local_log";
+  syncedAt?: string | null;
+  syncNote?: string | null;
   dailyLimit: number;
   monthlyLimit: number;
   dailyUsed: number;
@@ -144,9 +150,87 @@ type StarterPreset = {
   highlightNote: string;
   ctaLabel: string;
   ctaUrl: string;
+  design?: BroadcastDesign;
+};
+
+const DEFAULT_DESIGN: BroadcastDesign = {
+  theme: "royal",
+  preheader: "",
+  heroImageUrl: "",
+  heroCaption: "",
+  heroLinkUrl: "",
+  galleryImages: [],
+  factPills: [],
+  checklistTitle: "",
+  checklistItems: [],
+  featuredTrips: [],
+  secondaryCtaLabel: "",
+  secondaryCtaUrl: "",
+  includeWhatsappCta: false,
+  whatsappMessage: "",
+  showTrustBar: true,
+  showSignature: false,
+  signatureName: "",
+  signatureRole: "",
 };
 
 const STARTER_PRESETS: StarterPreset[] = [
+  {
+    id: "destination-spotlight",
+    title: "Luxury Destination Spotlight",
+    subtitle: "Magazine-style showcase with hero photo, gallery & trip cards",
+    audienceKind: "subscribers",
+    badgeText: "CURATED DISPATCH",
+    subject: "Escape to turquoise waters, {{name}} — Handpicked island getaways",
+    headline: "Your next postcard-worthy escape awaits, {{name}}",
+    message:
+      "Some journeys are meant to be rushed. Others are crafted to slow time down.\n\nWe've just opened **private & small-group slots** for our highest-rated tropical escapes—complete with ocean-view stays, seamless airport transfers, and zero hidden surprises.",
+    highlightLabel: "SUBSCRIBER PRIVILEGE CODE",
+    highlightValue: "ESCAPE2000",
+    highlightNote: "Apply when reserving any international getaway this week.",
+    ctaLabel: "Explore Curated Trips",
+    ctaUrl: "https://throughvacations.com/international",
+    design: {
+      theme: "editorial",
+      preheader: "Handpicked Maldives, Bali & Thailand getaways with ₹2,000 insider privilege",
+      heroImageUrl: "/media/maldives-5.webp",
+      heroCaption: "Crystal lagoons & overwater sunsets — curated end-to-end by Through Vacations",
+      heroLinkUrl: "https://throughvacations.com/international",
+      factPills: [
+        { label: "Duration", value: "4N – 5N" },
+        { label: "Stays", value: "4★ & 5★" },
+        { label: "Flights & Visa", value: "Assisted" },
+      ],
+      galleryImages: [
+        { url: "/media/bali.webp", caption: "Bali cliffside & Ubud retreats" },
+        { url: "/media/thailand-2.webp", caption: "Krabi & Phi Phi island hopping" },
+      ],
+      featuredTrips: [
+        {
+          title: "Maldives",
+          subtitle: "4 nights / 5 days · International",
+          price: "Custom Quote",
+          imageUrl: "/media/maldives-5.webp",
+          href: "https://throughvacations.com/packages/maldives",
+          tag: "LUXURY PICK",
+        },
+        {
+          title: "Dubai",
+          subtitle: "4 nights / 5 days · International",
+          price: "Custom Quote",
+          imageUrl: "/media/dubai-2.webp",
+          href: "https://throughvacations.com/packages/dubai",
+          tag: "BESTSELLER",
+        },
+      ],
+      includeWhatsappCta: true,
+      whatsappMessage: "Hi Through Vacations! I saw your Curated Dispatch email and would love a custom quote.",
+      showTrustBar: true,
+      showSignature: true,
+      signatureName: "Team Through Vacations",
+      signatureRole: "Curated Journeys Desk · Puducherry",
+    },
+  },
   {
     id: "newsletter-offer",
     title: "Exclusive Subscriber Offer",
@@ -156,12 +240,30 @@ const STARTER_PRESETS: StarterPreset[] = [
     subject: "Early Access for {{name}} — Unlock ₹1,500 off our next departure",
     headline: "You heard it first, {{name}}",
     message:
-      "Because you're on the Through Vacations insider list, you get 48-hour early access before seats open to the public.\n\nOur next curated group departure is live with handpicked stays, verified captains, and seamless transfers. Use the exclusive subscriber code below when reserving your seat.",
+      "Because you're on the Through Vacations insider list, you get **48-hour early access** before seats open to the public.\n\nOur next curated group departure is live with handpicked stays, verified captains, and seamless transfers. Use the exclusive subscriber code below when reserving your seat.",
     highlightLabel: "SUBSCRIBER EARLY-ACCESS CODE",
     highlightValue: "INSIDER1500",
     highlightNote: "Valid for the next 48 hours for newsletter subscribers only. Limited seats per batch.",
     ctaLabel: "Claim Early Access",
     ctaUrl: "https://throughvacations.com/upcoming",
+    design: {
+      theme: "sunset",
+      preheader: "48-hour early access + ₹1,500 off our next group departure",
+      heroImageUrl: "/media/dubai-2.webp",
+      heroCaption: "Early-access seats open exclusively for Through Vacations subscribers",
+      heroLinkUrl: "https://throughvacations.com/upcoming",
+      checklistTitle: "WHAT'S INCLUDED IN EVERY BATCH",
+      checklistItems: [
+        "Handpicked boutique stays & verified local transport",
+        "Dedicated Through Vacations Trip Captain throughout",
+        "Zero hidden charges — transparent all-in pricing",
+      ],
+      includeWhatsappCta: true,
+      showTrustBar: true,
+      showSignature: true,
+      signatureName: "Team Through Vacations",
+      signatureRole: "Puducherry Travel Desk",
+    },
   },
   {
     id: "stranger-trip-briefing",
@@ -172,12 +274,32 @@ const STARTER_PRESETS: StarterPreset[] = [
     subject: "Final Departure Briefing for {{name}} — Packing & Pickup Details",
     headline: "We're almost ready to roll, {{name}}!",
     message:
-      "Your bags should be almost packed! Here are the final pickup and coordination details for our upcoming group departure.\n\nPlease arrive 20 minutes before boarding, carry a valid government photo ID, and keep your Traveller Profile handy for live itinerary updates.",
+      "Your bags should be almost packed! Here are the final pickup and coordination details for our upcoming group departure.\n\nPlease arrive **20 minutes before boarding**, carry a valid government photo ID, and keep your Traveller Profile handy for live itinerary updates.",
     highlightLabel: "BOARDING POINT & REPORTING TIME",
     highlightValue: "Reporting 8:30 PM · Departure 9:00 PM IST",
     highlightNote: "Your trip captain will share live location on the group WhatsApp 2 hours prior.",
     ctaLabel: "View My Trip Details",
     ctaUrl: "https://throughvacations.com/profile",
+    design: {
+      theme: "midnight",
+      preheader: "Final pickup time, packing checklist & captain details inside",
+      heroImageUrl: "/media/ladakh.webp",
+      heroCaption: "Your upcoming Stranger Trip departure briefing",
+      factPills: [
+        { label: "Reporting", value: "8:30 PM IST" },
+        { label: "Departure", value: "9:00 PM IST" },
+        { label: "Carry", value: "Govt Photo ID" },
+      ],
+      checklistTitle: "ESSENTIAL PACKING CHECKLIST",
+      checklistItems: [
+        "Original government-issued photo ID (Aadhaar / Driving License)",
+        "Comfortable walking shoes, power bank & light jacket",
+        "Personal medications & reusable water bottle",
+      ],
+      includeWhatsappCta: true,
+      whatsappMessage: "Hi Through Vacations! I have a quick question about my upcoming trip briefing.",
+      showTrustBar: true,
+    },
   },
   {
     id: "important-site-update",
@@ -194,6 +316,11 @@ const STARTER_PRESETS: StarterPreset[] = [
     highlightNote: "",
     ctaLabel: "Open Traveller Profile",
     ctaUrl: "https://throughvacations.com/profile",
+    design: {
+      theme: "royal",
+      showTrustBar: true,
+      includeWhatsappCta: true,
+    },
   },
   {
     id: "new-batch-open",
@@ -210,6 +337,20 @@ const STARTER_PRESETS: StarterPreset[] = [
     highlightNote: "Zero hidden charges · Verified stays & dedicated trip captain included.",
     ctaLabel: "Explore Upcoming Trips",
     ctaUrl: "https://throughvacations.com/upcoming",
+    design: {
+      theme: "royal",
+      preheader: "New small-group Stranger Trip dates just dropped — capped at 14 seats",
+      heroImageUrl: "/media/munnar-alleppey-3.webp",
+      heroCaption: "Fresh small-group batches open now — instant seat hold online",
+      heroLinkUrl: "https://throughvacations.com/upcoming",
+      factPills: [
+        { label: "Batch Cap", value: "14 Travellers" },
+        { label: "Booking", value: "Instant Hold" },
+        { label: "Captain", value: "Included" },
+      ],
+      includeWhatsappCta: true,
+      showTrustBar: true,
+    },
   },
 ];
 
@@ -294,6 +435,7 @@ export function BroadcastsDesk() {
   const [highlightNote, setHighlightNote] = useState("");
   const [ctaLabel, setCtaLabel] = useState("Explore Trips");
   const [ctaUrl, setCtaUrl] = useState("https://throughvacations.com/upcoming");
+  const [design, setDesign] = useState<BroadcastDesign>(DEFAULT_DESIGN);
 
   // Delivery mode
   const [deliveryMode, setDeliveryMode] = useState<"now" | "schedule">("now");
@@ -445,6 +587,7 @@ export function BroadcastsDesk() {
       ctaLabel,
       ctaUrl,
       scheduledFor: mode === "schedule" ? new Date(scheduledLocal).toISOString() : "",
+      design,
     }),
     [
       editingCampaignId,
@@ -464,6 +607,7 @@ export function BroadcastsDesk() {
       ctaLabel,
       ctaUrl,
       scheduledLocal,
+      design,
     ],
   );
 
@@ -516,6 +660,7 @@ export function BroadcastsDesk() {
     highlightNote,
     ctaLabel,
     ctaUrl,
+    design,
     requestPreview,
   ]);
 
@@ -534,6 +679,7 @@ export function BroadcastsDesk() {
     setHighlightNote(preset.highlightNote);
     setCtaLabel(preset.ctaLabel);
     setCtaUrl(preset.ctaUrl);
+    setDesign({ ...DEFAULT_DESIGN, ...(preset.design ?? {}) });
     toast.success(`Loaded "${preset.title}" template`);
   }
 
@@ -549,6 +695,7 @@ export function BroadcastsDesk() {
     setHighlightNote("");
     setCtaLabel("Explore Trips");
     setCtaUrl("https://throughvacations.com/upcoming");
+    setDesign(DEFAULT_DESIGN);
     setExcludedEmails([]);
     setPreviewHtml("");
     setPreviewSubject("");
@@ -575,6 +722,7 @@ export function BroadcastsDesk() {
     setHighlightNote(c.highlightNote || "");
     setCtaLabel(c.ctaLabel || "");
     setCtaUrl(c.ctaUrl || "");
+    setDesign({ ...DEFAULT_DESIGN, ...(c.design ?? {}) });
     if (!asDuplicate && c.status === "scheduled" && c.scheduledFor) {
       setDeliveryMode("schedule");
       const d = new Date(c.scheduledFor);
@@ -953,6 +1101,13 @@ export function BroadcastsDesk() {
         </div>
       )}
 
+      {quota?.syncNote && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-300/60 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100">
+          <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>{quota.syncNote}</span>
+        </div>
+      )}
+
       {/* Resend Free Tier Quota & Executive Summary Strip */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {/* Daily Resend Quota */}
@@ -962,8 +1117,26 @@ export function BroadcastsDesk() {
               <span className="flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-wider text-muted-foreground">
                 <Gauge className="size-3.5 text-primary" /> Daily Resend Quota
               </span>
-              <Badge variant="secondary" className="font-mono text-[0.65rem]">
-                Free Tier
+              <Badge
+                variant="secondary"
+                className={cn(
+                  "font-mono text-[0.65rem]",
+                  quota?.source === "resend_api" &&
+                    "border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                )}
+                title={
+                  quota?.source === "resend_api"
+                    ? "Synced live from Resend API"
+                    : quota?.source === "resend_headers"
+                      ? "Synced from Resend API quota headers"
+                      : "Tracked from local delivery logs"
+                }
+              >
+                {quota?.source === "resend_api"
+                  ? "Live Resend"
+                  : quota?.source === "resend_headers"
+                    ? "Resend Sync"
+                    : "Free Tier"}
               </Badge>
             </div>
             <div className="mt-2.5 flex items-baseline justify-between">
@@ -1175,19 +1348,33 @@ export function BroadcastsDesk() {
                 Supports <code className="rounded bg-muted px-1 py-0.5 font-mono">{"{{name}}"}</code> auto-personalization
               </span>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               {STARTER_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
                   onClick={() => applyPreset(preset)}
-                  className="group rounded-xl border bg-card p-3 text-left transition hover:border-primary/50 hover:bg-primary/[0.03] hover:shadow-sm"
+                  className="group overflow-hidden rounded-xl border bg-card text-left transition hover:border-primary/50 hover:bg-primary/[0.03] hover:shadow-sm"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold group-hover:text-primary">{preset.title}</span>
-                    <Sparkles className="size-3.5 text-muted-foreground/60 transition group-hover:text-primary" />
+                  {preset.design?.heroImageUrl && (
+                    <div className="h-14 w-full overflow-hidden bg-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={preset.design.heroImageUrl}
+                        alt=""
+                        className="size-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                  )}
+                  <div className="p-2.5">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="truncate text-xs font-bold group-hover:text-primary">{preset.title}</span>
+                      <Sparkles className="size-3 shrink-0 text-muted-foreground/60 transition group-hover:text-primary" />
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[0.66rem] leading-snug text-muted-foreground">
+                      {preset.subtitle}
+                    </p>
                   </div>
-                  <p className="mt-1 text-[0.68rem] leading-snug text-muted-foreground">{preset.subtitle}</p>
                 </button>
               ))}
             </div>
@@ -1516,10 +1703,34 @@ export function BroadcastsDesk() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <label className="text-xs font-bold">Message Body</label>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-mono text-[0.65rem] text-muted-foreground">{message.length} chars</span>
+                        <button
+                          type="button"
+                          onClick={() => setMessage((m) => `${m}${m ? " " : ""}**bold text**`)}
+                          className="rounded bg-muted px-1.5 py-0.5 text-[0.65rem] font-bold hover:bg-primary/10"
+                          title="Insert bold text"
+                        >
+                          B
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMessage((m) => `${m}${m ? " " : ""}*italic*`)}
+                          className="rounded bg-muted px-1.5 py-0.5 text-[0.65rem] italic hover:bg-primary/10"
+                          title="Insert italic text"
+                        >
+                          I
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMessage((m) => `${m}${m ? "\n\n" : ""}- First highlight\n- Second highlight`)}
+                          className="rounded bg-muted px-1.5 py-0.5 text-[0.65rem] font-semibold hover:bg-primary/10"
+                          title="Insert bullet list"
+                        >
+                          • List
+                        </button>
                         <button
                           type="button"
                           onClick={() => setMessage((m) => `${m}${m ? " " : ""}{{name}}`)}
@@ -1533,7 +1744,7 @@ export function BroadcastsDesk() {
                       rows={6}
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Write your announcement here. Use blank lines to separate paragraphs."
+                      placeholder="Write your announcement here. Supports **bold**, *italic*, and - bullet lists. Use blank lines to separate paragraphs."
                     />
                   </div>
 
@@ -1597,6 +1808,11 @@ export function BroadcastsDesk() {
                         placeholder="https://throughvacations.com/upcoming"
                       />
                     </label>
+                  </div>
+
+                  {/* Rich Visual Studio: Themes, Photos, Gallery, Trip Cards, Checklist & WhatsApp */}
+                  <div className="border-t pt-4">
+                    <BroadcastDesignBuilder design={design} onChange={setDesign} />
                   </div>
                 </CardContent>
               </Card>
@@ -1789,7 +2005,7 @@ export function BroadcastsDesk() {
                         srcDoc={previewHtml}
                         sandbox=""
                         className={cn(
-                          "h-[580px] rounded-lg border bg-white shadow-sm transition-all duration-300",
+                          "h-[680px] rounded-lg border bg-white shadow-sm transition-all duration-300",
                           previewViewport === "mobile" ? "w-[375px] max-w-full" : "w-full",
                         )}
                       />
@@ -1866,55 +2082,70 @@ export function BroadcastsDesk() {
                   const busy = busyCampaignId === c.id;
                   return (
                     <div key={c.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {c.status === "scheduled" && (
-                            <Badge className="gap-1 bg-blue-600 text-[0.65rem] text-white">
-                              <Clock className="size-3" /> Scheduled
-                            </Badge>
-                          )}
-                          {c.status === "draft" && (
-                            <Badge variant="secondary" className="gap-1 text-[0.65rem]">
-                              <FileText className="size-3" /> Draft
-                            </Badge>
-                          )}
-                          {c.status === "sent" && (
-                            <Badge
-                              variant="outline"
-                              className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-[0.65rem] text-emerald-700 dark:text-emerald-300"
-                            >
-                              <Check className="size-3" /> Sent
-                            </Badge>
-                          )}
-                          {c.status === "partial" && (
-                            <Badge
-                              variant="outline"
-                              className="gap-1 border-amber-500/40 bg-amber-500/10 text-[0.65rem] text-amber-700 dark:text-amber-300"
-                            >
-                              <AlertTriangle className="size-3" /> Partial
-                            </Badge>
-                          )}
-                          {c.status === "failed" && (
-                            <Badge variant="destructive" className="gap-1 text-[0.65rem]">
-                              <XCircle className="size-3" /> Failed
-                            </Badge>
-                          )}
-                          {c.status === "cancelled" && (
-                            <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
-                              Cancelled
-                            </Badge>
-                          )}
-                          <span className="truncate text-sm font-bold">{c.subject}</span>
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        {c.design?.heroImageUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={c.design.heroImageUrl}
+                            alt=""
+                            className="hidden h-12 w-20 shrink-0 rounded-lg border object-cover sm:block"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {c.status === "scheduled" && (
+                              <Badge className="gap-1 bg-blue-600 text-[0.65rem] text-white">
+                                <Clock className="size-3" /> Scheduled
+                              </Badge>
+                            )}
+                            {c.status === "draft" && (
+                              <Badge variant="secondary" className="gap-1 text-[0.65rem]">
+                                <FileText className="size-3" /> Draft
+                              </Badge>
+                            )}
+                            {c.status === "sent" && (
+                              <Badge
+                                variant="outline"
+                                className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-[0.65rem] text-emerald-700 dark:text-emerald-300"
+                              >
+                                <Check className="size-3" /> Sent
+                              </Badge>
+                            )}
+                            {c.status === "partial" && (
+                              <Badge
+                                variant="outline"
+                                className="gap-1 border-amber-500/40 bg-amber-500/10 text-[0.65rem] text-amber-700 dark:text-amber-300"
+                              >
+                                <AlertTriangle className="size-3" /> Partial
+                              </Badge>
+                            )}
+                            {c.status === "failed" && (
+                              <Badge variant="destructive" className="gap-1 text-[0.65rem]">
+                                <XCircle className="size-3" /> Failed
+                              </Badge>
+                            )}
+                            {c.status === "cancelled" && (
+                              <Badge variant="outline" className="text-[0.65rem] text-muted-foreground">
+                                Cancelled
+                              </Badge>
+                            )}
+                            {c.design?.theme && c.design.theme !== "royal" && (
+                              <Badge variant="outline" className="text-[0.62rem] capitalize">
+                                {c.design.theme}
+                              </Badge>
+                            )}
+                            <span className="truncate text-sm font-bold">{c.subject}</span>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            <span className="font-medium text-foreground/80">{c.audienceLabel}</span> ·{" "}
+                            {c.status === "scheduled" && c.scheduledFor
+                              ? `Fires ${formatIstDateTime(c.scheduledFor)}`
+                              : c.sentAt
+                                ? `Sent ${formatIstDateTime(c.sentAt)}`
+                                : `Updated ${formatIstDateTime(c.updatedAt)}`}{" "}
+                            · By {c.sentBy}
+                          </p>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          <span className="font-medium text-foreground/80">{c.audienceLabel}</span> ·{" "}
-                          {c.status === "scheduled" && c.scheduledFor
-                            ? `Fires ${formatIstDateTime(c.scheduledFor)}`
-                            : c.sentAt
-                              ? `Sent ${formatIstDateTime(c.sentAt)}`
-                              : `Updated ${formatIstDateTime(c.updatedAt)}`}{" "}
-                          · By {c.sentBy}
-                        </p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">

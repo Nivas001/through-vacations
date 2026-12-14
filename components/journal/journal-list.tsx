@@ -27,10 +27,10 @@ export function JournalList({ stories: published }: { stories: Story[] }) {
           <div className="relative aspect-[16/10] lg:aspect-auto lg:min-h-[420px]">
             <Image src={lead.image} alt="" fill priority sizes="(min-width:1024px) 60vw, 100vw" quality={85} className="object-cover transition duration-700 group-hover:scale-105" />
           </div>
-          <div className="flex flex-col justify-center p-5 sm:p-12">
+          <div className="flex flex-col justify-center p-5 sm:p-7 lg:p-12">
             <p className="text-[0.65rem] font-bold tracking-[0.2em] text-sun uppercase sm:text-xs">Latest · {lead.kicker} · {lead.read}</p>
-            <h2 className="serif mt-2.5 text-2xl leading-[1.05] sm:mt-4 sm:text-5xl">{lead.title}</h2>
-            <p className="mt-3 line-clamp-2 text-sm text-white/75 sm:mt-5 sm:line-clamp-3 sm:text-base">{lead.body[0]}</p>
+            <h2 className="serif mt-2.5 text-2xl leading-[1.05] sm:mt-4 sm:text-4xl lg:text-5xl">{lead.title}</h2>
+            <p className="max-lg:hidden mt-3 line-clamp-2 text-sm text-white/75 sm:mt-5 sm:line-clamp-3 sm:text-base">{lead.body[0]}</p>
             <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-sun sm:mt-7 sm:text-sm">Read the story <ArrowUpRight className="size-4 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
           </div>
         </Link>
@@ -49,7 +49,7 @@ export function JournalList({ stories: published }: { stories: Story[] }) {
                 <span className="line-clamp-2 sm:line-clamp-none">{s.title}</span>
                 <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-brand sm:mt-1 sm:size-5" />
               </h3>
-              <p className="mt-2 hidden line-clamp-2 text-sm text-muted-foreground sm:block">{s.body[0]}</p>
+              <p className="mt-2 hidden line-clamp-2 text-sm text-muted-foreground lg:block">{s.body[0]}</p>
             </div>
           </Link>
         ))}

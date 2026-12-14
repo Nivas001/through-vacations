@@ -25,7 +25,7 @@ export function AboutHero() {
           We’re Vijay and Pagalavan. From Puducherry to wherever you’re dreaming of,
           we plan holidays around the people taking them.
         </p>
-        <p className="about-intro-detail">
+        <p className="about-intro-detail max-lg:hidden!">
           The right stays. Time to explore. Someone to call along the way.
           We take care of the details so you can enjoy being somewhere new.
         </p>

@@ -6,6 +6,7 @@ export const ADMIN_SECTION_IDS = [
   "events",
   "calendar",
   "users",
+  "creators",
   "broadcasts",
   "reviews",
   "enquiries",
