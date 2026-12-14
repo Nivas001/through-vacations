@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -489,6 +490,14 @@ export function CreatorApplicationForm({
           </div>
         )}
 
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+          >
         {/* STEP 1: PERSONAL */}
         {step === 1 && (
           <div className="grid gap-5 sm:grid-cols-2">
@@ -1081,6 +1090,9 @@ export function CreatorApplicationForm({
             </label>
           </div>
         )}
+
+          </motion.div>
+        </AnimatePresence>
 
         {/* Wizard Navigation Footer */}
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-6">

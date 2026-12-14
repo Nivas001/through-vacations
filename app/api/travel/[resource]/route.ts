@@ -31,7 +31,7 @@ const error = (message: string, status = 400) => output({ error: message }, stat
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
 const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "send-invoice", "customers", "inbox", "reply", "hold-check"];
-const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings", "theme"];
+const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings", "theme", "quote_itineraries"];
 
 function isCmsKey(v: string | null): v is CmsKey {
   return Boolean(v && CMS_KEYS.includes(v as CmsKey));
@@ -143,8 +143,11 @@ export async function GET(request: Request, { params }: Context) {
     if (resource === "cms") {
       const key = url.searchParams.get("key");
       if (!isCmsKey(key)) return error("Invalid CMS collection key.");
-      const data = await getCmsCollection(await travelDb(), key);
       const team = await isTeamMember((await getServerSession())?.user);
+      if (key === "quote_itineraries" && !team) {
+        return error("This page is for the Through Vacations team.", 403);
+      }
+      const data = await getCmsCollection(await travelDb(), key);
       return output({
         key,
         data: team ? data : filterPublicCms(key, data),
@@ -735,6 +738,7 @@ function reference(prefix: string, id: string) {
 }
 
 function filterPublicCms(key: CmsKey, data: unknown): unknown {
+  if (key === "quote_itineraries") return [];
   if (data === null || data === undefined) return data;
   if (key === "packages" && Array.isArray(data)) {
     return data.filter((p) => Boolean(p && typeof p === "object" && (p as { published?: boolean }).published));

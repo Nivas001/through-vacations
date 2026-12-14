@@ -31,7 +31,6 @@ import {
   DEFAULT_PONDICHERRY_BATCH,
   type CreatorBatch,
 } from "@/lib/creators/types";
-import { CreatorApplicationForm } from "./creator-application-form";
 import { StudioAccordionItem, StudioInput } from "./creator-studio-controls";
 
 const PLATFORMS = [
@@ -115,8 +114,6 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
   const activeBatches = batches.length ? batches : [DEFAULT_PONDICHERRY_BATCH];
   const featuredBatch = activeBatches.find((b) => b.featured) ?? activeBatches[0];
 
-  const [selectedBatchId, setSelectedBatchId] = useState<string>(featuredBatch.id);
-  const [selectedDestination, setSelectedDestination] = useState<string>(featuredBatch.destination);
   const [faqQuery, setFaqQuery] = useState("");
 
   const filteredFaqs = useMemo(() => {
@@ -127,14 +124,8 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
     );
   }, [faqQuery]);
 
-  function jumpToApply(batch?: CreatorBatch) {
-    if (batch) {
-      setSelectedBatchId(batch.id);
-      setSelectedDestination(batch.destination);
-    }
-    const el = document.getElementById("apply");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  const applyHref = (batch?: CreatorBatch) =>
+    batch ? `/creator-opportunities/apply?batch=${encodeURIComponent(batch.id)}` : "/creator-opportunities/apply";
 
   return (
     <div className="bg-[#f8f9fb] pb-24 text-slate-900 selection:bg-[#ffd23f] selection:text-slate-950">
@@ -183,13 +174,12 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
               </div>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => jumpToApply(featuredBatch)}
+                <Link
+                  href={applyHref(featuredBatch)}
                   className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-[#1e4be6] px-7 text-sm font-bold text-white shadow-md shadow-[#1e4be6]/20 transition hover:bg-[#1a3fc4]"
                 >
-                  Apply to Join <ArrowRight className="size-4" />
-                </button>
+                  Sign Up for Content Creation <ArrowRight className="size-4" />
+                </Link>
                 <a
                   href="#opportunities"
                   className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border border-slate-300 bg-white px-6 text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
@@ -481,13 +471,12 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
                   {featuredBatch.feeDisplayText}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => jumpToApply(featuredBatch)}
+              <Link
+                href={applyHref(featuredBatch)}
                 className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full bg-[#1e4be6] px-7 text-sm font-bold text-white shadow-md shadow-[#1e4be6]/20 transition hover:bg-[#1a3fc4]"
               >
                 Apply for {featuredBatch.destination} <ArrowRight className="size-4" />
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -516,13 +505,12 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
                     </h3>
                     <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{batch.summary}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => jumpToApply(batch)}
+                  <Link
+                    href={applyHref(batch)}
                     className="mt-4 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-[#1e4be6] hover:underline"
                   >
                     Apply for {batch.destination} <ArrowRight className="size-3.5" />
-                  </button>
+                  </Link>
                 </div>
               ))}
           </div>
@@ -600,25 +588,36 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
         </div>
       </section>
 
-      {/* 5. 5-STEP CREATOR APPLICATION STUDIO */}
-      <section id="apply" className="mx-auto max-w-4xl scroll-mt-24 px-4 pt-24 sm:px-6 lg:px-8">
-        <div className="mb-8 text-center">
-          <p className="font-mono text-xs font-bold tracking-[0.18em] text-[#1e4be6] uppercase">
-            Apply Online
-          </p>
-          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-            Submit Your Creator Application
-          </h2>
-          <p className="mx-auto mt-2.5 max-w-xl text-sm text-slate-600">
-            Takes ~3 minutes. You&apos;ll receive your unique Application Token instantly on completion.
-          </p>
-        </div>
+      {/* 5. DEDICATED CREATOR SIGN-UP STUDIO CTA */}
+      <section id="apply" className="mx-auto max-w-5xl scroll-mt-24 px-4 pt-24 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-[2rem] border border-[#1e4be6]/20 bg-gradient-to-br from-[#0d1b4a] via-[#163394] to-[#1e4be6] p-8 text-center text-white shadow-[0_24px_60px_-20px_rgba(30,75,230,0.45)] sm:p-12">
+          <div aria-hidden className="pointer-events-none absolute -top-20 -right-20 size-64 rounded-full bg-[#ffd23f]/20 blur-3xl" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full bg-sky-400/20 blur-3xl" />
 
-        <CreatorApplicationForm
-          batches={activeBatches}
-          selectedBatchId={selectedBatchId}
-          selectedDestination={selectedDestination}
-        />
+          <p className="relative inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 font-mono text-[11px] font-bold tracking-[0.18em] text-[#ffd23f] uppercase">
+            <Sparkles className="size-3.5" /> Apply Online · 5-Step Creator Studio
+          </p>
+          <h2 className="relative mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+            Ready to Film Your Next Story?
+          </h2>
+          <p className="relative mx-auto mt-3 max-w-xl text-sm leading-relaxed text-blue-100/90 sm:text-base">
+            Complete our dedicated Creator Sign-Up Studio in ~3 minutes and receive your unique Application Token immediately on submit.
+          </p>
+          <div className="relative mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href={applyHref(featuredBatch)}
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#ffd23f] px-8 text-sm font-extrabold text-slate-950 shadow-lg transition hover:brightness-105"
+            >
+              Sign Up for Content Creation <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              href="/creator-opportunities/track"
+              className="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 text-sm font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
+            >
+              Track Application <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+        </div>
       </section>
 
       {/* 6. RULES & REGULATIONS (SPLIT VISUAL + INDEPENDENT ACCORDIONS — ZERO SIBLING STRETCH) */}

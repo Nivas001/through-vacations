@@ -320,7 +320,7 @@ export function ProfileCreatorPanel({
               </p>
             </div>
             <Link
-              href="/creator-opportunities#apply"
+              href="/creator-opportunities/apply"
               className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-brand hover:underline"
             >
               Apply for another batch <ArrowUpRight className="size-3.5" />

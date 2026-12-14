@@ -37,7 +37,7 @@ export async function Footer() {
       title: "Creator Programme",
       links: [
         { href: "/creator-opportunities", label: "Become a Creator" },
-        { href: "/creator-opportunities#apply", label: "Apply Now" },
+        { href: "/creator-opportunities/apply", label: "Apply Now" },
         { href: "/creator-opportunities/track", label: "Track Application" },
         { href: "/creator-opportunities#rules", label: "Rules & Regulations" },
         { href: "/privacy#creator-programme", label: "Privacy Policy" },
