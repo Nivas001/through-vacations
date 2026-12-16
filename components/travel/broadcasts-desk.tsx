@@ -14,7 +14,9 @@ import {
   Download,
   Edit3,
   Eye,
+  FileSpreadsheet,
   FileText,
+  FolderPlus,
   Gauge,
   History,
   Mail,
@@ -30,6 +32,7 @@ import {
   Tag,
   TestTube2,
   Trash2,
+  Upload,
   UserCheck,
   UserPlus,
   Users,
@@ -38,12 +41,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { BroadcastDesignBuilder } from "@/components/travel/broadcast-design-builder";
+import { BulkEmailImporter } from "@/components/travel/bulk-email-importer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/loading-skeletons";
 import { Textarea } from "@/components/ui/textarea";
+import { BULK_EMAIL_CATEGORIES } from "@/lib/travel/bulk-email-parser";
 import type { BroadcastDesign } from "@/lib/travel/email-templates";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +65,8 @@ type BroadcastRecipient = {
   status?: string;
   seats?: number;
   createdAt?: string;
+  groupName?: string;
+  source?: string;
 };
 
 type BroadcastCampaign = {
@@ -132,6 +139,7 @@ type BroadcastMeta = {
     users: { count: number; recipients: BroadcastRecipient[] };
     subscribers: { count: number; recipients: BroadcastRecipient[] };
   };
+  subscriberGroups?: { name: string; count: number }[];
   departures: DepartureOption[];
   campaigns: BroadcastCampaign[];
 };
@@ -390,7 +398,11 @@ function hoursFromNow(hours: number): string {
 }
 
 function downloadCsv(filename: string, headers: string[], rows: string[][]) {
-  const escapeCell = (v: string) => `"${(v || "").replace(/"/g, '""')}"`;
+  const escapeCell = (v: string) => {
+    let s = v || "";
+    if (/^[\t\r =+\-@]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
   const csv = [headers.map(escapeCell).join(","), ...rows.map((r) => r.map(escapeCell).join(","))].join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -414,6 +426,7 @@ export function BroadcastsDesk() {
   // Composer state
   const [editingCampaignId, setEditingCampaignId] = useState<string>("");
   const [audienceKind, setAudienceKind] = useState<AudienceKind>("subscribers");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [departureId, setDepartureId] = useState("");
   const [includeHeld, setIncludeHeld] = useState(false);
   const [departureRoster, setDepartureRoster] = useState<BroadcastRecipient[]>([]);
@@ -421,6 +434,9 @@ export function BroadcastsDesk() {
 
   const [customRecipients, setCustomRecipients] = useState<BroadcastRecipient[]>([]);
   const [customInput, setCustomInput] = useState("");
+  const [showComposerBulkImporter, setShowComposerBulkImporter] = useState(false);
+  const [showDirectoryPicker, setShowDirectoryPicker] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState("");
   const [excludedEmails, setExcludedEmails] = useState<string[]>([]);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorSearch, setInspectorSearch] = useState("");
@@ -455,7 +471,14 @@ export function BroadcastsDesk() {
 
   // Directory state
   const [dirSearch, setDirSearch] = useState("");
+  const [dirGroupFilter, setDirGroupFilter] = useState<string>("__all__");
+  const [showDirBulkImporter, setShowDirBulkImporter] = useState(false);
+  const [dirSelectedEmails, setDirSelectedEmails] = useState<string[]>([]);
+  const [bulkGroupInput, setBulkGroupInput] = useState("");
+  const [dirBulkBusy, setDirBulkBusy] = useState(false);
   const [newSubscriberEmail, setNewSubscriberEmail] = useState("");
+  const [newSubscriberName, setNewSubscriberName] = useState("");
+  const [newSubscriberCategory, setNewSubscriberCategory] = useState("");
   const [addingSubscriber, setAddingSubscriber] = useState(false);
   const [dirDepartureId, setDirDepartureId] = useState("");
   const [dirIncludeHeld, setDirIncludeHeld] = useState(false);
@@ -545,10 +568,77 @@ export function BroadcastsDesk() {
   // Active audience roster before exclusions
   const activeRoster = useMemo<BroadcastRecipient[]>(() => {
     if (audienceKind === "users") return meta?.audiences.users.recipients ?? [];
-    if (audienceKind === "subscribers") return meta?.audiences.subscribers.recipients ?? [];
+    if (audienceKind === "subscribers") {
+      const allSubs = meta?.audiences.subscribers.recipients ?? [];
+      if (selectedCategories.length === 0) return allSubs;
+      const targetSet = new Set(selectedCategories.map((c) => c.trim().toLowerCase()));
+      return allSubs.filter((r) => targetSet.has((r.groupName || "").trim().toLowerCase()));
+    }
     if (audienceKind === "departure") return departureId ? departureRoster : [];
     return customRecipients;
-  }, [audienceKind, meta, departureId, departureRoster, customRecipients]);
+  }, [audienceKind, meta, selectedCategories, departureId, departureRoster, customRecipients]);
+
+  const existingGroupNames = useMemo(
+    () => (meta?.subscriberGroups ?? []).map((g) => g.name),
+    [meta],
+  );
+
+  // Full category catalog: 14 standard categories + any custom groups from D1, with live counts
+  const categoryStats = useMemo(() => {
+    const countMap = new Map<string, number>();
+    for (const g of meta?.subscriberGroups ?? []) {
+      countMap.set(g.name.toLowerCase(), g.count);
+    }
+    const presetLower = new Set(BULK_EMAIL_CATEGORIES.map((c) => c.toLowerCase()));
+    const presets = BULK_EMAIL_CATEGORIES.map((name) => ({
+      name,
+      count: countMap.get(name.toLowerCase()) ?? 0,
+      isPreset: true,
+    }));
+    const custom = (meta?.subscriberGroups ?? [])
+      .filter((g) => !presetLower.has(g.name.toLowerCase()))
+      .map((g) => ({ name: g.name, count: g.count, isPreset: false }));
+    return [...presets, ...custom];
+  }, [meta]);
+
+  function toggleComposerCategory(catName: string) {
+    setSelectedCategories((prev) => {
+      const lower = catName.toLowerCase();
+      const exists = prev.some((c) => c.toLowerCase() === lower);
+      return exists ? prev.filter((c) => c.toLowerCase() !== lower) : [...prev, catName];
+    });
+    setExcludedEmails([]);
+  }
+
+  // Unified searchable directory pool for "Pick from Directory" inside Custom Pick
+  const directoryPickerPool = useMemo<BroadcastRecipient[]>(() => {
+    const byEmail = new Map<string, BroadcastRecipient>();
+    for (const r of meta?.audiences.users.recipients ?? []) {
+      byEmail.set(r.email.toLowerCase(), { ...r, meta: r.meta || "Registered User" });
+    }
+    for (const r of meta?.audiences.subscribers.recipients ?? []) {
+      const key = r.email.toLowerCase();
+      if (!byEmail.has(key)) {
+        byEmail.set(key, { ...r, meta: r.groupName || "Subscriber" });
+      }
+    }
+    for (const r of departureRoster) {
+      const key = r.email.toLowerCase();
+      if (!byEmail.has(key)) {
+        byEmail.set(key, { ...r, meta: r.meta || "Trip Attendee" });
+      }
+    }
+    const all = Array.from(byEmail.values());
+    const q = pickerSearch.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter(
+      (r) =>
+        r.email.toLowerCase().includes(q) ||
+        (r.name || "").toLowerCase().includes(q) ||
+        (r.meta || "").toLowerCase().includes(q) ||
+        (r.groupName || "").toLowerCase().includes(q),
+    );
+  }, [meta, departureRoster, pickerSearch]);
 
   const excludedSet = useMemo(() => new Set(excludedEmails.map((e) => e.toLowerCase())), [excludedEmails]);
 
@@ -573,6 +663,7 @@ export function BroadcastsDesk() {
       mode,
       campaignId: editingCampaignId || "",
       audienceKind,
+      subscriberGroups: audienceKind === "subscribers" ? selectedCategories : [],
       departureId: audienceKind === "departure" ? departureId : "",
       includeHeld: audienceKind === "departure" ? includeHeld : false,
       excludedEmails,
@@ -592,6 +683,7 @@ export function BroadcastsDesk() {
     [
       editingCampaignId,
       audienceKind,
+      selectedCategories,
       departureId,
       includeHeld,
       excludedEmails,
@@ -770,6 +862,116 @@ export function BroadcastsDesk() {
     }
   }
 
+  function toggleCustomRecipient(person: BroadcastRecipient) {
+    const key = person.email.toLowerCase();
+    setCustomRecipients((prev) => {
+      if (prev.some((r) => r.email.toLowerCase() === key)) {
+        return prev.filter((r) => r.email.toLowerCase() !== key);
+      }
+      return [...prev, { email: key, name: person.name || "", meta: person.meta || "Directory pick" }];
+    });
+  }
+
+  function mergeIntoCustomRecipients(contacts: { email: string; name: string; groupName?: string }[]) {
+    setCustomRecipients((prev) => {
+      const map = new Map<string, BroadcastRecipient>();
+      for (const r of prev) map.set(r.email.toLowerCase(), r);
+      for (const c of contacts) {
+        const key = c.email.trim().toLowerCase();
+        if (!EMAIL_RE.test(key)) continue;
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, { email: key, name: c.name || "", meta: c.groupName || "Bulk import" });
+        } else if (!existing.name && c.name) {
+          map.set(key, { ...existing, name: c.name });
+        }
+      }
+      return Array.from(map.values());
+    });
+  }
+
+  function startEmailToRecipients(recipients: BroadcastRecipient[]) {
+    if (recipients.length === 0) return;
+    setAudienceKind("custom");
+    setCustomRecipients(
+      recipients.map((r) => ({
+        email: r.email.toLowerCase(),
+        name: r.name || "",
+        meta: r.groupName || r.meta || "Selected person",
+      })),
+    );
+    setExcludedEmails([]);
+    setActiveTab("compose");
+    toast.success(
+      recipients.length === 1
+        ? `Ready to email ${recipients[0].name || recipients[0].email}`
+        : `Loaded ${recipients.length} selected recipients into Composer`,
+    );
+  }
+
+  function toggleDirSelection(email: string) {
+    const key = email.toLowerCase();
+    setDirSelectedEmails((prev) => (prev.includes(key) ? prev.filter((e) => e !== key) : [...prev, key]));
+  }
+
+  async function handleBulkRemoveSubscribers() {
+    if (dirSelectedEmails.length === 0) return;
+    if (
+      !window.confirm(
+        `Permanently remove ${dirSelectedEmails.length} selected contact${dirSelectedEmails.length === 1 ? "" : "s"} from Newsletter & Contact Lists?`,
+      )
+    ) {
+      return;
+    }
+    setDirBulkBusy(true);
+    try {
+      const res = await fetch("/api/broadcasts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "bulk_remove_subscribers", emails: dirSelectedEmails }),
+      });
+      const json = (await res.json()) as { removed?: number; error?: string };
+      if (!res.ok) throw new Error(json.error || "Could not remove selected contacts");
+      toast.success(`Removed ${json.removed ?? dirSelectedEmails.length} contact(s)`);
+      setDirSelectedEmails([]);
+      loadMeta();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not remove selected contacts.");
+    } finally {
+      setDirBulkBusy(false);
+    }
+  }
+
+  async function handleAssignGroupToSelected() {
+    if (dirSelectedEmails.length === 0) return;
+    setDirBulkBusy(true);
+    try {
+      const res = await fetch("/api/broadcasts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_subscriber_group",
+          emails: dirSelectedEmails,
+          groupName: bulkGroupInput.trim(),
+        }),
+      });
+      const json = (await res.json()) as { updated?: number; groupName?: string; error?: string };
+      if (!res.ok) throw new Error(json.error || "Could not update group");
+      toast.success(
+        json.groupName
+          ? `Assigned ${json.updated ?? dirSelectedEmails.length} contact(s) to "${json.groupName}"`
+          : `Cleared group tag for ${json.updated ?? dirSelectedEmails.length} contact(s)`,
+      );
+      setBulkGroupInput("");
+      setDirSelectedEmails([]);
+      loadMeta();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update group.");
+    } finally {
+      setDirBulkBusy(false);
+    }
+  }
+
   function toggleRecipientExcluded(email: string) {
     const key = email.toLowerCase();
     setExcludedEmails((prev) => (prev.includes(key) ? prev.filter((e) => e !== key) : [...prev, key]));
@@ -933,17 +1135,26 @@ export function BroadcastsDesk() {
       toast.error("Enter a valid email address.");
       return;
     }
+    const activeGroup =
+      newSubscriberCategory.trim() ||
+      (dirGroupFilter !== "__all__" && dirGroupFilter !== "__ungrouped__" ? dirGroupFilter : "");
     setAddingSubscriber(true);
     try {
       const res = await fetch("/api/broadcasts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "add_subscriber", email }),
+        body: JSON.stringify({
+          action: "add_subscriber",
+          email,
+          name: newSubscriberName.trim(),
+          groupName: activeGroup,
+        }),
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error || "Failed to add subscriber");
       setNewSubscriberEmail("");
-      toast.success(`Added ${email} to Newsletter Subscribers`);
+      setNewSubscriberName("");
+      toast.success(`Added ${email} to Contacts${activeGroup ? ` (${activeGroup})` : ""}`);
       loadMeta();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not add subscriber.");
@@ -1020,16 +1231,19 @@ export function BroadcastsDesk() {
     },
     {
       id: "subscribers",
-      label: "Newsletter Subscribers",
-      desc: "Exclusive offers & early access (1-click unsubscribe)",
-      count: meta?.audiences.subscribers.count ?? 0,
+      label: "Newsletter & Categories",
+      desc: "Filter by 1 or more of the 14 bulk categories or all contacts",
+      count:
+        audienceKind === "subscribers" && selectedCategories.length > 0
+          ? activeRoster.length
+          : (meta?.audiences.subscribers.count ?? 0),
       icon: Sparkles,
       accent: "text-emerald-600 dark:text-emerald-400",
     },
     {
       id: "custom",
-      label: "Custom Pick",
-      desc: "Hand-pick or paste specific recipient emails",
+      label: "Custom Pick & CSV",
+      desc: "Pick selected people, paste bulk list, or upload CSV",
       count: customRecipients.length,
       icon: UserPlus,
       accent: "text-amber-600 dark:text-amber-400",
@@ -1038,15 +1252,35 @@ export function BroadcastsDesk() {
 
   // Directory filtered lists
   const dirQuery = dirSearch.trim().toLowerCase();
-  const dirSubscribers = (meta?.audiences.subscribers.recipients ?? []).filter(
-    (r) => !dirQuery || r.email.toLowerCase().includes(dirQuery) || r.name.toLowerCase().includes(dirQuery),
-  );
+  const dirSubscribers = (meta?.audiences.subscribers.recipients ?? []).filter((r) => {
+    if (dirGroupFilter === "__ungrouped__" && (r.groupName || "").trim() !== "") return false;
+    if (
+      dirGroupFilter !== "__all__" &&
+      dirGroupFilter !== "__ungrouped__" &&
+      (r.groupName || "").trim().toLowerCase() !== dirGroupFilter.toLowerCase()
+    ) {
+      return false;
+    }
+    if (!dirQuery) return true;
+    return (
+      r.email.toLowerCase().includes(dirQuery) ||
+      r.name.toLowerCase().includes(dirQuery) ||
+      (r.groupName || "").toLowerCase().includes(dirQuery)
+    );
+  });
   const dirUsers = (meta?.audiences.users.recipients ?? []).filter(
     (r) => !dirQuery || r.email.toLowerCase().includes(dirQuery) || r.name.toLowerCase().includes(dirQuery),
   );
   const dirDepList = dirDepartureRoster.filter(
     (r) => !dirQuery || r.email.toLowerCase().includes(dirQuery) || r.name.toLowerCase().includes(dirQuery),
   );
+
+  const dirSelectedSet = new Set(dirSelectedEmails);
+  const currentDirList = dirSubTab === "subscribers" ? dirSubscribers : dirSubTab === "users" ? dirUsers : dirDepList;
+  const allCurrentDirSelected =
+    currentDirList.length > 0 && currentDirList.every((r) => dirSelectedSet.has(r.email.toLowerCase()));
+  const selectedDirRecipients = currentDirList.filter((r) => dirSelectedSet.has(r.email.toLowerCase()));
+  const customEmailSet = new Set(customRecipients.map((r) => r.email.toLowerCase()));
 
   return (
     <div className="space-y-6">
@@ -1475,10 +1709,120 @@ export function BroadcastsDesk() {
                     </div>
                   )}
 
-                  {/* Custom Pick Input */}
-                  {audienceKind === "custom" && (
+                  {/* Newsletter & 14 Bulk Categories Multi-Filter */}
+                  {audienceKind === "subscribers" && (
                     <div className="space-y-2.5 rounded-xl border bg-muted/20 p-3.5">
-                      <label className="text-xs font-bold">Add Specific Emails</label>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="text-xs font-bold">Filter by Category</span>
+                          <span className="ml-2 text-[0.68rem] text-muted-foreground">
+                            (Click 1 or more categories, or All)
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-7 text-[0.7rem]"
+                          onClick={() => {
+                            setActiveTab("directory");
+                            setDirSubTab("subscribers");
+                            setShowDirBulkImporter(true);
+                          }}
+                        >
+                          <Upload className="mr-1 size-3" /> Bulk Import CSV
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCategories([]);
+                            setExcludedEmails([]);
+                          }}
+                          className={cn(
+                            "rounded-lg border px-2.5 py-1 text-xs font-semibold transition",
+                            selectedCategories.length === 0
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                          )}
+                        >
+                          All Contacts ({meta?.audiences.subscribers.count ?? 0})
+                        </button>
+                        {categoryStats.map((cat) => {
+                          const active = selectedCategories.some((c) => c.toLowerCase() === cat.name.toLowerCase());
+                          return (
+                            <button
+                              key={cat.name}
+                              type="button"
+                              onClick={() => toggleComposerCategory(cat.name)}
+                              className={cn(
+                                "rounded-lg border px-2.5 py-1 text-xs font-semibold transition",
+                                active
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : cat.count > 0
+                                    ? "bg-background text-foreground hover:border-primary/50"
+                                    : "bg-background/60 text-muted-foreground/70 hover:border-primary/30 hover:text-foreground",
+                              )}
+                            >
+                              {cat.name}{" "}
+                              <span className={cn("font-mono text-[0.68rem]", !active && "opacity-75")}>
+                                ({cat.count})
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Custom Pick, Bulk CSV Upload & Directory Person Picker */}
+                  {audienceKind === "custom" && (
+                    <div className="space-y-3 rounded-xl border bg-muted/20 p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-bold">Add Specific People or Bulk Email List</label>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={showDirectoryPicker ? "default" : "outline"}
+                            className="h-7 text-[0.7rem]"
+                            onClick={() => {
+                              setShowDirectoryPicker((v) => !v);
+                              setShowComposerBulkImporter(false);
+                            }}
+                          >
+                            <UserCheck className="mr-1 size-3" /> Pick People
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={showComposerBulkImporter ? "default" : "outline"}
+                            className="h-7 text-[0.7rem]"
+                            onClick={() => {
+                              setShowComposerBulkImporter((v) => !v);
+                              setShowDirectoryPicker(false);
+                            }}
+                          >
+                            <FileSpreadsheet className="mr-1 size-3" /> Bulk / CSV
+                          </Button>
+                          {customRecipients.length > 0 && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-[0.7rem] text-destructive hover:text-destructive"
+                              onClick={() => {
+                                setCustomRecipients([]);
+                                setExcludedEmails([]);
+                              }}
+                            >
+                              Clear ({customRecipients.length})
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
                       <div className="flex gap-2">
                         <Input
                           value={customInput}
@@ -1490,15 +1834,93 @@ export function BroadcastsDesk() {
                             }
                           }}
                           placeholder="aarav@example.com, Priya <priya@example.com>"
-                          className="text-xs"
+                          className="bg-background text-xs"
                         />
                         <Button type="button" size="sm" variant="secondary" onClick={handleAddCustomEmails}>
                           <Plus className="mr-1 size-3.5" /> Add
                         </Button>
                       </div>
+
+                      {/* Searchable Directory Person Picker */}
+                      {showDirectoryPicker && (
+                        <div className="space-y-2 rounded-xl border bg-background p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="relative flex-1">
+                              <Search className="pointer-events-none absolute left-2.5 top-2 size-3.5 text-muted-foreground" />
+                              <Input
+                                value={pickerSearch}
+                                onChange={(e) => setPickerSearch(e.target.value)}
+                                placeholder="Search users, subscribers, or groups to pick…"
+                                className="h-8 pl-8 text-xs"
+                              />
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 text-xs"
+                              onClick={() => setShowDirectoryPicker(false)}
+                            >
+                              Done
+                            </Button>
+                          </div>
+                          <div className="max-h-48 divide-y overflow-y-auto rounded-lg border">
+                            {directoryPickerPool.length === 0 ? (
+                              <p className="py-4 text-center text-xs text-muted-foreground">No matching contacts.</p>
+                            ) : (
+                              directoryPickerPool.slice(0, 100).map((person) => {
+                                const picked = customEmailSet.has(person.email.toLowerCase());
+                                return (
+                                  <label
+                                    key={person.email}
+                                    className="flex cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-xs hover:bg-muted/30"
+                                  >
+                                    <div className="flex min-w-0 items-center gap-2">
+                                      <input
+                                        type="checkbox"
+                                        checked={picked}
+                                        onChange={() => toggleCustomRecipient(person)}
+                                        className="size-3.5 rounded border-input accent-primary"
+                                      />
+                                      <div className="min-w-0">
+                                        <span className="font-medium">{person.name || person.email}</span>
+                                        {person.name && (
+                                          <span className="ml-1.5 font-mono text-[0.68rem] text-muted-foreground">
+                                            {person.email}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    {person.meta && (
+                                      <Badge variant="outline" className="shrink-0 text-[0.62rem]">
+                                        {person.meta}
+                                      </Badge>
+                                    )}
+                                  </label>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Inline Bulk CSV / Paste Importer */}
+                      {showComposerBulkImporter && (
+                        <BulkEmailImporter
+                          mode="composer"
+                          existingGroups={existingGroupNames}
+                          onAddToComposer={(contacts, saved) => {
+                            mergeIntoCustomRecipients(contacts);
+                            setShowComposerBulkImporter(false);
+                            if (saved) loadMeta();
+                          }}
+                          onClose={() => setShowComposerBulkImporter(false)}
+                        />
+                      )}
+
                       {customRecipients.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {customRecipients.map((r) => (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          {customRecipients.slice(0, 18).map((r) => (
                             <Badge key={r.email} variant="secondary" className="gap-1 pr-1 text-[0.7rem]">
                               {r.name ? `${r.name} <${r.email}>` : r.email}
                               <button
@@ -1512,6 +1934,15 @@ export function BroadcastsDesk() {
                               </button>
                             </Badge>
                           ))}
+                          {customRecipients.length > 18 && (
+                            <button
+                              type="button"
+                              onClick={() => setInspectorOpen(true)}
+                              className="rounded-full border bg-background px-2.5 py-0.5 font-mono text-[0.68rem] font-semibold text-primary hover:bg-primary/5"
+                            >
+                              +{customRecipients.length - 18} more (open inspector)
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -2284,6 +2715,7 @@ export function BroadcastsDesk() {
                     onClick={() => {
                       setDirSubTab(sub.id);
                       setDirSearch("");
+                      setDirSelectedEmails([]);
                     }}
                     className={cn(
                       "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
@@ -2312,14 +2744,44 @@ export function BroadcastsDesk() {
 
               {dirSubTab === "subscribers" && (
                 <>
-                  <form onSubmit={(e) => void handleAddSubscriber(e)} className="flex items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant={showDirBulkImporter ? "default" : "secondary"}
+                    onClick={() => setShowDirBulkImporter((v) => !v)}
+                  >
+                    <Upload className="mr-1.5 size-3.5" /> Bulk Import / CSV
+                  </Button>
+                  <form onSubmit={(e) => void handleAddSubscriber(e)} className="flex flex-wrap items-center gap-1.5">
+                    <Input
+                      value={newSubscriberName}
+                      onChange={(e) => setNewSubscriberName(e.target.value)}
+                      placeholder="Name (optional)"
+                      className="h-9 w-32 text-xs"
+                    />
                     <Input
                       type="email"
                       value={newSubscriberEmail}
                       onChange={(e) => setNewSubscriberEmail(e.target.value)}
-                      placeholder="Add subscriber email…"
-                      className="h-9 w-52 text-xs"
+                      placeholder="Add person's email…"
+                      className="h-9 w-44 text-xs"
                     />
+                    <select
+                      value={newSubscriberCategory}
+                      onChange={(e) => setNewSubscriberCategory(e.target.value)}
+                      aria-label="Category for new contact"
+                      className="h-9 rounded-lg border bg-background px-2.5 text-xs font-medium"
+                    >
+                      <option value="">
+                        {dirGroupFilter !== "__all__" && dirGroupFilter !== "__ungrouped__"
+                          ? `Category: ${dirGroupFilter}`
+                          : "Category (optional)"}
+                      </option>
+                      {BULK_EMAIL_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
                     <Button type="submit" size="sm" variant="secondary" disabled={addingSubscriber}>
                       <Plus className="mr-1 size-3.5" /> Add
                     </Button>
@@ -2330,7 +2792,7 @@ export function BroadcastsDesk() {
                     onClick={() => {
                       const emails = dirSubscribers.map((r) => r.email).join(", ");
                       void navigator.clipboard.writeText(emails);
-                      toast.success(`Copied ${dirSubscribers.length} subscriber emails`);
+                      toast.success(`Copied ${dirSubscribers.length} contact emails`);
                     }}
                   >
                     <Copy className="mr-1.5 size-3.5" /> Copy All
@@ -2341,8 +2803,14 @@ export function BroadcastsDesk() {
                     onClick={() =>
                       downloadCsv(
                         "through-vacations-newsletter-subscribers.csv",
-                        ["Email", "Name", "Subscribed On"],
-                        dirSubscribers.map((r) => [r.email, r.name, r.createdAt || ""]),
+                        ["Email", "Name", "Group", "Source", "Subscribed On"],
+                        dirSubscribers.map((r) => [
+                          r.email,
+                          r.name,
+                          r.groupName || "",
+                          r.source || "website",
+                          r.createdAt || "",
+                        ]),
                       )
                     }
                   >
@@ -2352,11 +2820,17 @@ export function BroadcastsDesk() {
                     size="sm"
                     onClick={() => {
                       setAudienceKind("subscribers");
+                      setSelectedCategories(
+                        dirGroupFilter !== "__all__" && dirGroupFilter !== "__ungrouped__" ? [dirGroupFilter] : [],
+                      );
                       setExcludedEmails([]);
                       setActiveTab("compose");
                     }}
                   >
-                    <Mail className="mr-1.5 size-3.5" /> Email Subscribers
+                    <Mail className="mr-1.5 size-3.5" />
+                    {dirGroupFilter !== "__all__" && dirGroupFilter !== "__ungrouped__"
+                      ? `Email "${dirGroupFilter}"`
+                      : "Email Subscribers"}
                   </Button>
                 </>
               )}
@@ -2448,43 +2922,247 @@ export function BroadcastsDesk() {
             </div>
           </CardHeader>
 
-          <CardContent>
+          <CardContent className="space-y-4">
+            {/* Collapsible Bulk CSV / Drive / Sheets Importer */}
+            {dirSubTab === "subscribers" && showDirBulkImporter && (
+              <BulkEmailImporter
+                mode="directory"
+                existingGroups={existingGroupNames}
+                initialGroupName={
+                  dirGroupFilter !== "__all__" && dirGroupFilter !== "__ungrouped__" ? dirGroupFilter : ""
+                }
+                onSavedToDirectory={({ groupName: importedGroup, contacts, composeNow }) => {
+                  setShowDirBulkImporter(false);
+                  if (importedGroup) setDirGroupFilter(importedGroup);
+                  loadMeta();
+                  if (composeNow) {
+                    if (importedGroup) {
+                      setAudienceKind("subscribers");
+                      setSelectedCategories([importedGroup]);
+                      setExcludedEmails([]);
+                      setActiveTab("compose");
+                    } else {
+                      startEmailToRecipients(
+                        contacts.map((c) => ({
+                          email: c.email,
+                          name: c.name,
+                          meta: c.groupName || "Bulk import",
+                        })),
+                      );
+                    }
+                  }
+                }}
+                onClose={() => setShowDirBulkImporter(false)}
+              />
+            )}
+
+            {/* 14 Standard Bulk Categories + Custom Lists Filter Pills */}
+            {dirSubTab === "subscribers" && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[0.7rem] font-bold uppercase tracking-wider text-muted-foreground">
+                  Categories:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDirGroupFilter("__all__");
+                    setDirSelectedEmails([]);
+                  }}
+                  className={cn(
+                    "rounded-lg border px-2.5 py-1 text-xs font-semibold transition",
+                    dirGroupFilter === "__all__"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  All ({meta?.audiences.subscribers.count ?? 0})
+                </button>
+                {categoryStats.map((cat) => (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    onClick={() => {
+                      setDirGroupFilter(cat.name);
+                      setDirSelectedEmails([]);
+                    }}
+                    className={cn(
+                      "rounded-lg border px-2.5 py-1 text-xs font-semibold transition",
+                      dirGroupFilter === cat.name
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : cat.count > 0
+                          ? "bg-muted/50 text-foreground hover:bg-muted"
+                          : "bg-muted/20 text-muted-foreground/75 hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    {cat.name} ({cat.count})
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDirGroupFilter("__ungrouped__");
+                    setDirSelectedEmails([]);
+                  }}
+                  className={cn(
+                    "rounded-lg border px-2.5 py-1 text-xs font-semibold transition",
+                    dirGroupFilter === "__ungrouped__"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  General / Uncategorized
+                </button>
+              </div>
+            )}
+
+            {/* Selection Action Bar for Selected People */}
+            {selectedDirRecipients.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-primary/30 bg-primary/5 px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <Badge className="font-mono text-[0.7rem]">{selectedDirRecipients.length} selected</Badge>
+                  <button
+                    type="button"
+                    onClick={() => setDirSelectedEmails([])}
+                    className="text-[0.7rem] font-medium text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    Clear selection
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-8 text-xs"
+                    onClick={() => startEmailToRecipients(selectedDirRecipients)}
+                  >
+                    <Mail className="mr-1.5 size-3.5" /> Email Selected ({selectedDirRecipients.length})
+                  </Button>
+                  {dirSubTab === "subscribers" && (
+                    <>
+                      <div className="flex items-center gap-1">
+                        <select
+                          value={bulkGroupInput}
+                          onChange={(e) => setBulkGroupInput(e.target.value)}
+                          aria-label="Assign category to selected contacts"
+                          className="h-8 rounded-lg border bg-background px-2 text-xs font-medium"
+                        >
+                          <option value="">Clear category</option>
+                          {BULK_EMAIL_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs"
+                          disabled={dirBulkBusy}
+                          onClick={() => void handleAssignGroupToSelected()}
+                        >
+                          <FolderPlus className="mr-1 size-3.5" /> Assign
+                        </Button>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-xs text-destructive hover:text-destructive"
+                        disabled={dirBulkBusy}
+                        onClick={() => void handleBulkRemoveSubscribers()}
+                      >
+                        <Trash2 className="mr-1 size-3.5" /> Remove
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
             {dirSubTab === "subscribers" && (
               <div className="overflow-x-auto rounded-xl border">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-muted/50 text-[0.68rem] uppercase tracking-wider text-muted-foreground">
                     <tr>
+                      <th className="w-10 px-3 py-2.5">
+                        <input
+                          type="checkbox"
+                          checked={allCurrentDirSelected}
+                          onChange={(e) =>
+                            setDirSelectedEmails(
+                              e.target.checked ? dirSubscribers.map((r) => r.email.toLowerCase()) : [],
+                            )
+                          }
+                          aria-label="Select all contacts"
+                          className="size-3.5 rounded border-input accent-primary"
+                        />
+                      </th>
                       <th className="px-4 py-2.5">Email</th>
-                      <th className="px-4 py-2.5">Linked Member</th>
-                      <th className="px-4 py-2.5">Subscribed</th>
-                      <th className="px-4 py-2.5 text-right">Action</th>
+                      <th className="px-4 py-2.5">Name</th>
+                      <th className="px-4 py-2.5">List / Group</th>
+                      <th className="px-4 py-2.5">Added</th>
+                      <th className="px-4 py-2.5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {dirSubscribers.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
-                          No newsletter subscribers found.
+                        <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                          No contacts found. Use <strong>Bulk Import / CSV</strong> or add an email above.
                         </td>
                       </tr>
                     ) : (
-                      dirSubscribers.map((r) => (
-                        <tr key={r.email} className="hover:bg-muted/20">
-                          <td className="px-4 py-2.5 font-mono font-medium">{r.email}</td>
-                          <td className="px-4 py-2.5 text-muted-foreground">{r.name || "—"}</td>
-                          <td className="px-4 py-2.5 font-mono text-muted-foreground">{r.createdAt || "—"}</td>
-                          <td className="px-4 py-2.5 text-right">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                              onClick={() => void handleRemoveSubscriber(r.email)}
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </td>
-                        </tr>
-                      ))
+                      dirSubscribers.map((r) => {
+                        const checked = dirSelectedSet.has(r.email.toLowerCase());
+                        return (
+                          <tr key={r.email} className={cn("hover:bg-muted/20", checked && "bg-primary/[0.04]")}>
+                            <td className="px-3 py-2.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleDirSelection(r.email)}
+                                aria-label={`Select ${r.email}`}
+                                className="size-3.5 rounded border-input accent-primary"
+                              />
+                            </td>
+                            <td className="px-4 py-2.5 font-mono font-medium">{r.email}</td>
+                            <td className="px-4 py-2.5 text-muted-foreground">{r.name || "—"}</td>
+                            <td className="px-4 py-2.5">
+                              {r.groupName ? (
+                                <Badge variant="secondary" className="text-[0.65rem]">
+                                  {r.groupName}
+                                </Badge>
+                              ) : (
+                                <span className="text-muted-foreground/70">Newsletter</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-2.5 font-mono text-muted-foreground">{r.createdAt || "—"}</td>
+                            <td className="px-4 py-2.5 text-right">
+                              <div className="inline-flex items-center gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 px-2 text-xs text-primary hover:text-primary"
+                                  title={`Email ${r.email}`}
+                                  onClick={() => startEmailToRecipients([r])}
+                                >
+                                  <Mail className="size-3.5" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                                  title={`Remove ${r.email}`}
+                                  onClick={() => void handleRemoveSubscriber(r.email)}
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -2496,32 +3174,67 @@ export function BroadcastsDesk() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-muted/50 text-[0.68rem] uppercase tracking-wider text-muted-foreground">
                     <tr>
+                      <th className="w-10 px-3 py-2.5">
+                        <input
+                          type="checkbox"
+                          checked={allCurrentDirSelected}
+                          onChange={(e) =>
+                            setDirSelectedEmails(e.target.checked ? dirUsers.map((r) => r.email.toLowerCase()) : [])
+                          }
+                          aria-label="Select all users"
+                          className="size-3.5 rounded border-input accent-primary"
+                        />
+                      </th>
                       <th className="px-4 py-2.5">Name</th>
                       <th className="px-4 py-2.5">Email</th>
                       <th className="px-4 py-2.5">Role</th>
                       <th className="px-4 py-2.5">Joined</th>
+                      <th className="px-4 py-2.5 text-right">Email</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {dirUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                        <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                           No registered users found.
                         </td>
                       </tr>
                     ) : (
-                      dirUsers.map((r) => (
-                        <tr key={r.email} className="hover:bg-muted/20">
-                          <td className="px-4 py-2.5 font-semibold">{r.name || "—"}</td>
-                          <td className="px-4 py-2.5 font-mono">{r.email}</td>
-                          <td className="px-4 py-2.5">
-                            <Badge variant={r.status === "admin" ? "default" : "secondary"} className="text-[0.65rem]">
-                              {r.status || "traveler"}
-                            </Badge>
-                          </td>
-                          <td className="px-4 py-2.5 font-mono text-muted-foreground">{r.createdAt || "—"}</td>
-                        </tr>
-                      ))
+                      dirUsers.map((r) => {
+                        const checked = dirSelectedSet.has(r.email.toLowerCase());
+                        return (
+                          <tr key={r.email} className={cn("hover:bg-muted/20", checked && "bg-primary/[0.04]")}>
+                            <td className="px-3 py-2.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleDirSelection(r.email)}
+                                aria-label={`Select ${r.email}`}
+                                className="size-3.5 rounded border-input accent-primary"
+                              />
+                            </td>
+                            <td className="px-4 py-2.5 font-semibold">{r.name || "—"}</td>
+                            <td className="px-4 py-2.5 font-mono">{r.email}</td>
+                            <td className="px-4 py-2.5">
+                              <Badge variant={r.status === "admin" ? "default" : "secondary"} className="text-[0.65rem]">
+                                {r.status || "traveler"}
+                              </Badge>
+                            </td>
+                            <td className="px-4 py-2.5 font-mono text-muted-foreground">{r.createdAt || "—"}</td>
+                            <td className="px-4 py-2.5 text-right">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 px-2 text-xs text-primary hover:text-primary"
+                                title={`Email ${r.email}`}
+                                onClick={() => startEmailToRecipients([r])}
+                              >
+                                <Mail className="size-3.5" />
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -2533,43 +3246,78 @@ export function BroadcastsDesk() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-muted/50 text-[0.68rem] uppercase tracking-wider text-muted-foreground">
                     <tr>
+                      <th className="w-10 px-3 py-2.5">
+                        <input
+                          type="checkbox"
+                          checked={allCurrentDirSelected}
+                          onChange={(e) =>
+                            setDirSelectedEmails(e.target.checked ? dirDepList.map((r) => r.email.toLowerCase()) : [])
+                          }
+                          aria-label="Select all attendees"
+                          className="size-3.5 rounded border-input accent-primary"
+                        />
+                      </th>
                       <th className="px-4 py-2.5">Traveller</th>
                       <th className="px-4 py-2.5">Email</th>
                       <th className="px-4 py-2.5">Status</th>
                       <th className="px-4 py-2.5">Seats</th>
                       <th className="px-4 py-2.5">Booked On</th>
+                      <th className="px-4 py-2.5 text-right">Email</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {loadingDirRoster ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                           Loading departure roster…
                         </td>
                       </tr>
                     ) : dirDepList.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                        <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                           No matching travellers for this departure.
                         </td>
                       </tr>
                     ) : (
-                      dirDepList.map((r) => (
-                        <tr key={r.email} className="hover:bg-muted/20">
-                          <td className="px-4 py-2.5 font-semibold">{r.name || "—"}</td>
-                          <td className="px-4 py-2.5 font-mono">{r.email}</td>
-                          <td className="px-4 py-2.5">
-                            <Badge
-                              variant={r.status === "paid" || r.status === "confirmed" ? "default" : "secondary"}
-                              className="text-[0.65rem] uppercase"
-                            >
-                              {r.status || "confirmed"}
-                            </Badge>
-                          </td>
-                          <td className="px-4 py-2.5 font-mono">{r.seats ?? 1}</td>
-                          <td className="px-4 py-2.5 font-mono text-muted-foreground">{r.createdAt || "—"}</td>
-                        </tr>
-                      ))
+                      dirDepList.map((r) => {
+                        const checked = dirSelectedSet.has(r.email.toLowerCase());
+                        return (
+                          <tr key={r.email} className={cn("hover:bg-muted/20", checked && "bg-primary/[0.04]")}>
+                            <td className="px-3 py-2.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleDirSelection(r.email)}
+                                aria-label={`Select ${r.email}`}
+                                className="size-3.5 rounded border-input accent-primary"
+                              />
+                            </td>
+                            <td className="px-4 py-2.5 font-semibold">{r.name || "—"}</td>
+                            <td className="px-4 py-2.5 font-mono">{r.email}</td>
+                            <td className="px-4 py-2.5">
+                              <Badge
+                                variant={r.status === "paid" || r.status === "confirmed" ? "default" : "secondary"}
+                                className="text-[0.65rem] uppercase"
+                              >
+                                {r.status || "confirmed"}
+                              </Badge>
+                            </td>
+                            <td className="px-4 py-2.5 font-mono">{r.seats ?? 1}</td>
+                            <td className="px-4 py-2.5 font-mono text-muted-foreground">{r.createdAt || "—"}</td>
+                            <td className="px-4 py-2.5 text-right">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 px-2 text-xs text-primary hover:text-primary"
+                                title={`Email ${r.email}`}
+                                onClick={() => startEmailToRecipients([r])}
+                              >
+                                <Mail className="size-3.5" />
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>

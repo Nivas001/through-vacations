@@ -5,6 +5,7 @@ import { COMPANY, siteUrl } from "@/lib/site";
 import {
   dispatchBroadcastBatch,
   EMAIL_RE,
+  ensureSubscriberColumns,
   formatPackageSlug,
   personalizeText,
   resolveAudienceRecipients,
@@ -98,10 +99,12 @@ const composerSchema = z.object({
   mode: z.enum(["preview", "test", "draft", "schedule", "send"]),
   campaignId: z.string().trim().max(80).optional().default(""),
   audienceKind: z.enum(["users", "departure", "subscribers", "custom"]),
+  subscriberGroup: z.string().trim().max(80).optional().default(""),
+  subscriberGroups: z.array(z.string().trim().max(80)).max(30).optional().default([]),
   departureId: z.string().trim().max(120).optional().default(""),
   includeHeld: z.boolean().optional().default(false),
   excludedEmails: z.array(z.string().trim().max(200)).max(2000).optional().default([]),
-  customRecipients: z.array(recipientSchema).max(500).optional().default([]),
+  customRecipients: z.array(recipientSchema).max(2000).optional().default([]),
   subject: z.string().trim().max(160).optional().default(""),
   badgeText: z.string().trim().max(32).optional().default("NEW UPDATE"),
   headline: z.string().trim().max(180).optional().default(""),
@@ -129,12 +132,38 @@ async function ensureDesignColumn(db: BroadcastDb) {
     .catch(() => {});
 }
 
+const bulkContactItemSchema = z.object({
+  email: z.string().trim().email().max(200),
+  name: z.string().trim().max(120).optional().default(""),
+  groupName: z.string().trim().max(80).optional().default(""),
+});
+
 const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("send_now"), id: z.string().trim().min(1).max(80) }),
   z.object({ action: z.literal("cancel"), id: z.string().trim().min(1).max(80) }),
   z.object({ action: z.literal("delete"), id: z.string().trim().min(1).max(80) }),
-  z.object({ action: z.literal("add_subscriber"), email: z.string().trim().email().max(200) }),
+  z.object({
+    action: z.literal("add_subscriber"),
+    email: z.string().trim().email().max(200),
+    name: z.string().trim().max(120).optional().default(""),
+    groupName: z.string().trim().max(80).optional().default(""),
+  }),
+  z.object({
+    action: z.literal("bulk_add_subscribers"),
+    contacts: z.array(bulkContactItemSchema).min(1).max(2000),
+    defaultGroupName: z.string().trim().max(80).optional().default(""),
+    source: z.enum(["csv", "bulk_paste", "manual"]).optional().default("bulk_paste"),
+  }),
   z.object({ action: z.literal("remove_subscriber"), email: z.string().trim().email().max(200) }),
+  z.object({
+    action: z.literal("bulk_remove_subscribers"),
+    emails: z.array(z.string().trim().email().max(200)).min(1).max(500),
+  }),
+  z.object({
+    action: z.literal("update_subscriber_group"),
+    emails: z.array(z.string().trim().email().max(200)).min(1).max(500),
+    groupName: z.string().trim().max(80).default(""),
+  }),
 ]);
 
 async function getResendConfig() {
@@ -310,6 +339,15 @@ export async function GET(request: Request) {
       });
     }
 
+    const groupCounts = new Map<string, number>();
+    for (const sub of subRes.recipients) {
+      const g = (sub.groupName || "").trim();
+      if (g) groupCounts.set(g, (groupCounts.get(g) ?? 0) + 1);
+    }
+    const subscriberGroups = Array.from(groupCounts.entries())
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
     return Response.json(
       {
         resendConfigured: Boolean(apiKey),
@@ -320,6 +358,7 @@ export async function GET(request: Request) {
           users: { count: usersRes.recipients.length, recipients: usersRes.recipients },
           subscribers: { count: subRes.recipients.length, recipients: subRes.recipients },
         },
+        subscriberGroups,
         departures: deps.map((d) => {
           const counts = depEmailCounts.get(d.id) ?? { confirmed: 0, held: 0 };
           return {
@@ -370,20 +409,129 @@ export async function POST(request: Request) {
     const act = parsedAction.data;
 
     if (act.action === "add_subscriber") {
+      await ensureSubscriberColumns(db);
       const email = act.email.toLowerCase();
+      const name = act.name.trim();
+      const groupName = act.groupName.trim();
       const id = `sub_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
       const nowIso = new Date().toISOString();
       await db
-        .prepare("INSERT OR IGNORE INTO travel_subscribers (id, email, created_at) VALUES (?, ?, ?)")
-        .bind(id, email, nowIso)
+        .prepare(
+          `INSERT INTO travel_subscribers (id, email, name, group_name, source, created_at)
+           VALUES (?, ?, ?, ?, 'manual', ?)
+           ON CONFLICT(email) DO UPDATE SET
+             name = CASE WHEN excluded.name != '' THEN excluded.name ELSE travel_subscribers.name END,
+             group_name = CASE WHEN excluded.group_name != '' THEN excluded.group_name ELSE travel_subscribers.group_name END`,
+        )
+        .bind(id, email, name, groupName, nowIso)
         .run();
-      return Response.json({ ok: true, email });
+      return Response.json({ ok: true, email, name, groupName });
+    }
+
+    if (act.action === "bulk_add_subscribers") {
+      await ensureSubscriberColumns(db);
+      const nowIso = new Date().toISOString();
+      const deduped = new Map<string, { email: string; name: string; groupName: string }>();
+      let duplicateInPayload = 0;
+
+      for (const item of act.contacts) {
+        const email = item.email.trim().toLowerCase();
+        if (!EMAIL_RE.test(email)) continue;
+        const name = (item.name || "").trim().slice(0, 120);
+        const groupName = (item.groupName || act.defaultGroupName || "").trim().slice(0, 80);
+        const prev = deduped.get(email);
+        if (prev) {
+          duplicateInPayload += 1;
+          if (!prev.name && name) prev.name = name;
+          if (!prev.groupName && groupName) prev.groupName = groupName;
+        } else {
+          deduped.set(email, { email, name, groupName });
+        }
+      }
+
+      const existingRows = await db
+        .prepare("SELECT LOWER(email) AS email FROM travel_subscribers LIMIT 5000")
+        .all<{ email: string }>()
+        .catch(() => ({ results: [] as { email: string }[] }));
+      const existingSet = new Set(existingRows.results.map((r) => r.email));
+
+      const items = Array.from(deduped.values());
+      let added = 0;
+      let updated = 0;
+      const BATCH_SIZE = 80;
+
+      for (let i = 0; i < items.length; i += BATCH_SIZE) {
+        const slice = items.slice(i, i + BATCH_SIZE);
+        const stmts = slice.map((c, idx) => {
+          if (existingSet.has(c.email)) {
+            updated += 1;
+          } else {
+            added += 1;
+          }
+          const id = `sub_${Date.now().toString(36)}_${(i + idx).toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+          return db
+            .prepare(
+              `INSERT INTO travel_subscribers (id, email, name, group_name, source, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(email) DO UPDATE SET
+                 name = CASE WHEN excluded.name != '' THEN excluded.name ELSE travel_subscribers.name END,
+                 group_name = CASE WHEN excluded.group_name != '' THEN excluded.group_name ELSE travel_subscribers.group_name END`,
+            )
+            .bind(id, c.email, c.name, c.groupName, act.source, nowIso);
+        });
+
+        if (typeof db.batch === "function") {
+          await db.batch(stmts);
+        } else {
+          for (const stmt of stmts) {
+            await stmt.run();
+          }
+        }
+      }
+
+      return Response.json({
+        ok: true,
+        added,
+        updated,
+        duplicateInPayload,
+        total: items.length,
+      });
     }
 
     if (act.action === "remove_subscriber") {
       const email = act.email.toLowerCase();
       await db.prepare("DELETE FROM travel_subscribers WHERE LOWER(email) = ?").bind(email).run();
       return Response.json({ ok: true, email });
+    }
+
+    if (act.action === "bulk_remove_subscribers") {
+      const uniqueEmails = Array.from(new Set(act.emails.map((e) => e.trim().toLowerCase())));
+      const CHUNK = 80;
+      for (let i = 0; i < uniqueEmails.length; i += CHUNK) {
+        const slice = uniqueEmails.slice(i, i + CHUNK);
+        const placeholders = slice.map(() => "?").join(", ");
+        await db
+          .prepare(`DELETE FROM travel_subscribers WHERE LOWER(email) IN (${placeholders})`)
+          .bind(...slice)
+          .run();
+      }
+      return Response.json({ ok: true, removed: uniqueEmails.length });
+    }
+
+    if (act.action === "update_subscriber_group") {
+      await ensureSubscriberColumns(db);
+      const uniqueEmails = Array.from(new Set(act.emails.map((e) => e.trim().toLowerCase())));
+      const groupName = act.groupName.trim().slice(0, 80);
+      const CHUNK = 80;
+      for (let i = 0; i < uniqueEmails.length; i += CHUNK) {
+        const slice = uniqueEmails.slice(i, i + CHUNK);
+        const placeholders = slice.map(() => "?").join(", ");
+        await db
+          .prepare(`UPDATE travel_subscribers SET group_name = ? WHERE LOWER(email) IN (${placeholders})`)
+          .bind(groupName, ...slice)
+          .run();
+      }
+      return Response.json({ ok: true, updated: uniqueEmails.length, groupName });
     }
 
     if (act.action === "cancel") {
@@ -522,6 +670,8 @@ export async function POST(request: Request) {
     departureId: input.departureId || undefined,
     includeHeld: input.includeHeld,
     customRecipients: input.customRecipients,
+    subscriberGroup: input.audienceKind === "subscribers" ? input.subscriberGroup || undefined : undefined,
+    subscriberGroups: input.audienceKind === "subscribers" ? input.subscriberGroups : undefined,
   });
 
   const excludedSet = new Set(input.excludedEmails.map((e) => e.trim().toLowerCase()));

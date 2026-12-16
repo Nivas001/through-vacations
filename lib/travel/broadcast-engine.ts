@@ -3,7 +3,9 @@ import { recordEmailLogs, recordResendQuotaHeaders, type EmailLogDb } from "./em
 import { buildBroadcastEmail, type BroadcastDesign } from "./email-templates";
 import { hmacUnsubscribeHex } from "./unsubscribe-hmac";
 
-export type BroadcastDb = EmailLogDb;
+export type BroadcastDb = EmailLogDb & {
+  batch?(statements: unknown[]): Promise<unknown[]>;
+};
 
 export type BroadcastWorkerEnv = {
   TRAVEL_DB?: BroadcastDb;
@@ -23,6 +25,8 @@ export type BroadcastRecipient = {
   status?: string;
   seats?: number;
   createdAt?: string;
+  groupName?: string;
+  source?: string;
 };
 
 export type BroadcastCampaign = {
@@ -90,6 +94,12 @@ export function formatPackageSlug(slug: string): string {
     .join(" ");
 }
 
+export async function ensureSubscriberColumns(db: BroadcastDb) {
+  await db.prepare("ALTER TABLE travel_subscribers ADD COLUMN name TEXT NOT NULL DEFAULT ''").bind().run().catch(() => {});
+  await db.prepare("ALTER TABLE travel_subscribers ADD COLUMN group_name TEXT NOT NULL DEFAULT ''").bind().run().catch(() => {});
+  await db.prepare("ALTER TABLE travel_subscribers ADD COLUMN source TEXT NOT NULL DEFAULT 'website'").bind().run().catch(() => {});
+}
+
 export async function resolveAudienceRecipients(
   db: BroadcastDb,
   audienceKind: AudienceKind,
@@ -97,6 +107,8 @@ export async function resolveAudienceRecipients(
     departureId?: string;
     includeHeld?: boolean;
     customRecipients?: BroadcastRecipient[];
+    subscriberGroup?: string;
+    subscriberGroups?: string[];
   },
 ): Promise<{ recipients: BroadcastRecipient[]; label: string }> {
   if (audienceKind === "custom") {
@@ -149,11 +161,37 @@ export async function resolveAudienceRecipients(
   }
 
   if (audienceKind === "subscribers") {
+    await ensureSubscriberColumns(db);
+    const groupFilters = Array.from(
+      new Set(
+        [...(options?.subscriberGroups ?? []), ...(options?.subscriberGroup ? [options.subscriberGroup] : [])]
+          .map((g) => g.trim())
+          .filter(Boolean),
+      ),
+    );
     const [subRes, userRes] = await Promise.all([
-      db
-        .prepare("SELECT email, created_at FROM travel_subscribers ORDER BY created_at DESC LIMIT 2000")
-        .all<{ email: string; created_at: string }>()
-        .catch(() => ({ results: [] as { email: string; created_at: string }[] })),
+      (groupFilters.length > 0
+        ? db
+            .prepare(
+              `SELECT email, name, group_name, source, created_at
+               FROM travel_subscribers
+               WHERE LOWER(TRIM(group_name)) IN (${groupFilters.map(() => "LOWER(?)").join(", ")})
+               ORDER BY created_at DESC
+               LIMIT 2000`,
+            )
+            .bind(...groupFilters)
+            .all<{ email: string; name?: string; group_name?: string; source?: string; created_at: string }>()
+        : db
+            .prepare(
+              `SELECT email, name, group_name, source, created_at
+               FROM travel_subscribers
+               ORDER BY created_at DESC
+               LIMIT 2000`,
+            )
+            .all<{ email: string; name?: string; group_name?: string; source?: string; created_at: string }>()
+      ).catch(() => ({
+        results: [] as { email: string; name?: string; group_name?: string; source?: string; created_at: string }[],
+      })),
       db
         .prepare("SELECT email, name FROM user LIMIT 2000")
         .all<{ email: string; name: string }>()
@@ -170,15 +208,29 @@ export async function resolveAudienceRecipients(
     for (const row of subRes.results) {
       const email = (row.email || "").trim().toLowerCase();
       if (!EMAIL_RE.test(email) || map.has(email)) continue;
+      const groupName = (row.group_name || "").trim();
+      const source = (row.source || "website").trim();
+      const name = (row.name || "").trim() || nameByEmail.get(email) || "";
       map.set(email, {
         email,
-        name: nameByEmail.get(email) || "",
-        meta: "Newsletter Subscriber",
+        name,
+        meta: groupName || "Newsletter Subscriber",
         status: "subscribed",
         createdAt: (row.created_at || "").slice(0, 10),
+        groupName,
+        source,
       });
     }
-    return { recipients: Array.from(map.values()), label: "Newsletter Subscribers" };
+    const label =
+      groupFilters.length === 0
+        ? "Newsletter & Contact Lists"
+        : groupFilters.length === 1
+          ? `Category: ${groupFilters[0]}`
+          : `Categories (${groupFilters.length}): ${groupFilters.slice(0, 2).join(", ")}${groupFilters.length > 2 ? ` +${groupFilters.length - 2}` : ""}`;
+    return {
+      recipients: Array.from(map.values()),
+      label,
+    };
   }
 
   // audienceKind === "departure" (Stranger Trip Group)
@@ -307,6 +359,10 @@ export async function dispatchBroadcastBatch(
   const CHUNK_SIZE = 50;
 
   for (let i = 0; i < input.recipients.length; i += CHUNK_SIZE) {
+    if (i > 0) {
+      // Respect Resend's 2 req/sec rate limit across multi-chunk bulk sends
+      await new Promise((resolve) => setTimeout(resolve, 550));
+    }
     const chunk = input.recipients.slice(i, i + CHUNK_SIZE);
     const prepared = await Promise.all(
       chunk.map(async (recipient) => {
