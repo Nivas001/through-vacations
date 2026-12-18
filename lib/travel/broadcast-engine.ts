@@ -136,7 +136,7 @@ export async function resolveAudienceRecipients(
         `SELECT name, email, role, created_at
          FROM user
          ORDER BY created_at DESC
-         LIMIT 2000`,
+         LIMIT 5000`,
       )
       .all<{ name: string; email: string; role: string; created_at: number | string }>()
       .catch(() => ({ results: [] as { name: string; email: string; role: string; created_at: number | string }[] }));
@@ -177,7 +177,7 @@ export async function resolveAudienceRecipients(
                FROM travel_subscribers
                WHERE LOWER(TRIM(group_name)) IN (${groupFilters.map(() => "LOWER(?)").join(", ")})
                ORDER BY created_at DESC
-               LIMIT 2000`,
+               LIMIT 5000`,
             )
             .bind(...groupFilters)
             .all<{ email: string; name?: string; group_name?: string; source?: string; created_at: string }>()
@@ -186,14 +186,14 @@ export async function resolveAudienceRecipients(
               `SELECT email, name, group_name, source, created_at
                FROM travel_subscribers
                ORDER BY created_at DESC
-               LIMIT 2000`,
+               LIMIT 5000`,
             )
             .all<{ email: string; name?: string; group_name?: string; source?: string; created_at: string }>()
       ).catch(() => ({
         results: [] as { email: string; name?: string; group_name?: string; source?: string; created_at: string }[],
       })),
       db
-        .prepare("SELECT email, name FROM user LIMIT 2000")
+        .prepare("SELECT email, name FROM user LIMIT 5000")
         .all<{ email: string; name: string }>()
         .catch(() => ({ results: [] as { email: string; name: string }[] })),
     ]);

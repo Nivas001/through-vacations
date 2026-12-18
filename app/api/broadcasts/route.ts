@@ -157,11 +157,11 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("remove_subscriber"), email: z.string().trim().email().max(200) }),
   z.object({
     action: z.literal("bulk_remove_subscribers"),
-    emails: z.array(z.string().trim().email().max(200)).min(1).max(500),
+    emails: z.array(z.string().trim().email().max(200)).min(1).max(2000),
   }),
   z.object({
     action: z.literal("update_subscriber_group"),
-    emails: z.array(z.string().trim().email().max(200)).min(1).max(500),
+    emails: z.array(z.string().trim().email().max(200)).min(1).max(2000),
     groupName: z.string().trim().max(80).default(""),
   }),
 ]);

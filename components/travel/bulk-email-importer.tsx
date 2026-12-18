@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -31,6 +31,7 @@ type BulkEmailImporterProps = {
   mode: "directory" | "composer";
   existingGroups: string[];
   initialGroupName?: string;
+  initialFile?: File | null;
   onSavedToDirectory?: (summary: {
     added: number;
     updated: number;
@@ -55,6 +56,7 @@ export function BulkEmailImporter({
   mode,
   existingGroups,
   initialGroupName = "",
+  initialFile = null,
   onSavedToDirectory,
   onAddToComposer,
   onClose,
@@ -92,6 +94,16 @@ export function BulkEmailImporter({
     () => parsed.valid.filter((c) => !excludedSet.has(c.email)),
     [parsed.valid, excludedSet],
   );
+
+  const initialFileProcessedRef = useRef<File | null>(null);
+
+  useEffect(() => {
+    if (initialFile && initialFileProcessedRef.current !== initialFile) {
+      initialFileProcessedRef.current = initialFile;
+      handleFile(initialFile);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   function handleFile(file: File) {
     if (file.size > 4 * 1024 * 1024) {
