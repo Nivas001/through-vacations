@@ -301,9 +301,9 @@ export function PackagePrintBrochure({
                 )}
               </div>
 
-              <h1 className="tv-pb-title" data-long={isLongTitle ? "true" : "false"}>
+              <p className="tv-pb-title" data-long={isLongTitle ? "true" : "false"}>
                 {pkg.title}
-              </h1>
+              </p>
 
               {pkg.tagline && <p className="tv-pb-tagline">{pkg.tagline}</p>}
 

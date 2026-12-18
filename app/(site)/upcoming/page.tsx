@@ -2,23 +2,35 @@ import type { Metadata } from "next";
 import { StrangerTripsStory } from "@/components/departures/stranger-trips-story";
 import { PageIntro } from "@/components/layout/page-intro";
 import { UpcomingBoard } from "@/components/departures/departures";
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-import { COMPANY, siteUrl } from "@/lib/site";
+const upcomingTitle = "Upcoming Stranger & Group Trips";
+const upcomingDescription =
+  "Join fixed-date stranger and group trips from Through Vacations. Inspect full itineraries, live seat availability, trip rules & block your seats online.";
 
-export const metadata: Metadata = {
-  title: "Upcoming Events — Stranger & Group Trips",
-  description: "Explore upcoming fixed-date stranger and group trips from Through Vacations. View full itineraries, live seat availability, rules & conditions, and block your seats.",
-  alternates: { canonical: `${siteUrl}/upcoming` },
-  openGraph: {
-    title: `Upcoming Stranger & Group Trips | ${COMPANY.brand}`,
-    description: "Fixed-date stranger and group trips from Through Vacations with live seat availability and instant online seat blocking.",
-    url: `${siteUrl}/upcoming`,
-  },
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: upcomingTitle,
+  description: upcomingDescription,
+  path: "/upcoming",
+  image: "/media/ladakh.webp",
+  imageAlt: "Upcoming Stranger and Group Trips by Through Vacations",
+});
 
 export default function UpcomingPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/upcoming", name: upcomingTitle, description: upcomingDescription, type: "CollectionPage" }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Upcoming Trips", path: "/upcoming" },
+      ]),
+    ],
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro compactTitle="Upcoming group trips" eyebrow="Upcoming events · Stranger & group trips" title="Join our next *stranger trip*">
         Small groups, shared adventures. Find your dates, check the live seats and meet your next travel crew.
       </PageIntro>

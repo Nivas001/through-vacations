@@ -14,13 +14,19 @@ import { ServiceArt, ServiceFeature } from "@/components/services/service-art";
 import "@/components/services/services.css";
 import { serviceStyles as styles } from "@/components/services/service-art";
 import { COMPANY, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, organizationRef, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Travel Services in Pondicherry — B2B DMC, Passport, Flights & Group Tours",
-  description:
-    "Explore all travel services provided by Through Vacations in Pondicherry (Puducherry): South India B2B ground handling, passport assistance, domestic & international flight bookings, corporate & student groups, and tailored holiday planning.",
-  alternates: { canonical: `${siteUrl}/services` },
-};
+const servicesTitle = "Travel Services — B2B DMC, Passport & Flights";
+const servicesDescription =
+  "Through Vacations travel services in Pondicherry: South India B2B DMC ground handling, passport assistance, domestic & international flights & group tours.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: servicesTitle,
+  description: servicesDescription,
+  path: "/services",
+  image: "/media/munnar-alleppey.webp",
+  imageAlt: "Through Vacations Travel Services — South India B2B DMC, Passport, Flights & Groups",
+});
 
 const b2bServices = [
   { illustration: "hotel" as const, name: "Stays", description: "Budget to 5-star hotels, beach resorts, villas, homestays, and group accommodations." },
@@ -83,8 +89,86 @@ const anchors = [
 ];
 
 export default function ServicesPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/services", name: servicesTitle, description: servicesDescription }),
+      {
+        "@type": "ItemList",
+        name: "Through Vacations Travel Services",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            item: {
+              "@type": "Service",
+              name: "South India B2B DMC & Ground Handling",
+              description: "Hotels, fleet transfers, local guides, group meals, and net quotes across Puducherry, Tamil Nadu, and Kerala for travel agencies and DMCs.",
+              provider: organizationRef(),
+              areaServed: ["Puducherry", "Tamil Nadu", "Kerala", "South India"],
+              url: `${siteUrl}/services#b2b`,
+            },
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            item: {
+              "@type": "Service",
+              name: "Passport Application & Renewal Assistance",
+              description: "Document verification, application preparation, PSK/POPSK slot guidance, Tatkaal & renewal assistance across Puducherry and Tamil Nadu.",
+              provider: organizationRef(),
+              areaServed: ["Puducherry", "Tamil Nadu", "India"],
+              url: `${siteUrl}/services#passport`,
+            },
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            item: {
+              "@type": "Service",
+              name: "Domestic & International Flight Bookings",
+              description: "One-way, round-trip, multi-city, and coordinated family or group airfares with transparent fare breakdowns before ticketing.",
+              provider: organizationRef(),
+              areaServed: ["India", "Worldwide"],
+              url: `${siteUrl}/services#flights`,
+            },
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            item: {
+              "@type": "Service",
+              name: "Corporate Offsites, College IVs & Group Tours",
+              description: "End-to-end corporate retreats, college industrial visits, family reunions, and bespoke group holiday planning.",
+              provider: organizationRef(),
+              areaServed: ["India", "Worldwide"],
+              url: `${siteUrl}/services#groups`,
+            },
+          },
+          {
+            "@type": "ListItem",
+            position: 5,
+            item: {
+              "@type": "Service",
+              name: "Upcoming Stranger & Fixed-Date Group Trips",
+              description: "Curated small-group fixed departures with public itineraries, live seat counts, and online seat blocking.",
+              provider: organizationRef(),
+              areaServed: ["India", "Worldwide"],
+              url: `${siteUrl}/services#stranger-trips`,
+            },
+          },
+        ],
+      },
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Services", path: "/services" },
+      ]),
+    ],
+  };
+
   return (
     <div className={styles.page}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro compactTitle="Travel services" eyebrow="Travel, taken care of" title="Our Services" art={<div className={styles.heroArt}><ServiceArt theme="ground" /><span className={styles.heroNote}>You go. We handle the details.</span></div>}>
         From the first passport stamp to the last ride home. Explore our travel services, each with a dedicated desk to help you get going.
       </PageIntro>

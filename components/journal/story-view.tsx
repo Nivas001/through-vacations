@@ -7,6 +7,7 @@ import { useLivePackages, useLiveStories } from "@/lib/data/live";
 import { isSafeHttpUrl } from "@/lib/url-safety";
 import { useHydrated } from "@/lib/data/store";
 import { usePageTitle } from "@/lib/use-page-title";
+import { truncateMeta } from "@/lib/seo";
 import { LinkButton } from "@/components/brand/link-button";
 import { Reveal } from "@/components/fx/reveal";
 import { ReadingProgress } from "@/components/journal/reading-progress";
@@ -20,7 +21,7 @@ export function StoryView({ slug }: { slug: string }) {
   const pkgs = useLivePackages();
   const hydrated = useHydrated();
   const s = stories.find((x) => x.slug === slug);
-  usePageTitle(s?.title);
+  usePageTitle(s ? (s.title.length <= 44 ? s.title : truncateMeta(s.title, 44)) : null);
   if (!s) return hydrated ? <Missing /> : <div className="mx-auto max-w-4xl px-4 pt-10 sm:px-6"><Skeleton className="h-96 rounded-[1.75rem]" /></div>;
   const pkg = pkgs.find((p) => p.slug === s.packageSlug) ?? null;
   const i = stories.findIndex((x) => x.slug === s.slug);

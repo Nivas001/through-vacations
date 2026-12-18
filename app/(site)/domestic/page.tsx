@@ -4,14 +4,19 @@ import Link from "next/link";
 import { getPackages, slimPackageForListing } from "@/lib/data/packages";
 import { PackageBrowser } from "@/components/packages/package-browser";
 import { PageIntro } from "@/components/layout/page-intro";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, itemListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Domestic Tours — Book India & Pondicherry Holiday Packages",
-  description:
-    "Book curated domestic Indian tour packages from Pondicherry (Puducherry) with Through Vacations — Pondicherry sightseeing, Kashmir, Ladakh, Andaman, Kerala, Coorg, Goa, Rajasthan & Shimla-Manali.",
-  alternates: { canonical: `${siteUrl}/domestic` },
-};
+const domTitle = "Domestic India & Pondicherry Tours";
+const domDescription =
+  "Book curated domestic India tour packages — Pondicherry, Kashmir, Ladakh, Andaman, Kerala, Coorg, Goa, Rajasthan & Shimla-Manali with Through Vacations.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: domTitle,
+  description: domDescription,
+  path: "/domestic",
+  image: "/media/kashmir.webp",
+  imageAlt: "Domestic India Tour Packages by Through Vacations",
+});
 
 const moods = [
   { label: "Solo", style: "Solo", img: "/media/ladakh.webp" },
@@ -23,9 +28,29 @@ const moods = [
 
 export default async function DomesticPage() {
   const packages = await getPackages({ region: "India" });
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/domestic", name: domTitle, description: domDescription, type: "CollectionPage" }),
+      itemListJsonLd({
+        name: "Domestic India Tour Packages",
+        items: packages.map((pkg) => ({
+          name: `${pkg.title} (${pkg.durationLabel})`,
+          path: `/packages/${pkg.slug}`,
+          image: pkg.image,
+          description: pkg.summary,
+        })),
+      }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Domestic Tours", path: "/domestic" },
+      ]),
+    ],
+  };
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro compactTitle="Explore India"
         eyebrow="Domestic tours · Across India"
         title="India, planned *properly*"

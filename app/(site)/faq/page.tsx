@@ -6,24 +6,43 @@ import { ArtQuestions } from "@/components/illustrations";
 import { FaqBrowser } from "@/components/faq/faq-browser";
 import { defaultFaqs, faqTopics } from "@/lib/mock/faqs";
 import { CallbackButton } from "@/components/contact/callback-dialog";
-import { COMPANY, siteUrl, whatsappLink } from "@/lib/site";
+import { whatsappLink } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "FAQs",
-  description: "Answers about booking, payments, changes, visas and travelling with Through Vacations.",
-  alternates: { canonical: `${siteUrl}/faq` },
-  openGraph: {
-    title: `Frequently Asked Questions | ${COMPANY.brand}`,
-    description: "Answers about bookings, 50% advance payments, visas, cancellations, and stranger trips with Through Vacations.",
-    url: `${siteUrl}/faq`,
-  },
-};
+const faqTitle = "Travel FAQs — Booking, Visas & Payments";
+const faqDescription =
+  "Answers on booking tours, 50% advance payments, cancellations, visas, passports, flights & stranger trips with Through Vacations, Puducherry.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: faqTitle,
+  description: faqDescription,
+  path: "/faq",
+});
 
 export default function FaqPage() {
-  const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: defaultFaqs.filter((f) => f.published).map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/faq", name: faqTitle, description: faqDescription }),
+      {
+        "@type": "FAQPage",
+        mainEntity: defaultFaqs
+          .filter((f) => f.published)
+          .map((f) => ({
+            "@type": "Question",
+            name: f.q,
+            acceptedAnswer: { "@type": "Answer", text: f.a },
+          })),
+      },
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "FAQs", path: "/faq" },
+      ]),
+    ],
+  };
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro art={<ArtQuestions />} eyebrow="FAQs" title="Questions, *answered*">Everything people usually ask before booking. Can&apos;t find yours? We reply quickly on WhatsApp.</PageIntro>
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <FaqBrowser topics={faqTopics} />
@@ -39,7 +58,7 @@ export default function FaqPage() {
           <div className="rounded-[1.5rem] border bg-card p-6 text-sm">
             <p className="font-semibold">Helpful pages</p>
             <ul className="mt-3 space-y-2 text-muted-foreground">
-              {[["/terms", "Terms & conditions"], ["/travel-information", "Travel information"], ["/my-trip", "Manage my trip"], ["/how-it-works", "How it works"]].map(([h, l]) => <li key={h}><Link href={h} className="hover:text-brand">{l} →</Link></li>)}
+              {[["/terms", "Terms & conditions"], ["/travel-information", "Travel information"], ["/profile", "My profile & trips"], ["/how-it-works", "How it works"]].map(([h, l]) => <li key={h}><Link href={h} className="hover:text-brand">{l} →</Link></li>)}
             </ul>
           </div>
         </aside>

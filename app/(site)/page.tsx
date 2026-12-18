@@ -4,7 +4,8 @@ import {
   ArrowUpRight, Briefcase, Building2, CalendarRange, Compass, Globe2, ShieldCheck,
 } from "lucide-react";
 import { getPackages, slimPackageForListing } from "@/lib/data/packages";
-import { CANONICAL_SAME_AS, COMPANY, siteDefaults, siteUrl } from "@/lib/site";
+import { COMPANY, siteUrl } from "@/lib/site";
+import { buildPageMetadata, safeJsonLd, travelAgencyJsonLd, websiteRef, organizationRef } from "@/lib/seo";
 import { SocialLinks } from "@/components/brand/social-icons";
 import { HeroTactilePass } from "@/components/home/hero-tactile-pass";
 import { SectionHeading } from "@/components/brand/section-heading";
@@ -68,32 +69,16 @@ const travellerWays: BounceCardItem[] = [
   },
 ];
 
-const homeTitle = `${COMPANY.brand} — Book Tours in Pondicherry | Domestic & International Holidays`;
+const homeTitle = `${COMPANY.brand} — Book Pondicherry & India Tours`;
 const homeDescription =
-  "Official website of Through Vacations (Through Vacation) in Pondicherry (Puducherry). Book Pondicherry sightseeing tours, domestic & international holiday packages, stranger trips, flights & South India B2B DMC.";
+  "Official website of Through Vacations in Pondicherry. Book Pondicherry tours, domestic India & international packages, stranger trips, flights & South India B2B DMC.";
 
-export const metadata: Metadata = {
-  title: { absolute: homeTitle },
+export const metadata: Metadata = buildPageMetadata({
+  title: homeTitle,
+  absoluteTitle: true,
   description: homeDescription,
-  alternates: { canonical: siteUrl },
-  openGraph: {
-    type: "website",
-    url: siteUrl,
-    siteName: COMPANY.brand,
-    locale: "en_IN",
-    title: homeTitle,
-    description: homeDescription,
-    images: [{ url: "/media/maldives.webp", width: 2400, height: 1348, alt: "Through Vacations — Official Website" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: "@ThroughVacation",
-    creator: "@ThroughVacation",
-    title: homeTitle,
-    description: homeDescription,
-    images: ["/media/maldives.webp"],
-  },
-};
+  path: "",
+});
 
 export default async function HomePage() {
   const all = await getPackages();
@@ -117,7 +102,7 @@ export default async function HomePage() {
         alternateName: [...COMPANY.alternateNames],
         description: homeDescription,
         inLanguage: "en-IN",
-        publisher: { "@id": `${siteUrl}/#organization` },
+        publisher: organizationRef(),
         potentialAction: {
           "@type": "SearchAction",
           target: {
@@ -127,90 +112,15 @@ export default async function HomePage() {
           "query-input": "required name=search_term_string",
         },
       },
-      {
-        "@type": "TravelAgency",
-        "@id": `${siteUrl}/#organization`,
-        name: COMPANY.brand,
-        alternateName: [...COMPANY.alternateNames],
-        legalName: COMPANY.legalName,
-        slogan: COMPANY.tagline,
-        description: homeDescription,
-        url: siteUrl,
-        logo: {
-          "@type": "ImageObject",
-          url: `${siteUrl}/icons/icon-512.png`,
-          width: 512,
-          height: 512,
-        },
-        image: `${siteUrl}/media/maldives.webp`,
-        foundingDate: COMPANY.establishedIso,
-        founder: COMPANY.founders.map((f) => ({ "@type": "Person", name: f.name })),
-        email: COMPANY.emails.general,
-        telephone: siteDefaults.phone.replace(/\s/g, ""),
-        priceRange: "₹₹",
-        openingHours: "Mo-Su 09:00-18:00",
-        openingHoursSpecification: [
-          {
-            "@type": "OpeningHoursSpecification",
-            dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-            opens: "09:00",
-            closes: "18:00",
-          },
-        ],
-        contactPoint: [
-          {
-            "@type": "ContactPoint",
-            telephone: siteDefaults.phone.replace(/\s/g, ""),
-            email: COMPANY.emails.general,
-            contactType: "customer service",
-            areaServed: ["IN", "Worldwide"],
-            availableLanguage: ["English", "Tamil"],
-          },
-          {
-            "@type": "ContactPoint",
-            telephone: siteDefaults.phone.replace(/\s/g, ""),
-            email: COMPANY.emails.b2b,
-            contactType: "sales",
-            areaServed: "IN",
-            availableLanguage: ["English", "Tamil"],
-          },
-        ],
-        sameAs: [...CANONICAL_SAME_AS],
-        areaServed: ["Pondicherry", "Puducherry", "Chennai", "Tamil Nadu", "Kerala", "South India", "India", "Worldwide"],
-        hasOfferCatalog: {
-          "@type": "OfferCatalog",
-          name: "Through Vacations Tour Packages & Travel Services",
-          itemListElement: [
-            { "@type": "Offer", itemOffered: { "@type": "Service", name: "Pondicherry Sightseeing & Weekend Tour Packages" } },
-            { "@type": "Offer", itemOffered: { "@type": "Service", name: "Domestic India Tour Packages" } },
-            { "@type": "Offer", itemOffered: { "@type": "Service", name: "International Tour Packages" } },
-            { "@type": "Offer", itemOffered: { "@type": "Service", name: "Upcoming Stranger & Group Trips" } },
-            { "@type": "Offer", itemOffered: { "@type": "Service", name: "South India B2B DMC & Ground Handling" } },
-            { "@type": "Offer", itemOffered: { "@type": "Service", name: "Flight Bookings & Passport Assistance" } },
-          ],
-        },
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: COMPANY.streetAddress,
-          addressLocality: COMPANY.locality,
-          addressRegion: COMPANY.region,
-          postalCode: COMPANY.postalCode,
-          addressCountry: COMPANY.country,
-        },
-        geo: {
-          "@type": "GeoCoordinates",
-          latitude: 11.8832,
-          longitude: 79.7933,
-        },
-      },
+      travelAgencyJsonLd(homeDescription),
       {
         "@type": "WebPage",
         "@id": `${siteUrl}/#webpage`,
         url: siteUrl,
         name: homeTitle,
         description: homeDescription,
-        isPartOf: { "@id": `${siteUrl}/#website` },
-        about: { "@id": `${siteUrl}/#organization` },
+        isPartOf: websiteRef(),
+        about: organizationRef(),
         inLanguage: "en-IN",
       },
     ],
@@ -218,7 +128,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <HeroTactilePass packages={all.map(slimPackageForListing)} />
       <div className="hidden lg:contents">
         <Marquee items={marqueeItems} />

@@ -11,18 +11,19 @@ import { DepartureBoard } from "@/components/destinations/departure-board";
 import { CurvedRibbon, type RibbonItem } from "@/components/fx/curved-ribbon";
 import { Reveal } from "@/components/fx/reveal";
 
-import { COMPANY, siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, itemListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Destinations",
-  description: "Explore domestic India and international holiday destinations planned by Through Vacations — Kashmir, Ladakh, Kerala, Andaman, Maldives, Thailand, Bali, Dubai & more.",
-  alternates: { canonical: `${siteUrl}/destinations` },
-  openGraph: {
-    title: `Holiday Destinations | ${COMPANY.brand}`,
-    description: "India and international holiday destinations with published itineraries and custom quotes from Through Vacations.",
-    url: `${siteUrl}/destinations`,
-  },
-};
+const destTitle = "India & International Destinations";
+const destDescription =
+  "Explore domestic India & international destinations by Through Vacations — Pondicherry, Kashmir, Ladakh, Kerala, Andaman, Maldives, Thailand, Bali & Dubai.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: destTitle,
+  description: destDescription,
+  path: "/destinations",
+  image: "/media/andaman.webp",
+  imageAlt: "Holiday Destinations Planned by Through Vacations",
+});
 
 export default async function DestinationsPage() {
   const dests = await getDestinations();
@@ -39,8 +40,27 @@ export default async function DestinationsPage() {
     filterKey: d.region,
   }));
   const span = ["col-span-2 sm:col-span-2 sm:row-span-2", "", "", "", "col-span-2 sm:col-span-2", "", ""];
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/destinations", name: destTitle, description: destDescription, type: "CollectionPage" }),
+      itemListJsonLd({
+        name: "Through Vacations Holiday Destinations",
+        items: dests.map((d) => ({
+          name: d.name,
+          path: `/destinations/${d.slug}`,
+          image: d.image,
+        })),
+      }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Destinations", path: "/destinations" },
+      ]),
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro art={<ArtGlobe />} eyebrow="Destinations" title="Places we plan, and places we *could*">
         Pick a row to see where it leads. Every place here has a published route; anywhere else, just ask.
       </PageIntro>

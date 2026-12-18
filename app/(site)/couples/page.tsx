@@ -3,7 +3,8 @@ import Image from "@/components/ui/loading-image";
 import { ArrowDown, ArrowUpRight, Cake, Camera, Flower2, Gift, Heart, Sparkles, Utensils, Waves } from "lucide-react";
 import { getPackages } from "@/lib/data/packages";
 import { occasions, romance } from "@/lib/mock/romance";
-import { COMPANY, siteUrl, whatsappLink } from "@/lib/site";
+import { whatsappLink } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, itemListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { LinkButton, ExternalButton } from "@/components/brand/link-button";
 import { SectionHeading } from "@/components/brand/section-heading";
@@ -15,16 +16,17 @@ import { RomanceExplorer, type RomanceItem } from "@/components/couples/romance-
 import { HoneymoonQuiz, type QuizTrip } from "@/components/couples/honeymoon-quiz";
 import { Wave } from "@/components/brand/wave";
 
-export const metadata: Metadata = {
-  title: "Couples & Honeymoon Packages",
-  description: "Honeymoons, anniversaries and first trips together by Through Vacations. Romantic date ideas for Maldives, Bali, Kashmir and more, plus a quiz to find your match.",
-  alternates: { canonical: `${siteUrl}/couples` },
-  openGraph: {
-    title: `Couples & Honeymoon Packages | ${COMPANY.brand}`,
-    description: "Curated honeymoon and romantic getaway packages to Maldives, Bali, Kashmir, Kerala & more from Through Vacations.",
-    url: `${siteUrl}/couples`,
-  },
-};
+const couplesTitle = "Couples & Honeymoon Tour Packages";
+const couplesDescription =
+  "Curated honeymoon & anniversary packages to Maldives, Bali, Kashmir, Kerala & Andaman by Through Vacations, with romantic extras & a match quiz.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: couplesTitle,
+  description: couplesDescription,
+  path: "/couples",
+  image: "/media/maldives.webp",
+  imageAlt: "Couples and Honeymoon Tour Packages by Through Vacations",
+});
 
 const touches = [
   { icon: Flower2, t: "Room decoration", d: "Flowers and towel art for the first night, set up before you arrive." },
@@ -65,9 +67,37 @@ export default async function CouplesPage() {
     dubai: "/media/dubai-2.webp",
   };
   const couplesTrips = all.filter((p) => p.styles.includes("Honeymoon") || p.styles.includes("Couples")).slice(0, 6);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/couples", name: couplesTitle, description: couplesDescription, type: "CollectionPage" }),
+      itemListJsonLd({
+        name: "Couples & Honeymoon Tour Packages",
+        items: couplesTrips.map((pkg) => ({
+          name: `${pkg.title} (${pkg.durationLabel})`,
+          path: `/packages/${pkg.slug}`,
+          image: pkg.image,
+          description: pkg.summary,
+        })),
+      }),
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      },
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Couples & Honeymoons", path: "/couples" },
+      ]),
+    ],
+  };
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       {/* hero */}
       <section className="mx-2 sm:mx-4">
         <div className="relative isolate flex min-h-[460px] overflow-hidden rounded-[1.75rem] bg-ink text-white sm:min-h-[max(620px,calc(100svh-180px))]">

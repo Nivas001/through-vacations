@@ -14,20 +14,21 @@ import { SocialLinks } from "@/components/brand/social-icons";
 import { ContactForm } from "@/components/contact/contact-form";
 import { Offices } from "@/components/contact/offices";
 import { CallbackButton } from "@/components/contact/callback-dialog";
-import { COMPANY, GOOGLE_REVIEW_URL, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
+import { COMPANY, GOOGLE_REVIEW_URL, siteDefaults, tel, whatsappLink } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, travelAgencyJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Contact Us",
-  description:
-    "Reach Through Vacations Destinations LLP (Through Vacation) in Puducherry (Abishegapakkam – 605 007) by phone, WhatsApp (+91 80159 50987), or email (info@throughvacations.com). Open 9:00 AM – 6:00 PM.",
-  alternates: { canonical: `${siteUrl}/contact` },
-  openGraph: {
-    title: `Contact ${COMPANY.brand} — Puducherry Head Office`,
-    description:
-      "Reach Through Vacations in Puducherry by phone, WhatsApp (+91 80159 50987), or email (info@throughvacations.com). Open daily 9:00 AM – 6:00 PM.",
-    url: `${siteUrl}/contact`,
-  },
-};
+const contactTitle = "Contact Us — Puducherry Head Office";
+const contactDescription =
+  "Reach Through Vacations in Puducherry (Abishegapakkam – 605 007) via WhatsApp, phone (+91 80159 50987) or info@throughvacations.com. Open daily 9 AM – 6 PM.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: contactTitle,
+  description: contactDescription,
+  path: "/contact",
+  ogTitle: `Contact ${COMPANY.brand} — Puducherry Head Office`,
+  image: "/media/pondicherry.webp",
+  imageAlt: "Through Vacations Head Office in Puducherry",
+});
 
 const DIRECTORY = [
   { label: "Main & Company Desk", note: "General enquiries & company info", email: COMPANY.emails.info },
@@ -38,8 +39,21 @@ const DIRECTORY = [
 ];
 
 export default function ContactPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/contact", name: contactTitle, description: contactDescription, type: "ContactPage" }),
+      travelAgencyJsonLd(contactDescription),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Contact Us", path: "/contact" },
+      ]),
+    ],
+  };
+
   return (
     <div className="mx-auto max-w-7xl max-lg:[overflow-wrap:anywhere] max-lg:[&_input]:text-base max-lg:[&_textarea]:text-base px-4 pt-5 pb-24 sm:px-6 lg:pt-14">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       {/* 1. ABOVE-THE-FOLD EDITORIAL CONCIERGE SPLIT */}
       <section className="grid grid-cols-1 gap-6 lg:gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
         <div className="space-y-5 lg:space-y-8">

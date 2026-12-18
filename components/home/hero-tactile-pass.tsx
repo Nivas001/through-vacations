@@ -356,7 +356,7 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
         {/* ============================================================
             KINETIC 3-LINE DISPLAY LOCKUP (Tactile Pass v2 — Adaptive)
            ============================================================ */}
-        <h1 className="sr-only">Holidays that feel effortless — Through Vacations</h1>
+        <h1 className="sr-only">Through Vacations — Book Pondicherry, Domestic India &amp; International Tour Packages</h1>
 
         <div className="relative flex w-full max-w-[1080px] flex-col items-center">
           {/* ROW 1: "Holidays" + Interactive Tactile Scope Toggle */}

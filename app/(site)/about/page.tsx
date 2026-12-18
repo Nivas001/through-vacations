@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "@/components/ui/loading-image";
 import { ArrowUpRight, Briefcase, CalendarRange, Heart, MapPin, User, Users } from "lucide-react";
-import { COMPANY, GOOGLE_REVIEW_URL, IG, about, siteUrl, whatsappLink } from "@/lib/site";
+import { COMPANY, GOOGLE_REVIEW_URL, IG, about, whatsappLink } from "@/lib/site";
+import { absoluteUrl, buildPageMetadata, breadcrumbListJsonLd, organizationRef, safeJsonLd, travelAgencyJsonLd, webPageJsonLd } from "@/lib/seo";
 import { getPackage } from "@/lib/data/packages";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
@@ -18,18 +19,18 @@ import { BrandFilm } from "@/components/about/brand-film";
 import { AboutPageReveal } from "@/components/about/about-page-reveal";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 
-export const metadata: Metadata = {
-  title: "About Us",
-  description:
-    "Established on 19 April 2025 in Puducherry by partners Vijay and Pagalavan (BCA, MBA – Tourism). Through Vacations (Through Vacation) delivers domestic & international holidays, flights, passport assistance, and South India B2B ground arrangements.",
-  alternates: { canonical: `${siteUrl}/about` },
-  openGraph: {
-    title: `About ${COMPANY.brand} — Our Founders & Story`,
-    description:
-      "Established on 19 April 2025 in Puducherry by partners Vijay and Pagalavan. Domestic & international holidays, stranger trips, flights, and South India B2B DMC.",
-    url: `${siteUrl}/about`,
-  },
-};
+const aboutTitle = "About Us — Founders & Puducherry Story";
+const aboutDescription =
+  "Founded in Puducherry on 19 April 2025 by Vijay & Pagalavan (MBA Tourism). Through Vacations plans India & overseas tours, stranger trips & South India B2B DMC.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: aboutTitle,
+  description: aboutDescription,
+  path: "/about",
+  ogTitle: `About ${COMPANY.brand} — Our Founders & Story`,
+  image: "/media/about/founders-portrait.webp",
+  imageAlt: "Vijay and Pagalavan, co-founders of Through Vacations in Puducherry",
+});
 
 const beliefs = [
   { t: "Slow beats packed", d: "A good trip leaves gaps. We would rather give you a long dinner than a fourth viewpoint." },
@@ -66,9 +67,40 @@ const faqs = [
 export default async function AboutPage() {
   const pondy = await getPackage("pondicherry");
   const pondySlides = [pondy?.image ?? "/media/pondicherry.webp", ...(pondy?.gallery ?? [])].map((src) => ({ src }));
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/about", name: aboutTitle, description: aboutDescription, type: "AboutPage" }),
+      travelAgencyJsonLd(aboutDescription),
+      {
+        "@type": "VideoObject",
+        name: "Through Vacations Brand Film — Break the Loop",
+        description:
+          "Official brand film introducing Through Vacations in Puducherry — domestic India & international holidays, stranger trips, flights, passport desk, corporate & college groups, South India B2B DMC, and the Travel Creator Programme.",
+        thumbnailUrl: [absoluteUrl("/media/film/through-vacations-film-landscape.webp")],
+        contentUrl: absoluteUrl("/media/film/through-vacations-film-landscape.mp4"),
+        uploadDate: "2026-12-19",
+        duration: "PT1M23S",
+        publisher: organizationRef(),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      },
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "About Us", path: "/about" },
+      ]),
+    ],
+  };
 
   return (
     <AboutPageReveal>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <AboutHero />
       {/* JourneyScroll is parked for a future revision. See components/about/FUTURE.md. */}
 

@@ -2,6 +2,15 @@ import type { Metadata } from "next";
 import { getStory, stories } from "@/lib/mock/stories";
 import { StoryView } from "@/components/journal/story-view";
 import { COMPANY, siteUrl } from "@/lib/site";
+import {
+  absoluteUrl,
+  breadcrumbListJsonLd,
+  buildPageMetadata,
+  organizationRef,
+  safeJsonLd,
+  SITE_CONTENT_DATE,
+  truncateMeta,
+} from "@/lib/seo";
 
 export function generateStaticParams() {
   return stories.map((s) => ({ slug: s.slug }));
@@ -9,19 +18,25 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/journal/[slug]">): Promise<Metadata> {
   const s = getStory((await params).slug);
-  if (!s) return { title: "Journal" };
-  return {
-    title: s.title,
+  if (!s) {
+    return {
+      title: "Travel Journal",
+      robots: { index: false, follow: true },
+    };
+  }
+  const seoTitle = s.title.length <= 44 ? s.title : truncateMeta(s.title, 44);
+  return buildPageMetadata({
+    title: seoTitle,
     description: s.body[0],
-    alternates: { canonical: `${siteUrl}/journal/${s.slug}` },
-    openGraph: {
-      type: "article",
-      title: `${s.title} | ${COMPANY.brand}`,
-      description: s.body[0],
-      url: `${siteUrl}/journal/${s.slug}`,
-      images: [{ url: s.image, alt: s.title }],
-    },
-  };
+    path: `/journal/${s.slug}`,
+    ogTitle: `${s.title} | ${COMPANY.brand}`,
+    image: s.image,
+    imageAlt: s.title,
+    type: "article",
+    publishedTime: COMPANY.establishedIso,
+    modifiedTime: SITE_CONTENT_DATE,
+    section: s.category,
+  });
 }
 
 export default async function StoryPage({ params }: PageProps<"/journal/[slug]">) {
@@ -33,32 +48,44 @@ export default async function StoryPage({ params }: PageProps<"/journal/[slug]">
         "@graph": [
           {
             "@type": "BlogPosting",
+            "@id": `${siteUrl}/journal/${s.slug}#article`,
+            mainEntityOfPage: {
+              "@type": "WebPage",
+              "@id": `${siteUrl}/journal/${s.slug}`,
+            },
             headline: s.title,
-            description: s.body[0],
-            image: `${siteUrl}${s.image}`,
+            description: truncateMeta(s.body[0], 200),
+            image: absoluteUrl(s.image),
             url: `${siteUrl}/journal/${s.slug}`,
-            author: { "@type": "Organization", name: COMPANY.brand, url: siteUrl },
+            articleSection: s.category,
+            inLanguage: "en-IN",
+            datePublished: COMPANY.establishedIso,
+            dateModified: SITE_CONTENT_DATE,
+            author: {
+              "@type": "Organization",
+              ...organizationRef(),
+              name: COMPANY.brand,
+              url: siteUrl,
+            },
             publisher: {
               "@type": "Organization",
+              ...organizationRef(),
               name: COMPANY.brand,
-              logo: { "@type": "ImageObject", url: `${siteUrl}/icons/icon-512.png` },
+              logo: { "@type": "ImageObject", url: `${siteUrl}/icons/icon-512.png`, width: 512, height: 512 },
             },
           },
-          {
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-              { "@type": "ListItem", position: 2, name: "Journal", item: `${siteUrl}/journal` },
-              { "@type": "ListItem", position: 3, name: s.title, item: `${siteUrl}/journal/${s.slug}` },
-            ],
-          },
+          breadcrumbListJsonLd([
+            { name: "Home", path: "" },
+            { name: "Journal", path: "/journal" },
+            { name: s.title, path: `/journal/${s.slug}` },
+          ]),
         ],
       }
     : null;
 
   return (
     <>
-      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />}
       <StoryView slug={slug} />
     </>
   );

@@ -14,8 +14,10 @@ export async function Footer() {
     {
       title: "Tours & Trips",
       links: [
+        { href: "/pondicherry-tours", label: "Pondicherry tours" },
         { href: "/domestic", label: "Domestic tours" },
         { href: "/international", label: "International tours" },
+        { href: "/combos", label: "Combo packages" },
         { href: "/upcoming", label: "Upcoming stranger trips" },
         { href: "/couples", label: "Couples & honeymoons" },
         { href: "/destinations", label: "Destinations" },
@@ -51,6 +53,8 @@ export async function Footer() {
         { href: "/gallery", label: "Gallery" },
         { href: "/journal", label: "Journal" },
         { href: "/how-it-works", label: "How it works" },
+        { href: "/travel-information", label: "Travel info" },
+        { href: "/time-zones", label: "World clock" },
         { href: "/faq", label: "FAQs" },
         { href: "/contact", label: "Contact us" },
       ],

@@ -3,6 +3,15 @@ import { getPackage, getPackages } from "@/lib/data/packages";
 import { DEFAULT_TESTIMONIALS, matchTestimonialsForPackage } from "@/lib/data/testimonials";
 import { PackageView } from "@/components/packages/package-view";
 import { COMPANY, siteUrl } from "@/lib/site";
+import {
+  absoluteUrl,
+  breadcrumbListJsonLd,
+  buildPageMetadata,
+  formatPackageSeoTitle,
+  organizationRef,
+  safeJsonLd,
+  truncateMeta,
+} from "@/lib/seo";
 
 export async function generateStaticParams() {
   return (await getPackages()).map((p) => ({ slug: p.slug }));
@@ -10,22 +19,21 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/packages/[slug]">): Promise<Metadata> {
   const pkg = await getPackage((await params).slug);
-  if (!pkg) return { title: "Holiday" };
-  const isPondicherry = pkg.slug === "pondicherry";
-  const title = isPondicherry
-    ? `Pondicherry Tour Packages (${pkg.durationLabel}) — Book Sightseeing & Weekend Tours`
-    : `${pkg.title} Tour Package (${pkg.durationLabel})`;
-  return {
+  if (!pkg) {
+    return {
+      title: "Holiday Package",
+      robots: { index: false, follow: true },
+    };
+  }
+  const title = formatPackageSeoTitle(pkg);
+  return buildPageMetadata({
     title,
     description: pkg.summary,
-    alternates: { canonical: `${siteUrl}/packages/${pkg.slug}` },
-    openGraph: {
-      title: `${pkg.title} — ${pkg.tagline} | ${COMPANY.brand}`,
-      description: pkg.summary,
-      url: `${siteUrl}/packages/${pkg.slug}`,
-      images: [{ url: pkg.image, alt: pkg.imageAlt || pkg.title }],
-    },
-  };
+    path: `/packages/${pkg.slug}`,
+    ogTitle: `${pkg.title} — ${pkg.tagline} | ${COMPANY.brand}`,
+    image: pkg.image,
+    imageAlt: pkg.imageAlt || `${pkg.title} tour package by ${COMPANY.brand}`,
+  });
 }
 
 export default async function PackagePage({ params }: PageProps<"/packages/[slug]">) {
@@ -37,17 +45,58 @@ export default async function PackagePage({ params }: PageProps<"/packages/[slug
       ? Number((matchedReviews.reduce((sum, r) => sum + r.rating, 0) / matchedReviews.length).toFixed(1))
       : null;
 
+  const tierPrices = pkg
+    ? (pkg.modes ?? [])
+        .flatMap((m) => m.plans.map((pl) => pl.pricePerPerson))
+        .filter((n): n is number => typeof n === "number" && n > 0)
+    : [];
+  const allPrices = pkg
+    ? [...tierPrices, ...(typeof pkg.price === "number" && pkg.price > 0 ? [pkg.price] : [])]
+    : [];
+  const lowPrice = allPrices.length ? Math.min(...allPrices) : null;
+  const highPrice = allPrices.length ? Math.max(...allPrices) : null;
+
+  const offerNode =
+    pkg && lowPrice !== null
+      ? highPrice !== null && highPrice > lowPrice
+        ? {
+            "@type": "AggregateOffer",
+            priceCurrency: "INR",
+            lowPrice,
+            highPrice,
+            offerCount: Math.max(1, tierPrices.length),
+            url: `${siteUrl}/packages/${pkg.slug}`,
+            availability: "https://schema.org/InStock",
+            seller: organizationRef(),
+          }
+        : {
+            "@type": "Offer",
+            priceCurrency: "INR",
+            price: lowPrice,
+            url: `${siteUrl}/packages/${pkg.slug}`,
+            availability: "https://schema.org/InStock",
+            seller: organizationRef(),
+          }
+      : null;
+
   const jsonLd = pkg
     ? {
         "@context": "https://schema.org",
         "@graph": [
           {
             "@type": "TouristTrip",
+            "@id": `${siteUrl}/packages/${pkg.slug}#trip`,
+            url: `${siteUrl}/packages/${pkg.slug}`,
             name: `${pkg.title} — ${pkg.durationLabel}`,
-            description: pkg.summary,
-            image: `${siteUrl}${pkg.image}`,
+            description: truncateMeta(pkg.summary, 300),
+            image: absoluteUrl(pkg.image),
             touristType: pkg.styles,
-            provider: { "@type": "TravelAgency", name: COMPANY.brand, url: siteUrl },
+            provider: {
+              "@type": "TravelAgency",
+              "@id": `${siteUrl}/#organization`,
+              name: COMPANY.brand,
+              url: siteUrl,
+            },
             ...(pkg.itinerary.length > 0 && {
               itinerary: {
                 "@type": "ItemList",
@@ -60,15 +109,7 @@ export default async function PackagePage({ params }: PageProps<"/packages/[slug
                 })),
               },
             }),
-            ...(pkg.price && {
-              offers: {
-                "@type": "Offer",
-                priceCurrency: "INR",
-                price: pkg.price,
-                url: `${siteUrl}/packages/${pkg.slug}`,
-                availability: "https://schema.org/InStock",
-              },
-            }),
+            ...(offerNode && { offers: offerNode }),
             ...(matchedReviews.length > 0 &&
               averageRating !== null && {
                 aggregateRating: {
@@ -92,26 +133,22 @@ export default async function PackagePage({ params }: PageProps<"/packages/[slug
                 })),
               }),
           },
-          {
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-              {
-                "@type": "ListItem",
-                position: 2,
-                name: pkg.region === "India" ? "Domestic Tours" : "International Tours",
-                item: `${siteUrl}/${pkg.region === "India" ? "domestic" : "international"}`,
-              },
-              { "@type": "ListItem", position: 3, name: pkg.title, item: `${siteUrl}/packages/${pkg.slug}` },
-            ],
-          },
+          breadcrumbListJsonLd([
+            { name: "Home", path: "" },
+            {
+              name: pkg.region === "India" ? "Domestic Tours" : "International Tours",
+              path: pkg.region === "India" ? "/domestic" : "/international",
+            },
+            ...(pkg.isCombo ? [{ name: "Combo Packages", path: "/combos" }] : []),
+            { name: pkg.title, path: `/packages/${pkg.slug}` },
+          ]),
         ],
       }
     : null;
 
   return (
     <>
-      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />}
       <PackageView slug={slug} initial={pkg} />
     </>
   );

@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { CreatorTrackerClient } from "@/components/creators/creator-tracker-client";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Track Your Application | Through Vacations Creator Programme",
-  description:
-    "Check the live status of your Through Vacations Creator Programme application using your unique Application Token Number and registered contact details.",
-  alternates: { canonical: `${siteUrl}/creator-opportunities/track` },
-};
+const trackTitle = "Track Creator Application";
+const trackDescription =
+  "Check the live review status of your Through Vacations Creator Programme application using your unique Application Token Number and registered contact details.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: trackTitle,
+  description: trackDescription,
+  path: "/creator-opportunities/track",
+  image: "/media/creators/hero-creator.webp",
+  imageAlt: "Track Through Vacations Creator Programme Application",
+});
 
 export default async function TrackCreatorApplicationPage({
   searchParams,
@@ -16,5 +21,22 @@ export default async function TrackCreatorApplicationPage({
 }) {
   const params = await searchParams;
   const initialToken = typeof params?.token === "string" ? params.token.trim().toUpperCase() : "";
-  return <CreatorTrackerClient initialToken={initialToken} />;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/creator-opportunities/track", name: trackTitle, description: trackDescription }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Creator Programme", path: "/creator-opportunities" },
+        { name: "Track Application", path: "/creator-opportunities/track" },
+      ]),
+    ],
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+      <CreatorTrackerClient initialToken={initialToken} />
+    </>
+  );
 }

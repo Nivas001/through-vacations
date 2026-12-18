@@ -4,21 +4,19 @@ import Link from "next/link";
 import { getPackages, slimPackageForListing } from "@/lib/data/packages";
 import { PackageBrowser } from "@/components/packages/package-browser";
 import { PageIntro } from "@/components/layout/page-intro";
-import { COMPANY, siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, itemListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Combo Tour Packages — Multi-City Domestic & International Holidays",
-  description:
-    "Explore multi-destination combo tour packages from Through Vacations — Singapore & Malaysia, Bangkok–Pattaya–Phuket, Dubai & Abu Dhabi, Vietnam combos, Munnar & Alleppey, Mysore & Coorg, Shillong–Cherrapunji–Dawki, and Rishikesh–Mussoorie.",
-  alternates: { canonical: `${siteUrl}/combos` },
-  openGraph: {
-    title: "Combo Tour Packages | Through Vacations",
-    description:
-      "Multi-city India & international combo packages with transparent Couple, Family, Group & Solo pricing and private transfers.",
-    url: `${siteUrl}/combos`,
-    type: "website",
-  },
-};
+const comboTitle = "Multi-City Combo Tour Packages";
+const comboDescription =
+  "Multi-city India & international combo packages — Singapore & Malaysia, Dubai & Abu Dhabi, Vietnam, Thailand, Munnar & Alleppey, Mysore & Coorg.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: comboTitle,
+  description: comboDescription,
+  path: "/combos",
+  image: "/media/singapore.webp",
+  imageAlt: "Multi-City Combo Tour Packages by Through Vacations",
+});
 
 const highlights = [
   { label: "India Combos", href: "/combos?region=India", img: "/media/shillong-dawki.webp" },
@@ -34,34 +32,27 @@ export default async function CombosPage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "CollectionPage",
-        "@id": `${siteUrl}/combos#webpage`,
-        url: `${siteUrl}/combos`,
-        name: "Combo Tour Packages — Multi-City India & International Holidays",
-        description:
-          "Curated multi-destination combo tour packages across India and overseas with tiered Couple, Family, Group, and Solo pricing.",
-        isPartOf: { "@id": `${siteUrl}/#website` },
-        provider: { "@type": "TravelAgency", name: COMPANY.brand, url: siteUrl },
-        numberOfItems: packages.length,
-      },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-          { "@type": "ListItem", position: 2, name: "Packages", item: `${siteUrl}/packages` },
-          { "@type": "ListItem", position: 3, name: "Combo Packages", item: `${siteUrl}/combos` },
-        ],
-      },
+      webPageJsonLd({ path: "/combos", name: comboTitle, description: comboDescription, type: "CollectionPage" }),
+      itemListJsonLd({
+        name: "Multi-City Combo Tour Packages",
+        items: packages.map((pkg) => ({
+          name: `${pkg.title} (${pkg.durationLabel})`,
+          path: `/packages/${pkg.slug}`,
+          image: pkg.image,
+          description: pkg.summary,
+        })),
+      }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Packages", path: "/packages" },
+        { name: "Combo Packages", path: "/combos" },
+      ]),
     ],
   };
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro compactTitle="Multi-stop trips"
         eyebrow="Multi-destination combos · India & Abroad"
         title="Two worlds, *one smooth route*"

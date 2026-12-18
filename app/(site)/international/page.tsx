@@ -5,21 +5,46 @@ import { ArrowUpRight } from "lucide-react";
 import { getPackages, slimPackageForListing } from "@/lib/data/packages";
 import { PackageBrowser } from "@/components/packages/package-browser";
 import { PageIntro } from "@/components/layout/page-intro";
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, itemListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "International Tours — Book Overseas Holiday Packages from Pondicherry & India",
-  description:
-    "Book curated international tour packages from Pondicherry & Chennai with Through Vacations — Thailand, Maldives, Bali, Dubai, Singapore, Malaysia, Sri Lanka, and Vietnam.",
-  alternates: { canonical: `${siteUrl}/international` },
-};
+const intTitle = "International Tour Packages from India";
+const intDescription =
+  "Book curated international holiday packages from Pondicherry & Chennai — Thailand, Maldives, Bali, Dubai, Singapore, Malaysia, Sri Lanka & Vietnam.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: intTitle,
+  description: intDescription,
+  path: "/international",
+  image: "/media/bali.webp",
+  imageAlt: "International Holiday Packages by Through Vacations",
+});
 
 export default async function InternationalPage() {
   const packages = await getPackages({ region: "International" });
   const hasBaliPackage = packages.some((pkg) => pkg.slug === "bali");
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/international", name: intTitle, description: intDescription, type: "CollectionPage" }),
+      itemListJsonLd({
+        name: "International Tour Packages",
+        items: packages.map((pkg) => ({
+          name: `${pkg.title} (${pkg.durationLabel})`,
+          path: `/packages/${pkg.slug}`,
+          image: pkg.image,
+          description: pkg.summary,
+        })),
+      }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "International Tours", path: "/international" },
+      ]),
+    ],
+  };
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro compactTitle="International trips"
         eyebrow="International tours · Overseas holidays"
         title="Beyond borders, *sorted*"

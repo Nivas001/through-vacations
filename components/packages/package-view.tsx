@@ -29,6 +29,7 @@ import { PackageReviews } from "@/components/packages/package-reviews";
 import { PackagePrintBrochure } from "@/components/packages/package-print-brochure";
 import { DEFAULT_TESTIMONIALS, matchTestimonialsForPackage, type TestimonialItem } from "@/lib/data/testimonials";
 import { monthName } from "@/lib/site";
+import { formatPackageSeoTitle } from "@/lib/seo";
 import "./package-detail.css";
 
 const packageColumns = "mx-auto grid max-w-7xl gap-4 px-4 sm:gap-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,360px)] lg:items-start lg:gap-7";
@@ -111,7 +112,7 @@ export function PackageView({
     [packageReviews],
   );
 
-  usePageTitle(pkg ? `${pkg.destination}: ${pkg.tagline || pkg.title}` : null);
+  usePageTitle(pkg && (!initial || pkg.title !== initial.title || pkg.durationLabel !== initial.durationLabel) ? formatPackageSeoTitle(pkg) : null);
   if (!pkg) return hydrated || initial ? <Unavailable /> : <Loading />;
 
   const rom = getRomance(pkg.slug);

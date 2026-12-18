@@ -52,6 +52,7 @@
   /* Guarantee ScrollFX or screen animations never hide print content */
   .tv-print-brochure [data-srw],
   .tv-print-brochure h1,
+  .tv-print-brochure .tv-pb-title,
   .tv-print-brochure h2,
   .tv-print-brochure h3 {
     opacity: 1 !important;

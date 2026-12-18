@@ -7,18 +7,17 @@ import { RecentlyViewed } from "@/components/packages/recently-viewed";
 import { LiveDestinationRail } from "@/components/home/live-sections";
 import { PageIntro } from "@/components/layout/page-intro";
 
-import { COMPANY, siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, itemListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Holiday & Tour Packages",
-  description: "Browse curated domestic India and international tour packages from Through Vacations — honeymoons, family holidays, solo getaways, and group departures.",
-  alternates: { canonical: `${siteUrl}/packages` },
-  openGraph: {
-    title: `Holiday & Tour Packages | ${COMPANY.brand}`,
-    description: "Curated domestic India and international holiday packages planned by Through Vacations from Puducherry.",
-    url: `${siteUrl}/packages`,
-  },
-};
+const pkgsTitle = "Holiday & Tour Packages";
+const pkgsDescription =
+  "Browse curated domestic India and international tour packages from Through Vacations — honeymoons, family holidays, solo getaways & group departures.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: pkgsTitle,
+  description: pkgsDescription,
+  path: "/packages",
+});
 
 const moods = [
   { label: "Beaches", style: "Beach", img: "/media/maldives.webp" },
@@ -31,8 +30,28 @@ const moods = [
 export default async function PackagesPage() {
   const packages = await getPackages();
   const india = packages.filter((p) => p.region === "India").length;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/packages", name: pkgsTitle, description: pkgsDescription, type: "CollectionPage" }),
+      itemListJsonLd({
+        name: "Through Vacations Holiday & Tour Packages",
+        items: packages.map((pkg) => ({
+          name: `${pkg.title} (${pkg.durationLabel})`,
+          path: `/packages/${pkg.slug}`,
+          image: pkg.image,
+          description: pkg.summary,
+        })),
+      }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Tour Packages", path: "/packages" },
+      ]),
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro compactTitle="Find your trip"
         eyebrow="Holidays"
         title="Find the trip that *fits*"

@@ -6,18 +6,17 @@ import { BoardingPassCta } from "@/components/home/boarding-pass-cta";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtMap } from "@/components/illustrations";
 
-import { COMPANY, siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Plan Your Custom Trip",
-  description: "Request a personalised domestic or international holiday quote from Through Vacations in Puducherry — tailored stays, flights, and pacing.",
-  alternates: { canonical: `${siteUrl}/plan` },
-  openGraph: {
-    title: `Plan Your Trip | ${COMPANY.brand}`,
-    description: "Get a custom holiday quote tailored to your dates, budget, and travel style from Through Vacations.",
-    url: `${siteUrl}/plan`,
-  },
-};
+const planTitle = "Plan Your Custom Trip — Free Holiday Quote";
+const planDescription =
+  "Request a personalised domestic India or international holiday quote from Through Vacations in Puducherry — tailored stays, flights, transfers & pacing.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: planTitle,
+  description: planDescription,
+  path: "/plan",
+});
 
 export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
   const sp = await searchParams;
@@ -32,8 +31,19 @@ export default async function PlanPage({ searchParams }: PageProps<"/plan">) {
   const days = Number(one("days")) || 0;
   const dates = [month ? new Date(2000, month - 1, 1).toLocaleString("en-IN", { month: "long" }) : "", days ? `${days} days` : ""].filter(Boolean).join(", ");
   const travellers = (Number(one("adults")) || 0) + (Number(one("kids")) || 0) || undefined;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/plan", name: planTitle, description: planDescription }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Plan a Trip", path: "/plan" },
+      ]),
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro compactTitle="Plan your trip" art={<ArtMap />} eyebrow="Tailor-made" title="Tell us the trip you have in *mind*">
         Three short steps. A planner replies with a personal itinerary and price. International enquiries are welcome.
       </PageIntro>

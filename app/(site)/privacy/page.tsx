@@ -1,12 +1,16 @@
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import { LegalPage, type LegalSection } from "@/components/layout/legal-page";
-import { COMPANY, siteDefaults, siteUrl } from "@/lib/site";
+import { COMPANY, siteDefaults } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "What Through Vacations collects, how passport and booking details are safeguarded, and how to request updates or deletion.",
-  alternates: { canonical: `${siteUrl}/privacy` },
-};
+const pageTitle = 'Privacy Policy';
+const pageDescription = 'How Through Vacations collects, protects, and uses booking, passport, and account data — and how to request updates or data deletion.';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: pageTitle,
+  description: pageDescription,
+  path: '/privacy',
+});
 
 const sections: LegalSection[] = [
   {
@@ -79,13 +83,26 @@ const sections: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/privacy", name: pageTitle, description: pageDescription }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Privacy Policy", path: "/privacy" },
+      ]),
+    ],
+  };
   return (
-    <LegalPage
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+      <LegalPage
       eyebrow="Privacy Policy"
       title="How we protect your *details*"
       intro="Clear, transparent practices on customer data, passport documents, supplier sharing, and your privacy rights."
       updated="11 December 2026"
       sections={sections}
     />
+    </>
   );
 }

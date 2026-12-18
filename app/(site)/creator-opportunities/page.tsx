@@ -3,23 +3,20 @@ import { CreatorHubClient } from "@/components/creators/creator-hub-client";
 import { listCreatorBatches } from "@/lib/creators/db";
 import { CREATOR_PROGRAMME_FAQS, DEFAULT_PONDICHERRY_BATCH } from "@/lib/creators/types";
 import { COMPANY, siteUrl } from "@/lib/site";
+import { buildPageMetadata, safeJsonLd } from "@/lib/seo";
 import { travelDb } from "@/lib/travel/db";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Become a Travel Creator | Through Vacations Creator Programme",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Become a Travel Creator — Creator Programme",
   description:
-    "Join the Through Vacations Creator Programme — explore Pondicherry and exciting destinations, collaborate with fellow creators, create travel content, and grow your storytelling journey.",
-  alternates: { canonical: `${siteUrl}/creator-opportunities` },
-  openGraph: {
-    title: "Through Vacations Creator Programme — Become a Travel Creator",
-    description:
-      "Travel • Explore • Create • Connect. Apply online for the Pondicherry 1N/2D Creator Group Experience and upcoming creator trips.",
-    url: `${siteUrl}/creator-opportunities`,
-    images: [{ url: `${siteUrl}/media/creators/hero-creator.webp`, alt: "Through Vacations Creator Programme" }],
-  },
-};
+    "Join the Through Vacations Creator Programme — explore Pondicherry & curated destinations, collaborate with travel creators & apply online for creator trips.",
+  path: "/creator-opportunities",
+  ogTitle: "Through Vacations Creator Programme — Become a Travel Creator",
+  image: "/media/creators/hero-creator.webp",
+  imageAlt: "Through Vacations Travel Creator Programme",
+});
 
 export default async function CreatorOpportunitiesPage() {
   let batches = [DEFAULT_PONDICHERRY_BATCH];
@@ -70,7 +67,7 @@ export default async function CreatorOpportunitiesPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <CreatorHubClient batches={batches} />
     </>

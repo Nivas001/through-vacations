@@ -4,18 +4,17 @@ import { PageIntro } from "@/components/layout/page-intro";
 import { ArtSignpost } from "@/components/illustrations";
 import { LinkButton } from "@/components/brand/link-button";
 
-import { COMPANY, siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "How It Works",
-  description: "How booking with Through Vacations works: explore tours or stranger trips, block seats online, finalize on WhatsApp, and track your itinerary live.",
-  alternates: { canonical: `${siteUrl}/how-it-works` },
-  openGraph: {
-    title: `How It Works | ${COMPANY.brand}`,
-    description: "Four simple steps from browsing a holiday to tracking your confirmed itinerary and vouchers with Through Vacations.",
-    url: `${siteUrl}/how-it-works`,
-  },
-};
+const hiwTitle = "How Booking Works — 4-Step Travel Flow";
+const hiwDescription =
+  "How Through Vacations works: explore tours or stranger trips, block seats online, finalize with 50% advance on WhatsApp & track vouchers in your Profile.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: hiwTitle,
+  description: hiwDescription,
+  path: "/how-it-works",
+});
 
 const steps = [
   ["Explore tours or upcoming events", "Browse Domestic & International tours, or open any Upcoming Stranger Trip to view the full day-by-day itinerary, live seats, and trip rules."],
@@ -34,8 +33,39 @@ const faqs = [
 ];
 
 export default function HowItWorksPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/how-it-works", name: hiwTitle, description: hiwDescription }),
+      {
+        "@type": "HowTo",
+        name: "How to Book a Tour or Stranger Trip with Through Vacations",
+        description: hiwDescription,
+        step: steps.map(([name, text], idx) => ({
+          "@type": "HowToStep",
+          position: idx + 1,
+          name,
+          text,
+        })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map(([q, a]) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a },
+        })),
+      },
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "How It Works", path: "/how-it-works" },
+      ]),
+    ],
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro art={<ArtSignpost />} eyebrow="How it works" title="Simple from the first *click*">
         From inspecting live seats and itineraries to tracking your confirmed hotels, pickup times, and receipts in your Profile.
       </PageIntro>

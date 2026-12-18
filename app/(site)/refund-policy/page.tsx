@@ -1,13 +1,17 @@
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtSignpost } from "@/components/illustrations";
-import { COMPANY, siteUrl } from "@/lib/site";
+import { COMPANY } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Refund Policy",
-  description: "How Through Vacations calculates, processes, and credits eligible booking refunds.",
-  alternates: { canonical: `${siteUrl}/refund-policy` },
-};
+const pageTitle = 'Refund Policy';
+const pageDescription = 'How Through Vacations calculates, processes, and credits eligible holiday booking refunds within 7 to 14 business days.';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: pageTitle,
+  description: pageDescription,
+  path: '/refund-policy',
+});
 
 const points = [
   { t: "Refund eligibility", d: "Refunds are calculated strictly according to the confirmed quotation's cancellation terms and the net recoverable amount received back from hotels, airlines, transport operators, and local suppliers." },
@@ -18,8 +22,19 @@ const points = [
 ];
 
 export default function RefundPolicyPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: '/refund-policy', name: pageTitle, description: pageDescription }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: 'Refund Policy', path: '/refund-policy' },
+      ]),
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro art={<ArtSignpost />} eyebrow="Policy" title="Refund *policy*">
         Transparent refund eligibility, deductions, timelines, and payment methods.
       </PageIntro>

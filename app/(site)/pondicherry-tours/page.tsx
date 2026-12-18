@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Compass, Globe2, MapPin, MessageCircle, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { getPackage, getPackages } from "@/lib/data/packages";
 import { COMPANY, siteDefaults, siteUrl, whatsappLink } from "@/lib/site";
+import { buildPageMetadata, safeJsonLd } from "@/lib/seo";
 import { PageIntro } from "@/components/layout/page-intro";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { LinkButton, ExternalButton } from "@/components/brand/link-button";
@@ -10,13 +11,16 @@ import { PackageCard } from "@/components/packages/package-card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Offices } from "@/components/contact/offices";
 
-const pageTitle = "Book Tours in Pondicherry (Puducherry) — Local, Domestic & International Packages";
+const pageTitle = "Book Tours in Pondicherry — Local & India";
 const pageDescription =
-  "Book Pondicherry (Puducherry) sightseeing tours, weekend getaways, domestic India holidays, international packages, and stranger trips online with Through Vacations — Pondicherry's trusted travel agency.";
+  "Book Pondicherry sightseeing tours, weekend getaways, domestic India holidays, international packages & stranger trips with Through Vacations, Puducherry.";
 
-export const metadata: Metadata = {
-  title: { absolute: `${pageTitle} | ${COMPANY.brand}` },
+export const metadata: Metadata = buildPageMetadata({
+  title: pageTitle,
   description: pageDescription,
+  path: "/pondicherry-tours",
+  image: "/media/pondicherry.webp",
+  imageAlt: "Book tours in Pondicherry with Through Vacations",
   keywords: [
     "website to book tours in Pondicherry",
     "book tours in Pondicherry",
@@ -29,25 +33,7 @@ export const metadata: Metadata = {
     "international tour packages from Pondicherry",
     "Through Vacations Pondicherry",
   ],
-  alternates: { canonical: `${siteUrl}/pondicherry-tours` },
-  openGraph: {
-    type: "website",
-    url: `${siteUrl}/pondicherry-tours`,
-    siteName: COMPANY.brand,
-    locale: "en_IN",
-    title: `${pageTitle} | ${COMPANY.brand}`,
-    description: pageDescription,
-    images: [{ url: "/media/pondicherry.webp", width: 2400, height: 1348, alt: "Book tours in Pondicherry with Through Vacations" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    site: "@ThroughVacation",
-    creator: "@ThroughVacation",
-    title: `${pageTitle} | ${COMPANY.brand}`,
-    description: pageDescription,
-    images: ["/media/pondicherry.webp"],
-  },
-};
+});
 
 const pondicherryFaqs = [
   {
@@ -147,7 +133,7 @@ export default async function PondicherryToursPage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 
       <PageIntro
         eyebrow="Pondicherry (Puducherry) · Official Tour Booking Desk"

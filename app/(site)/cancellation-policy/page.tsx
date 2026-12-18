@@ -1,13 +1,17 @@
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtSignpost } from "@/components/illustrations";
-import { COMPANY, siteUrl } from "@/lib/site";
+import { COMPANY } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Cancellation Policy",
-  description: "Through Vacations booking cancellation terms, supplier conditions, and applicable timelines.",
-  alternates: { canonical: `${siteUrl}/cancellation-policy` },
-};
+const pageTitle = 'Cancellation Policy';
+const pageDescription = 'Through Vacations tour booking cancellation timelines, supplier conditions, and applicable cancellation charge slabs.';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: pageTitle,
+  description: pageDescription,
+  path: '/cancellation-policy',
+});
 
 const slabs = [
   { period: "30 days or more before departure", charge: "30% of package cost (or actual non-refundable supplier charges, whichever is higher)" },
@@ -18,8 +22,19 @@ const slabs = [
 ];
 
 export default function CancellationPolicyPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: '/cancellation-policy', name: pageTitle, description: pageDescription }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: 'Cancellation Policy', path: '/cancellation-policy' },
+      ]),
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro art={<ArtSignpost />} eyebrow="Policy" title="Cancellation *policy*">
         Clear cancellation guidelines communicated in writing with every confirmed Through Vacations quotation.
       </PageIntro>

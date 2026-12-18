@@ -4,6 +4,7 @@ import Script from "next/script";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { COMPANY, siteUrl } from "@/lib/site";
+import { DEFAULT_OG_IMAGE, TWITTER_HANDLE } from "@/lib/seo";
 import { paletteScript } from "@/components/layout/appearance";
 import "./globals.css";
 
@@ -15,9 +16,9 @@ const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], 
 const logo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], style: ["italic"], display: "swap", preload: false });
 const condensed = Barlow_Condensed({ variable: "--font-barlow-condensed", subsets: ["latin"], weight: ["700", "800"], display: "swap", preload: false });
 
-const defaultTitle = `${COMPANY.brand} | Book Tours in Pondicherry — Holidays, Stranger Trips & Flights`;
+const defaultTitle = `${COMPANY.brand} — Pondicherry, India & Overseas Tours`;
 const defaultDescription =
-  "Official website of Through Vacations (Through Vacation) in Pondicherry (Puducherry). Book Pondicherry tours, domestic & international holiday packages, stranger trips, flights & South India B2B DMC.";
+  "Book Pondicherry tours, domestic India & international holiday packages, stranger trips, flights & South India B2B DMC with Through Vacations, Puducherry.";
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 
 export const metadata: Metadata = {
@@ -72,15 +73,15 @@ export const metadata: Metadata = {
     locale: "en_IN",
     title: defaultTitle,
     description: defaultDescription,
-    images: [{ url: "/media/maldives.webp", width: 2400, height: 1348, alt: "Through Vacations (Through Vacation) — Travel Made Seamless" }],
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
-    site: "@ThroughVacation",
-    creator: "@ThroughVacation",
+    site: TWITTER_HANDLE,
+    creator: TWITTER_HANDLE,
     title: defaultTitle,
     description: defaultDescription,
-    images: ["/media/maldives.webp"],
+    images: [DEFAULT_OG_IMAGE.url],
   },
 };
 export const viewport: Viewport = { themeColor: "#1e4be6" };

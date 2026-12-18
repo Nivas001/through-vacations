@@ -1,13 +1,17 @@
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/layout/legal-page";
-import { siteDefaults, siteUrl } from "@/lib/site";
+import { siteDefaults } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Terms & conditions",
-  description: "How quotes, bookings, payments, changes and cancellations work with Through Vacations.",
-  alternates: { canonical: `${siteUrl}/terms` },
-};
+const pageTitle = 'Terms & Conditions';
+const pageDescription = 'How quotes, bookings, 50% advance payments, itinerary changes, and cancellations work when booking holidays with Through Vacations Destinations LLP.';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: pageTitle,
+  description: pageDescription,
+  path: '/terms',
+});
 
 // Specific charges and deadlines depend on the hotels, airlines and operators in each trip,
 // so they are stated in the customer's written quote rather than promised here.
@@ -26,7 +30,7 @@ const sections: LegalSection[] = [
   </> },
   { id: "booking", title: "Requests and confirmation", body: <>
     <p>A booking request or quote request on this website is not a confirmed booking and <strong>no payment is taken online</strong>. Your booking is confirmed once we have checked availability, you have accepted the quote and we have received the advance payment set out in it. We then send a confirmation with your booking reference.</p>
-    <p>You can check the status of a request any time on <Link href="/my-trip" className="text-brand underline">Manage my trip</Link> with your reference and phone number.</p>
+    <p>You can check the status of a request any time on <Link href="/profile" className="text-brand underline">Manage my trip</Link> with your reference and phone number.</p>
   </> },
   { id: "payments", title: "Payments", body: <>
     <ul>
@@ -73,5 +77,20 @@ const sections: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage eyebrow="Terms" title="Terms & *conditions*" intro="Plain-language terms for booking a holiday with us. Your written quote always has the specifics for your trip." updated="3 November 2026" sections={sections} />;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/terms", name: pageTitle, description: pageDescription }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Terms & Conditions", path: "/terms" },
+      ]),
+    ],
+  };
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+      <LegalPage eyebrow="Terms" title="Terms & *conditions*" intro="Plain-language terms for booking a holiday with us. Your written quote always has the specifics for your trip." updated="3 November 2026" sections={sections} />
+    </>
+  );
 }

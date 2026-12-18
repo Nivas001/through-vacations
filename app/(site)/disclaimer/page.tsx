@@ -1,13 +1,17 @@
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtQuestions } from "@/components/illustrations";
-import { COMPANY, siteUrl } from "@/lib/site";
+import { COMPANY } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Disclaimer",
-  description: "Important service disclaimers covering pricing, airlines, hotels, passport assistance, visas, weather, and third-party suppliers.",
-  alternates: { canonical: `${siteUrl}/disclaimer` },
-};
+const pageTitle = 'Website Disclaimer';
+const pageDescription = 'Important service disclaimers covering indicative pricing, third-party airlines & hotels, passport/visa guidance, and weather conditions.';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: pageTitle,
+  description: pageDescription,
+  path: '/disclaimer',
+});
 
 const items = [
   { t: "Indicative Pricing & Availability", d: "Prices, itineraries, and sample packages published on this website are indicative only and are not guaranteed live offers. Final pricing, inclusions, exclusions, and availability are confirmed only through a written quotation issued by Through Vacations." },
@@ -18,8 +22,19 @@ const items = [
 ];
 
 export default function DisclaimerPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: '/disclaimer', name: pageTitle, description: pageDescription }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: 'Disclaimer', path: '/disclaimer' },
+      ]),
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro art={<ArtQuestions />} eyebrow="Legal" title="Website *disclaimer*">
         Clear boundaries around quotations, third-party suppliers, passport/visa guidance, and travel conditions.
       </PageIntro>

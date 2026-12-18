@@ -6,29 +6,43 @@ import { PageIntro } from "@/components/layout/page-intro";
 import { ArtTag } from "@/components/illustrations";
 import { SectionHeading } from "@/components/brand/section-heading";
 import { OffersGrid, SeasonalPicks } from "@/components/offers/offers";
-import { COMPANY, siteUrl, whatsappLink } from "@/lib/site";
+import { whatsappLink } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Holiday Offers & Seasonal Deals",
-  description: "Current holiday offers from Through Vacations, plus the best places to go in the coming months.",
-  alternates: { canonical: `${siteUrl}/offers` },
-  openGraph: {
-    title: `Holiday Offers & Seasonal Deals | ${COMPANY.brand}`,
-    description: "Seasonal travel deals and curated getaway picks from Through Vacations.",
-    url: `${siteUrl}/offers`,
-  },
-};
+const offersTitle = "Holiday Offers & Seasonal Travel Deals";
+const offersDescription =
+  "Explore current holiday offers, seasonal destination picks, and curated getaway deals across India and abroad from Through Vacations, Puducherry.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: offersTitle,
+  description: offersDescription,
+  path: "/offers",
+  image: "/media/andaman-2.webp",
+  imageAlt: "Seasonal Holiday Offers and Deals by Through Vacations",
+});
 
 const collections = [
   { label: "Honeymoon", sub: "Quiet, romantic, yours", href: "/packages?style=Honeymoon", img: "/media/maldives-2.webp", icon: Heart },
   { label: "Family", sub: "Easy days for all ages", href: "/packages?style=Family", img: "/media/malaysia-2.webp", icon: Users },
   { label: "Short breaks", sub: "Three nights or fewer", href: "/packages?maxNights=3", img: "/media/pondicherry-3.webp", icon: BadgeCheck },
-  { label: "Groups", sub: "Corporate and student trips", href: "/groups", img: "/media/goa-2.webp", icon: Users },
+  { label: "Groups", sub: "Corporate and student trips", href: "/services#groups", img: "/media/goa-2.webp", icon: Users },
 ];
 
 export default function OffersPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/offers", name: offersTitle, description: offersDescription, type: "CollectionPage" }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Offers & Deals", path: "/offers" },
+      ]),
+    ],
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro art={<ArtTag />} eyebrow="Offers" title="Good trips, *better* timing">
         Current promotions and the places at their best right now. Every price is reconfirmed for your dates in your personal quote.
       </PageIntro>

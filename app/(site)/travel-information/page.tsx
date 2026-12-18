@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import { PageIntro } from "@/components/layout/page-intro";
 import { ArtPassport } from "@/components/illustrations";
 
-import { siteUrl } from "@/lib/site";
+import { buildPageMetadata, breadcrumbListJsonLd, safeJsonLd, webPageJsonLd } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Travel Information",
-  description: "Essential travel information from Through Vacations — passports, visas, pricing, weather advisories, payments, and cancellation guidance.",
-  alternates: { canonical: `${siteUrl}/travel-information` },
-};
+const tiTitle = "Essential Travel Information & Advisories";
+const tiDescription =
+  "Essential travel information from Through Vacations — passports, visas, indicative pricing, weather advisories, booking payments & cancellation guidance.";
+
+export const metadata: Metadata = buildPageMetadata({
+  title: tiTitle,
+  description: tiDescription,
+  path: "/travel-information",
+});
 
 const items = [
   ["Passports and visas", "Entry rules vary by destination and nationality. We offer visa assistance and passport services, and confirm what applies to you in your quote."],
@@ -19,8 +23,19 @@ const items = [
 ];
 
 export default function TravelInfoPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      webPageJsonLd({ path: "/travel-information", name: tiTitle, description: tiDescription }),
+      breadcrumbListJsonLd([
+        { name: "Home", path: "" },
+        { name: "Travel Information", path: "/travel-information" },
+      ]),
+    ],
+  };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <PageIntro art={<ArtPassport />} eyebrow="Good to know" title="Travel *information*" />
       <div className="mx-auto max-w-3xl space-y-8 px-4 sm:px-6">
         {items.map(([t, b]) => (
