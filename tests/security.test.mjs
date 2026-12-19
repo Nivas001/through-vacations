@@ -230,4 +230,9 @@ test("CSP allows the app's inline scripts and map sources and limits script and 
   assert.ok(directives.get("img-src").includes("https:"));
   assert.ok(directives.get("frame-src").includes(new URL(mapEmbed("Puducherry")).origin));
   assert.deepEqual(directives.get("frame-ancestors"), ["'self'"]);
+  if (process.env.NODE_ENV !== "development") {
+    const hsts = rules.find(({ source }) => source === "/(.*)").headers
+      .find(({ key }) => key === "Strict-Transport-Security");
+    assert.equal(hsts?.value, "max-age=31536000; includeSubDomains");
+  }
 });
