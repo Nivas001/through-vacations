@@ -3,20 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  ArrowUpRight,
-  BadgeCheck,
-  Calendar,
-  Check,
-  CheckCircle2,
-  Clock,
-  Copy,
-  Loader2,
-  MapPin,
-  MessageCircle,
-  MessageSquare,
-  Search,
-  Sparkles,
-  XCircle,
+  ArrowUpRight, BadgeCheck, Calendar, Check, CheckCircle2, Clock, Copy, Loader2, MapPin, MessageCircle,
+  MessageSquare, Search, XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { whatsappLink } from "@/lib/site";
@@ -139,7 +127,7 @@ function ApplicationMilestoneCard({ app }: { app: UserCreatorSummary | CreatorTr
               )}
             >
               {isSelected ? (
-                <Sparkles className="size-3" />
+                <CheckCircle2 className="size-3" />
               ) : isTerminalAlt ? (
                 <XCircle className="size-3" />
               ) : (

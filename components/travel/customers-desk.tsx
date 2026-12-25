@@ -3,8 +3,8 @@ import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
 import { useMemo, useState } from "react";
 import {
-  ArrowUpDown, Award, ChevronLeft, ChevronRight, Copy, Download, MessageCircle,
-  MoreHorizontal, RefreshCw, Search, ShieldCheck, Sparkles, User, X,
+  ArrowUpDown, Award, ChevronLeft, ChevronRight, Copy, Download, MessageCircle, MoreHorizontal, RefreshCw, Search,
+  ShieldCheck, User, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/profile/avatar-picker";
@@ -386,7 +386,7 @@ export function CustomersDesk() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
                           <DropdownMenuItem onClick={() => setSelected(c)}>
-                            <Sparkles className="size-4" /> Manage Badges
+                            <Award className="size-4" /> Manage Badges
                           </DropdownMenuItem>
                           {waHref && (
                             <DropdownMenuItem onClick={() => window.open(waHref, "_blank", "noopener,noreferrer")}>
@@ -474,7 +474,7 @@ export function CustomersDesk() {
                     >
                       <div className="min-w-0">
                         <p className="flex items-center gap-1.5 text-sm font-bold">
-                          <Sparkles className={cn("size-3.5", unlocked ? "text-amber-500" : "text-muted-foreground")} />
+                          <Award className={cn("size-3.5", unlocked ? "text-amber-500" : "text-muted-foreground")} />
                           {ach.title}
                         </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">{ach.unlock}</p>

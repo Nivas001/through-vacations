@@ -68,7 +68,7 @@ export default async function DestinationsPage() {
         <CurvedRibbon
           items={ribbonItems}
           variant="sunlit"
-          eyebrow="Panoramic Horizon · 3D Ribbon"
+          eyebrow="All destinations"
           title="Swipe through"
           accentWord="destinations"
           subtitle="A sunlit panoramic ribbon of every published Through Vacations destination — filter by region or drag to explore."

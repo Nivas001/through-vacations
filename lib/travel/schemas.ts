@@ -70,12 +70,12 @@ export const quoteInput = quoteSchema.extend({
 });
 
 const itineraryDayInput = z.object({
-  title: text.min(1).max(180),
-  description: text.max(1500),
-  stops: z.array(text.max(100)).max(12).optional(),
-  tip: text.max(400).optional(),
+  title: text.min(1).max(200),
+  description: text.max(4000),
+  stops: z.array(text.max(200)).max(30).optional(),
+  tip: text.max(4000).optional(),
   pace: z.enum(["Easy", "Active", "Adventure", "Travel day", "Free"]).optional(),
-  overnight: text.max(120).optional(),
+  overnight: text.max(200).optional(),
 });
 
 export const departureInput = z.object({
@@ -97,8 +97,9 @@ export const departureInput = z.object({
   meetingPoint: text.max(240).optional(),
   holdHours: z.number().int().min(1).max(168).optional(),
   customItinerary: z.array(itineraryDayInput).max(30).optional(),
-  inclusions: z.array(text.min(1).max(240)).max(25).optional(),
-  exclusions: z.array(text.min(1).max(240)).max(25).optional(),
+  // Same room as a package: a trip's own plan starts as a copy of it.
+  inclusions: z.array(text.min(1).max(1000)).max(60).optional(),
+  exclusions: z.array(text.min(1).max(1000)).max(60).optional(),
 }).refine((row) => row.seatsBooked <= row.seatsTotal && (!row.endDate || row.endDate >= row.startDate));
 
 export const tripDetailsSchema = z.object({

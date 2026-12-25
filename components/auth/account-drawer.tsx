@@ -491,7 +491,7 @@ export function AccountDrawer({
           <div className="flex items-center justify-between border-t bg-card/70 px-6 py-3.5 text-xs text-muted-foreground">
             <span>Through Vacations</span>
             <Link href="/upcoming" onClick={() => onOpenChange(false)} className="font-bold text-brand hover:underline">
-              Explore upcoming trips →
+              Explore upcoming trips
             </Link>
           </div>
         )}

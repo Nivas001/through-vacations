@@ -3,20 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
-  ArrowLeft,
-  BadgeCheck,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  Mail,
-  MapPin,
-  MessageSquare,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Ticket,
-  XCircle,
+  ArrowLeft, BadgeCheck, Calendar, CheckCircle2, Clock, Loader2, Mail, MapPin, MessageSquare, Search, ShieldCheck,
+  Ticket, XCircle,
 } from "lucide-react";
 import {
   CREATOR_STATUS_DESCRIPTIONS,
@@ -208,7 +196,7 @@ export function CreatorTrackerClient({ initialToken = "" }: { initialToken?: str
                   )}
                 >
                   {isPartnered ? (
-                    <Sparkles className="size-3.5" />
+                    <CheckCircle2 className="size-3.5" />
                   ) : isTerminalAlt ? (
                     <XCircle className="size-3.5" />
                   ) : (

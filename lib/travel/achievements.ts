@@ -1,5 +1,6 @@
 import type { TravelPackage } from "@/lib/types";
 import { packages as defaultPackages } from "@/lib/mock/packages";
+import { mergeWithStaticPackages } from "../data/packages";
 import { getStoredPackages, grantAchievement, type TravelDb } from "./db";
 import { indiaDate } from "./types";
 
@@ -55,7 +56,7 @@ export async function evaluateAchievementsForUser(db: TravelDb, userId: string):
         .all<BookingDbRow>(),
       getStoredPackages(db),
     ]);
-    const pkgList: TravelPackage[] = storedPkgs ?? defaultPackages;
+    const pkgList: TravelPackage[] = storedPkgs ? mergeWithStaticPackages(storedPkgs) : defaultPackages;
     const pkgMap = new Map(pkgList.map((p) => [p.slug, p]));
 
     const confirmed = results.filter((r) => ["confirmed", "paid", "completed"].includes(r.status));

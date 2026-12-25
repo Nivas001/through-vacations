@@ -3,8 +3,8 @@ import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowDown, ArrowUpRight, ChevronRight, Clock, Compass, Heart, Images, MapPin, Maximize2, Moon, Sparkles,
-  Star, Sun, Sunrise, Sunset, Users, X,
+  ArrowDown, ArrowUpRight, Check, ChevronRight, Clock, Compass, Heart, Images, Info, MapPin, Maximize2, Moon, Star,
+  Sun, Sunrise, Sunset, Users, X,
 } from "lucide-react";
 import { PhotoLightbox, dedupePhotoUrls } from "@/components/ui/photo-lightbox";
 import { SwipeRail } from "@/components/ui/swipe-rail";
@@ -365,6 +365,12 @@ export function PackageView({
                 <p className="max-w-[64ch] text-sm leading-[1.7] text-muted-foreground sm:text-base">{pkg.summary}</p>
               )}
 
+              {pkg.highlights.length > 0 && (
+                <ul className="grid gap-x-6 gap-y-2 text-sm leading-relaxed sm:grid-cols-2 sm:text-base" aria-label="Highlights">
+                  {pkg.highlights.map((x) => <li key={x} className="flex gap-2.5"><Check aria-hidden="true" className="mt-1 size-4 shrink-0 text-brand" />{x}</li>)}
+                </ul>
+              )}
+
               {pkg.itinerary.length > 0 && (
                 <section>
                   <SectionHeading eyebrow="Itinerary" title="How the days *unfold*" />
@@ -383,6 +389,20 @@ export function PackageView({
                     </ul>
                   </details>
                 )}
+                {!!pkg.optionalSightseeing?.length && (
+                  <details className="mt-3 rounded-2xl border bg-card px-4 py-3 text-sm text-muted-foreground">
+                    <summary className="cursor-pointer font-semibold text-foreground">Optional sightseeing ({pkg.optionalSightseeing.length})</summary>
+                    <ul className="mt-3 space-y-2 leading-relaxed">
+                      {pkg.optionalSightseeing.map((x) => <li key={x.title}><span className="font-semibold text-foreground">{x.title}</span>{x.note && `: ${x.note}`}</li>)}
+                    </ul>
+                  </details>
+                )}
+                {!!pkg.priceNotes?.length && (
+                  <details className="mt-3 rounded-2xl border bg-card px-4 py-3 text-sm text-muted-foreground">
+                    <summary className="cursor-pointer font-semibold text-foreground">Price notes ({pkg.priceNotes.length})</summary>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed">{pkg.priceNotes.map((x) => <li key={x}>{x}</li>)}</ul>
+                  </details>
+                )}
               </section>
             </>
           )}
@@ -391,7 +411,7 @@ export function PackageView({
           {pkg.extraDetailsBody?.trim() && (
             <section className="rounded-2xl border border-amber-500/35 bg-amber-500/[0.08] p-4 sm:p-6">
               <p className="inline-flex items-center gap-1.5 font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-amber-800 uppercase dark:text-amber-300">
-                <Sparkles className="size-3.5" /> {pkg.extraDetailsTitle?.trim() || "Good to know"}
+                <Info className="size-3.5" /> {pkg.extraDetailsTitle?.trim() || "Good to know"}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-[1.7] text-foreground/90">
                 {pkg.extraDetailsBody.trim()}

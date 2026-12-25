@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Lock, Sparkles } from "lucide-react";
+import { Lock } from "lucide-react";
 import { toast } from "sonner";
 import { ACHIEVEMENT_CATALOG } from "@/lib/travel/achievements";
 import type { UserAchievement } from "@/lib/travel/types";
@@ -49,7 +49,7 @@ export function AchievementsPanel({ earned }: { earned: UserAchievement[] }) {
       <div className="flex flex-wrap items-end justify-between gap-4 rounded-[1.5rem] border bg-card p-5 sm:p-6">
         <div>
           <p className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold tracking-[0.18em] text-brand uppercase">
-            <Sparkles className="size-3.5" /> Collectible Holographic Cards
+            Collectible Holographic Cards
           </p>
           <h3 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">
             {currentEarned.length} of {ACHIEVEMENT_CATALOG.length} unlocked

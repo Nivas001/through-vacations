@@ -56,7 +56,7 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
             "absolute top-2.5 right-2.5 rounded-full px-2 py-0.5 text-[0.58rem] font-extrabold tracking-wider uppercase shadow-sm sm:top-3 sm:right-3 sm:px-2.5 sm:py-1 sm:text-[0.62rem]",
             hot ? "bg-sun text-sun-foreground" : "bg-black/65 text-sun backdrop-blur-sm",
           )}>
-            {hot ? `★ ${d.seatsLeft}/${d.seatsTotal} Left` : d.pkg.region === "India" ? "Domestic" : "International"}
+            {hot ? `${d.seatsLeft} of ${d.seatsTotal} left` : d.pkg.region === "India" ? "Domestic" : "International"}
           </span>
           <span className="absolute inset-x-3 bottom-2.5 text-white sm:inset-x-4 sm:bottom-3">
             <span className="block text-[0.65rem] font-semibold text-white/85 sm:text-[0.72rem]">{d.pkg.durationLabel} · Stranger Trip</span>

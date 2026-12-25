@@ -518,7 +518,7 @@ export function CorbelRevenueChart({
           </h2>
           <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
             {metric === "collected"
-              ? "Verified INR payments recorded in Cloudflare D1."
+              ? "Payments recorded in rupees."
               : "Website bookings & custom quote requests over time."}
           </p>
         </div>

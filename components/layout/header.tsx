@@ -168,7 +168,7 @@ export function Header() {
                   onClick={() => setDrawerOpen(true)}
                   aria-label="Open account drawer"
                   aria-expanded={drawerOpen}
-                  className="nav-stub hidden w-[196px] shrink-0 items-center gap-2.5 border-l border-foreground/85 px-4 text-left text-sun-foreground transition hover:brightness-105 lg:flex dark:border-white/25"
+                  className="nav-stub hidden w-[72px] shrink-0 items-center justify-center gap-2.5 border-l border-foreground/85 px-2 text-left xl:w-[196px] xl:justify-start xl:px-4 text-sun-foreground transition hover:brightness-105 lg:flex dark:border-white/25"
                 >
                   <UserAvatar
                     src={user?.image}
@@ -176,7 +176,7 @@ export function Header() {
                     className="size-9 rounded-full border border-sun-foreground/20 bg-sun-foreground text-sun"
                     textClassName="text-sm"
                   />
-                  <span className="min-w-0 flex-1">
+                  <span className="hidden min-w-0 flex-1 xl:block">
                     <span className="block font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">ACCOUNT</span>
                     <span className="flex items-center gap-1 font-display text-lg leading-tight font-extrabold">
                       <span className="truncate">{firstName}</span>
@@ -187,11 +187,11 @@ export function Header() {
               ) : (
                 <Link
                   href={loginHref}
-                  className="nav-stub hidden w-[196px] shrink-0 flex-col justify-center border-l border-foreground/85 px-5 text-sun-foreground transition hover:brightness-105 lg:flex dark:border-white/25"
+                  className="nav-stub hidden w-[72px] shrink-0 flex-col items-center justify-center border-l border-foreground/85 px-2 xl:w-[196px] xl:items-start xl:px-5 text-sun-foreground transition hover:brightness-105 lg:flex dark:border-white/25"
                 >
-                  <span className="font-mono text-[0.6rem] font-extrabold tracking-[0.2em]">NEXT TRIP</span>
-                  <span className="flex items-center gap-1.5 font-display text-xl leading-tight font-extrabold">
-                    Login <ArrowUpRight className="size-5 shrink-0" />
+                  <span className="hidden font-mono text-[0.6rem] font-extrabold tracking-[0.2em] xl:block">NEXT TRIP</span>
+                  <span className="flex items-center gap-1.5 font-display text-base leading-tight font-extrabold xl:text-xl">
+                    Login <ArrowUpRight className="hidden size-5 shrink-0 xl:block" />
                   </span>
                 </Link>
               )}

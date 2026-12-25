@@ -4,27 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowLeft,
-  ArrowRight,
-  AtSign,
-  Calendar,
-  Camera,
-  Check,
-  CheckCircle2,
-  Copy,
-  Globe,
-  Link2,
-  Loader2,
-  Mail,
-  MapPin,
-  PlayCircle,
-  Plus,
-  Radio,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  User,
-  Users,
+  ArrowLeft, ArrowRight, AtSign, Calendar, Camera, Check, CheckCircle2, Copy, Globe, Link2, Loader2, Mail, MapPin,
+  PlayCircle, Plus, Radio, ShieldCheck, Trash2, User, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
@@ -432,7 +413,7 @@ export function CreatorApplicationForm({
             </h3>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-800">
-            <Sparkles className="size-3.5 text-amber-500" /> Instant Token Issued
+            Instant Token Issued
           </span>
         </div>
 
@@ -460,7 +441,7 @@ export function CreatorApplicationForm({
                 )}
               >
                 <span className="truncate text-[11px] font-bold">
-                  {done ? "✓" : `0${s.id}`} · {s.title}
+                  {done ? <Check aria-label="Done" className="mr-1 inline size-3" /> : `${s.id}. `}{s.title}
                 </span>
               </button>
             );

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
@@ -155,12 +156,12 @@ export function TravelAlbumRail({ albums }: { albums: TravelAlbum[] }) {
               <span className="travel-albums__record" aria-hidden="true">
                 <span className="travel-albums__record-face">
                   <span className="travel-albums__record-label">
-                    <Image src={album.image} alt="" fill sizes="70px" />
+                    <Image src={album.image} unoptimized={isRemoteImage(album.image)} alt="" fill sizes="70px" />
                   </span>
                 </span>
               </span>
               <span className="travel-albums__sleeve">
-                <Image src={album.image} alt="" fill sizes="(max-width: 640px) 220px, 300px" className="travel-albums__photo" />
+                <Image src={album.image} unoptimized={isRemoteImage(album.image)} alt="" fill sizes="(max-width: 640px) 220px, 300px" className="travel-albums__photo" />
                 <span className="travel-albums__grain" aria-hidden="true" />
                 <span className="travel-albums__brand">through vacations</span>
                 <span className="travel-albums__title">{album.destination}</span>

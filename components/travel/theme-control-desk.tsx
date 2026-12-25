@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, Eye, EyeOff, Palette, Save, Snowflake, Sparkles, TreePine } from "lucide-react";
+import { ArrowUpRight, Eye, EyeOff, Palette, Save, Snowflake, TreePine } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,7 +69,7 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
       } catch {
         // ignore
       }
-      toast.success("Public website theme settings saved to Cloudflare D1");
+      toast.success("Theme saved");
       refresh();
     } catch {
       toast.error("Failed to save theme settings.");
@@ -217,7 +217,6 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
             <div className="flex items-start justify-between gap-4 rounded-2xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-sm font-bold">
-                  <Sparkles className="size-4 text-amber-500" />
                   <span>Allow Admin Preview (Visible to Admins)</span>
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--cb-ink-2)]">
@@ -252,7 +251,7 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button type="submit" disabled={saving} className="rounded-full px-5">
                 <Save className="size-4" />
-                {saving ? "Saving…" : "Save Theme Settings to D1"}
+                {saving ? "Saving…" : "Save theme"}
               </Button>
             </div>
           </form>
@@ -272,7 +271,7 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
               {(
                 [
                   { id: "auto", label: "Site Default" },
-                  { id: "christmas", label: "Christmas ❄" },
+                  { id: "christmas", label: "Christmas" },
                   { id: "royal", label: "Default" },
                 ] as const
               ).map((opt) => (
@@ -305,12 +304,12 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
             <h4 className="font-display text-lg font-extrabold tracking-tight">
               Snow, Stars, Trees &amp; Antigravity Footer
             </h4>
-            <ul className="mt-3 space-y-1.5 text-xs text-sky-100/80">
-              <li>• Evergreen &amp; starlight-gold palette (Light &amp; Dark)</li>
-              <li>• Subtle top fairy lights &amp; drifting snowfall across pages</li>
-              <li>• Christmas trees, stars &amp; lights inside illustrations</li>
-              <li>• Interactive antigravity pouring snow in the footer</li>
-              <li>• Compact Winter &apos;26 holiday &amp; trending acknowledgment</li>
+            <ul className="mt-3 list-disc space-y-1.5 pl-4 text-xs text-sky-100/80">
+              <li>Evergreen &amp; starlight-gold palette (Light &amp; Dark)</li>
+              <li>Subtle top fairy lights &amp; drifting snowfall across pages</li>
+              <li>Christmas trees, stars &amp; lights inside illustrations</li>
+              <li>Interactive antigravity pouring snow in the footer</li>
+              <li>Compact Winter &apos;26 holiday &amp; trending acknowledgment</li>
             </ul>
 
             <div className="mt-4 flex items-center gap-2 pt-3 border-t border-white/10">

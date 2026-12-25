@@ -26,9 +26,7 @@ export function DestinationRing({ items }: { items: RingItem[] }) {
       {/* Mobile: clean horizontal swipe rail instead of a 300vh 3D cylinder */}
       <section className="mt-16 md:hidden" aria-label="Places we plan">
         <div className="text-center">
-          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-[0.65rem] font-bold tracking-[0.18em] text-secondary-foreground uppercase">
-            <span className="size-2 rounded-full bg-sun ring-2 ring-sun/40" />Places we plan
-          </p>
+          <p className="mb-2 text-sm font-semibold text-brand sm:text-base">Places we plan</p>
           <h2 className="text-3xl leading-[1] font-extrabold">One turn of the <span className="accent-word text-brand">wheel</span></h2>
         </div>
         <SwipeRail label="Places we plan" className="mt-6" hint="Swipe places">
@@ -53,7 +51,7 @@ export function DestinationRing({ items }: { items: RingItem[] }) {
       <section ref={ref} className={(reduce ? "relative mt-28" : "relative mt-28 h-[300vh]") + " hidden md:block [--ring-r:285px] [--ring-w:140px] sm:[--ring-r:385px] sm:[--ring-w:190px]"} aria-label="Places we plan">
         <div className={reduce ? "" : "sticky top-0 flex h-dvh flex-col justify-center overflow-hidden"}>
           <div className="mx-auto w-full max-w-7xl px-4 text-center sm:px-6">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-secondary px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-secondary-foreground uppercase"><span className="size-2 rounded-full bg-sun ring-2 ring-sun/40" />Places we plan</p>
+            <p className="mb-2 text-sm font-semibold text-brand sm:text-base">Places we plan</p>
             <h2 className="text-4xl leading-[1] font-extrabold sm:text-6xl">One turn of the <span className="accent-word text-brand">wheel</span></h2>
           </div>
 

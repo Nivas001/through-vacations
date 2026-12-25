@@ -13,11 +13,13 @@ import { departureStatuses, saveDepartures, useDb, useHydrated } from "@/lib/dat
 import { addDays, useAllPackages } from "@/lib/data/live";
 import { formatINR } from "@/lib/site";
 import type { Departure, DepartureStatus, TravelPackage, TravellerType } from "@/lib/types";
+import { packageTripPlan } from "@/lib/travel/trip-plan";
 import { DEFAULT_STRANGER_TRIP_RULES } from "@/lib/travel/types";
 import { cn } from "@/lib/utils";
 import { DeleteButton } from "./bookings-table";
 import { Empty, PageHeader, StatusTabs, when } from "./ui";
-import { F, nativeSelect, toNumber } from "./form";
+import { StandardDays } from "@/components/travel/package-editor";
+import { clean, F, Lines, nativeSelect, toNumber } from "./form";
 
 const statusLabel: Record<DepartureStatus, string> = { open: "Open", filling: "Filling fast", full: "Full", closed: "Closed" };
 export const departureTone: Record<DepartureStatus, string> = {
@@ -150,6 +152,7 @@ export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false
     cancellationNote: d.cancellationNote ?? "",
     rules: d.rules?.length ? d.rules : [],
   });
+  const [ownPlan, setOwnPlan] = useState(Boolean(d.customItinerary?.length || d.inclusions?.length || d.exclusions?.length));
   const [rulesText, setRulesText] = useState((d.rules ?? []).join("\n"));
   const set = <K extends keyof Departure>(k: K, val: Departure[K]) => setV((x) => ({ ...x, [k]: val }));
   const p = pkgs.find((x) => x.slug === v.packageSlug);
@@ -169,6 +172,9 @@ export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false
     onSave({
       ...v,
       rules: parsedRules,
+      customItinerary: ownPlan ? (v.customItinerary ?? []).filter((x) => x.title.trim()) : [],
+      inclusions: ownPlan ? clean(v.inclusions ?? []) : [],
+      exclusions: ownPlan ? clean(v.exclusions ?? []) : [],
       meetingPoint: (v.meetingPoint ?? "").trim(),
       cancellationNote: (v.cancellationNote ?? "").trim(),
       holdHours: Math.min(168, Math.max(1, Number(v.holdHours) || 48)),
@@ -247,6 +253,27 @@ export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false
         <F label="Cancellation & payment note" hint="optional">
           <Textarea rows={2} maxLength={600} value={v.cancellationNote ?? ""} onChange={(e) => set("cancellationNote", e.target.value)} placeholder="50% advance confirms seat; balance due 7 days before departure." />
         </F>
+
+        <div className="grid gap-4 rounded-2xl border p-4">
+          <label className="flex items-center justify-between gap-3 text-sm font-medium">
+            This trip has its own plan
+            <Switch checked={ownPlan} onCheckedChange={(on) => {
+              setOwnPlan(on);
+              // Start from the package's plan, so only the differences need typing.
+              if (on && p && !v.customItinerary?.length) {
+                const plan = packageTripPlan(p, v.startDate, v.endDate);
+                setV((x) => ({ ...x, customItinerary: structuredClone(plan.itinerary), inclusions: [...plan.inclusions], exclusions: [...plan.exclusions] }));
+              }
+            }} />
+          </label>
+          {ownPlan ? (
+            <>
+              <StandardDays days={v.customItinerary ?? []} onChange={(x) => set("customItinerary", x)} />
+              <Lines label="Included" value={v.inclusions ?? []} onChange={(x) => set("inclusions", x)} />
+              <Lines label="Not included" value={v.exclusions ?? []} onChange={(x) => set("exclusions", x)} />
+            </>
+          ) : <p className="text-xs text-muted-foreground">Uses the day plan and inclusions of the package. Switch on to change them for this date only.</p>}
+        </div>
 
         {!v.endDate && autoEnd && <p className="text-xs text-muted-foreground">Returns {when(autoEnd)}, from the package&apos;s {p?.nights} nights.</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

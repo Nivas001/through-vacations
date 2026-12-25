@@ -1,10 +1,30 @@
 import { default as openNextHandler } from "./.open-next/worker.js";
 import { processScheduledBroadcasts, type BroadcastWorkerEnv } from "./lib/travel/broadcast-engine";
 import { runExpiredHoldCheck, type HoldMonitorEnv } from "./lib/travel/hold-monitor";
+import { MEDIA_PATH, mediaResponse } from "./lib/travel/media";
 
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";
 
 type WorkerEnv = HoldMonitorEnv & BroadcastWorkerEnv;
+
+type Fetcher = { fetch(input: Request | URL | string, init?: RequestInit): Promise<Response> };
+
+/**
+ * The image optimiser reads same-site photos from the static assets only, so photos uploaded from the
+ * admin desk (stored in D1) would be "not found". Hand it those from the database instead.
+ */
+function withUploadedPhotos(url: URL, env: WorkerEnv): WorkerEnv {
+  if (url.pathname !== "/_next/image" || !url.searchParams.get("url")?.startsWith(MEDIA_PATH)) return env;
+  const { ASSETS: assets, TRAVEL_DB: db } = env as WorkerEnv & {
+    ASSETS: Fetcher;
+    TRAVEL_DB: Parameters<typeof mediaResponse>[0];
+  };
+  const fetchPhoto: Fetcher["fetch"] = (input, init) => {
+    const { pathname } = new URL(input instanceof Request ? input.url : input);
+    return pathname.startsWith(MEDIA_PATH) ? mediaResponse(db, pathname.slice(MEDIA_PATH.length)) : assets.fetch(input, init);
+  };
+  return { ...env, ASSETS: { fetch: fetchPhoto } } as WorkerEnv;
+}
 
 const worker = {
   async fetch(request: Request, env: WorkerEnv, ctx: { waitUntil(promise: Promise<unknown>): void }) {
@@ -18,7 +38,7 @@ const worker = {
     }
     const response = await (openNextHandler.fetch as (r: Request, e: WorkerEnv, c: unknown) => Promise<Response>)(
       request,
-      env,
+      withUploadedPhotos(url, env),
       ctx,
     );
     if (cdnMatch) {

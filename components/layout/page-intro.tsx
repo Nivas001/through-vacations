@@ -40,7 +40,6 @@ export function PageIntro({
       <div className={cn("grid items-end gap-4 sm:gap-7 lg:gap-10", (aside || art) && "lg:grid-cols-[1.1fr_0.9fr]")}>
         <div>
           <p className={cn(compactTitle && "max-lg:hidden", "fade-up mb-2 inline-flex items-center gap-1.5 rounded-full bg-sun px-2.5 py-0.5 font-mono text-[0.58rem] font-bold tracking-[0.15em] text-sun-foreground uppercase sm:mb-3 sm:gap-2 sm:px-3 sm:py-1 sm:text-[0.64rem] lg:mb-4 lg:px-3.5 lg:py-1.5 lg:text-[0.68rem] lg:tracking-[0.16em]")}>
-            <span className="xmas-only text-[0.75rem] leading-none" aria-hidden="true">❄</span>
             {eyebrow}
           </p>
           <h1

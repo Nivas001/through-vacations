@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
@@ -56,7 +57,7 @@ export function SkewedCarousel({ items, eyebrow, title, accentWord, subtitle, fi
           const progress = offset + drag;
           return <Link key={`${filter}-${position}`} href={item.href} draggable={false} className={cn("couples-skew__card", offset === 0 && "is-active")} aria-label={`Explore ${item.title}`} aria-hidden={Math.abs(offset) > 2} tabIndex={Math.abs(offset) > 2 ? -1 : 0} onClick={event => { if (dragged.current && event.detail !== 0) { event.preventDefault(); dragged.current = false; } }}
             style={{ "--offset": progress, "--rotation": `${progress * 60}deg`, "--scale": .85 + .15 * Math.max(0, 1 - Math.abs(progress)), zIndex: 10 - Math.abs(offset), opacity: Math.abs(progress) > 3 ? 0 : 1, pointerEvents: Math.abs(offset) > 2 ? "none" : undefined, transitionDuration: drag ? "0ms" : undefined } as CSSProperties}>
-            <Image src={item.image} alt={item.title} fill quality={90} sizes="(max-width: 639px) 210px, 280px" className="pointer-events-none object-cover" draggable={false} />
+            <Image src={item.image} unoptimized={isRemoteImage(item.image)} alt={item.title} fill quality={90} sizes="(max-width: 639px) 210px, 280px" className="pointer-events-none object-cover" draggable={false} />
             <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
             {item.badge && <span className="absolute top-3 left-3 rounded-full bg-black/50 px-2.5 py-1 text-[0.6rem] font-bold text-sun">{item.badge}</span>}
             <span className="couples-skew__caption absolute inset-x-4 bottom-4 text-left"><span className="block font-display text-lg font-extrabold">{item.title}</span><span className="mt-1 block text-xs text-white/80">{item.subtitle}</span></span>

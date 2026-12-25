@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import {
-  Activity, AlertCircle, BarChart3, ExternalLink, Flame, Globe, Monitor,
-  PhoneCall, RefreshCw, TrendingUp, Video,
+  Activity, AlertCircle, BarChart3, ExternalLink, Globe, Monitor, MousePointerClick, PhoneCall, RefreshCw,
+  TrendingUp, Video,
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
@@ -116,8 +116,8 @@ export function AnalyticsDesk() {
     { label: "Unique Visitors", value: data.summary.visitors, color: "var(--cb-c1)" },
     { label: "Package Views", value: data.summary.packageViews, color: "var(--cb-c2)" },
     { label: "Booking Starts", value: data.summary.bookingStarts, color: "var(--cb-c3)" },
-    { label: "Bookings & Quotes (D1)", value: data.d1Stats.totalRequests, color: "var(--cb-c5)" },
-    { label: "Paid Bookings (D1)", value: data.d1Stats.paidBookings, color: "var(--cb-up)" },
+    { label: "Bookings and quotes", value: data.d1Stats.totalRequests, color: "var(--cb-c5)" },
+    { label: "Paid bookings", value: data.d1Stats.paidBookings, color: "var(--cb-up)" },
   ];
   const funnelMax = Math.max(1, ...funnelSteps.map((s) => s.value));
 
@@ -177,7 +177,7 @@ export function AnalyticsDesk() {
           rel="noopener noreferrer"
           className="cb-btn cb-btn-sm"
         >
-          <Flame className="size-3.5" /> Click Heatmaps <ExternalLink className="size-3 opacity-60" />
+          <MousePointerClick className="size-3.5" /> Click Heatmaps <ExternalLink className="size-3 opacity-60" />
         </a>
         <a
           href={`${projectBase}/web`}

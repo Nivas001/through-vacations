@@ -38,8 +38,7 @@ export function SectionHeading({
     <div className={cn("max-w-3xl", align === "center" && "mx-auto text-center", className)}>
       {compactTitle && <h2 className="font-display text-[clamp(1.5rem,6vw,2.2rem)] leading-tight font-extrabold tracking-tight lg:hidden">{compactTitle}</h2>}
       {eyebrow && (
-        <p className={cn(compactTitle && "max-lg:hidden", "mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-0.5 font-mono text-[0.58rem] font-bold tracking-[0.16em] text-secondary-foreground uppercase sm:mb-3 sm:gap-2 sm:px-3 sm:py-1 sm:text-[0.64rem] lg:mb-4 lg:px-3.5 lg:py-1.5 lg:text-[0.68rem] lg:tracking-[0.18em]")}>
-          <span className="size-1.5 rounded-full bg-sun ring-2 ring-sun/40 lg:size-2" />
+        <p className={cn(compactTitle && "max-lg:hidden", "mb-1 text-sm font-semibold text-brand sm:mb-2 sm:text-base")}>
           {eyebrow}
         </p>
       )}

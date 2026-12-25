@@ -83,7 +83,7 @@ export function ItineraryExplorer({ days }: { days: ItineraryDay[] }) {
             const highlighted = only === null ? i === active : d.pace === only;
             return (
               <li
-                key={d.title}
+                key={`${d.title}-${i}`}
                 data-i={i}
                 ref={(el) => { refs.current[i] = el; }}
                 className={cn("rounded-3xl border bg-card p-5 shadow-sm motion-safe:transition-colors sm:p-7", highlighted && "border-primary/60")}

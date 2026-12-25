@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,15 +16,7 @@ import {
 } from "motion/react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import {
-  ArrowUpRight,
-  Briefcase,
-  Check,
-  ChevronDown,
-  Heart,
-  MessageCircle,
-  Plane,
-  SlidersHorizontal,
-  Sparkles,
+  ArrowUpRight, Briefcase, Check, ChevronDown, Heart, MessageCircle, Plane, SlidersHorizontal,
 } from "lucide-react";
 import { filterPackages, shownPrice } from "@/lib/data/packages";
 import { useContactLinks, useLiveDepartures, useLivePackages } from "@/lib/data/live";
@@ -464,7 +457,7 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
                           )}
                         >
                           <Image
-                            src={card.image}
+                            src={card.image} unoptimized={isRemoteImage(card.image)}
                             alt={card.alt}
                             fill
                             priority={idx >= 1}
@@ -511,7 +504,7 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
                     className="absolute inset-0"
                   >
                     <Image
-                      src={activePanorama.image}
+                      src={activePanorama.image} unoptimized={isRemoteImage(activePanorama.image)}
                       alt={activePanorama.alt}
                       fill
                       priority
@@ -544,7 +537,6 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
                 >
                   <div className="min-w-0">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-2 py-0.5 font-mono text-[8.5px] font-bold tracking-[0.1em] text-white backdrop-blur-md lg:text-[9.5px]">
-                      <span className="size-1.5 rounded-full bg-sun" />
                       <CipherReveal text={`${activePanorama.code} · ${activePanoNights}N`} />
                     </span>
                     <div className="mt-1 flex items-baseline gap-2">
@@ -738,7 +730,7 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
                     )}
                   >
                     <Image
-                      src={card.image}
+                      src={card.image} unoptimized={isRemoteImage(card.image)}
                       alt={card.alt}
                       fill
                       sizes="140px"
@@ -799,7 +791,7 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
                   className="pointer-events-none absolute inset-0"
                 >
                   <Image
-                    src={activePanorama.image}
+                    src={activePanorama.image} unoptimized={isRemoteImage(activePanorama.image)}
                     alt={activePanorama.alt}
                     fill
                     priority
@@ -832,7 +824,6 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-1 font-mono text-[9.5px] font-bold tracking-[0.1em] text-white backdrop-blur-md">
-                    <span className="size-1.5 rounded-full bg-sun" />
                     <CipherReveal text={`${activePanorama.code} · ${activePanoNights}N`} />
                   </span>
                 </div>
@@ -1046,7 +1037,6 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
                     type="submit"
                     className="group relative col-span-2 inline-flex h-11 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[13px] bg-brand px-5 font-display text-[0.92rem] font-extrabold text-white shadow-[0_12px_26px_rgba(30,75,230,0.45)] transition hover:brightness-110 active:scale-[0.98]"
                   >
-                    <Sparkles className="size-4 text-sun" />
                     <span className="tabular-nums">
                       {matchingPackages.length > 0
                         ? `Find ${matchingPackages.length} ${matchingPackages.length === 1 ? "trip" : "trips"}`
@@ -1104,7 +1094,6 @@ export function HeroTactilePass({ packages: initialPackages }: { packages: Trave
             type="submit"
             className="group relative col-span-3 inline-flex h-12 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-[15px] bg-brand px-6 font-display text-[0.95rem] font-extrabold text-white shadow-[0_12px_26px_rgba(30,75,230,0.45)] transition hover:brightness-110 active:scale-[0.98] lg:col-span-1 lg:h-[58px] lg:px-7 lg:text-[1rem]"
           >
-            <Sparkles className="size-4 text-sun transition-transform duration-300 group-hover:rotate-12" />
             <span className="tabular-nums">
               {matchingPackages.length > 0
                 ? `Find ${matchingPackages.length} ${matchingPackages.length === 1 ? "trip" : "trips"}`

@@ -275,7 +275,7 @@ function mapCampaignRow(row: RawCampaignRow): BroadcastCampaign {
 export async function GET(request: Request) {
   const session = await getServerSession();
   if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!isTeamMember(session.user)) return Response.json({ error: "Admin access required." }, { status: 403 });
+  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
 
   try {
     const db = (await travelDb()) as unknown as BroadcastDb;
@@ -387,7 +387,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const session = await getServerSession();
   if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!isTeamMember(session.user)) return Response.json({ error: "Admin access required." }, { status: 403 });
+  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
 
   const rawBody = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!rawBody || typeof rawBody !== "object") {

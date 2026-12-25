@@ -1,10 +1,11 @@
 "use client";
 import { FormSkeleton } from "@/components/ui/loading-skeletons";
 
-import Image from "next/image";
+import Image from "@/components/ui/loading-image";
 import { useState } from "react";
-import { Megaphone, Send, Sparkles, X } from "lucide-react";
+import { Megaphone, Send, X } from "lucide-react";
 import { toast } from "sonner";
+import { ImagePicker } from "@/components/admin/form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -72,6 +73,10 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
       toast.error("Banner link must be an internal path starting with / (e.g. /upcoming/...)");
       return;
     }
+    if (!current.image) {
+      toast.error("Please add a banner photo.");
+      return;
+    }
     setSaving(true);
     try {
       const payload: FloatingBannerConfig = {
@@ -88,11 +93,11 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
       refresh();
       toast.success(
         rebroadcast
-          ? "Floating banner pushed live to all website visitors!"
-          : "Floating banner settings saved.",
+          ? "Banner is live for all visitors"
+          : "Banner saved",
       );
-    } catch {
-      toast.error("Could not save floating banner.");
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "The banner could not be saved.");
     } finally {
       setSaving(false);
     }
@@ -141,7 +146,6 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
                       variant={current.departureId === d.id ? "default" : "outline"}
                       onClick={() => fillFromDeparture(d)}
                     >
-                      <Sparkles className="size-3.5" />
                       {d.title || d.packageSlug} ({left}/{d.seatsTotal} left)
                     </Button>
                   );
@@ -192,19 +196,8 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
                 placeholder="/upcoming/dep-manali-stranger-2026"
               />
             </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-bold">Photo path</span>
-              <select
-                value={current.image}
-                onChange={(e) => setDraft({ ...current, image: e.target.value })}
-                className="h-9 w-full rounded-md border bg-background px-2.5 text-sm"
-              >
-                {packages.map((p) => (
-                  <option key={p.slug} value={p.image}>{p.title} ({p.image})</option>
-                ))}
-              </select>
-            </label>
           </div>
+          <ImagePicker required label="Photo" value={[current.image]} onChange={(x) => setDraft({ ...current, image: x[0] ?? "" })} />
 
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             <Button type="button" disabled={saving} onClick={() => save(true)}>
@@ -232,8 +225,8 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
                 className="object-cover"
               />
               {current.badge && (
-                <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-ink/85 px-2 py-0.5 font-mono text-[0.55rem] font-extrabold text-sun uppercase">
-                  <Sparkles className="size-2.5" /> {current.badge}
+                <span className="absolute top-2 left-2 inline-flex items-center rounded-full bg-ink/85 px-2 py-0.5 font-mono text-[0.55rem] font-extrabold text-sun uppercase">
+                  {current.badge}
                 </span>
               )}
             </div>

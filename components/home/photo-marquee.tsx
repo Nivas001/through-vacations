@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { TravelPackage } from "@/lib/types";
@@ -29,7 +30,7 @@ export function PhotoMarquee({ packages }: { packages: TravelPackage[] }) {
                   {[...col, ...col].map((t, i) => (
                     <li key={`${t.src}-${i}`} className="pb-2.5 sm:pb-4" aria-hidden={i >= col.length}>
                       <Link href={`/packages/${t.slug}`} tabIndex={i >= col.length ? -1 : undefined} className="group relative block aspect-[3/4] overflow-hidden rounded-xl ring-1 ring-white/10 sm:rounded-2xl">
-                        <Image src={t.src} alt="" fill sizes="(min-width:1024px) 14vw, 33vw" className="object-cover transition duration-500 group-hover:scale-110" />
+                        <Image src={t.src} unoptimized={isRemoteImage(t.src)} alt="" fill sizes="(min-width:1024px) 14vw, 33vw" className="object-cover transition duration-500 group-hover:scale-110" />
                         <span className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent opacity-85 transition group-hover:opacity-100" />
                         <span className="absolute inset-x-2 bottom-2 truncate text-[0.68rem] font-bold sm:text-xs">{t.title}</span>
                       </Link>

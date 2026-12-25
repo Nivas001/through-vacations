@@ -1,16 +1,16 @@
 "use client";
 import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
-import Image from "@/components/ui/loading-image";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, Home, ImagePlus, Package, Pencil, Plus, Star, Trash2, Upload, X } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Home, Package, Pencil, Plus, Star, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { ImagePicker } from "@/components/admin/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLivePackages } from "@/lib/data/live";
 import type { TestimonialItem } from "@/lib/data/testimonials";
-import { isSafeTestimonialPhoto } from "@/lib/url-safety";
 import { cn } from "@/lib/utils";
 
 type Draft = {
@@ -44,21 +44,6 @@ const emptyDraft: Draft = {
   published: true,
 };
 
-/** Compress an uploaded image file on client canvas into a crisp WebP data URL for D1 storage. */
-async function compressImage(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const maxDim = 960;
-  const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas unavailable");
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL("image/webp", 0.78);
-}
-
 export function TestimonialsAdminManager() {
   const packages = useLivePackages();
   const sortedPackages = useMemo(
@@ -73,7 +58,7 @@ export function TestimonialsAdminManager() {
   const [loadError, setLoadError] = useState("");
   const [reviews, setReviews] = useState<TestimonialItem[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [photoUrlInput, setPhotoUrlInput] = useState("");
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
@@ -113,7 +98,6 @@ export function TestimonialsAdminManager() {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(data.error || "Could not save testimonial.");
       setDraft(null);
-      setPhotoUrlInput("");
       reload();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save testimonial.");
@@ -122,54 +106,28 @@ export function TestimonialsAdminManager() {
     }
   }
 
-  async function quickUpdate(item: TestimonialItem, patch: Partial<TestimonialItem>) {
+  /** Sends one change and says so when it fails, instead of leaving the list looking saved. */
+  async function change(payload: object, done: string) {
     setBusy(true);
     try {
-      await fetch("/api/services", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "update_testimonial", ...item, ...patch }),
-      });
+      const res = await fetch("/api/services", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "That change could not be saved.");
+      toast.success(done);
       reload();
+      return true;
+    } catch (cause) {
+      toast.error(cause instanceof Error ? cause.message : "That change could not be saved.");
+      return false;
     } finally {
       setBusy(false);
     }
   }
+
+  const quickUpdate = (item: TestimonialItem, patch: Partial<TestimonialItem>, done: string) => change({ action: "update_testimonial", ...item, ...patch }, done);
 
   async function deleteItem(id: string) {
-    setBusy(true);
-    try {
-      await fetch("/api/services", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "delete_testimonial", id }),
-      });
-      if (draft?.id === id) setDraft(null);
-      reload();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleFileUpload(files: FileList | null) {
-    if (!files || !draft) return;
-    setError("");
-    const added: string[] = [];
-    for (const file of Array.from(files).slice(0, Math.max(0, 8 - draft.photos.length))) {
-      try {
-        added.push(await compressImage(file));
-      } catch {
-        setError("One of the selected images could not be read.");
-      }
-    }
-    if (added.length) setDraft((prev) => (prev ? { ...prev, photos: [...prev.photos, ...added].slice(0, 8) } : prev));
-  }
-
-  function addPhotoUrl() {
-    const clean = photoUrlInput.trim();
-    if (!clean || !draft) return;
-    setDraft((prev) => (prev ? { ...prev, photos: [...prev.photos, clean].slice(0, 8) } : prev));
-    setPhotoUrlInput("");
+    if ((await change({ action: "delete_testimonial", id }, "Review deleted")) && draft?.id === id) setDraft(null);
   }
 
   return (
@@ -185,7 +143,7 @@ export function TestimonialsAdminManager() {
             )}
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Feature verified reviews in the Homepage Flex Carousel ({featuredCount} featured now). Approving a customer-submitted review automatically unlocks their <strong>Trip Stories</strong> badge.
+            Feature verified reviews in the homepage carousel ({featuredCount} featured now). Approving a customer-submitted review automatically unlocks their <strong>Trip Stories</strong> badge.
           </p>
         </div>
         <Button onClick={() => { setError(""); setDraft({ ...emptyDraft }); }}>
@@ -225,6 +183,7 @@ export function TestimonialsAdminManager() {
               </p>
             </div>
             <div className="grid gap-1.5"><Label className="font-bold">Trip duration (optional)</Label><Input className="h-11" value={draft.tripDuration} onChange={(e) => setDraft({ ...draft, tripDuration: e.target.value })} placeholder="e.g. 5 Nights / 6 Days" /></div>
+            <div className="grid gap-1.5"><Label className="font-bold">Travelled in (optional)</Label><Input className="h-11" maxLength={40} value={draft.travelDate} onChange={(e) => setDraft({ ...draft, travelDate: e.target.value })} placeholder="e.g. March 2026" /></div>
             <div className="grid gap-1.5"><Label className="font-bold">Review platform</Label><Input className="h-11" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} placeholder="Google Reviews" /></div>
             <div className="grid gap-1.5">
               <Label className="font-bold">Rating</Label>
@@ -240,53 +199,12 @@ export function TestimonialsAdminManager() {
             <Textarea required rows={4} value={draft.quote} onChange={(e) => setDraft({ ...draft, quote: e.target.value })} placeholder="Paste genuine customer review text..." />
           </div>
 
-          {/* Photo Manager */}
-          <div className="space-y-3 rounded-2xl border bg-background p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label className="flex items-center gap-1.5 font-bold"><ImagePlus className="size-4 text-brand" /> Trip photos ({draft.photos.length}/8)</Label>
-              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border bg-card px-3 text-xs font-bold hover:bg-muted">
-                <Upload className="size-3.5" /> Upload photo(s)
-                <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => void handleFileUpload(e.target.files)} />
-              </label>
-            </div>
-
-            <div className="flex gap-2">
-              <Input
-                value={photoUrlInput}
-                onChange={(e) => setPhotoUrlInput(e.target.value)}
-                placeholder="/media/testimonials/image1.png or https://..."
-                className="h-10 text-xs"
-              />
-              <Button type="button" variant="outline" size="sm" onClick={addPhotoUrl}>Add URL</Button>
-            </div>
-
-            {draft.photos.length > 0 && (
-              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                {draft.photos.map((src, idx) => (
-                  <div key={`${src.slice(0, 32)}-${idx}`} className="group relative aspect-[4/3] overflow-hidden rounded-xl border bg-muted">
-                    {isSafeTestimonialPhoto(src) ? (
-                      <Image src={src} alt={`Photo ${idx + 1}`} fill unoptimized={src.startsWith("data:")} sizes="140px" className="object-cover" />
-                    ) : (
-                      <span className="grid size-full place-items-center p-2 text-center text-[11px] font-semibold text-destructive">Blocked invalid photo</span>
-                    )}
-                    <button
-                      type="button"
-                      aria-label={`Remove photo ${idx + 1}`}
-                      onClick={() => setDraft({ ...draft, photos: draft.photos.filter((_, i) => i !== idx) })}
-                      className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-black/75 text-white hover:bg-rose-600"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <ImagePicker multiple label="Trip photos" hint={`${draft.photos.length} of 8`} value={draft.photos} onChange={(photos) => setDraft((cur) => (cur ? { ...cur, photos: photos.slice(0, 8) } : cur))} />
 
           <div className="flex flex-wrap items-center gap-5 text-sm font-semibold">
             <label className="flex cursor-pointer items-center gap-2">
               <input type="checkbox" checked={draft.featured} onChange={(e) => setDraft({ ...draft, featured: e.target.checked })} className="size-4 accent-primary" />
-              Feature in Homepage Flex Carousel
+              Feature in homepage carousel
             </label>
             <label className="flex cursor-pointer items-center gap-2">
               <input type="checkbox" checked={draft.published} onChange={(e) => setDraft({ ...draft, published: e.target.checked })} className="size-4 accent-primary" />
@@ -340,7 +258,7 @@ export function TestimonialsAdminManager() {
                     size="sm"
                     className="bg-emerald-600 text-white hover:bg-emerald-700"
                     disabled={busy}
-                    onClick={() => void quickUpdate(r, { published: true, featured: true })}
+                    onClick={() => void quickUpdate(r, { published: true, featured: true }, "Review approved and published")}
                     title="Approve, publish to site, and unlock Trip Stories badge"
                   >
                     <CheckCircle2 className="size-3.5" /> Approve &amp; Publish
@@ -350,7 +268,7 @@ export function TestimonialsAdminManager() {
                   size="sm"
                   variant={r.featured ? "default" : "outline"}
                   disabled={busy}
-                  onClick={() => void quickUpdate(r, { featured: !r.featured })}
+                  onClick={() => void quickUpdate(r, { featured: !r.featured }, r.featured ? "Taken off the homepage" : "Added to the homepage")}
                   title="Toggle Homepage display"
                 >
                   <Home className="size-3.5" /> {r.featured ? "On Home" : "Pin Home"}
@@ -359,7 +277,7 @@ export function TestimonialsAdminManager() {
                   size="sm"
                   variant="outline"
                   disabled={busy}
-                  onClick={() => void quickUpdate(r, { published: !r.published })}
+                  onClick={() => void quickUpdate(r, { published: !r.published }, r.published ? "Review hidden" : "Review published")}
                   title={r.published ? "Hide from site" : "Publish to site"}
                 >
                   {r.published ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
@@ -372,15 +290,16 @@ export function TestimonialsAdminManager() {
                 >
                   <Pencil className="size-3.5" /> Edit
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => void deleteItem(r.id)}
-                  aria-label={`Delete ${r.customerName}`}
-                >
-                  <Trash2 className="size-4 text-destructive" />
-                </Button>
+                {deleting === r.id ? (
+                  <>
+                    <Button size="sm" variant="destructive" disabled={busy} onClick={() => { setDeleting(null); void deleteItem(r.id); }}>Delete for good</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setDeleting(null)}>Keep</Button>
+                  </>
+                ) : (
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDeleting(r.id)} aria-label={`Delete the review from ${r.customerName}`}>
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                )}
               </div>
             </div>
           </li>

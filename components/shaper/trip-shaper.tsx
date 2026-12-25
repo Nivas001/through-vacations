@@ -160,7 +160,7 @@ export function TripShaper({ packages, initial }: { packages: TravelPackage[]; i
               <Label n="2">Days you have</Label>
               <p className="mt-2 font-display text-5xl leading-none font-extrabold">{days} <span className="serif-i text-2xl text-muted-foreground">days</span></p>
               <Slider className="mt-4" min={2} max={14} step={1} value={[days]} onValueChange={(v) => setDays(Array.isArray(v) ? v[0] : v)} aria-label="Days available" />
-              <p className="mt-2 text-xs text-muted-foreground">This route works best in {pkg.facts?.nights[0]} to {pkg.facts?.nights[1]} nights.</p>
+              <p className="mt-2 text-xs text-muted-foreground">This route works best in {pkg.facts && pkg.facts.nights[0] !== pkg.facts.nights[1] ? `${pkg.facts.nights[0]} to ${pkg.facts.nights[1]}` : pkg.nights} nights.</p>
             </div>
             <div>
               <Label n="3">When</Label>

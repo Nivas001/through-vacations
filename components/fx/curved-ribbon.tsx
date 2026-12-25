@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Heart } from "lucide-react";
@@ -179,7 +180,6 @@ export function CurvedRibbon({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className={cn("inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[0.68rem] font-extrabold tracking-[0.16em] uppercase", cfg.eyebrow)}>
-              <span className="size-1.5 rounded-full bg-sun" aria-hidden />
               {eyebrow}
             </span>
             <h2 className={cn("mt-3 font-display text-3xl leading-[1.04] font-extrabold sm:text-5xl", cfg.title)}>
@@ -270,7 +270,7 @@ export function CurvedRibbon({
                   }}
                 >
                   <Image
-                    src={item.image}
+                    src={item.image} unoptimized={isRemoteImage(item.image)}
                     alt={item.title}
                     fill
                     sizes="310px"

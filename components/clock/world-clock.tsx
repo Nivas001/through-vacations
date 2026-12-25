@@ -287,11 +287,11 @@ function Aside({ selected, home, t, h24, from, to }: { selected: City; home: Cit
       )}
       <div className="rounded-[1.5rem] border bg-card p-5 text-sm text-muted-foreground">
         <p className="font-semibold text-foreground">Handy for travellers</p>
-        <ul className="mt-2 space-y-1.5">
-          <li>• Drag the clocks sideways to see any time.</li>
-          <li>• Tap a city to plan calls with home.</li>
-          <li>• Use ⋯ to change your home city or remove one.</li>
-          <li>• Your cities are saved on this device.</li>
+        <ul className="mt-2 list-disc space-y-1.5 pl-4">
+          <li>Drag the clocks sideways to see any time.</li>
+          <li>Tap a city to plan calls with home.</li>
+          <li>Use ⋯ to change your home city or remove one.</li>
+          <li>Your cities are saved on this device.</li>
         </ul>
       </div>
     </aside>

@@ -1,6 +1,7 @@
 "use client";
 import { useDb } from "@/lib/data/store";
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, CornerDownLeft, FileText, Luggage, MapPin, Search } from "lucide-react";
@@ -98,7 +99,7 @@ export function SiteSearch({ items: published }: { items: SearchItem[] }) {
                   <li key={r.href + r.kind} id={`sr-${i}`} data-index={i} role="option" aria-selected={i === active}>
                     <button type="button" onMouseMove={() => setActive(i)} onClick={() => go(r.href)} className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition", i === active && "bg-secondary")}>
                       {r.image ? (
-                        <Image src={r.image} alt="" width={48} height={48} className="size-11 shrink-0 rounded-lg object-cover" />
+                        <Image src={r.image} unoptimized={isRemoteImage(r.image)} alt="" width={48} height={48} className="size-11 shrink-0 rounded-lg object-cover" />
                       ) : (
                         <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Icon className="size-5" /></span>
                       )}

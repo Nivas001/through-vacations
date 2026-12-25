@@ -482,7 +482,7 @@ export function PackagePrintBrochure({
                             <td key={`${m.id}-${idx}`} data-selected={selected ? "true" : "false"}>
                               <span className="tv-pb-table-price">{formatINR(p.pricePerPerson)}</span>
                               <span className="tv-pb-table-unit">
-                                {selected ? "★ Selected / pax" : "per person"}
+                                {selected ? "Selected / pax" : "per person"}
                               </span>
                             </td>
                           );

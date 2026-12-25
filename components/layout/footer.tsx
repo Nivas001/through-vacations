@@ -78,7 +78,7 @@ export async function Footer() {
           </div>
           <ElectricBrandMark className="hidden size-32 opacity-65 xl:block" />
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <SlideTextButton href="/upcoming" text="Upcoming events" hoverText="Block seats →" animateIn={false} className="h-9 rounded-full bg-white px-5 text-xs text-[#030a2c] hover:bg-white/90 sm:h-10 sm:px-6 sm:text-sm lg:h-11 lg:px-7 md:min-w-44" />
+            <SlideTextButton href="/upcoming" text="Upcoming events" hoverText="Block seats" animateIn={false} className="h-9 rounded-full bg-white px-5 text-xs text-[#030a2c] hover:bg-white/90 sm:h-10 sm:px-6 sm:text-sm lg:h-11 lg:px-7 md:min-w-44" />
             <SlideTextButton href="/services" text="Our services" hoverText="See what we do" variant="ghost" animateIn={false} className="h-9 rounded-full border-white/25 px-4 text-xs text-white hover:bg-white/10 sm:h-10 sm:px-5 sm:text-sm lg:h-11 lg:px-6 md:min-w-44" />
           </div>
         </div>

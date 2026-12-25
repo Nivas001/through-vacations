@@ -32,7 +32,7 @@ export function DestinationRail({ trips }: { trips: RailTrip[] }) {
       <CurvedRibbon
         items={items}
         variant="midnight"
-        eyebrow="Flick through · 3D Ribbon"
+        eyebrow="Popular trips"
         title="Where to"
         accentWord="next?"
         subtitle="Drag, click any card, or filter Domestic & International — tap the heart to save trips to your wishlist."

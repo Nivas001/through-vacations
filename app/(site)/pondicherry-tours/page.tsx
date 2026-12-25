@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, Compass, Globe2, MapPin, MessageCircle, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowUpRight, Compass, Globe2, MapPin, MessageCircle, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
 import { getPackage, getPackages } from "@/lib/data/packages";
 import { COMPANY, siteDefaults, siteUrl, whatsappLink } from "@/lib/site";
 import { buildPageMetadata, safeJsonLd } from "@/lib/seo";
@@ -214,7 +214,7 @@ export default async function PondicherryToursPage() {
                     <span><strong>Based in Pondicherry:</strong> Founded by tourism graduates Vijay &amp; Pagalavan (BCA, MBA Tourism) at Abishegapakkam, Puducherry.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" />
+                    <SlidersHorizontal className="mt-0.5 size-4 shrink-0 text-brand" />
                     <span><strong>Flexible customization:</strong> Adjust hotels, vehicle type (Sedan, Innova Crysta, Tempo Traveller), or add Pichavaram &amp; Mahabalipuram excursions.</span>
                   </li>
                   <li className="flex items-start gap-2.5">

@@ -3,30 +3,9 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  AlertTriangle,
-  CalendarClock,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Columns2,
-  Compass,
-  Edit3,
-  Eye,
-  FileSpreadsheet,
-  FileText,
-  Monitor,
-  Palette,
-  Plus,
-  RefreshCw,
-  Search,
-  Send,
-  Smartphone,
-  Sparkles,
-  TestTube2,
-  UserCheck,
-  Users,
-  X,
+  AlertTriangle, CalendarClock, CheckCircle2, ChevronDown, ChevronUp, Clock, Columns2, Compass, Edit3, Eye,
+  FileSpreadsheet, FileText, LayoutTemplate, Monitor, Palette, Plus, RefreshCw, Search, Send, Smartphone,
+  TestTube2, UserCheck, Users, X,
 } from "lucide-react";
 import { BroadcastDesignBuilder } from "@/components/travel/broadcast-design-builder";
 import { Badge } from "@/components/ui/badge";
@@ -189,7 +168,7 @@ export function ComposerPane(props: ComposerPaneProps) {
             className="h-7 gap-1 px-2.5 text-[0.7rem]"
             onClick={() => setShowTemplates((v) => !v)}
           >
-            <Sparkles className="size-3" /> Templates
+            <LayoutTemplate className="size-3" /> Templates
           </Button>
           <Button
             type="button"

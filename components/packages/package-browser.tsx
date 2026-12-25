@@ -5,21 +5,8 @@ import dynamic from "next/dynamic";
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  ArrowUpDown,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  GalleryHorizontalEnd,
-  Layers,
-  LayoutGrid,
-  LayoutList,
-  List,
-  Map as MapIcon,
-  Search,
-  SlidersHorizontal,
-  Sparkles,
-  Timer,
-  X,
+  ArrowUpDown, CalendarDays, Check, ChevronDown, GalleryHorizontalEnd, Layers, LayoutGrid, LayoutList, List,
+  Luggage, Map as MapIcon, Search, SlidersHorizontal, Timer, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -365,7 +352,7 @@ function PackageBrowserInner({
               {/* Desktop liquid glass filter popovers */}
               <span aria-hidden className="hidden h-6 w-px shrink-0 bg-foreground/12 lg:block" />
               <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
-                <Pop icon={<Sparkles className="size-3.5" />} label="Style" value={s.style}>
+                <Pop icon={<Luggage className="size-3.5" />} label="Style" value={s.style}>
                   {stylePicker}
                 </Pop>
                 <Pop icon={<Timer className="size-3.5" />} label="Length" value={s.maxNights ? `≤ ${s.maxNights}N` : ""}>

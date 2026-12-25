@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play } from "lucide-react";
@@ -78,7 +79,7 @@ export function CardSwapShowcase({ trips, className }: { trips: SwapTrip[]; clas
         {/* Left: Editorial Intro + Synced Active Trip Specs */}
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[0.62rem] font-extrabold tracking-[0.16em] text-blue-100 uppercase sm:px-3.5 sm:text-[0.68rem]">
-            <span className="size-1.5 rounded-full bg-sun" aria-hidden /> Signature escapes · 3D Deck
+            Signature escapes
           </span>
           <h2 className="mt-3 font-display text-3xl leading-[1.02] font-extrabold tracking-[-0.025em] sm:mt-4 sm:text-5xl lg:text-[3.4rem]">
             Handpicked escapes,{" "}
@@ -311,7 +312,7 @@ function SwapDeckCard({
       )}
       style={{ transform: baseTransform, opacity, zIndex }}
     >
-      <Image src={trip.image} alt={trip.title} fill sizes="(min-width:1024px) 42vw, 90vw" className="pointer-events-none object-cover" />
+      <Image src={trip.image} unoptimized={isRemoteImage(trip.image)} alt={trip.title} fill sizes="(min-width:1024px) 42vw, 90vw" className="pointer-events-none object-cover" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/15" />
       {isFront && (
         <span

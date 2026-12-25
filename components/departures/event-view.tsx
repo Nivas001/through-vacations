@@ -30,6 +30,7 @@ import {
   type TravelRequest, type UserProfileInfo,
 } from "@/lib/travel/types";
 import type { Booking, SharingPreference, TravellerType } from "@/lib/types";
+import { packageTripPlan } from "@/lib/travel/trip-plan";
 import { cn } from "@/lib/utils";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00`);
@@ -112,9 +113,10 @@ export function EventView({ id }: { id: string }) {
   const pct = event.seatsTotal ? Math.min(100, ((event.seatsBooked + event.websiteSeats) / event.seatsTotal) * 100) : 0;
   const more = departures.filter((d) => d.id !== event.id).slice(0, 3);
   const title = event.title || event.pkg.title;
-  const itinerary = event.customItinerary?.length ? event.customItinerary : event.pkg.itinerary;
-  const inclusions = event.inclusions?.length ? event.inclusions : event.pkg.inclusions;
-  const exclusions = event.exclusions?.length ? event.exclusions : event.pkg.exclusions;
+  const packagePlan = packageTripPlan(event.pkg, event.startDate, event.endDate);
+  const itinerary = event.customItinerary?.length ? event.customItinerary : packagePlan.itinerary;
+  const inclusions = event.inclusions?.length ? event.inclusions : packagePlan.inclusions;
+  const exclusions = event.exclusions?.length ? event.exclusions : packagePlan.exclusions;
   const rules = event.rules?.length ? event.rules : DEFAULT_STRANGER_TRIP_RULES;
   const allowedTypes = event.travellerTypes?.length ? event.travellerTypes : TRAVELLER_TYPES;
   const holdHours = event.holdHours ?? 48;

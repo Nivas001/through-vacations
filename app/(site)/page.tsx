@@ -237,10 +237,10 @@ export default async function HomePage() {
                 <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-secondary text-brand lg:size-10"><ShieldCheck className="size-4 lg:size-5" /></span>
                 <div>
                   <p className="text-[0.62rem] font-bold tracking-[0.18em] text-brand uppercase lg:text-xs">Booking policy</p>
-                  <ul className="mt-1.5 space-y-1 text-xs text-muted-foreground lg:mt-2 lg:space-y-1.5 lg:text-sm">
-                    <li>• <strong>Advance:</strong> {COMPANY.bookingPolicy.advance}</li>
-                    <li>• <strong>Balance:</strong> {COMPANY.bookingPolicy.balance}</li>
-                    <li className="hidden sm:list-item">• <strong>Live Profile tracking:</strong> Confirmed itinerary, hotels, receipts &amp; vouchers appear in your Profile.</li>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-muted-foreground lg:mt-2 lg:space-y-1.5 lg:text-sm">
+                    <li><strong>Advance:</strong> {COMPANY.bookingPolicy.advance}</li>
+                    <li><strong>Balance:</strong> {COMPANY.bookingPolicy.balance}</li>
+                    <li className="hidden sm:list-item"><strong>Live Profile tracking:</strong> Confirmed itinerary, hotels, receipts &amp; vouchers appear in your Profile.</li>
                   </ul>
                 </div>
               </div>

@@ -236,3 +236,80 @@ test("CSP allows the app's inline scripts and map sources and limits script and 
     assert.equal(hsts?.value, "max-age=31536000; includeSubDomains");
   }
 });
+
+const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+const mediaApi = await import("../app/api/media/route.ts");
+const mediaFile = await import("../app/api/media/[id]/route.ts");
+
+function upload(bytes, type = "image/jpeg") {
+  const body = new FormData();
+  body.set("file", new File([bytes], "beach photo.jpg", { type }));
+  return mediaApi.POST(new Request("https://example.test/api/media", { method: "POST", body }));
+}
+const removePhoto = (id) => mediaApi.DELETE(new Request(`https://example.test/api/media?id=${id}`, { method: "DELETE" }));
+
+test("only the team can list, upload or delete website photos", async () => {
+  session = null;
+  assert.equal((await mediaApi.GET()).status, 401);
+  assert.equal((await upload(JPEG)).status, 401);
+  session = { user: { id: "customer", email: "customer@example.test", emailVerified: true } };
+  assert.equal((await mediaApi.GET()).status, 403);
+  assert.equal((await upload(JPEG)).status, 403);
+  assert.equal((await removePhoto(`m_${"a".repeat(32)}`)).status, 403);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM travel_media").get().n, 0);
+});
+
+test("photo uploads are checked by content and size, then served back unchanged", async () => {
+  assert.equal((await upload(new TextEncoder().encode("<svg onload=alert(1)>"))).status, 415);
+  assert.equal((await upload(new Uint8Array(0))).status, 400);
+  const large = new Uint8Array(1_400_001);
+  large.set(JPEG);
+  assert.equal((await upload(large)).status, 413);
+
+  const saved = await upload(JPEG, "text/html");
+  assert.equal(saved.status, 201);
+  const { id, url } = await saved.json();
+  assert.equal(url, `/api/media/${id}`);
+  session = null;
+  const served = await mediaFile.GET(new Request(`https://example.test${url}`), { params: Promise.resolve({ id }) });
+  assert.equal(served.headers.get("content-type"), "image/jpeg");
+  assert.deepEqual(new Uint8Array(await served.arrayBuffer()), JPEG);
+  assert.equal((await mediaFile.GET(new Request("https://example.test/api/media/x"), { params: Promise.resolve({ id: "x" }) })).status, 404);
+});
+
+test("a photo still shown on the website cannot be deleted", async () => {
+  const { id, url } = await (await upload(JPEG)).json();
+  const added = { ...packages[0], id: "pkg-new", slug: "new-holiday", title: "New holiday", image: url, gallery: [url] };
+  assert.equal((await post("packages", [added, ...packages])).status, 200);
+  assert.equal((await removePhoto(id)).status, 409);
+  assert.equal((await post("packages", packages)).status, 200);
+  assert.equal((await removePhoto(id)).status, 200);
+  assert.equal((await removePhoto(id)).status, 404);
+});
+
+test("saving packages keeps only the team's changes and leads with new holidays", async () => {
+  const added = { ...packages[0], id: "pkg-new", slug: "new-holiday", title: "New holiday" };
+  const edited = { ...packages[1], title: "Edited title" };
+  assert.equal((await post("packages", [added, packages[0], edited, ...packages.slice(2)])).status, 200);
+  const stored = JSON.parse(sqlite.prepare("SELECT value FROM travel_site_store WHERE key LIKE '%packages%'").get().value);
+  assert.deepEqual(stored.map((p) => p.id).sort(), ["pkg-new", packages[1].id].sort());
+  const { mergeWithStaticPackages } = await import("../lib/data/packages.ts");
+  const merged = mergeWithStaticPackages(stored);
+  assert.equal(merged.length, packages.length + 1);
+  assert.equal(merged[0].slug, "new-holiday");
+  assert.equal(merged.find((p) => p.id === packages[1].id).title, "Edited title");
+});
+
+test("signed-in customers are refused by broadcasts and analytics", async () => {
+  const broadcasts = await import("../app/api/broadcasts/route.ts");
+  const broadcastMedia = await import("../app/api/broadcasts/media/route.ts");
+  const analytics = await import("../app/api/analytics/overview/route.ts");
+  session = { user: { id: "customer", email: "customer@example.test", emailVerified: true } };
+  const request = (method) => new Request("https://example.test/api", { method, ...(method === "GET" ? {} : { body: "{}" }) });
+  const answers = await Promise.all([
+    broadcasts.GET(request("GET")), broadcasts.POST(request("POST")),
+    broadcastMedia.GET(), broadcastMedia.POST(request("POST")), broadcastMedia.DELETE(request("DELETE")),
+    analytics.GET(request("GET")),
+  ]);
+  assert.deepEqual(answers.map((r) => r.status), [403, 403, 403, 403, 403, 403]);
+});

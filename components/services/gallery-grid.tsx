@@ -56,12 +56,11 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
             </button>
           ))}
         </div>
-        <p className="text-xs font-semibold text-muted-foreground">{visible.length} destinations</p>
+        <p className="text-xs font-semibold text-muted-foreground">{visible.length} photos</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-3">
         {visible.map((p, idx) => {
-          const href = p.slug ? `/packages/${p.slug}` : "/upcoming";
           return (
             <div
               key={`${p.slug || p.image}-${idx}`}
@@ -94,14 +93,14 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
                   <h2 className="mt-0.5 line-clamp-1 font-display text-sm leading-tight font-extrabold sm:line-clamp-none sm:text-2xl">{p.title}</h2>
                   <p className="mt-1 hidden line-clamp-1 text-xs text-white/80 sm:block">{p.tagline}</p>
                 </div>
-                <Link
-                  href={href}
+                {p.slug && <Link
+                  href={`/packages/${p.slug}`}
                   aria-label={`Explore ${p.title}`}
                   title={`Explore ${p.title}`}
                   className="pointer-events-auto grid size-7 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur transition hover:bg-sun hover:text-sun-foreground sm:size-10"
                 >
                   <ArrowUpRight className="size-3.5 sm:size-4" />
-                </Link>
+                </Link>}
               </div>
             </div>
           );
@@ -121,8 +120,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
           alt: item.title,
           caption: item.title,
           subcaption: `${item.region} · ${item.durationLabel}${item.tagline ? ` · ${item.tagline}` : ""}`,
-          href: item.slug ? `/packages/${item.slug}` : "/upcoming",
-          hrefLabel: item.slug ? "View tour package" : "View upcoming trips",
+          ...(item.slug ? { href: `/packages/${item.slug}`, hrefLabel: "View tour package" } : {}),
         }))}
       />
     </div>

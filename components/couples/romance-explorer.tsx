@@ -2,7 +2,7 @@
 import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, Moon, Sparkles, Sun, Sunrise, Sunset, Heart } from "lucide-react";
+import { ArrowUpRight, Gift, Heart, Moon, Sun, Sunrise, Sunset } from "lucide-react";
 import { Carousel } from "@/components/fx/carousel";
 import { LinkButton } from "@/components/brand/link-button";
 import type { DateIdea, Romance } from "@/lib/mock/romance";
@@ -41,7 +41,7 @@ export function RomanceExplorer({ items }: { items: RomanceItem[] }) {
             {cur.dates.map((d, k) => <Idea key={d.title} idea={d} n={k + 1} />)}
           </ol>
           <div className="mt-6 rounded-[1.5rem] bg-accent p-5 text-accent-foreground ring-1 ring-sun/60">
-            <p className="flex items-center gap-2 text-sm font-bold"><Sparkles className="size-4" /> Little touches we can arrange on request</p>
+            <p className="flex items-center gap-2 text-sm font-bold"><Gift className="size-4" /> Little touches we can arrange on request</p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {cur.touches.map((t) => <li key={t} className="rounded-full bg-card px-3 py-1.5 text-xs font-medium text-foreground">{t}</li>)}
             </ul>

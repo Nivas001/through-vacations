@@ -106,7 +106,7 @@ export function InvoicesDesk() {
     <section className="space-y-6">
       <RiseTitle
         title="Invoices & Verification"
-        subtitle="Verify any Invoice Number (INV-…) against live D1 records and email official paid receipts."
+        subtitle="Verify any Invoice Number (INV-…) against your booking records and email paid receipts."
       />
 
       {/* Corbel KPI Summary Strip */}
@@ -118,7 +118,7 @@ export function InvoicesDesk() {
             value={totalCollected}
             formatValue={(n) => formatINR(Math.round(n))}
             badge={<Delta tone="up">Verified</Delta>}
-            sub="Recorded across all D1 receipts"
+            sub="Across all receipts"
             visual={<Spark values={allStats.slice(0, 10).map((s) => s.paid).reverse()} />}
           />
         </Land>

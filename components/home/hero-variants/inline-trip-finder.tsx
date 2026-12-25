@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowUpRight, CalendarDays, Compass, Sparkles } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Compass } from "lucide-react";
 import { monthName } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -141,7 +141,7 @@ export function InlineTripFinder({
             isDark ? "bg-white/12 text-sun" : "bg-primary/10 text-brand",
           )}
         >
-          <Sparkles className="size-4" aria-hidden />
+          <Compass className="size-4" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
           <span

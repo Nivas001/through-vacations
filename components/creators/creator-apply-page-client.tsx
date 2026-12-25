@@ -5,19 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
-  ArrowLeft,
-  ArrowRight,
-  AtSign,
-  BadgeCheck,
-  Camera,
-  CheckCircle2,
-  Clock,
-  MapPin,
-  Play,
-  Radio,
-  ShieldCheck,
-  Sparkles,
-  Ticket,
+  ArrowLeft, ArrowRight, AtSign, BadgeCheck, Camera, CheckCircle2, Clock, MapPin, Play, Radio, ShieldCheck, Ticket,
 } from "lucide-react";
 import { DEFAULT_PONDICHERRY_BATCH, type CreatorBatch } from "@/lib/creators/types";
 import { CreatorApplicationForm } from "./creator-application-form";
@@ -125,7 +113,7 @@ export function CreatorApplyPageClient({
               transition={{ delay: 0.08, duration: 0.4 }}
               className="inline-flex items-center gap-2 rounded-full border border-[#1e4be6]/25 bg-white px-4 py-1.5 text-[11px] font-extrabold tracking-[0.18em] text-[#1e4be6] uppercase shadow-xs"
             >
-              <Sparkles className="size-3.5" /> Creator Studio Sign-Up
+              Creator Studio Sign-Up
             </motion.div>
 
             <h1 className="mt-4 font-display text-4xl leading-[1.03] font-extrabold tracking-[-0.03em] text-slate-950 sm:text-5xl lg:text-[3.35rem]">
@@ -265,7 +253,7 @@ export function CreatorApplyPageClient({
 
               <div className="relative flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.16em] text-[#ffd23f] uppercase backdrop-blur-sm">
-                  <Sparkles className="size-3" /> Partnered Creator Pass
+                  Partnered Creator Pass
                 </span>
                 <span className="font-mono text-[11px] font-bold text-white/75">
                   TV-CR-2026

@@ -101,6 +101,8 @@ export async function getAuth() {
             "http://127.0.0.1:3000",
             "http://localhost:3124",
             "http://127.0.0.1:3124",
+            // The preview server in .claude/launch.json.
+            "http://localhost:3100",
           ]
         : []),
       "https://throughvacations.com",

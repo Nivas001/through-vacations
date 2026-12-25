@@ -1,32 +1,8 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  Building2,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  Circle,
-  Compass,
-  Copy,
-  FileText,
-  IndianRupee,
-  Link2,
-  Lock,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Plane,
-  Plus,
-  Printer,
-  Send,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  UserCheck,
-  Users,
-  Wallet,
-  X,
+  Building2, CalendarDays, Check, CheckCircle2, Circle, Compass, Copy, FileText, IndianRupee, Link2, Lock, Mail,
+  MapPin, MessageCircle, Phone, Plane, Plus, Printer, Send, ShieldCheck, Trash2, UserCheck, Users, Wallet, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -1116,7 +1092,7 @@ export function TripManagerSheet({
                         }}
                         className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                       >
-                        <Sparkles className="size-3 text-blue-500" /> {tpl.label}
+                        {tpl.label}
                       </button>
                     ))}
                   </div>
@@ -1440,7 +1416,7 @@ export function TripManagerSheet({
                       <div className="flex flex-wrap gap-2">
                         {pkg && (
                           <Button type="button" size="sm" variant="secondary" className="rounded-xl" onClick={autofillItinerary}>
-                            <Sparkles className="size-3.5 text-blue-600" /> Auto-fill from package
+                            Auto-fill from package
                           </Button>
                         )}
                         <Button
@@ -1624,7 +1600,7 @@ export function TripManagerSheet({
                         </p>
                       </div>
                       <Button type="button" size="sm" variant="secondary" className="rounded-xl" onClick={loadDefaultRules}>
-                        <Sparkles className="size-3.5 text-blue-600" /> Load default rules
+                        Load default rules
                       </Button>
                     </div>
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">

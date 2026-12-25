@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getStory, stories } from "@/lib/mock/stories";
+import { getLiveStory } from "@/lib/data/stories";
+import { stories } from "@/lib/mock/stories";
 import { StoryView } from "@/components/journal/story-view";
 import { COMPANY, siteUrl } from "@/lib/site";
 import {
@@ -17,7 +18,7 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/journal/[slug]">): Promise<Metadata> {
-  const s = getStory((await params).slug);
+  const s = await getLiveStory((await params).slug);
   if (!s) {
     return {
       title: "Travel Journal",
@@ -41,7 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/journal/[slug]">)
 
 export default async function StoryPage({ params }: PageProps<"/journal/[slug]">) {
   const slug = (await params).slug;
-  const s = getStory(slug);
+  const s = await getLiveStory(slug);
   const jsonLd = s
     ? {
         "@context": "https://schema.org",

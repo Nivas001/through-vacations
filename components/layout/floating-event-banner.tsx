@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import { travelApi } from "@/lib/travel/client";
 import type { FloatingBannerConfig } from "@/lib/travel/types";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ export function FloatingEventBanner() {
           className="relative hidden w-[124px] shrink-0 overflow-hidden bg-secondary min-[390px]:block sm:w-[138px]"
         >
           <Image
-            src={banner.image || "/media/manali.webp"}
+            src={banner.image || "/media/manali.webp"} unoptimized={isRemoteImage(banner.image)}
             alt={banner.title}
             fill
             sizes="140px"
@@ -95,7 +96,6 @@ export function FloatingEventBanner() {
           />
           {banner.badge && (
             <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-ink/85 px-2 py-0.5 font-mono text-[0.58rem] font-extrabold tracking-wider text-sun uppercase backdrop-blur-sm">
-              <Sparkles className="size-2.5" />
               {banner.badge}
             </span>
           )}
@@ -106,7 +106,7 @@ export function FloatingEventBanner() {
           <div className="pr-5">
             {banner.badge && (
               <p className="mb-1 inline-flex items-center gap-1 font-mono text-[0.6rem] font-extrabold tracking-[0.14em] text-brand uppercase min-[390px]:hidden">
-                <Sparkles className="size-2.5" /> {banner.badge}
+                {banner.badge}
               </p>
             )}
             <p className="text-[0.94rem] leading-snug font-bold tracking-tight text-foreground">

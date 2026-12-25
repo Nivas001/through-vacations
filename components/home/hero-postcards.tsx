@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -151,7 +152,7 @@ export function HeroPostcards({ slides, destinations }: { slides: PostcardSlide[
                   onClick={top ? (e) => { if (!(e.target as HTMLElement).closest("a")) router.push(`/packages/${x.slug}`); } : undefined}
                 >
                   <div className="relative aspect-[3/2] overflow-hidden rounded-[0.55rem] bg-secondary">
-                    <Image src={x.image} alt={x.alt} fill priority={k === 0} sizes="(min-width:1024px) 34rem, 90vw" quality={85} draggable={false} className="pointer-events-none object-cover" />
+                    <Image src={x.image} unoptimized={isRemoteImage(x.image)} alt={x.alt} fill priority={k === 0} sizes="(min-width:1024px) 34rem, 90vw" quality={85} draggable={false} className="pointer-events-none object-cover" />
                     <div className="stamp absolute top-3 right-3 text-center">
                       <div className="rounded-[2px] border border-[#070b24]/25 px-2 pt-1 pb-1.5">
                         <span className="block text-[0.5rem] font-bold tracking-[0.2em] uppercase">Air mail</span>
@@ -163,7 +164,7 @@ export function HeroPostcards({ slides, destinations }: { slides: PostcardSlide[
                   <div className="flex items-end justify-between gap-3 px-1.5 pt-3 pb-0.5 [text-shadow:0_1px_8px_rgb(4_5_28/.55)]">
                     <div className="min-w-0">
                       <p className="truncate font-display text-2xl leading-none font-extrabold sm:text-3xl">{x.place}</p>
-                      <p className="mt-1.5 truncate font-mono text-[0.68rem] text-white/90 sm:text-xs">MAA ✈ {x.code} · {x.nights} nights · Best {x.months}</p>
+                      <p className="mt-1.5 truncate font-mono text-[0.68rem] text-white/90 sm:text-xs">MAA to {x.code} · {x.nights} nights · Best {x.months}</p>
                     </div>
                     <Link href={`/packages/${x.slug}`} draggable={false} className="arrow-link inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-xs font-bold text-[#070b24] transition [text-shadow:none] hover:bg-sun">
                       View trip <ArrowUpRight className="size-3.5" />

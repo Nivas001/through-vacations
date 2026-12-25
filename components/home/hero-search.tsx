@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
-import { ArrowUpRight, CalendarDays, Check, Compass, Sparkles } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, Compass, Luggage } from "lucide-react";
 import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -37,7 +37,7 @@ export function HeroSearch({ destinations }: { destinations: string[] }) {
   const fields = [
     { icon: <Compass className="size-4" />, label: "Where to?", value: dest, onChange: setDest, items: destItems },
     { icon: <CalendarDays className="size-4" />, label: "When?", value: month, onChange: setMonth, items: monthItems },
-    { icon: <Sparkles className="size-4" />, label: "Kind of holiday", value: style, onChange: setStyle, items: styleItems },
+    { icon: <Luggage className="size-4" />, label: "Kind of holiday", value: style, onChange: setStyle, items: styleItems },
   ];
 
   return (

@@ -6,10 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  AlertTriangle, ArrowLeft, BarChart3, BellRing, Calendar, CalendarDays, Compass, Download,
-  FileSpreadsheet, Inbox, LayoutDashboard, LayoutGrid, Megaphone, MessageCircle, Moon, MoreHorizontal,
-  Package, Palette, Plus, ReceiptText, RefreshCw, Search, Send, Settings2, ShieldCheck, Sparkles, Star, Sun,
-  TicketCheck, Unlock, Users,
+  AlertTriangle, ArrowLeft, BarChart3, BellRing, Calendar, CalendarDays, Clapperboard, Compass, Download,
+  FileSpreadsheet, Inbox, LayoutDashboard, LayoutGrid, Megaphone, MessageCircle, Moon, MoreHorizontal, Package,
+  Palette, Plus, ReceiptText, RefreshCw, Search, Send, Settings2, ShieldCheck, Snowflake, Star, Sun, TicketCheck,
+  Unlock, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DepartureEditor } from "@/components/admin/departures-admin";
@@ -82,7 +82,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Users & CRM",
     items: [
       { id: "users", label: "Users", icon: Users, keywords: "customers travellers badges roles" },
-      { id: "creators", label: "Creator Programme", icon: Sparkles, keywords: "creators influencers pondicherry token reels applications" },
+      { id: "creators", label: "Creator Programme", icon: Clapperboard, keywords: "creators influencers pondicherry token reels applications" },
       { id: "broadcasts", label: "Email Broadcasts", icon: Send, keywords: "campaigns newsletter resend announcement batch email" },
       { id: "reviews", label: "Reviews & Subscribers", icon: Star, keywords: "testimonials newsletter ratings" },
       { id: "enquiries", label: "Service Enquiries", icon: Inbox, keywords: "contact callback b2b flights passport" },
@@ -92,7 +92,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Catalogue & Site",
     items: [
       { id: "banner", label: "Floating Banner", icon: Megaphone, keywords: "notification popup bottom right stranger trip" },
-      { id: "themes", label: "Website Themes", icon: Sparkles, keywords: "christmas snow theme default public visibility admin preview holiday" },
+      { id: "themes", label: "Website Themes", icon: Snowflake, keywords: "christmas snow theme default public visibility admin preview holiday" },
       { id: "packages", label: "Tour Packages", icon: Package, keywords: "domestic international itineraries prices" },
       { id: "cms", label: "Site CMS", icon: Settings2, keywords: "settings ticker offers faqs gallery" },
       { id: "quote-builder", label: "19-Point Quote Builder", icon: FileSpreadsheet, keywords: "quotation whatsapp builder" },
@@ -383,7 +383,7 @@ function WebsiteDeskShell({
                               onClick={() => setSection("bookings")}
                               className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-well)] px-3 py-2 text-left text-xs transition hover:bg-[var(--cb-line)]"
                             >
-                              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-primary)]" />
+                              <Inbox className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-primary)]" />
                               <div className="min-w-0 flex-1">
                                 <p className="truncate font-semibold text-[var(--cb-text)]">
                                   New {r.kind === "booking" ? "Booking" : "Quote"} · {r.kind === "booking" ? r.row.lead.name : r.row.name}
@@ -716,9 +716,9 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
       endDate: end,
       from: pkg.region === "International" ? "Chennai International Airport" : "Delhi / Chennai",
       seatsTotal: 30,
-      seatsBooked: 20,
+      seatsBooked: 0,
       price: pkg.price,
-      status: "filling",
+      status: "open",
       note: "Open to Solo travellers, Couples, Families & Friends. Read the trip rules before applying.",
       published: true,
       travellerTypes: ["Solo", "Couples", "Family", "Group"],
@@ -737,7 +737,7 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
       const saved = await postTravel<PublishedDeparture>("schedule", date);
       setData((rows) => [...(rows ?? []).filter((row) => row.id !== saved.id), saved].sort((a, b) => a.startDate.localeCompare(b.startDate)));
       setEditing(null);
-      toast.success("Upcoming event saved to Cloudflare D1");
+      toast.success("Upcoming trip saved");
     } catch (cause) {
       setSaveError(errorMessage(cause));
     } finally {
@@ -909,7 +909,7 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
       </div>
 
       <Sheet open={Boolean(editing)} onOpenChange={(open) => { if (!open && !busy) setEditing(null); }}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
           {editing && (
             <DepartureEditor
               key={editing.id}

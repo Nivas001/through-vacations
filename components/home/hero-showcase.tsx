@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
@@ -64,7 +65,7 @@ export function HeroShowcase({ slides, destinations }: { slides: HeroSlide[]; de
         <div className="absolute inset-0 isolate">
           {slides.map((x, k) => (
             <div key={x.slug} className={cn("absolute inset-0", k === i ? "z-[1] opacity-100 transition-opacity duration-[1400ms] ease-out" : k === prev ? "opacity-100" : "opacity-0")}>
-              <Image src={x.image} alt="" fill priority={k === 0} sizes="100vw" quality={85} className={cn("object-cover", k === i && "hero-drift")} />
+              <Image src={x.image} unoptimized={isRemoteImage(x.image)} alt="" fill priority={k === 0} sizes="100vw" quality={85} className={cn("object-cover", k === i && "hero-drift")} />
             </div>
           ))}
         </div>

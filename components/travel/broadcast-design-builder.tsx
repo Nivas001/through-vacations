@@ -2,25 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Compass,
-  Image as ImageIcon,
-  Images,
-  Link2,
-  ListChecks,
-  Loader2,
-  MessageCircle,
-  Palette,
-  PenTool,
-  Plus,
-  Search,
-  Sparkles,
-  Tag,
-  Trash2,
-  Upload,
-  X,
+  Check, ChevronDown, ChevronUp, Compass, Image as ImageIcon, Images, Link2, ListChecks, Loader2, MessageCircle,
+  Package, Palette, PenTool, Plus, Search, Tag, Trash2, Upload, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -619,7 +602,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     })
                   }
                 >
-                  <Sparkles className="mr-1 size-3" /> Insert Sample Bar
+                  Insert Sample Bar
                 </Button>
               )}
             </div>
@@ -654,7 +637,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 disabled={featuredTrips.length >= 3}
                 onClick={() => setTripPickerOpen((v) => !v)}
               >
-                <Sparkles className="mr-1 size-3" /> Pick from Trip Catalogue
+                <Package className="mr-1 size-3" /> Pick from Trip Catalogue
               </Button>
               <Button
                 type="button"

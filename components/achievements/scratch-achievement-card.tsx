@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { Sparkles } from "lucide-react";
+import { Award } from "lucide-react";
 import type { AchievementCatalogItem } from "@/lib/travel/achievements";
 import { AchievementCard } from "./achievement-card";
 
@@ -107,7 +107,7 @@ export function ScratchAchievementCard({ card, onReveal }: { card: AchievementCa
       {!started && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-5 text-center text-slate-900">
           <span className="rounded-full border border-white/70 bg-white/40 px-3 py-1 font-mono text-[0.6rem] font-bold tracking-[0.18em] uppercase">Through Vacations</span>
-          <Sparkles className="mt-6 size-9" aria-hidden="true" />
+          <Award className="mt-6 size-9" aria-hidden="true" />
           <span className="mt-3 font-display text-xl font-extrabold sm:text-2xl">A new achievement</span>
           <span className="mt-2 text-xs font-medium">Scratch to reveal your card</span>
         </div>

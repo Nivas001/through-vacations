@@ -21,13 +21,6 @@ const rect = (x: number, y: number, w: number, h: number, r = 0) =>
   `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
 const circle = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
 
-function Sparkle({ x, y, s = 1, d = 0, fill = "var(--sun)" }: { x: number; y: number; s?: number; fill?: string } & Delay) {
-  return (
-    <Pop d={d} className="drift">
-      <path d={`M${x} ${y - 12 * s}Q${x + 2 * s} ${y - 2 * s} ${x + 12 * s} ${y}Q${x + 2 * s} ${y + 2 * s} ${x} ${y + 12 * s}Q${x - 2 * s} ${y + 2 * s} ${x - 12 * s} ${y}Q${x - 2 * s} ${y - 2 * s} ${x} ${y - 12 * s}Z`} fill={fill} stroke="none" />
-    </Pop>
-  );
-}
 function Blob({ d = "M60 190C40 110 120 40 210 50s160 40 150 130-90 120-180 110S80 270 60 190Z" }: { d?: string }) {
   return <Pop d={-900}><path d={d} fill="var(--secondary)" stroke="none" /></Pop>;
 }
@@ -122,7 +115,6 @@ export function ArtMail({ className }: { className?: string }) {
       <Pop d={200}><path d="M185 222c-8-10-22-4-16 7 3 6 16 13 16 13s13-7 16-13c6-11-8-17-16-7Z" fill="var(--brand)" stroke="none" /></Pop>
       <path d="M118 118C170 60 250 40 312 60" fill="none" stroke="var(--brand)" strokeWidth={3} className="dash" />
       <Pop d={300} className="drift-2"><path d="M300 66L364 36L338 98L326 76Z" fill="var(--brand-soft)" /><path d="M326 76L364 36" fill="none" strokeWidth={2.5} /></Pop>
-      <Sparkle x={70} y={92} d={400} /><Sparkle x={340} y={160} s={0.7} d={500} fill="var(--brand)" />
     </Frame>
   );
 }
@@ -140,7 +132,6 @@ export function ArtQuestions({ className }: { className?: string }) {
       <Pop d={250}><text x={292} y={112} textAnchor="middle" fontSize={64} fontWeight={800} fill="var(--primary-foreground)" stroke="none" style={{ fontFamily: "var(--font-bricolage)" }}>?</text></Pop>
       <L d="M268 170H340Q356 170 356 186V206Q356 222 340 222H330L336 240L314 222H268Q252 222 252 206V186Q252 170 268 170Z" fill="var(--sun)" delay={400} />
       <Pop d={450}><circle cx={284} cy={196} r={4.5} fill="currentColor" stroke="none" /><circle cx={304} cy={196} r={4.5} fill="currentColor" stroke="none" /><circle cx={324} cy={196} r={4.5} fill="currentColor" stroke="none" /></Pop>
-      <Sparkle x={72} y={96} d={300} /><Sparkle x={236} y={270} s={0.7} d={500} fill="var(--brand)" />
     </Frame>
   );
 }
@@ -164,7 +155,6 @@ export function ArtJournal({ className }: { className?: string }) {
       <L d="M218 170H246L256 154H296L306 170H352Q366 170 366 184V262Q366 276 352 276H218Q204 276 204 262V184Q204 170 218 170Z" fill="var(--brand)" delay={250} />
       <L d={circle(285, 222, 36)} fill="var(--card)" delay={450} />
       <Pop d={300}><circle cx={285} cy={222} r={22} fill="var(--brand-soft)" /><circle cx={277} cy={214} r={6} fill="var(--card)" stroke="none" /><path d={rect(330, 182, 22, 12, 3)} fill="var(--sun)" strokeWidth={2} /></Pop>
-      <Sparkle x={58} y={70} s={0.8} d={400} />
     </Frame>
   );
 }
@@ -185,7 +175,6 @@ export function ArtMap({ className }: { className?: string }) {
         <L d="M262 238H350L366 250L350 262H262Z" fill="var(--sun)" delay={500} />
         <L d="M262 238V262M350 238V262" delay={650} />
       </g>
-      <Sparkle x={66} y={60} d={350} fill="var(--brand)" s={0.7} /><Sparkle x={356} y={52} d={450} />
     </Frame>
   );
 }
@@ -210,7 +199,6 @@ export function ArtPassport({ className }: { className?: string }) {
         <Pop d={350}><path d={rect(328, 176, 34, 70, 4)} fill="var(--sun)" stroke="none" /></Pop>
       </g>
       <Pop d={500} className="wobble"><circle cx={112} cy={268} r={30} fill="none" stroke="var(--brand)" strokeDasharray="4 5" /><text x={112} y={273} textAnchor="middle" fontSize={13} fontWeight={800} fill="var(--brand)" stroke="none">OK</text></Pop>
-      <Sparkle x={330} y={70} d={450} />
     </Frame>
   );
 }
@@ -231,7 +219,6 @@ export function ArtTag({ className }: { className?: string }) {
         <L d={circle(296, 140, 8)} fill="var(--card)" delay={500} />
         <Pop d={400}><text x={303} y={232} textAnchor="middle" fontSize={64} fontWeight={800} fill="currentColor" stroke="none" style={{ fontFamily: "var(--font-bricolage)" }}>%</text></Pop>
       </g>
-      <Sparkle x={58} y={64} d={500} fill="var(--brand)" s={0.7} /><Sparkle x={372} y={110} d={550} />
     </Frame>
   );
 }
@@ -254,7 +241,6 @@ export function ArtSignpost({ className }: { className?: string }) {
         </g>
       ))}
       <Pop d={500}><path d="M110 282c0-14 6-22 6-22s6 8 6 22M290 282c0-18 8-28 8-28s8 10 8 28M300 282c2-10 8-14 8-14" fill="none" stroke="var(--brand)" /></Pop>
-      <Sparkle x={70} y={80} d={500} /><Sparkle x={356} y={250} d={600} s={0.7} fill="var(--brand)" />
     </Frame>
   );
 }
@@ -276,7 +262,6 @@ export function ArtSuitcase({ className }: { className?: string }) {
         <L d="M306 186H344L350 196V252Q350 260 342 260H308Q300 260 300 252V196Z" fill="var(--card)" delay={550} />
         <L d="M310 222H338M310 238H330" strokeWidth={2.5} delay={700} />
       </g>
-      <Sparkle x={80} y={86} d={500} /><Sparkle x={336} y={92} d={600} s={0.7} fill="var(--brand)" />
     </Frame>
   );
 }
@@ -293,7 +278,6 @@ export function ArtGlobe({ className }: { className?: string }) {
       <g className="spin" style={{ transformOrigin: "200px 168px" }}>
         <Pop d={300}><path d="M352 118l-26 6-8-10-6 2 4 12-14 4-4-4-4 1 2 7-2 7 4 1 4-4 14 4-4 12 6 2 8-10 26 6Z" fill="var(--sun)" transform="rotate(-70 340 128)" strokeWidth={2.5} /></Pop>
       </g>
-      <Sparkle x={66} y={70} d={400} /><Sparkle x={350} y={268} d={500} s={0.7} />
     </Frame>
   );
 }
@@ -362,8 +346,6 @@ export function ArtConciergeDesk({ className }: { className?: string }) {
           <path d="M294 68L348 84L312 104L306 88L294 68Z" fill="var(--brand)" stroke="currentColor" strokeWidth={2.5} />
         </Pop>
       </g>
-      <Sparkle x={56} y={248} d={450} />
-      <Sparkle x={348} y={136} d={550} s={0.75} fill="var(--brand)" />
     </Frame>
   );
 }

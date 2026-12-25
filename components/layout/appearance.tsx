@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, Moon, Snowflake, Sparkles, Sun } from "lucide-react";
+import { Check, ChevronDown, Moon, Snowflake, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import {
   DropdownMenu,
@@ -172,7 +172,6 @@ export function Appearance({
             <DropdownMenuSeparator className="my-1.5" />
             <div className="px-2.5 py-1.5 text-[0.66rem] leading-relaxed text-muted-foreground">
               <div className="mb-0.5 flex items-center gap-1 font-bold text-foreground/85">
-                <Sparkles className="size-3 text-amber-500" />
                 <span>Winter &apos;26 · Christmas &amp; New Year</span>
               </div>
               <p>

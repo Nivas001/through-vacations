@@ -3,43 +3,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowUpRight,
-  Award,
-  Calendar,
-  Check,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Download,
-  ExternalLink,
-  FileText,
-  History,
-  Camera,
-  Loader2,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Plus,
-  RefreshCw,
-  Search,
-  Send,
-  Settings2,
-  ShieldCheck,
-  Sparkles,
-  UserCheck,
-  Users,
-  Wallet,
-  X,
-  Video,
+  AlertTriangle, ArrowLeft, ArrowUpRight, Award, Calendar, Camera, Check, CheckCircle2, ChevronLeft, ChevronRight,
+  Copy, Download, ExternalLink, FileText, History, Loader2, Mail, MapPin, MessageCircle, Phone, Plus, RefreshCw,
+  Search, Send, Settings2, ShieldCheck, UserCheck, Users, Video, Wallet, X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { clean, F, Lines, toNumber } from "@/components/admin/form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   BATCH_STATUSES,
@@ -167,6 +141,9 @@ function initials(name: string) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+type BatchExtra = Pick<CreatorBatch, "highlights" | "experiences" | "welcomeKit" | "exclusions" | "maxSeats" | "participationFeeInr" | "featured">;
+const EMPTY_BATCH_EXTRA: BatchExtra = { highlights: [], experiences: [], welcomeKit: [], exclusions: [], maxSeats: null, participationFeeInr: null, featured: false };
+
 const fieldClass =
   "mt-1.5 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground transition outline-none placeholder:text-muted-foreground/70 focus:border-brand focus:ring-2 focus:ring-brand/20";
 
@@ -228,6 +205,7 @@ export function CreatorsDesk() {
   const [batchDates, setBatchDates] = useState("To be announced for each batch");
   const [batchFeeDisplay, setBatchFeeDisplay] = useState("To be announced for each batch");
   const [batchSummary, setBatchSummary] = useState("");
+  const [batchExtra, setBatchExtra] = useState<BatchExtra>(EMPTY_BATCH_EXTRA);
   const [batchSaving, setBatchSaving] = useState(false);
 
   const loadList = useCallback(async () => {
@@ -535,6 +513,10 @@ export function CreatorsDesk() {
       setBatchDates(batch.travelDatesLabel);
       setBatchFeeDisplay(batch.feeDisplayText);
       setBatchSummary(batch.summary);
+      setBatchExtra({
+        highlights: batch.highlights, experiences: batch.experiences, welcomeKit: batch.welcomeKit, exclusions: batch.exclusions,
+        maxSeats: batch.maxSeats, participationFeeInr: batch.participationFeeInr, featured: batch.featured,
+      });
     } else {
       setEditingBatch(null);
       setBatchTitle("");
@@ -545,6 +527,7 @@ export function CreatorsDesk() {
       setBatchDates("To be announced for each batch");
       setBatchFeeDisplay("To be announced for each batch");
       setBatchSummary("");
+      setBatchExtra(EMPTY_BATCH_EXTRA);
     }
     setBatchDialogOpen(true);
   }
@@ -566,11 +549,11 @@ export function CreatorsDesk() {
           travelDatesLabel: batchDates.trim(),
           feeDisplayText: batchFeeDisplay.trim(),
           summary: batchSummary.trim(),
-          highlights: editingBatch?.highlights ?? [],
-          experiences: editingBatch?.experiences ?? [],
-          welcomeKit: editingBatch?.welcomeKit ?? [],
-          exclusions: editingBatch?.exclusions ?? [],
-          featured: editingBatch?.featured ?? false,
+          ...batchExtra,
+          highlights: clean(batchExtra.highlights),
+          experiences: clean(batchExtra.experiences),
+          welcomeKit: clean(batchExtra.welcomeKit),
+          exclusions: clean(batchExtra.exclusions),
         }),
       });
       if (!res.ok) {
@@ -1621,7 +1604,7 @@ export function CreatorsDesk() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/20 bg-brand/8 px-3 py-1 text-[11px] font-bold tracking-[0.12em] text-brand uppercase">
-                <Sparkles className="size-3.5" /> Creator Programme CRM
+                Creator Programme CRM
               </div>
               <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
                 Creator Applications &amp; Batches
@@ -1885,7 +1868,7 @@ export function CreatorsDesk() {
 
       {/* BATCH MANAGER DIALOG */}
       <Dialog open={batchDialogOpen} onOpenChange={setBatchDialogOpen}>
-        <DialogContent className="max-w-lg rounded-3xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-extrabold">Manage Creator Batches</DialogTitle>
           </DialogHeader>
@@ -1994,6 +1977,17 @@ export function CreatorsDesk() {
                 className={fieldClass}
               />
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <F label="Seats" hint="blank = not set"><Input inputMode="numeric" value={batchExtra.maxSeats ?? ""} onChange={(e) => setBatchExtra((x) => ({ ...x, maxSeats: toNumber(e.target.value) }))} /></F>
+              <F label="Fee in rupees" hint="blank = not set"><Input inputMode="numeric" value={batchExtra.participationFeeInr ?? ""} onChange={(e) => setBatchExtra((x) => ({ ...x, participationFeeInr: toNumber(e.target.value) }))} /></F>
+            </div>
+            <Lines rows={3} label="Highlights" value={batchExtra.highlights} onChange={(highlights) => setBatchExtra((x) => ({ ...x, highlights }))} />
+            <Lines rows={3} label="Experiences" value={batchExtra.experiences} onChange={(experiences) => setBatchExtra((x) => ({ ...x, experiences }))} />
+            <Lines rows={2} label="Welcome kit" value={batchExtra.welcomeKit} onChange={(welcomeKit) => setBatchExtra((x) => ({ ...x, welcomeKit }))} />
+            <Lines rows={2} label="Not included and important notes" value={batchExtra.exclusions} onChange={(exclusions) => setBatchExtra((x) => ({ ...x, exclusions }))} />
+            <label className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2.5 text-sm font-medium">
+              Lead batch on the Creators page <Switch checked={batchExtra.featured} onCheckedChange={(featured) => setBatchExtra((x) => ({ ...x, featured }))} />
+            </label>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setBatchDialogOpen(false)} className="rounded-xl">
                 Cancel

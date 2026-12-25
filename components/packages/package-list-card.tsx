@@ -1,15 +1,7 @@
 import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import {
-  ArrowUpRight,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  Compass,
-  Layers,
-  MapPin,
-  Plane,
-  Sparkles,
+  ArrowUpRight, CalendarDays, CheckCircle2, Clock, Compass, Layers, MapPin, Plane, Users,
 } from "lucide-react";
 import { formatINR, monthName } from "@/lib/site";
 import { shownPrice } from "@/lib/data/packages";
@@ -285,7 +277,7 @@ export function PackageDetailedCard({ pkg, className }: { pkg: TravelPackage; cl
                 </div>
               ) : (
                 <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-                  <Sparkles className="size-3.5 shrink-0 text-primary" />
+                  <Users className="size-3.5 shrink-0 text-primary" />
                   <div className="min-w-0">
                     <span className="block text-[0.62rem] font-semibold tracking-wider text-muted-foreground uppercase">
                       Ideal For

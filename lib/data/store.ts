@@ -33,7 +33,7 @@ export type Db = {
 };
 
 /** Curated launch offers aligned with published Domestic & International package rates. Prices reconfirmed in every quote. */
-const defaultOffers: Offer[] = [
+export const defaultOffers: Offer[] = [
   { id: "offer-andaman", title: "Andaman Islands (5 hotel tiers)", packageSlug: "andaman", price: 9999, was: null, badge: "Top pick", description: "Port Blair, Havelock & Neil Island from 3N/4D to 7N/8D with AC private ferries, stays & snorkeling.", validUntil: null, active: true },
   { id: "offer-lakshadweep", title: "Lakshadweep 3N/4D all-inclusive", packageSlug: "lakshadweep", price: 12199, was: null, badge: "Permits included", description: "Agatti & Kalpitti Islands with entry permits, all meals, glass-bottom boat, kayaking & snorkeling.", validUntil: null, active: true },
   { id: "offer-alleppey", title: "Alleppey private houseboat", packageSlug: "alleppey-houseboat", price: 4800, was: null, badge: "All meals included", description: "1N/2D exclusive Kettuvallam backwater cruise with Kerala feasts, welcome drink & Kochi pickup option.", validUntil: null, active: true },
@@ -42,7 +42,7 @@ const defaultOffers: Offer[] = [
   { id: "offer-maldives", title: "Maldives Beach + Water Villa", packageSlug: "maldives", price: 64999, was: null, badge: "Honeymoon split", description: "Signature Couple split stay pairing beach resort days with an overwater villa & return Malé speedboat transfers.", validUntil: null, active: true },
 ];
 
-const defaultAnnouncement: Announcement = {
+export const defaultAnnouncement: Announcement = {
   enabled: true,
   notices: [{ id: "n-launch", active: true, date: "", title: "18+ curated Domestic & International itineraries now live", detail: "Andaman · Lakshadweep · Alleppey · Bali · Maldives · Dubai", cta: "Explore trips", href: "/packages" }],
 };

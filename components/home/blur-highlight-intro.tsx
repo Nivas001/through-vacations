@@ -38,12 +38,12 @@ function JourneyMap() {
       </div>
 
       <div className="bh-details-card" aria-hidden="true">
-        <div className="bh-details-heading"><span>The little details</span><span className="bh-details-star">✳</span></div>
+        <div className="bh-details-heading"><span>The little details</span></div>
         <div className="bh-details-row"><Plane size={17} /><span>Flights & routes</span><Check size={16} /></div>
         <div className="bh-details-row"><BedDouble size={17} /><span>The right stay</span><Check size={16} /></div>
         <div className="bh-details-row"><CarFront size={17} /><span>Getting there</span><Check size={16} /></div>
       </div>
-      <div className="bh-visual-bottomline" aria-hidden="true">Made for the journey ahead <span>↗</span></div>
+      <div className="bh-visual-bottomline" aria-hidden="true">Made for the journey ahead</div>
     </div>
   );
 }

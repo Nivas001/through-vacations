@@ -13,42 +13,74 @@ let catalogCache: { data: TravelPackage[]; expiresAt: number } | null = null;
  * destination signatures appear automatically while preserving admin edits.
  */
 export function mergeWithStaticPackages(stored: TravelPackage[]): TravelPackage[] {
-  const staticBySlug = new Map(staticPackages.map((p) => [p.slug, p]));
-  const storedSlugs = new Set(stored.map((p) => p.slug));
-  const merged = stored.map((item) => {
-    const base = staticBySlug.get(item.slug);
-    if (!base) return item;
-    const upgradedToTiered = !item.modes?.length && Boolean(base.modes?.length);
-    return {
-      ...item,
-      ...(upgradedToTiered
-        ? {
-            price: base.price,
-            priceNote: base.priceNote,
-            durationLabel: base.durationLabel,
-            summary: base.summary,
-            tagline: base.tagline,
-            highlights: base.highlights,
-            inclusions: base.inclusions,
-            exclusions: base.exclusions,
-            featured: base.featured,
-            gallery: base.gallery.length >= item.gallery.length ? base.gallery : item.gallery,
-          }
-        : {}),
-      modes: item.modes?.length ? item.modes : base.modes,
-      modeSelectorLabel: item.modeSelectorLabel ?? base.modeSelectorLabel,
-      planSelectorLabel: item.planSelectorLabel ?? base.planSelectorLabel,
-      priceNotes: item.priceNotes?.length ? item.priceNotes : base.priceNotes,
-      optionalSightseeing: item.optionalSightseeing?.length ? item.optionalSightseeing : base.optionalSightseeing,
-      destinationSignature: item.destinationSignature ?? base.destinationSignature,
-      facts: item.facts ?? base.facts,
-      isCombo: item.isCombo ?? base.isCombo,
-    };
+  const staticIds = new Set(staticPackages.map((p) => p.id));
+  const staticSlugs = new Set(staticPackages.map((p) => p.slug));
+  const byId = new Map(stored.map((p) => [p.id, p]));
+  const bySlug = new Map(stored.map((p) => [p.slug, p]));
+  // Holidays the team created come first, then the catalogue in its own order with the team's edits.
+  // Matching on the id as well keeps a holiday whose web address was changed from appearing twice.
+  return [
+    ...stored.filter((p) => !staticIds.has(p.id) && !staticSlugs.has(p.slug)),
+    ...staticPackages.flatMap((base) => {
+      const item = byId.get(base.id) ?? bySlug.get(base.slug);
+      return item ? [mergePackage(item, base)] : [base];
+    }),
+  ];
+}
+
+function mergePackage(item: TravelPackage, base: TravelPackage): TravelPackage {
+  const upgradedToTiered = !item.modes?.length && Boolean(base.modes?.length);
+  return {
+    ...item,
+    ...(upgradedToTiered
+      ? {
+          price: base.price,
+          priceNote: base.priceNote,
+          durationLabel: base.durationLabel,
+          summary: base.summary,
+          tagline: base.tagline,
+          highlights: base.highlights,
+          inclusions: base.inclusions,
+          exclusions: base.exclusions,
+          featured: base.featured,
+          gallery: base.gallery.length >= item.gallery.length ? base.gallery : item.gallery,
+        }
+      : {}),
+    modes: item.modes?.length ? item.modes : base.modes,
+    modeSelectorLabel: item.modeSelectorLabel ?? base.modeSelectorLabel,
+    planSelectorLabel: item.planSelectorLabel ?? base.planSelectorLabel,
+    // An empty list means the team cleared it.
+    priceNotes: item.priceNotes ?? base.priceNotes,
+    optionalSightseeing: item.optionalSightseeing ?? base.optionalSightseeing,
+    destinationSignature: item.destinationSignature ?? base.destinationSignature,
+    facts: item.facts ?? base.facts,
+    isCombo: item.isCombo ?? base.isCombo,
+  };
+}
+
+const canonical = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, v]) => [k, canonical(v)]),
+  );
+};
+
+/**
+ * Only what the team created or changed needs a place in the database. The full catalogue is over 1 MB,
+ * so storing it whole left room for just a few new holidays before saves were refused.
+ */
+export function withoutUnchangedPackages(list: TravelPackage[]): TravelPackage[] {
+  const shipped = new Map(staticPackages.map((p) => [p.id, p]));
+  return list.filter((item) => {
+    const base = shipped.get(item.id);
+    return !base || JSON.stringify(canonical(item)) !== JSON.stringify(canonical(base));
   });
-  for (const pkg of staticPackages) {
-    if (!storedSlugs.has(pkg.slug)) merged.push(pkg);
-  }
-  return merged;
+}
+
+/** Lets a save show on server-rendered pages straight away instead of after the cache minute. */
+export function clearCatalogCache() {
+  catalogCache = null;
 }
 
 async function loadCatalog(): Promise<TravelPackage[]> {

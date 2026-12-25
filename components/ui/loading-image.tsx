@@ -2,6 +2,7 @@
 
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
+import { isRemoteImage } from "@/lib/image-src";
 import { Skeleton } from "./skeleton";
 
 /** Fill images keep their parent's reserved dimensions while the photo downloads. */
@@ -16,6 +17,7 @@ function ImageWithPlaceholder({ alt, onLoad, onError, style, ...props }: ImagePr
     <>
       {props.fill && !settled && <Skeleton className="size-full rounded-[inherit]" style={{ position: "absolute", inset: 0 }} />}
       <Image
+        unoptimized={isRemoteImage(props.src)}
         {...props}
         alt={alt}
         style={style}

@@ -2,7 +2,7 @@
 
 import Image from "@/components/ui/loading-image";
 import { useState } from "react";
-import { CheckCircle2, Clock, Sparkles, Star, Upload, X } from "lucide-react";
+import { CheckCircle2, Clock, Star, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -117,7 +117,7 @@ export function TripReviewCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="inline-flex items-center gap-1.5 font-mono text-[0.65rem] font-extrabold tracking-[0.18em] text-brand uppercase">
-            <Sparkles className="size-3.5" /> Unlocks Trip Stories Badge
+            Unlocks Trip Stories Badge
           </p>
           <h3 className="mt-1 font-display text-xl font-extrabold">How was {tripTitle}?</h3>
           <p className="mt-0.5 text-sm text-muted-foreground">

@@ -4,7 +4,7 @@ import { CardGridSkeleton } from "@/components/ui/loading-skeletons";
 import Image from "@/components/ui/loading-image";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight, CalendarClock, Sparkles, Tag } from "lucide-react";
+import { ArrowUpRight, CalendarClock, MessageCircle, Tag } from "lucide-react";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { useLiveOffersList, useLivePackages } from "@/lib/data/live";
 import { formatINR, monthName } from "@/lib/site";
@@ -64,7 +64,7 @@ export function OffersGrid() {
   if (!offers.length)
     return (
       <div className="rounded-[1.5rem] border border-dashed bg-card p-10 text-center">
-        <Sparkles className="mx-auto size-8 text-brand" />
+        <Tag className="mx-auto size-8 text-brand" />
         <p className="mt-3 text-xl font-extrabold">New offers are on the way</p>
         <p className="mt-1 text-sm text-muted-foreground">Subscribe at the bottom of the page and we will send them first.</p>
       </div>
@@ -73,7 +73,7 @@ export function OffersGrid() {
     <div className="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-3">
       {offers.map(({ o, p }) => <OfferCard key={o.id} o={o} p={p} />)}
       <Link href="/plan" className="group grain relative col-span-2 flex flex-col justify-between overflow-hidden rounded-[1.5rem] bg-primary p-5 text-white transition hover:-translate-y-1 sm:col-span-1 sm:min-h-80 sm:p-6">
-        <Sparkles className="size-7 text-sun sm:size-8" />
+        <MessageCircle className="size-7 text-sun sm:size-8" />
         <div className="mt-4 sm:mt-0">
           <p className="font-display text-2xl leading-tight font-extrabold sm:text-3xl">Your own deal</p>
           <p className="mt-1.5 text-xs text-white/80 sm:mt-2 sm:text-sm">Tell us where, when and your budget per person. We find the best value dates and stays for you.</p>

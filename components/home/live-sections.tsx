@@ -8,6 +8,7 @@ import { DestinationRail } from "@/components/home/destination-rail";
 import { GlareCard } from "@/components/fx/glare-card";
 import { SwipeRail } from "@/components/ui/swipe-rail";
 import { useLivePackages, useLiveStories } from "@/lib/data/live";
+import { packages as catalogue } from "@/lib/mock/packages";
 import { monthName } from "@/lib/site";
 
 /** Order the published homepage picks; anything else the desk features follows. */
@@ -44,7 +45,9 @@ const preferred = [
   "rishikesh-mussoorie-dehradun",
   "kodaikanal-munnar",
 ];
-const rank = (slug: string) => (preferred.includes(slug) ? preferred.indexOf(slug) : preferred.length);
+const shipped = new Set(catalogue.map((p) => p.slug));
+/** Holidays the team adds themselves lead the rail; otherwise twelve older ones would always hide them. */
+const rank = (slug: string) => (!shipped.has(slug) ? -1 : preferred.includes(slug) ? preferred.indexOf(slug) : preferred.length);
 
 export function FeaturedHolidays() {
   const list = useLivePackages()

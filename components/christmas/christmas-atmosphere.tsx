@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import { usePublicTheme } from "@/components/layout/public-theme-provider";
 
 const FLAKES = Array.from({ length: 26 }, (_, i) => {
@@ -143,7 +143,6 @@ export function ChristmasAtmosphere() {
           <span className="font-semibold tracking-tight text-foreground/90">
             {eventLabel}
           </span>
-          <Sparkles className="size-3 text-amber-500" />
           <button
             type="button"
             onClick={() => setBadgeDismissed(true)}

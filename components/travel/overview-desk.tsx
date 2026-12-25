@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUpRight, CalendarDays, ChevronRight, Megaphone, Sparkles } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronRight, Megaphone } from "lucide-react";
 import { UserAvatar } from "@/components/profile/avatar-picker";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/loading-skeletons";
@@ -276,7 +276,7 @@ export function OverviewDesk({
       {/* Kinetic Header */}
       <RiseTitle
         title="Dashboard"
-        subtitle="Live Through Vacations travel command centre powered by Cloudflare D1."
+        subtitle="Today's bookings, enquiries, trips and payments."
         actions={
           <>
             <button
@@ -307,7 +307,7 @@ export function OverviewDesk({
             label="Total Collected"
             value={stats.revenue}
             formatValue={(n) => formatINR(Math.round(n))}
-            badge={<Delta tone="up">D1 Live</Delta>}
+            badge={<Delta tone="up">Live</Delta>}
             sub={`${formatINR(stats.pendingBalance)} balance pending`}
             visual={<Spark values={sixMonthSeries.map((m) => m.collected)} />}
             onClick={() => onNavigate("invoices")}
@@ -378,7 +378,6 @@ export function OverviewDesk({
                   Live seat occupancy across upcoming Stranger Trips.
                 </p>
               </div>
-              <Sparkles className="size-4 shrink-0 text-[var(--cb-muted)]" />
             </div>
 
             <div className="my-4">

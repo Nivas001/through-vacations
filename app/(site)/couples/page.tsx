@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "@/components/ui/loading-image";
-import { ArrowDown, ArrowUpRight, Cake, Camera, Flower2, Gift, Heart, Sparkles, Utensils, Waves } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Bath, Cake, Camera, Flower2, Gift, Heart, Utensils, Waves } from "lucide-react";
 import { getPackages } from "@/lib/data/packages";
 import { occasions, romance } from "@/lib/mock/romance";
 import { whatsappLink } from "@/lib/site";
@@ -34,7 +34,7 @@ const touches = [
   { icon: Camera, t: "A couple's photoshoot", d: "A local photographer, a golden-hour slot and photos you will actually print." },
   { icon: Waves, t: "Sunset cruise or private boat", d: "A slow evening on the water, just the two of you and a boatman." },
   { icon: Cake, t: "Cake and a surprise", d: "For an anniversary or birthday on the road. Tell us, we handle the rest." },
-  { icon: Sparkles, t: "Spa for two", d: "A couples' treatment on an afternoon you left empty on purpose." },
+  { icon: Bath, t: "Spa for two", d: "A couples' treatment on an afternoon you left empty on purpose." },
 ];
 
 const faqs = [

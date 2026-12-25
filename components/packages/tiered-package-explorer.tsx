@@ -3,8 +3,8 @@
 import Image from "@/components/ui/loading-image";
 import { useState } from "react";
 import {
-  ArrowDown, BedDouble, Bike, Building2, Bus, CalendarDays, Car, Check, ChevronDown, ChevronUp,
-  Flag, Heart, Info, MapPin, ShieldCheck, Ship, Sparkles, Table2, User, Users, UsersRound, Utensils, X,
+  ArrowDown, BedDouble, Bike, Building2, Bus, CalendarDays, Car, Check, ChevronDown, ChevronUp, Flag, Heart, Info,
+  MapPin, ShieldCheck, Ship, Table2, User, Users, UsersRound, Utensils, X,
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ImmersiveItinerary } from "@/components/packages/immersive/immersive-itinerary";
@@ -31,7 +31,7 @@ const vehicleIcons: Record<PackageVehicleKind, typeof Car> = {
   solo: User,
   couple: Heart,
   family: Users,
-  friends: Sparkles,
+  friends: UsersRound,
   group: UsersRound,
 };
 

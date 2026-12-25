@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Compass, Flame, Globe2, Lightbulb, MapPin, Mountain, Sparkles, Sun, UtensilsCrossed } from "lucide-react";
+import { Building2, Compass, Globe2, Lightbulb, MapPin, Mountain, Sun, UtensilsCrossed } from "lucide-react";
 import type { DestinationSignature, PackageDurationPlan } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +87,6 @@ export function DestinationSignatureShowcase({
       {/* Header stamp */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[0.6rem] font-extrabold tracking-[0.12em] uppercase sm:px-3 sm:text-[0.65rem]", palette.pill)}>
-          <Sparkles aria-hidden="true" className="size-3.5" />
           {signature.epithet}
         </span>
         <span className="font-mono text-[0.62rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase sm:text-[0.68rem]">
@@ -152,7 +151,7 @@ export function DestinationSignatureShowcase({
           <span className="inline-flex items-center gap-1.5">
             <UtensilsCrossed aria-hidden="true" className="size-3.5" /> Local flavours &amp; must-try
           </span>
-          <span className="text-[0.6rem] text-muted-foreground sm:hidden">Swipe →</span>
+          <span className="text-[0.6rem] text-muted-foreground sm:hidden">Swipe</span>
         </p>
         <div className="no-scrollbar -mx-1 mt-2.5 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-3 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0">
           {signature.localFlavours.map((item) => (
@@ -409,7 +408,7 @@ function TwinCitySplitVisual({
                 {idx === 0 ? (
                   <MapPin aria-hidden="true" className="size-4 text-brand" />
                 ) : (
-                  <Flame aria-hidden="true" className={cn("size-4", palette.icon)} />
+                  <Building2 aria-hidden="true" className={cn("size-4", palette.icon)} />
                 )}
                 {hub.name}
               </p>

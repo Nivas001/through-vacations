@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CheckCircle2, Mail, MessageCircle, Plus, Send, Sparkles } from "lucide-react";
+import { Check, CheckCircle2, Mail, MessageCircle, Plus, Send, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { IndiaPhoneInput } from "@/components/ui/india-phone-input";
@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 const DOMESTIC_CHIPS = [
   { label: "Extra nights", request: "4+ Nights / Custom Days" },
-  { label: "Resort upgrade", request: "4★ / Resort Upgrade" },
+  { label: "Resort upgrade", request: "4-star or resort upgrade" },
   { label: "Other pickup city", request: "Different Pickup City" },
   { label: "Jeep / boating / train", request: "Add 4×4 Jeep / Boating / Toy Train" },
   { label: "Group vehicle", request: "Group (4+ Pax) / Tempo Traveller" },
@@ -25,7 +25,7 @@ const DOMESTIC_CHIPS = [
 const INTERNATIONAL_CHIPS = [
   { label: "Add return flights", request: "Include Return Flights" },
   { label: "Visa & insurance", request: "Visa Assistance & Travel Insurance" },
-  { label: "4★ / 5★ upgrade", request: "4★ / 5★ Hotel Upgrade" },
+  { label: "4 or 5-star upgrade", request: "4 or 5-star hotel upgrade" },
   { label: "Extra nights", request: "Extend Trip Duration" },
   { label: "Theme parks & cruises", request: "Add Theme Park / Cruise / Water Sports" },
   { label: "Honeymoon extras", request: "Honeymoon Decor & Romantic Dinner" },
@@ -128,7 +128,7 @@ export function CustomInquiryCard({
   return (
     <section aria-labelledby="package-customise" className="mt-5 border-t pt-5">
       <h2 id="package-customise" className="flex items-start gap-2 font-display text-2xl leading-tight font-extrabold">
-        <Sparkles aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand" /> Customise your trip
+        <SlidersHorizontal aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand" /> Customise your trip
       </h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Ask our Puducherry team for different dates, a hotel upgrade or another pickup city.

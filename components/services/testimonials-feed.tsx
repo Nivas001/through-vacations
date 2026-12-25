@@ -148,7 +148,7 @@ export function TestimonialsFeed() {
               <SlideTextButton
                 href="/plan"
                 text="Plan your trip"
-                hoverText="Get a quote →"
+                hoverText="Get a quote"
                 variant="ghost"
                 animateIn={false}
                 className="h-12 rounded-full border-white/25 px-6 text-sm text-white hover:bg-white/10 md:min-w-44"

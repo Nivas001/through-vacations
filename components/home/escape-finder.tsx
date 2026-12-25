@@ -11,7 +11,7 @@ export function EscapeFinder() {
   return (
     <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
       <div>
-        <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-secondary px-3.5 py-1.5 text-[0.7rem] font-bold tracking-[0.18em] text-secondary-foreground uppercase"><span className="size-2 rounded-full bg-sun ring-2 ring-sun/40" />Pick your escape</p>
+        <p className="mb-2 text-sm font-semibold text-brand sm:text-base">Pick your escape</p>
         <h2 className="text-4xl leading-[1] font-extrabold sm:text-6xl">What does your next holiday <em className="accent-word text-brand">feel like?</em></h2>
         <div role="tablist" aria-label="Holiday mood" className="mt-8 grid grid-cols-2 gap-2.5">
           {moods.map((m) => (

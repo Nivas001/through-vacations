@@ -35,7 +35,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 export async function GET() {
   const session = await getServerSession();
   if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!isTeamMember(session.user)) return Response.json({ error: "Admin access required." }, { status: 403 });
+  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
 
   try {
     const db = (await travelDb()) as unknown as BroadcastDb;
@@ -70,7 +70,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const session = await getServerSession();
   if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!isTeamMember(session.user)) return Response.json({ error: "Admin access required." }, { status: 403 });
+  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
 
   try {
     const contentTypeHeader = request.headers.get("content-type") || "";
@@ -145,7 +145,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const session = await getServerSession();
   if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!isTeamMember(session.user)) return Response.json({ error: "Admin access required." }, { status: 403 });
+  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
 
   const url = new URL(request.url);
   const id = url.searchParams.get("id")?.trim() || "";

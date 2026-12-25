@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { isRemoteImage } from "@/lib/image-src";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Maximize2 } from "lucide-react";
 import { PhotoLightbox } from "@/components/ui/photo-lightbox";
@@ -43,7 +44,7 @@ export function Carousel({ slides, className, aspect = "aspect-[16/10]", priorit
       >
         {slides.map((s, k) => (
           <figure key={s.src} className={cn("relative w-full shrink-0 snap-center overflow-hidden", aspect)} aria-label={`${k + 1} of ${slides.length}`}>
-            <Image src={s.src} alt={s.alt ?? ""} fill priority={priority && k === 0} sizes="(min-width:1024px) 60vw, 100vw" quality={85} draggable={false} className="pointer-events-none object-cover" />
+            <Image src={s.src} unoptimized={isRemoteImage(s.src)} alt={s.alt ?? ""} fill priority={priority && k === 0} sizes="(min-width:1024px) 60vw, 100vw" quality={85} draggable={false} className="pointer-events-none object-cover" />
             {s.caption && <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 pt-10 text-sm text-white sm:p-6">{s.caption}</figcaption>}
           </figure>
         ))}

@@ -2,7 +2,7 @@
 
 import Image from "@/components/ui/loading-image";
 import Link from "next/link";
-import { ArrowUpRight, Compass, Flame, ShieldCheck, Sparkles, TicketCheck, Users } from "lucide-react";
+import { ArrowUpRight, Compass, ShieldCheck, Tent, TicketCheck, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const PICTORIAL_PILLARS = [
@@ -20,7 +20,7 @@ const PICTORIAL_PILLARS = [
     image: "/media/ladakh.webp",
     alt: "Travellers exploring scenic Himalayan mountain valleys together",
     tag: "Solo · Friends · Couples",
-    icon: Flame,
+    icon: Tent,
   },
   {
     title: "ID-Verified & Captain-Led",
@@ -68,7 +68,7 @@ export function StrangerTripsGuide({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 font-mono text-[0.65rem] font-extrabold tracking-[0.16em] text-brand uppercase">
-              <Sparkles className="size-3.5" /> What is a Stranger Trip?
+              What is a Stranger Trip?
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
               <Users className="size-3.5 text-brand" /> 18+ · ID-verified batches

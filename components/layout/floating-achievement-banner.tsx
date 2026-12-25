@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Award, Sparkles, X } from "lucide-react";
+import { Award, X } from "lucide-react";
 import { useSession } from "@/lib/auth/client";
 import { postTravel, travelApi } from "@/lib/travel/client";
 import type { UserAchievement } from "@/lib/travel/types";
@@ -82,7 +82,7 @@ export function FloatingAchievementBanner() {
         </div>
         <div className="min-w-0 flex-1 p-3.5 sm:p-4">
           <p className="inline-flex items-center gap-1 font-mono text-[0.6rem] font-extrabold tracking-[0.14em] text-brand uppercase">
-            <Sparkles className="size-3" aria-hidden="true" /> Achievement unlocked
+            Achievement unlocked
           </p>
           <p className="mt-1 pr-5 text-[0.94rem] leading-snug font-bold tracking-tight text-foreground">
             {count === 1 ? "A new card is waiting for you" : `${count} new cards are waiting for you`}

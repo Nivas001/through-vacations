@@ -542,7 +542,7 @@ export function MiddleListPane({
                       {c.status === "scheduled" && c.scheduledFor
                         ? `⏱ ${formatIstDateTime(c.scheduledFor)}`
                         : c.sentAt
-                          ? `✓ ${c.sentCount}/${c.recipientCount} · ${formatIstDateTime(c.sentAt)}`
+                          ? `Sent ${c.sentCount}/${c.recipientCount} · ${formatIstDateTime(c.sentAt)}`
                           : `Updated ${formatIstDateTime(c.updatedAt)}`}
                     </span>
                   </div>

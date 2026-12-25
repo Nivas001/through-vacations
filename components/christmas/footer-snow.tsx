@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Sparkles } from "lucide-react";
+
 import { usePublicTheme } from "@/components/layout/public-theme-provider";
 
 type SnowParticle = {
@@ -260,7 +260,6 @@ export function FooterWinterNote() {
 
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3 text-[0.68rem] leading-relaxed text-sky-100/65">
-      <Sparkles className="size-3 shrink-0 text-amber-300" />
       <span>
         <strong className="font-semibold text-sky-100/90">Winter &apos;26 · Christmas &amp; New Year Edition</strong>
         {" — "}snowy escapes &amp; starry nights while the world counts down to New Year &apos;27, GTA VI, Doomsday, Dune &amp; Hush Hush Hush.

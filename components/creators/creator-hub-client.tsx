@@ -4,25 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  ArrowRight,
-  AtSign,
-  Award,
-  BadgeCheck,
-  Camera,
-  CheckCircle2,
-  Compass,
-  Gift,
-  HeartHandshake,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Play,
-  Radio,
-  Search,
-  ShieldAlert,
-  Sparkles,
-  Users,
-  Video,
+  ArrowRight, AtSign, Award, BadgeCheck, Camera, CheckCircle2, Coffee, Compass, Gift, HeartHandshake, Mail, MapPin,
+  MessageCircle, Play, Radio, Search, ShieldAlert, Users, Video,
 } from "lucide-react";
 import { COMPANY, IG, siteDefaults, whatsappLink } from "@/lib/site";
 import {
@@ -75,7 +58,7 @@ const WHO_CAN_APPLY = [
   { icon: AtSign, label: "Instagram Reels Creators", note: "Aesthetic edits & daily stories", tone: "bg-pink-50 text-pink-600" },
   { icon: Radio, label: "Twitch & IRL Streamers", note: "Live community adventures", tone: "bg-purple-50 text-purple-600" },
   { icon: Camera, label: "Photographers & Filmmakers", note: "Editorial stills & gimbal cinema", tone: "bg-amber-50 text-amber-700" },
-  { icon: Sparkles, label: "Lifestyle & Culture Creators", note: "Cafes, fashion & heritage", tone: "bg-blue-50 text-[#1e4be6]" },
+  { icon: Coffee, label: "Lifestyle & Culture Creators", note: "Cafes, fashion & heritage", tone: "bg-blue-50 text-[#1e4be6]" },
   { icon: Compass, label: "Food & Experience Creators", note: "Local cuisine & hidden gems", tone: "bg-emerald-50 text-emerald-700" },
   { icon: Users, label: "Emerging Storytellers", note: "Passionate beginners welcome", tone: "bg-indigo-50 text-indigo-600" },
   { icon: HeartHandshake, label: "Group Travel Enthusiasts", note: "Collaborative & community-first", tone: "bg-sky-50 text-sky-700" },
@@ -144,7 +127,7 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
           <div className="grid gap-12 lg:grid-cols-[1.12fr_0.88fr] lg:items-center">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-[#1e4be6]/20 bg-[#1e4be6]/8 px-4 py-1.5 text-[11px] font-bold tracking-[0.18em] text-[#1e4be6] uppercase">
-                <Sparkles className="size-3.5" /> Official Creator Partner Programme
+                Official Creator Partner Programme
               </div>
 
               <h1 className="mt-5 font-display text-4xl leading-[1.03] font-extrabold tracking-[-0.03em] text-slate-950 sm:text-5xl lg:text-[3.75rem]">
@@ -215,7 +198,7 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
                     Through Vacations Creator Community
                   </div>
                   <div className="mt-0.5 font-display text-xl font-extrabold">
-                    Travel • Explore • Create • Connect
+                    Travel, explore, create, connect
                   </div>
                 </div>
               </div>
@@ -595,7 +578,7 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
           <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full bg-sky-400/20 blur-3xl" />
 
           <p className="relative inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 font-mono text-[11px] font-bold tracking-[0.18em] text-[#ffd23f] uppercase">
-            <Sparkles className="size-3.5" /> Apply Online · 5-Step Creator Studio
+            Apply Online · 5-Step Creator Studio
           </p>
           <h2 className="relative mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
             Ready to Film Your Next Story?

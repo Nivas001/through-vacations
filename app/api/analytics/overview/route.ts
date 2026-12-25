@@ -58,7 +58,7 @@ export async function GET(request: Request) {
   if (!session?.user) {
     return Response.json({ error: "Sign in required." }, { status: 401 });
   }
-  if (!isTeamMember(session.user)) {
+  if (!(await isTeamMember(session.user))) {
     return Response.json({ error: "Admin access required." }, { status: 403 });
   }
 

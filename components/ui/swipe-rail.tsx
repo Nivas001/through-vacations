@@ -61,7 +61,7 @@ export function SwipeRail({
         <div className={cn("mb-2.5 flex items-center justify-end gap-2", desktopGridClassName && "lg:hidden")}>
           {hint && (
             <span className="mr-auto font-mono text-[0.65rem] font-bold tracking-[0.14em] text-muted-foreground uppercase sm:hidden">
-              {hint} →
+              {hint}
             </span>
           )}
           <button

@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { getAuthEnv, getServerSession, isTeamMember } from "@/lib/auth/server";
-import { getPackage, mergeWithStaticPackages, shownPrice } from "@/lib/data/packages";
+import { clearCatalogCache, getPackage, mergeWithStaticPackages, shownPrice, withoutUnchangedPackages } from "@/lib/data/packages";
 import { packages as defaultPackages } from "@/lib/mock/packages";
 import { branchForCity } from "@/lib/site";
 import type { Booking, Enquiry } from "@/lib/types";
@@ -35,6 +35,21 @@ const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_bann
 
 function isCmsKey(v: string | null): v is CmsKey {
   return Boolean(v && CMS_KEYS.includes(v as CmsKey));
+}
+
+const cmsFieldNames: Record<string, string> = {
+  title: "title", detail: "message", description: "description", href: "link", cta: "button text", date: "date", src: "photo", image: "photo",
+  price: "price", was: "old price", validUntil: "valid until date", packageSlug: "holiday", slug: "web address", q: "question", a: "answer",
+  topic: "topic", body: "story text", kicker: "small heading", read: "reading time", location: "location", email: "email", phone: "phone",
+  whatsapp: "WhatsApp number", instagram: "Instagram link", badge: "badge", ctaLabel: "button text", captions: "photo captions",
+};
+
+/** Names the entry and field at fault, e.g. "Item 3, link: Use a same-site path beginning with /." */
+function describeCmsIssue(issue?: { path: PropertyKey[]; message: string }): string {
+  const item = issue?.path.find((part) => typeof part === "number");
+  const field = issue?.path.filter((part) => typeof part === "string").map((part) => cmsFieldNames[part as string]).findLast(Boolean);
+  const where = [typeof item === "number" ? `Item ${item + 1}` : "", field ?? ""].filter(Boolean).join(", ");
+  return where ? `${where}: ${issue!.message}` : "Some of these details can't be saved. Check each field and try again.";
 }
 
 function failed(cause: unknown) {
@@ -445,7 +460,7 @@ export async function POST(request: Request, { params }: Context) {
       }
       case "cms": {
         const input = cmsWriteInput.safeParse(body);
-        if (!input.success) return error("Check the CMS collection and its fields.");
+        if (!input.success) return error(describeCmsIssue(input.error.issues[0]));
         const { key, data } = input.data;
         await saveCmsCollection(db, key, data);
         return output({ ok: true, key });
@@ -611,7 +626,8 @@ export async function POST(request: Request, { params }: Context) {
           const field = issue?.path.join(".");
           return error(field ? `Invalid package field ${field}. ${issue?.message}` : issue?.message ?? "Check the package list.");
         }
-        await saveStoredPackages(db, input.data);
+        await saveStoredPackages(db, withoutUnchangedPackages(input.data));
+        clearCatalogCache();
         return output({ ok: true, count: input.data.length });
       }
       case "chat": {
