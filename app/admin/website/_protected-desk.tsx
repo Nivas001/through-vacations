@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { UserMenu } from "@/components/auth/user-menu";
-import { WebsiteDesk } from "@/components/travel/website-desk";
+import { WebsiteDeskLoader } from "@/components/travel/website-desk-loader";
 import { getPackages } from "@/lib/data/packages";
 import { travelTeamAccess } from "@/lib/travel/access";
 import { adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
@@ -34,7 +34,7 @@ export async function ProtectedWebsiteDesk({ section }: { section: AdminSectionI
     );
   }
   return (
-    <WebsiteDesk
+    <WebsiteDeskLoader
       packages={await getPackages()}
       member={member}
       initialSection={section}

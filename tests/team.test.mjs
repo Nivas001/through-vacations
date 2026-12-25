@@ -194,7 +194,7 @@ test("adding, changing and checking a person", async () => {
 
 /** Every request that needs more than being in the team. */
 const GUARDED = {
-  delete: { "a quotation": () => docs.remove("tours", "x"), "a hotel quotation": () => docs.remove("hotel-quotes", "x"), "a voucher": () => docs.remove("hotel-vouchers", "x"), "a transport quotation": () => docs.remove("transport-quotes", "x"), "a transport voucher": () => docs.remove("transport-vouchers", "x"), "an activity quotation": () => docs.remove("activity-quotes", "x"), "an activity voucher": () => docs.remove("activity-vouchers", "x"), "a payment": () => desk.remove("payments", "x"), "a group trip": () => desk.remove("schedule", "x") },
+  delete: { "a quotation": () => docs.remove("tours", "x"), "a hotel quotation": () => docs.remove("hotel-quotes", "x"), "a voucher": () => docs.remove("hotel-vouchers", "x"), "a transport quotation": () => docs.remove("transport-quotes", "x"), "a transport voucher": () => docs.remove("transport-vouchers", "x"), "an activity quotation": () => docs.remove("activity-quotes", "x"), "an activity voucher": () => docs.remove("activity-vouchers", "x"), "a flight quotation": () => docs.remove("flight-quotes", "x"), "a train quotation": () => docs.remove("train-quotes", "x"), "a ticket": () => docs.remove("ticket-vouchers", "x"), "a payment": () => desk.remove("payments", "x"), "a group trip": () => desk.remove("schedule", "x") },
   website: {
     content: () => desk.post("cms", { key: "offers", data: [] }), banner: () => desk.post("cms", { key: "floating_banner", data: {} }), packages: () => desk.post("packages", []), "delete a photo": async () => read(await media.DELETE(req("/api/media?id=x", "DELETE"))),
     ...Object.fromEntries(["create_testimonial", "update_testimonial", "delete_testimonial", "anything"].map((action) => [action, async () => read(await services.PATCH(req("/api/services", "PATCH", { action })))])),
@@ -444,4 +444,35 @@ test("activity costs stay hidden, and are kept when staff save or make a voucher
   assert.equal(voucher.http, 200, voucher.error);
   assert.doesNotMatch(JSON.stringify(voucher), NO_LEAK);
   assert.deepEqual([storedCosts("w").supplier, storedCosts("w").cost, storedCosts("w").price], ["SECRET-S", A.priceActivities(details, costs).supplier, A.priceActivities(details, costs).price]);
+});
+
+test("ticket costs stay hidden with or without the fare parts, and are kept when staff save or make a ticket", async () => {
+  const K = await import("../lib/documents/ticket.ts");
+  const leg = { ...K.blankLeg(), carrier: "Sample Air", from: "Chennai", to: "Dubai", date: "2027-02-05", time: "10:00", arriveDate: "2027-02-05", arriveTime: "13:00" };
+  const lines = { ...K.blankTicketQuoteCosts().lines, taxes: 4000, fee: 500 };
+  const costs = { ...K.blankTicketQuoteCosts(), adult: 71_001, child: 71_002, infant: 71_003, lines, lump: 71_050, markup: { kind: "%", value: 12.5 }, discount: { kind: "₹", value: 1500 }, supplier: "SECRET-S", supplierContact: "SECRET-C", note: "SECRET-N" };
+  await workAs("staff");
+  for (const [mode, showBreakdown] of [["flight", true], ["flight", false], ["train", true]]) {
+    signIn("owner@example.test");
+    const id = `${mode}${showBreakdown}`, section = `${mode}-quotes`;
+    const details = { ...K.blankTicketQuote(mode, T.DEFAULT_SETTINGS), guest: "Asha", phone: "98765 43210", adults: 2, children: 1, infants: 1, journeys: [{ id: "j", legs: [leg] }], showBreakdown };
+    const mine = await docs.post(section, { id, savedAt: null, details, costs });
+    assert.equal(mine.http, 200, mine.error);
+    const shown = (doc) => K.ticketQuoteContents(mode, doc.details, doc.costs, T.DEFAULT_SETTINGS, { thvId: "T", number: "N" });
+
+    signIn("meena@example.test");
+    const doc = await docs.get(section, `?id=${id}`);
+    assert.doesNotMatch(JSON.stringify(doc), NO_LEAK);
+    assert.deepEqual(shown(doc), shown(mine), "staff send exactly the document an owner would");
+    if (!showBreakdown) assert.ok(!JSON.stringify(doc.costs).includes("4000"), "a part nobody is shown stays hidden");
+    await pause();
+    const saved = await docs.post(section, { id, savedAt: doc.savedAt, details: { ...doc.details, guest: "Mrs. Asha" }, costs: doc.costs });
+    assert.equal(saved.http, 200, saved.error);
+    assert.deepEqual(storedCosts(id), costs);
+    const made = K.voucherFromTicketQuote(mode, saved.details, saved.costs, saved, T.DEFAULT_SETTINGS);
+    const voucher = await docs.post("ticket-vouchers", { id: `w${id}`, savedAt: null, parentId: id, ...made });
+    assert.equal(voucher.http, 200, voucher.error);
+    assert.doesNotMatch(JSON.stringify(voucher), NO_LEAK);
+    assert.deepEqual([storedCosts(`w${id}`).supplier, storedCosts(`w${id}`).cost, storedCosts(`w${id}`).price], ["SECRET-S", 71_050, K.priceTicket(mode, details, costs).price]);
+  }
 });

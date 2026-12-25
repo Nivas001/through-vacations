@@ -1,3 +1,4 @@
+import type { Noun } from "../documents/kinds";
 import { COMPANY, IG, siteDefaults, siteUrl, whatsappLink } from "../site";
 
 export type BadgeTone = "brand" | "success" | "warning" | "danger";
@@ -602,14 +603,15 @@ export function buildQuotationAnswerEmail(input: { kind: "accept" | "question"; 
   return { subject: cleanSubject(yes ? `Accepted: ${input.guest}, ${input.title} (${input.thvId})` : `Question from ${input.guest} (${input.thvId})`), html };
 }
 
-export function buildDocumentEmail(input: { /** The customer's private page, for a quotation. */ url?: string; noun: "quotation" | "voucher"; thvId: string; guest: string; title: string; message: string; consultant: { name: string; phone: string } }): { subject: string; html: string } {
-  const voucher = input.noun === "voucher";
+export function buildDocumentEmail(input: { /** The customer's private page, for a quotation. */ url?: string; noun: Noun; thvId: string; guest: string; title: string; message: string; consultant: { name: string; phone: string } }): { subject: string; html: string } {
+  const voucher = input.noun !== "quotation";
   const html = renderSwissShell({
     preheader: `Your ${input.noun} for ${input.title} is attached`,
     badgeText: `YOUR ${input.noun.toUpperCase()}`,
     badgeTone: "brand",
-    headline: `Your ${voucher ? "voucher" : "travel quotation"} is ready, ${input.guest}`,
-    intro: voucher
+    headline: `Your ${voucher ? input.noun : "travel quotation"} is ready, ${input.guest}`,
+    intro: input.noun === "ticket" ? "Please check the names, dates and times in the attached PDF, and carry a valid photo ID for every passenger. Reply to this email or message us on WhatsApp if anything looks wrong."
+      : voucher
       ? "Please keep the attached PDF and show it when you arrive. Reply to this email or message us on WhatsApp if anything looks wrong."
       : input.url ? "Open it online to see the full plan, ask a question or accept it. The same quotation is attached as a PDF."
         : "The full plan is in the attached PDF. Reply to this email or message us on WhatsApp if you would like anything changed.",

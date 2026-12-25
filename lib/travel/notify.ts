@@ -1,3 +1,4 @@
+import type { Noun } from "@/lib/documents/kinds";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { COMPANY, whatsappLink } from "@/lib/site";
 import { recordEmailLogs, recordResendQuotaHeaders, type EmailLogDb } from "@/lib/travel/email-log";
@@ -246,7 +247,9 @@ export async function dispatchQuotationAnswer(input: Parameters<typeof buildQuot
 
 /** Sends a quotation or voucher PDF. `message` is what the team typed, shown as plain text. */
 export async function dispatchDocumentEmail(input: {
-  url?: string; to: string; message: string; pdf: string; noun: "quotation" | "voucher"; thvId: string; number: string; guest: string; title: string; consultant: { name: string; phone: string }; replyTo: string;
+  url?: string; to: string; message: string; pdf: string; noun: Noun; thvId: string; number: string; guest: string; title: string; consultant: { name: string; phone: string }; replyTo: string;
+  /** Sent with the PDF, such as an e-ticket, in base64. */
+  files?: { filename: string; content: string }[];
 }): Promise<EmailOutcome> {
   try {
     const { apiKey, from } = await getResendConfig();
@@ -254,7 +257,7 @@ export async function dispatchDocumentEmail(input: {
     const { subject, html } = buildDocumentEmail(input);
     const sent = await sendResend(apiKey, {
       from, to: [input.to], reply_to: input.replyTo, subject, html,
-      attachments: [{ filename: `Through Vacations ${input.noun === "voucher" ? input.number : input.thvId}.pdf`, content: input.pdf }],
+      attachments: [{ filename: `Through Vacations ${input.noun !== "quotation" ? input.number : input.thvId}.pdf`, content: input.pdf }, ...(input.files ?? [])],
     }, input.noun);
     return sent ? { sent } : { sent, reason: "The email was not sent. The mail service did not accept it." };
   } catch (cause) {

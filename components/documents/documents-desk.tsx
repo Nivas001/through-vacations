@@ -107,7 +107,7 @@ function DocumentsList<K extends DocumentKind>({ form, title, about, placeholder
     run: () => run(item.id, async () => {
       await documentsApi(`${resource}?id=${encodeURIComponent(item.id)}`, { method: "DELETE" });
       setVersion((n) => n + 1);
-      toast.success(`${noun === "voucher" ? "Voucher" : "Quotation"} deleted.`);
+      toast.success(`${noun[0].toUpperCase()}${noun.slice(1)} deleted.`);
     }),
   });
 
@@ -160,7 +160,7 @@ function DocumentsList<K extends DocumentKind>({ form, title, about, placeholder
                   <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
                     <div className="min-w-0 flex-1 basis-64">
                       <p className="text-sm font-bold break-words">{name} <span className="ml-1 rounded-full bg-[var(--cb-well)] px-2 py-0.5 text-xs font-medium whitespace-nowrap">{STATUSES[item.status]}</span></p>
-                      <p className="text-[13px] break-words text-[var(--cb-muted)]">{[item.thvId || "No THV ID yet", noun === "voucher" && item.number, item.title !== name && item.title, item.destination !== name && item.destination, item.startDate && formatDay(item.startDate)].filter(Boolean).join(" · ")}</p>
+                      <p className="text-[13px] break-words text-[var(--cb-muted)]">{[item.thvId || "No THV ID yet", noun !== "quotation" && item.number, item.title !== name && item.title, item.destination !== name && item.destination, item.startDate && formatDay(item.startDate)].filter(Boolean).join(" · ")}</p>
                       <p className="text-[13px] text-[var(--cb-muted)]">{item.price && <span className="font-bold text-[var(--cb-text)]">{item.price} · </span>}Saved {formatDayTime(item.savedAt)}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">

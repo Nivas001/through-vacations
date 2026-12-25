@@ -271,5 +271,68 @@ export type ActivityVoucher = {
   emergency?: { name: string; phone: string };
 };
 
+/** One flight or train. */
+export type TicketLeg = {
+  carrier: string; number?: string; from: string; to: string; date?: string; time?: string; arriveDate?: string; arriveTime?: string; duration?: string;
+  travelClass?: string; quota?: string; baggage?: string; cabinBag?: string; meal?: string; pnr?: string; /** How long they wait to change to this one. */ wait?: string;
+};
+export type TicketJourney = { label: string; legs: TicketLeg[] };
+export type TicketPassenger = { name: string; type: string; age?: number; gender?: string; berth?: string; seat?: string; ticket?: string };
+
+export type TicketQuotation = {
+  company: DocumentCompany;
+  mode: "flight" | "train";
+  thvId: string;
+  number: string;
+  date: string;
+  validUntil?: string;
+  guest: string;
+  consultant: { name: string; phone: string };
+  title: string;
+  tripType: string;
+  startDate?: string;
+  /** The day the last journey starts, when there is more than one. */
+  endDate?: string;
+  people?: string;
+  childAges?: string;
+  journeys: TicketJourney[];
+  passengers: TicketPassenger[];
+  /** Seats or berths they asked for. */
+  seating?: string;
+  price?: number;
+  perPerson?: number;
+  breakdown: { label: string; amount: number }[];
+  payments: { label: string; amount: number; due?: string }[];
+  inclusions: string[];
+  extras: { label: string; rate: string }[];
+  exclusions: string[];
+  policies: Terms;
+  bank?: BankDetails;
+  terms: Terms;
+  cover?: Cover;
+  signature?: { name: string; role?: string; image?: string };
+};
+
+export type TicketVoucher = {
+  company: DocumentCompany;
+  mode: "flight" | "train";
+  number: string;
+  thvId?: string;
+  date: string;
+  status: string;
+  bookingRef?: string;
+  quotationRef?: string;
+  confirmationNumber?: string;
+  title: string;
+  guest: { name: string; phone?: string; people?: string };
+  journeys: TicketJourney[];
+  passengers: TicketPassenger[];
+  seating?: string;
+  instructions: string[];
+  terms: Terms;
+  payment?: string;
+  emergency?: { name: string; phone: string };
+};
+
 /** The team's own copy. The only document that may show costs. */
 export type InternalSheet = { title: string; thvId: string; number: string; guest: string; sections: { title: string; rows: [string, string][]; note?: string }[] };

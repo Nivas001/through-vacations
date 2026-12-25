@@ -4,6 +4,7 @@ import { hotelQuoteContents, hotelVoucherContents, priceHotel, type HotelInfo, t
 import type { DocumentKind } from "./kinds";
 import { priceTransport, transportQuoteContents, transportVoucherContents, tripName, type TransportQuoteCosts, type TransportQuoteDetails, type TransportVoucherDetails } from "./transport";
 import { priceOption } from "./pricing";
+import { priceTicket, ticketDates, ticketDestination, ticketQuoteContents, ticketTitle, ticketVoucherContents, type TicketMode, type TicketQuoteCosts, type TicketQuoteDetails, type TicketVoucherDetails } from "./ticket";
 import { customerContents } from "./tour-contents";
 import type { DocumentSettings, TourCosts, TourDetails } from "./tour";
 
@@ -12,9 +13,12 @@ export type Forms = {
   hotel: { details: HotelQuoteDetails; costs: HotelQuoteCosts };
   transport: { details: TransportQuoteDetails; costs: TransportQuoteCosts };
   activity: { details: ActivityQuoteDetails; costs: ActivityQuoteCosts };
+  flight: { details: TicketQuoteDetails; costs: TicketQuoteCosts };
+  train: { details: TicketQuoteDetails; costs: TicketQuoteCosts };
   "hotel-voucher": { details: HotelVoucherDetails; costs: HotelVoucherCosts };
   "transport-voucher": { details: TransportVoucherDetails; costs: HotelVoucherCosts };
   "activity-voucher": { details: ActivityVoucherDetails; costs: HotelVoucherCosts };
+  "ticket-voucher": { details: TicketVoucherDetails; costs: HotelVoucherCosts };
 };
 type Ids = { thvId: string; number: string };
 type ListColumns = { title: string; destination: string; startDate: string; validUntil: string; price: string; bookingRef: string };
@@ -32,6 +36,12 @@ const range = (prices: number[]) => {
   if (!real.length) return "";
   return real.length === 1 ? formatINR(real[0]) : `${formatINR(Math.min(...real))} to ${formatINR(Math.max(...real))}`;
 };
+
+const ticketRules = (mode: TicketMode): Rules<TicketMode> => ({
+  columns: ({ details, costs }) => ({ title: ticketTitle(mode, details), destination: ticketDestination(details), startDate: ticketDates(details).first, validUntil: details.validUntil, bookingRef: "", price: range([priceTicket(mode, details, costs).price]) }),
+  contents: ({ details, costs }, settings, ids) => ticketQuoteContents(mode, details, costs, settings, ids),
+  hotels: () => [],
+});
 
 export const RULES: { [K in DocumentKind]: Rules<K> } = {
   tour: {
@@ -55,6 +65,13 @@ export const RULES: { [K in DocumentKind]: Rules<K> } = {
   activity: {
     columns: ({ details, costs }) => ({ title: activityTitle(details), destination: details.destination, startDate: activityDates(details).first, validUntil: details.validUntil, bookingRef: "", price: range([priceActivities(details, costs).price]) }),
     contents: ({ details, costs }, settings, ids) => activityQuoteContents(details, costs, settings, ids),
+    hotels: () => [],
+  },
+  flight: ticketRules("flight"),
+  train: ticketRules("train"),
+  "ticket-voucher": {
+    columns: ({ details }) => ({ title: ticketTitle(details.mode, details), destination: ticketDestination(details), startDate: ticketDates(details).first, validUntil: "", bookingRef: details.bookingRef, price: "" }),
+    contents: ({ details }, settings, ids) => ticketVoucherContents(details, settings, ids),
     hotels: () => [],
   },
   "activity-voucher": {

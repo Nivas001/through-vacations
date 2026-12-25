@@ -109,7 +109,7 @@ export function DocumentEditor<K extends DocumentKind>({ form: kindForm, start, 
       const next = draftOf(saved);
       // Anything typed while it was saving stays, and still counts as unsaved.
       setDraft((now) => (same(now.form, draft.form) ? next : { ...next, form: now.form }));
-      toast.success(`Saved as ${noun === "voucher" ? saved.number : saved.thvId}.`);
+      toast.success(`Saved as ${noun !== "quotation" ? saved.number : saved.thvId}.`);
       return saved;
     } catch (cause) {
       setProblem(reasonOf(cause));

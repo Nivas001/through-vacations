@@ -8,6 +8,7 @@ import { activityDates } from "./activity";
 import { isQuotation, offersOf, titleOf, type Quotation } from "./offers";
 import { RULES, type Rules } from "./rules";
 import type { SavedDocument } from "./store";
+import { ticketDates } from "./ticket";
 import type { DocumentSettings } from "./tour";
 
 const cut = (text: string | undefined, length: number) => (text ?? "").trim().slice(0, length);
@@ -30,6 +31,13 @@ export function tripFrom(q: Quotation, option: number): ConfirmedTripDetails {
     trip.transport = vehicles.slice(0, 20).map((v) => ({
       mode: cut(`${v.count > 1 ? `${v.count} × ` : ""}${v.name}`, 80), pickupPoint: cut(journey.pickup, 240), reportingTime: cut(journey.startTime, 100),
       details: cut([journey.via.length && `Via: ${journey.via.join(", ")}`, journey.drop && `Drop: ${journey.drop}`, v.seats, v.ac].filter(Boolean).join("\n"), 1000),
+    }));
+    return trip;
+  }
+  if (q.kind === "flight" || q.kind === "train") {
+    trip.transport = q.contents.journeys.flatMap((j) => j.legs).slice(0, 20).map((leg) => ({
+      mode: cut([leg.carrier, leg.number].filter(Boolean).join(" "), 80), pickupPoint: cut(leg.from, 240), reportingTime: cut([leg.date && formatDay(leg.date), leg.time && `leaves ${leg.time}`].filter(Boolean).join(", "), 100),
+      details: cut([leg.to && `To: ${leg.to}`, leg.arriveTime && `Arrives: ${leg.arriveDate ? `${formatDay(leg.arriveDate)}, ` : ""}${leg.arriveTime}`, leg.travelClass, leg.baggage && `Baggage: ${leg.baggage}`].filter(Boolean).join("\n"), 1000),
     }));
     return trip;
   }
@@ -73,20 +81,20 @@ export type BookingResult = { reference: string; made: boolean } | { problem: st
  */
 export async function bookQuotation(db: TravelDb, doc: SavedDocument, option: number, settings: DocumentSettings, who: string): Promise<BookingResult> {
   if (!isQuotation(doc.kind)) return { problem: "Only a quotation can become a booking." };
-  const { details } = doc as SavedDocument<"tour"> | SavedDocument<"hotel"> | SavedDocument<"transport"> | SavedDocument<"activity">;
+  const { details } = doc as SavedDocument<"tour"> | SavedDocument<"hotel"> | SavedDocument<"transport"> | SavedDocument<"activity"> | SavedDocument<"flight"> | SavedDocument<"train">;
   const q = { kind: doc.kind, contents: (RULES[doc.kind] as Rules).contents(doc, settings, { thvId: doc.thvId, number: doc.number }) } as Quotation;
   const offer = offersOf(q)[option];
-  const startDate = "startDate" in details ? details.startDate : "activities" in details && !("days" in details) ? activityDates(details).first : "checkIn" in details ? details.checkIn : "";
+  const startDate = "journeys" in details ? ticketDates(details).first : "startDate" in details ? details.startDate : "activities" in details && !("days" in details) ? activityDates(details).first : "checkIn" in details ? details.checkIn : "";
   if (!offer?.price) return { problem: "Add a price for this option first. The booking needs it to follow the payments." };
   if (!details.guest.trim()) return { problem: "Add the customer's name first." };
-  if (!startDate) return { problem: q.kind === "hotel" ? "Choose the check-in day first." : q.kind === "activity" ? "Choose the date of an activity first." : "Choose the day the trip starts first." };
+  if (!startDate) return { problem: q.kind === "hotel" ? "Choose the check-in day first." : q.kind === "activity" ? "Choose the date of an activity first." : q.kind === "flight" || q.kind === "train" ? "Choose the travel date first." : "Choose the day the trip starts first." };
   if (!details.phone.trim() && !details.email.trim()) return { problem: "Add the customer's phone number or email first." };
 
   const id = crypto.randomUUID();
   const reference = `TV-${id.replaceAll("-", "").slice(0, 12).toUpperCase()}`;
   const now = new Date().toISOString();
-  const adults = Math.max(1, ("passengers" in details ? details.passengers : details.adults) ?? 1);
-  const children = "passengers" in details ? 0 : (details.children ?? 0) + (details.infants ?? 0);
+  const adults = Math.max(1, ("vehicles" in details ? details.passengers : details.adults) ?? 1);
+  const children = "vehicles" in details ? 0 : (details.children ?? 0) + (details.infants ?? 0);
   const phone = isValidIndianMobile(details.phone) ? toCanonicalIndianPhone(details.phone) : details.phone.trim();
   const rooms = q.kind === "tour" ? Math.max(1, ...q.contents.options[option].stays.map((s) => s.rooms ?? 1)) : q.kind === "hotel" ? Math.max(1, q.contents.rooms.reduce((n, r) => n + r.rooms, 0)) : 0;
   const several = offersOf(q).length > 1;

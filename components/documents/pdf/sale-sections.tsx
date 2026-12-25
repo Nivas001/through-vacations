@@ -7,7 +7,7 @@ import { Bank, IncludedCard, PaymentBar, Signature, termPieces } from "./shared"
 type Sale = Omit<TransportQuotation, "trip" | "vehicles" | "schedule"> & Pick<ActivityQuotation, "perPerson">;
 
 /** The price and everything after it: what it covers, policies, bank, terms and what to do next. */
-export function SaleSections({ q, photo, chatQr, total, policies, voucher }: { q: Sale; photo: string; chatQr?: string; /** What the price is for. */ total: string; policies: string; /** What the voucher will tell them. */ voucher: string }) {
+export function SaleSections({ q, photo, chatQr, total, policies, voucher, paper = "voucher" }: { q: Sale; photo: string; chatQr?: string; /** What the price is for. */ total: string; policies: string; /** What the voucher will tell them. */ voucher: string; paper?: string }) {
   const short = (list: string[]) => list.reduce((lines, line) => lines + Math.ceil(line.length / 38), 0) <= 24;
   const paired = q.inclusions.length > 0 && q.exclusions.length > 0 && short(q.inclusions) && short(q.exclusions);
   // Signed below the last line of the terms, so the signature is never on a page by itself.
@@ -52,8 +52,8 @@ export function SaleSections({ q, photo, chatQr, total, policies, voucher }: { q
       {!lastTerm && q.signature && <View wrap={false} style={{ ...styles.body, flexShrink: 0 }}><Signature signature={q.signature} company={q.company} /></View>}
       <NextSteps photo={photo} consultant={q.consultant} chatQr={chatQr} steps={[
         { icon: "chat", title: "Tell us", text: "Say yes, or tell us what you would like to change." },
-        ...(q.payments.length ? [{ icon: "wallet" as const, title: "Pay the advance", text: "The amount is shown with your price." }] : []),
-        { icon: "ticket", title: "Get your voucher", text: voucher },
+        ...(q.payments.length ? [{ icon: "wallet" as const, title: q.payments.length > 1 ? "Pay the advance" : "Pay to book", text: "The amount is shown with your price." }] : []),
+        { icon: "ticket", title: `Get your ${paper}`, text: voucher },
       ]} />
     </>
   );

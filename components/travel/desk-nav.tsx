@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import {
   BarChart3, Calendar, Car, Clapperboard, ClipboardCheck, Compass, BedDouble, FileCheck2, FileCog, FileSpreadsheet, Inbox, LayoutDashboard, Megaphone, Package, ReceiptText,
-  Send, Settings2, ShieldCheck, Snowflake, Star, Ticket, TicketCheck, Tickets, Users,
+  Plane, Send, Settings2, ShieldCheck, Snowflake, Star, Ticket, TicketCheck, Tickets, TicketsPlane, TrainFront, Users,
 } from "lucide-react";
 import { canOpen, type Permission } from "@/lib/auth/permissions";
 import { adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
@@ -40,6 +41,9 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { id: "transport-vouchers", label: "Transport vouchers", icon: ClipboardCheck, keywords: "driver vehicle number pickup trip sheet cab" },
       { id: "activity-quotations", label: "Activity quotations", icon: Ticket, keywords: "sightseeing scuba diving boating trekking safari tickets quote experience" },
       { id: "activity-vouchers", label: "Activity vouchers", icon: Tickets, keywords: "confirmation slot tickets provider reporting" },
+      { id: "flight-quotations", label: "Flight quotations", icon: Plane, keywords: "air ticket airline fare airport pnr passport quote" },
+      { id: "train-quotations", label: "Train quotations", icon: TrainFront, keywords: "rail irctc ticket fare berth station quote" },
+      { id: "tickets", label: "Ticket confirmations", icon: TicketsPlane, keywords: "flight train voucher pnr e-ticket seat berth" },
       { id: "document-settings", label: "Document settings", icon: FileCog, keywords: "bank details terms notes consultants numbering hotels quotation" },
     ],
   },
@@ -78,8 +82,11 @@ export function DeskNav({ section, can, counts = {}, compact = false, onPick }: 
   compact?: boolean;
   onPick?: () => void;
 }) {
+  const list = useRef<HTMLElement>(null);
+  // The menu is longer than most screens, so the page someone is on is brought into view.
+  useEffect(() => { list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" }); }, [section]);
   return (
-    <nav aria-label="Admin pages" className={cn("grid", compact ? "gap-3" : "gap-5")}>
+    <nav ref={list} aria-label="Admin pages" className={cn("grid", compact ? "gap-3" : "gap-5")}>
       {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => canOpen(can, item.id)) })).filter((group) => group.items.length).map((group) => (
         <div key={group.label}>
           {compact ? <span className="sr-only">{group.label}</span> : <p className="mb-1.5 px-[11px] text-[13px] font-semibold text-[var(--cb-faint)]">{group.label}</p>}

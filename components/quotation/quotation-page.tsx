@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BedDouble, CalendarDays, Car, Check, CheckCircle2, Clock, Compass, Download, Hotel, Info, Loader2, Luggage, MapPin, MessageCircle, Moon, Phone, Plane, Star, Ticket, UtensilsCrossed, Users, Wallet, X } from "lucide-react";
+import { BedDouble, CalendarDays, Car, Check, CheckCircle2, Clock, Compass, Download, Hotel, Info, Loader2, Luggage, MapPin, MessageCircle, Moon, Phone, Plane, Star, Ticket, TrainFront, UtensilsCrossed, Users, Wallet, X } from "lucide-react";
 import { isCoverName } from "@/lib/documents/cover";
 import { whatsappNumberIn } from "@/lib/documents/contact";
-import type { ActivityQuotation, HotelQuotation, TourQuotation, TourStay, TransportQuotation } from "@/lib/documents/contents";
+import type { ActivityQuotation, HotelQuotation, TicketQuotation, TourQuotation, TourStay, TransportQuotation } from "@/lib/documents/contents";
 import { coverOf, offersOf, titleOf, type Acceptance, type Offer, type PageState, type SharedQuotation } from "@/lib/documents/offers";
 import { COMPANY, formatINR, siteDefaults } from "@/lib/site";
 import { formatDay, formatDayTime } from "@/lib/travel/dates";
@@ -20,7 +20,7 @@ function StateNotice({ state, accepted, consultant, checks }: { state: PageState
   const who = consultant || "Your consultant";
   const good = state === "accepted" || state === "booked";
   const [title, text] = {
-    accepted: ["You accepted this quotation", accepted ? `${accepted.name} chose ${accepted.optionName} for ${formatINR(accepted.price)} on ${formatDayTime(accepted.at)}. ${who} will check the ${checks} and tell you how to pay the advance.` : `${who} will check the ${checks} and tell you how to pay the advance.`],
+    accepted: ["You accepted this quotation", accepted ? `${accepted.name} chose ${accepted.optionName} for ${formatINR(accepted.price)} on ${formatDayTime(accepted.at)}. ${who} will check the ${checks} and tell you how to pay.` : `${who} will check the ${checks} and tell you how to pay.`],
     booked: ["Your trip is being booked", `${who} is arranging everything and will send you the confirmation.`],
     changing: ["We are updating this quotation", `You can still read it, but the plan or price may change. ${who} will send you the new one.`],
     expired: ["This price has expired", "Rooms and prices change often. Ask us, and we will check today's price for you."],
@@ -224,6 +224,64 @@ function Activities({ q, offer }: { q: ActivityQuotation; offer: Offer }) {
   );
 }
 
+const Stop = ({ label, time, date, place, right }: { label: string; time?: string; date?: string; place: string; right?: boolean }) => (
+  <div className={cn("min-w-0", right && "text-right")}>
+    <p className="text-sm text-[#5B6275]">{label}</p>
+    {time && <p className="font-display text-2xl leading-tight font-bold tabular-nums">{time}</p>}
+    <p className="font-semibold break-words">{place}</p>
+    {date && <p className="text-sm text-[#5B6275]">{formatDay(date)}</p>}
+  </div>
+);
+
+function Tickets({ q, offer }: { q: TicketQuotation; offer: Offer }) {
+  const Icon = q.mode === "flight" ? Plane : TrainFront;
+  return (
+    <>
+      {q.journeys.map((journey, at) => (
+        <Section key={at} icon={Icon} title={journey.label}>
+          <ol className="space-y-3">
+            {journey.legs.map((leg, i) => (
+              <li key={i} className="space-y-3">
+                {i > 0 && <p className="flex items-start gap-2 px-4 text-[15px]"><Clock aria-hidden className="mt-1 size-4 shrink-0 text-[#8A6A1F]" /><span className="min-w-0 break-words">Change at <strong>{leg.from}</strong>{leg.wait && `, ${leg.wait} to wait`}</span></p>}
+                <div className={cn(CARD, "space-y-4")}>
+                  <h3 className="font-display text-lg leading-snug font-bold break-words">{leg.carrier} {leg.number && <span className="font-sans text-base font-normal text-[#5B6275]">{leg.number}</span>}</h3>
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
+                    <Stop label="Departs" time={leg.time} date={leg.date} place={leg.from} />
+                    <div className="flex w-16 flex-col items-center gap-1 pt-7 text-center sm:w-28"><span aria-hidden className="w-full border-t-2 border-dashed border-[#C79A3B]" />{leg.duration && <span className="text-xs font-semibold">{leg.duration}</span>}</div>
+                    <Stop label="Arrives" time={leg.arriveTime} date={leg.arriveDate} place={leg.to} right />
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#E3E6EF] pt-4 empty:hidden sm:grid-cols-3">
+                    <Fact icon={Ticket} label="Class" value={leg.travelClass} />
+                    <Fact icon={Info} label="Quota" value={leg.quota} />
+                    <Fact icon={Luggage} label="Check-in baggage" value={leg.baggage} />
+                    <Fact icon={Luggage} label="Cabin baggage" value={leg.cabinBag} />
+                    <Fact icon={UtensilsCrossed} label="Meal" value={leg.meal} />
+                  </dl>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      ))}
+      {(q.passengers.length > 0 || q.seating) && (
+        <Section icon={Users} title="Passengers">
+          <div className={CARD}>
+            <ul className="divide-y divide-[#E3E6EF]">{q.passengers.map((p, i) => <li key={i} className="py-2.5 first:pt-0"><p className="font-bold break-words">{p.name}</p><p className="text-sm text-[#5B6275]">{[p.type, p.age !== undefined && plural(p.age, "year"), p.gender, p.berth && `prefers ${p.berth.toLowerCase()}`].filter(Boolean).join(", ")}</p></li>)}</ul>
+            {q.passengers.length > 0 && <p className="mt-2 text-sm text-[#5B6275]">Please check that each name matches the ID exactly.</p>}
+            {q.seating && <p className="mt-2 text-[15px]"><span className="font-bold">You asked for: </span>{q.seating}</p>}
+          </div>
+        </Section>
+      )}
+      <Section id="options" icon={Wallet} title="Your price">
+        <div className={cn(CARD, "bg-[#FAF6EC]")}>
+          <Breakdown rows={q.breakdown} />
+          <Price offer={offer} note={[q.people ? `Total for ${q.people}` : "Total", q.perPerson && `${formatINR(q.perPerson)} for one person`].filter(Boolean).join(". ")} />
+        </div>
+      </Section>
+    </>
+  );
+}
+
 const when = (date?: string, time?: string) => [formatDay(date), time].filter(Boolean).join(", ");
 
 function TransportTrip({ q, offer }: { q: TransportQuotation; offer: Offer }) {
@@ -337,7 +395,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
       // The check keeps the large PDF tools out of the server's own code, which has to start quickly.
       const make = typeof window === "undefined" ? null : await import("../documents/pdf/make");
       if (!make) return;
-      const blob = await (shared.kind === "tour" ? make.makeTourPdf(shared.contents) : shared.kind === "hotel" ? make.makeHotelQuotationPdf(shared.contents) : shared.kind === "transport" ? make.makeTransportQuotationPdf(shared.contents) : make.makeActivityQuotationPdf(shared.contents));
+      const blob = await (shared.kind === "tour" ? make.makeTourPdf(shared.contents) : shared.kind === "hotel" ? make.makeHotelQuotationPdf(shared.contents) : shared.kind === "transport" ? make.makeTransportQuotationPdf(shared.contents) : shared.kind === "activity" ? make.makeActivityQuotationPdf(shared.contents) : make.makeTicketQuotationPdf(shared.contents));
       make.downloadBlob(blob, make.pdfName("Through Vacations", contents.thvId, title));
       setPdf("");
     } catch (cause) {
@@ -350,9 +408,12 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
   const hotel = shared.kind === "hotel" ? shared.contents : null;
   const ride = shared.kind === "transport" ? shared.contents : null;
   const fun = shared.kind === "activity" ? shared.contents : null;
+  const ticket = shared.kind === "flight" || shared.kind === "train" ? shared.contents : null;
+  /** The kinds with one price, which say what is charged separately. */
+  const single = ride ?? fun ?? ticket;
   const title = titleOf(shared);
   const cover = coverOf(shared);
-  const checks = ride ? "vehicle" : fun ? "availability" : "rooms";
+  const checks = ride ? "vehicle" : fun ? "availability" : ticket ? "seats and fare" : "rooms";
   const days = (n: number, nights = 0) => [nights > 0 && plural(nights, "night"), plural(n, "day")].filter(Boolean).join(", ");
   const facts = tour ? {
     welcome: "Here is the plan for your trip.", startLabel: "Trip starts", start: formatDay(tour.startDate), endLabel: "Trip ends", end: formatDay(tour.endDate), length: days(tour.days, tour.nights),
@@ -361,6 +422,8 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
     welcome: "Here is your hotel quotation.", startLabel: "Check-in", start: formatDay(hotel.stay?.checkIn), endLabel: "Check-out", end: formatDay(hotel.stay?.checkOut), length: hotel.stay?.nights ? plural(hotel.stay.nights, "night") : "", people: hotel.people,
   } : fun ? {
     welcome: "Here is your activity quotation.", startLabel: fun.endDate ? "First day" : "Date", start: formatDay(fun.startDate), endLabel: "Last day", end: formatDay(fun.endDate), length: fun.activities.length > 1 ? `${fun.activities.length} activities` : "", people: [fun.people, fun.childAges && `(${fun.childAges})`].filter(Boolean).join(" "),
+  } : ticket ? {
+    welcome: `Here is your ${ticket.mode} quotation.`, startLabel: "Departs", start: when(ticket.startDate, ticket.journeys[0]?.legs[0]?.time), endLabel: ticket.tripType === "Round trip" ? "Returns" : "Last journey", end: formatDay(ticket.endDate), length: ticket.tripType, people: [ticket.people, ticket.childAges && `(${ticket.childAges})`].filter(Boolean).join(" "),
   } : {
     welcome: "Here is your transport quotation.", startLabel: "Pickup", start: when(ride!.trip.startDate, ride!.trip.startTime), endLabel: "Return", end: formatDay(ride!.trip.endDate), length: ride!.trip.days ? days(ride!.trip.days) : "", people: ride!.people,
   };
@@ -391,7 +454,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
               <Fact icon={CalendarDays} label={facts.startLabel} value={facts.start} />
               <Fact icon={CalendarDays} label={facts.endLabel} value={facts.end} />
-              <Fact icon={fun ? Ticket : ride ? Clock : Moon} label={fun ? "Activities" : "Length"} value={facts.length} />
+              <Fact icon={ticket ? (ticket.mode === "flight" ? Plane : TrainFront) : fun ? Ticket : ride ? Clock : Moon} label={ticket ? "Trip" : fun ? "Activities" : "Length"} value={facts.length} />
               <Fact icon={Users} label="Travellers" value={facts.people} />
               <Fact icon={Ticket} label="THV ID" value={contents.thvId} />
               {state === "open" && <Fact icon={Clock} label="Price valid until" value={formatDay(contents.validUntil)} />}
@@ -406,7 +469,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
         </div>
 
         {tour && <TourPlan q={tour} />}
-        {tour ? <TourOptions q={tour} offers={offers} chosen={chosen} onChoose={setChosen} fixed={!canAccept} /> : hotel ? <HotelStay q={hotel} offer={offers[0]} /> : fun ? <Activities q={fun} offer={offers[0]} /> : <TransportTrip q={ride!} offer={offers[0]} />}
+        {tour ? <TourOptions q={tour} offers={offers} chosen={chosen} onChoose={setChosen} fixed={!canAccept} /> : hotel ? <HotelStay q={hotel} offer={offers[0]} /> : fun ? <Activities q={fun} offer={offers[0]} /> : ticket ? <Tickets q={ticket} offer={offers[0]} /> : <TransportTrip q={ride!} offer={offers[0]} />}
         {tour && <TourExtras q={tour} />}
 
         {(Boolean(contents.inclusions?.length) || Boolean(contents.exclusions?.length)) && (
@@ -417,9 +480,9 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
             </div>
           </Section>
         )}
-        {Boolean((ride ?? fun)?.extras.length) && (
+        {Boolean(single?.extras.length) && (
           <Section icon={Wallet} title="Charged separately">
-            <dl className={cn(CARD, "divide-y divide-[#E3E6EF] py-1 sm:py-2")}>{(ride ?? fun)!.extras.map((row) => <div key={row.label} className="flex justify-between gap-4 py-2.5 text-[15px]"><dt>{row.label}</dt><dd className="text-right font-semibold">{row.rate}</dd></div>)}</dl>
+            <dl className={cn(CARD, "divide-y divide-[#E3E6EF] py-1 sm:py-2")}>{single!.extras.map((row) => <div key={row.label} className="flex justify-between gap-4 py-2.5 text-[15px]"><dt>{row.label}</dt><dd className="text-right font-semibold">{row.rate}</dd></div>)}</dl>
           </Section>
         )}
         {Boolean(tour?.notes?.length) && <Section icon={Info} title="Important notes"><div className={CARD}><Bullets lines={tour!.notes!} /></div></Section>}
@@ -428,6 +491,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
           <TermGroups title="Hotel policies" groups={hotel?.policies} />
           <TermGroups title="Transport policies" groups={ride?.policies} />
           <TermGroups title="Activity policies" groups={fun?.policies} />
+          <TermGroups title="Important conditions" groups={ticket?.policies} />
           <TermGroups title="Terms and conditions" groups={contents.terms} />
           {contents.bank && <BankCard bank={contents.bank} />}
         </div>
@@ -435,7 +499,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
         <div ref={answer} id="answer" className="scroll-mt-6 space-y-5">
           {canAccept && (
             <AcceptForm
-              token={token} version={shared.version} offers={offers} chosen={chosen} consultant={consultant.name} checks={checks} hasTerms={Boolean(contents.terms?.length || hotel?.policies.length || (ride ?? fun)?.policies.length)}
+              token={token} version={shared.version} offers={offers} chosen={chosen} consultant={consultant.name} checks={checks} hasTerms={Boolean(contents.terms?.length || hotel?.policies.length || single?.policies.length)}
               onDone={(yes) => { setAccepted(yes); setState("accepted"); top.current?.scrollIntoView({ block: "start" }); }}
             />
           )}

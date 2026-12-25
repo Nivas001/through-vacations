@@ -293,6 +293,7 @@ export async function deleteDocument(db: TravelDb, id: string): Promise<boolean>
     db.prepare("UPDATE travel_documents SET title = '', guest = '', contact = '', destination = '', price = '', client_id = NULL, booking_ref = '', details = '{}', deleted_at = ? WHERE id = ? AND deleted_at IS NULL").bind(new Date().toISOString(), id),
     db.prepare("DELETE FROM travel_file_parts WHERE file_id IN (SELECT id FROM travel_files WHERE document_id = ?)").bind(id),
     db.prepare("DELETE FROM travel_files WHERE document_id = ?").bind(id),
+    db.prepare("DELETE FROM travel_document_papers WHERE document_id = ?").bind(id),
     db.prepare("DELETE FROM travel_document_costs WHERE document_id = ?").bind(id),
     db.prepare("DELETE FROM travel_document_versions WHERE document_id = ?").bind(id),
     db.prepare("DELETE FROM travel_document_events WHERE document_id = ?").bind(id),

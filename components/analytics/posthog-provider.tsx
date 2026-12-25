@@ -56,8 +56,9 @@ export function PostHogProvider() {
 
       if (cancelled || !key) return;
 
-      const mod = await import("posthog-js");
-      if (cancelled) return;
+      // The check keeps this library out of the server's own code, where it is never used.
+      const mod = typeof window === "undefined" ? null : await import("posthog-js");
+      if (cancelled || !mod) return;
       const posthog = mod.default as unknown as PostHogClient;
       posthog.init(key, {
         api_host: "/ingest",

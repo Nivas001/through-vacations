@@ -347,9 +347,9 @@ test("only the team can use any of it", async () => {
   await save("a");
   for (const [who, status] of [[null, 401], [{ user: { id: "asha", email: "asha@example.test", emailVerified: true } }, 403]]) {
     session = who;
-    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "settings", "clients", "hotels", "bookings", "files"]) assert.equal((await get(resource, "?q=asha")).http, status);
-    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "status", "sent", "email", "settings", "files"]) assert.equal((await post(resource, {})).http, status);
-    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "hotels", "files"]) assert.equal((await remove(resource, "a")).http, status);
+    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "flight-quotes", "ticket-vouchers", "papers", "settings", "clients", "hotels", "bookings", "files"]) assert.equal((await get(resource, "?q=asha")).http, status);
+    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "flight-quotes", "ticket-vouchers", "papers", "status", "sent", "email", "settings", "files"]) assert.equal((await post(resource, {})).http, status);
+    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "flight-quotes", "ticket-vouchers", "papers", "hotels", "files"]) assert.equal((await remove(resource, "a")).http, status);
   }
 });
 
@@ -946,4 +946,158 @@ test("activities: one from a tour takes its day and people, and settings from be
   void _p; void _i;
   sqlite.prepare("INSERT INTO travel_document_settings (id, value, saved_at) VALUES (1, ?, '2026-01-01')").run(JSON.stringify(older));
   assert.equal((await get("settings")).settings.activityPolicies.length, 7);
+});
+
+// Flights and trains
+
+const K = await import("../lib/documents/ticket.ts");
+const P = await import("../lib/documents/papers.ts");
+const leg = (id, more) => ({ ...K.blankLeg(), id, carrier: "Sample Air", ...more });
+function trip(change = {}, money = {}) {
+  const details = {
+    ...K.blankTicketQuote("flight", T.DEFAULT_SETTINGS), ...far, guest: "Ms. Uma", phone: "98765 43210", adults: 2, children: 1, infants: 1, tripType: "Round trip",
+    journeys: [
+      { id: "j1", legs: [
+        leg("l1", { number: "SA 1", from: "Chennai (MAA)", to: "Mumbai (BOM), T2", date: "2027-02-12", time: "21:40", arriveDate: "2027-02-12", arriveTime: "23:35", baggage: "25 kg" }),
+        leg("l2", { number: "SA 2", from: "Mumbai (BOM), T2", to: "Dubai (DXB)", date: "2027-02-13", time: "01:50", arriveDate: "2027-02-13", arriveTime: "03:45" }),
+      ] },
+      { id: "j2", legs: [leg("l3", { number: "SA 3", from: "Dubai (DXB)", to: "Chennai (MAA)", date: "2027-02-17", time: "22:15", arriveDate: "2027-02-18", arriveTime: "03:55" })] },
+    ],
+    passengers: [{ ...K.blankPassenger(), id: "p1", name: "UMA S", seat: "12A" }, { ...K.blankPassenger("Child"), id: "p2", name: " " }], ...change,
+  };
+  const { lines, ...rest } = money;
+  return { details, costs: { ...K.blankTicketQuoteCosts(), adult: 20000, child: 15000, infant: 2000, ...rest, lines: { ...K.blankTicketQuoteCosts().lines, taxes: 9000, fee: 800, ...lines } } };
+}
+
+test("tickets: fares, charges, markup and the supplier's own price", () => {
+  const { details, costs } = trip({}, { markup: { kind: "%", value: 10 }, discount: { kind: "₹", value: 500 } });
+  const p = K.priceTicket("flight", details, costs);
+  const paidOn = 2 * 20000 + 15000 + 2000 + 9000;
+  assert.deepEqual([p.supplier, p.before, p.price, p.profit], [paidOn, paidOn * 1.1 + 800, paidOn * 1.1 + 300, paidOn * 0.1 + 300]);
+  const rows = K.ticketQuoteContents("flight", details, costs, T.DEFAULT_SETTINGS, ids).breakdown;
+  assert.deepEqual(rows, [{ label: "Fare", amount: 57000 + 6600 }, { label: "Airline taxes", amount: 9000 }, { label: "Convenience fee", amount: 800 }, { label: "Discount", amount: -500 }]);
+  assert.equal(rows.reduce((n, row) => n + row.amount, 0), p.price);
+  const cheaper = K.priceTicket("flight", details, { ...costs, lump: 60000 });
+  assert.deepEqual([cheaper.price, cheaper.supplier, cheaper.profit], [p.price, 60000, p.price - 60000], "a cheaper supplier earns more and changes nothing for the customer");
+  assert.equal(K.priceTicket("flight", details, { ...costs, lump: 90000 }).belowCost, true);
+  assert.equal(K.priceTicket("train", details, costs).used.join(), "fee", "airline taxes left over do not reach a train");
+  assert.deepEqual(K.ticketQuoteContents("flight", details, { ...costs, final: 70000 }, T.DEFAULT_SETTINGS, ids).breakdown, []);
+  assert.deepEqual([p.perPerson, K.priceTicket("flight", { ...details, children: null, infants: null }, { ...costs, final: 50000 }).perPerson], [0, 25000], "an average of different fares would mislead");
+});
+
+test("tickets: titles, dates, waiting time and what the customer is shown", () => {
+  const { details, costs } = trip({}, { supplier: "SECRET-S", note: "SECRET-N", lump: 61234 });
+  const doc = K.ticketQuoteContents("flight", details, costs, T.DEFAULT_SETTINGS, ids);
+  assert.deepEqual([doc.title, doc.startDate, doc.endDate, doc.people, doc.cover], ["Chennai to Dubai flights, round trip", "2027-02-12", "2027-02-17", "2 adults, 1 child and 1 infant", "dubai"]);
+  assert.deepEqual(doc.journeys.map((j) => [j.label, j.legs.length]), [["Going", 2], ["Return", 1]]);
+  assert.deepEqual([doc.journeys[0].legs[0].wait, doc.journeys[0].legs[1].wait], [undefined, "2 h 15 min"]);
+  assert.deepEqual(doc.passengers, [{ name: "UMA S", type: "Adult", age: undefined, gender: undefined, berth: undefined }], "an unnamed row, seats and tickets are not on a quotation");
+  assert.doesNotMatch(JSON.stringify(doc), /SECRET|61234|12A/);
+  assert.match(JSON.stringify(K.ticketQuoteInternal("flight", details, costs, ids)), /SECRET-S.*SECRET-N/);
+  assert.deepEqual(K.ticketDates(details), { first: "2027-02-12", back: "2027-02-17", last: "2027-02-18" });
+  const oneWay = K.ticketQuoteContents("flight", { ...details, tripType: "One way" }, costs, T.DEFAULT_SETTINGS, ids);
+  assert.deepEqual([oneWay.title, oneWay.journeys.length, oneWay.endDate], ["Chennai to Dubai flight", 1, undefined], "the return is kept but not printed");
+  assert.equal(K.ticketTitle("flight", { ...details, tripType: "Multi-city" }), "Chennai, Dubai and Chennai flights");
+  assert.equal(K.trainDuration(leg("t", { date: "2027-02-05", time: "21:40", arriveDate: "2027-02-06", arriveTime: "05:25" })), "7 h 45 min");
+  assert.equal(K.ticketCover("train", { tripType: "One way", journeys: [] }), "hills");
+  const none = K.ticketQuoteContents("train", K.blankTicketQuote("train", T.DEFAULT_SETTINGS), K.blankTicketQuoteCosts(), T.DEFAULT_SETTINGS, ids);
+  assert.deepEqual([none.title, none.price, none.journeys, none.policies], ["Trains", undefined, [], []]);
+});
+
+test("tickets: mistakes in the times, dates and names are pointed out", () => {
+  const { details, costs } = trip();
+  const said = (change, mode = "flight") => K.ticketQuoteProblems(mode, { ...details, ...change }, costs, "2027-01-01").map((p) => `${p.serious ? "!" : ""}${p.text}`).join("|");
+  const with1 = (more) => [{ ...details.journeys[0], legs: [details.journeys[0].legs[0], { ...details.journeys[0].legs[1], ...more }] }, details.journeys[1]];
+  assert.match(said({ journeys: with1({ time: "23:00", date: "2027-02-12" }) }), /!Sample Air SA 2 leaves before the one before it arrives/);
+  assert.match(said({ journeys: with1({ time: "00:05" }) }), /only 30 minutes to change/);
+  assert.match(said({ journeys: with1({ from: "Delhi (DEL)" }) }), /leaves from Delhi, but the one before it arrives at Mumbai/);
+  assert.match(said({ journeys: with1({ arriveDate: "2027-02-12" }) }), /(^|\|)Sample Air SA 2 arrives before it leaves/);
+  assert.match(said({ journeys: with1({ arriveDate: "2027-02-12" }) }, "train"), /!Sample Air SA 2 arrives before it leaves/);
+  assert.match(said({ journeys: [details.journeys[0]] }), /!Add the flight back/);
+  assert.match(said({ journeys: [details.journeys[0], { id: "j2", legs: [{ ...details.journeys[1].legs[0], date: "2027-02-10", arriveDate: "2027-02-11" }] }] }), /!The return is before/);
+  assert.match(said({}), /There is 1 name for 4 passengers/);
+  assert.match(said({ infants: 3 }), /more infants than adults/);
+});
+
+test("tickets: quotation, customer's page, booking and ticket", async () => {
+  const quote = await share(await saveAs("flight-quotes", "f", trip({}, { supplier: "SECRET-S", lump: 61234 })));
+  assert.equal(quote.http, 200, quote.error);
+  assert.equal(quote.number, "TV-FLT-0001");
+  assert.deepEqual((await get("flight-quotes", "?q=dubai")).documents.map((d) => [d.title, d.destination, d.startDate, d.price]), [["Chennai to Dubai flights, round trip", "Dubai", "2027-02-12", "₹66,800"]]);
+  assert.equal((await get("train-quotes")).documents.length, 0);
+  assert.doesNotMatch(JSON.stringify((await see(quote.link.path)).shared), /SECRET|61234/);
+  assert.equal((await customer(quote.link.path, yes())).accepted.price, 66800);
+  const booked = await post("book", { id: "f", savedAt: quote.savedAt, option: 0 });
+  assert.equal(booked.http, 201, booked.error);
+  const row = JSON.parse(sqlite.prepare("SELECT details FROM travel_requests").get().details);
+  assert.deepEqual([row.startDate, row.adults, row.children], ["2027-02-12", 2, 2]);
+  const details = tripDetailsSchema.parse(JSON.parse(sqlite.prepare("SELECT trip_details_json FROM travel_request_meta").get().trip_details_json));
+  assert.deepEqual(details.transport.map((t) => [t.mode, t.reportingTime]), [["Sample Air SA 1", "12 Feb 2027, leaves 21:40"], ["Sample Air SA 2", "13 Feb 2027, leaves 01:50"], ["Sample Air SA 3", "17 Feb 2027, leaves 22:15"]]);
+
+  const made = K.voucherFromTicketQuote("flight", booked.details, booked.costs, booked, T.DEFAULT_SETTINGS);
+  assert.deepEqual([made.costs.cost, made.costs.price, made.details.bookingRef], [61234, 66800, booked.bookingRef]);
+  assert.match(K.ticketVoucherProblems({ ...made.details, bookingState: "Confirmed" }, "2027-01-01").map((p) => p.text).join(), /there is no PNR/);
+  made.details.journeys[0].legs[0].pnr = "AB12CD";
+  const ticket = await saveAs("ticket-vouchers", "g", made, null, "f");
+  assert.deepEqual([ticket.http, ticket.number, ticket.thvId], [200, "TV-TKT-0001", "THV000001"]);
+  const shown = JSON.stringify(K.ticketVoucherContents(ticket.details, T.DEFAULT_SETTINGS, ids));
+  assert.match(shown, /AB12CD.*12A/);
+  assert.doesNotMatch(shown, /SECRET|61234|66800/);
+  assert.equal((await share(ticket)).http, 404, "a ticket has no customer link");
+  assert.match((await saveAs("train-quotes", "t", trip({ journeys: [{ id: "j", legs: [leg("l", { time: "9 am" })] }] }))).error, /departure|time/i);
+  const train = await saveAs("train-quotes", "t", trip());
+  assert.deepEqual([train.http, train.number], [200, "TV-RAIL-0001"]);
+});
+
+test("passport details stay out of everything else, are noted when opened, and are erased", async () => {
+  const quote = await share(await saveAs("flight-quotes", "f", trip()));
+  const papers = [{ id: "p1", born: "1990-01-01", passport: "Z1234567", expires: "2030-01-01", country: "India" }, { id: "p2", born: "", passport: "", expires: "", country: "" }];
+  assert.equal((await post("papers", { document: "f", papers })).kept, 1);
+  assert.equal((await post("papers", { document: "f", papers: [{ ...papers[0], passport: "<b>" }] })).http, 400);
+  assert.deepEqual((await get("papers", "?document=f")).papers, undefined, "only the number is sent until someone opens them");
+  assert.equal((await get("papers", "?document=f&open=1")).papers[0].passport, "Z1234567");
+  assert.deepEqual(sqlite.prepare("SELECT what FROM travel_activity ORDER BY rowid").all().map((r) => r.what), ["Saved passport details", "Opened passport details"]);
+  assert.doesNotMatch(JSON.stringify([await get("flight-quotes", "?id=f"), (await see(quote.link.path)).shared, sqlite.prepare("SELECT details FROM travel_documents").all(), sqlite.prepare("SELECT contents FROM travel_document_versions").all(), sqlite.prepare("SELECT * FROM travel_activity").all()]), /Z1234567|1990-01-01/);
+  const other = await saveAs("train-quotes", "t", trip());
+  assert.equal(other.http, 200);
+  assert.equal((await post("papers", { document: "t", papers })).http, 404, "only a flight quotation keeps them");
+
+  const db = { prepare: (sql) => ({ bind: (...values) => ({ run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...values).changes) } }) }), all: async () => ({ results: sqlite.prepare(sql).all() }) }) };
+  assert.equal(await P.eraseOldPapers(db, "2027-05-19"), 0, "90 days after 18 February has not passed");
+  assert.equal(await P.eraseOldPapers(db, "2027-05-20"), 1);
+  assert.equal((await get("papers", "?document=f")).kept, 0);
+  await post("papers", { document: "f", papers });
+  assert.equal((await post("papers", { document: "f", papers: [papers[1]] })).kept, 0, "clearing every box erases them");
+  await post("papers", { document: "f", papers });
+  assert.equal((await remove("flight-quotes", "f")).http, 200);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM travel_document_papers").get().n, 0);
+});
+
+test("tickets: only a ticket's own chosen files go with the email", async () => {
+  const pdf = Buffer.from("%PDF-1.4 sample copy for the customer").toString("base64");
+  const ticket = await saveAs("ticket-vouchers", "g", { details: { ...K.blankTicketVoucher(T.DEFAULT_SETTINGS), guest: "Uma", email: "uma@example.test", journeys: trip().details.journeys }, costs: K.blankTicketVoucherCosts() });
+  const hotel = await saveAs("activity-vouchers", "h", { details: { ...A.blankActivityVoucher(T.DEFAULT_SETTINGS), guest: "Uma" }, costs: A.blankActivityVoucherCosts() });
+  sqlite.prepare("INSERT INTO travel_files VALUES (?, ?, ?, 'application/pdf', ?, 'a', '2027-01-01')").run("e1", "g", "e-ticket.pdf", 9);
+  sqlite.prepare("INSERT INTO travel_file_parts VALUES ('e1', 0, ?)").run(Buffer.from("%PDF-real").toString("base64"));
+  sqlite.prepare("INSERT INTO travel_files VALUES (?, ?, ?, 'application/pdf', ?, 'a', '2027-01-01')").run("e2", "h", "invoice.pdf", 9);
+  const send = (doc, files) => post("email", { id: doc.id, savedAt: doc.savedAt, to: "uma@example.test", message: "", pdf, files });
+  const before = mail.length;
+  assert.equal((await send(ticket, ["e2"])).http, 409, "another document's file");
+  assert.equal((await send(hotel, ["e2"])).http, 409, "a provider's confirmation is never sent to a customer");
+  assert.equal(mail.length, before);
+  const sent = await send(ticket, ["e1"]);
+  assert.equal(sent.http, 200, sent.error);
+  assert.deepEqual(mail.at(-1).attachments.map((a) => [a.filename, Buffer.from(a.content, "base64").toString().slice(0, 9)]), [["Through Vacations TV-TKT-0001.pdf", "%PDF-1.4 "], ["e-ticket.pdf", "%PDF-real"]]);
+  assert.match(mail.at(-1).subject, /^Your ticket from/);
+  assert.ok(sent.events.some((e) => /with e-ticket\.pdf/.test(e.what)));
+});
+
+test("tickets: settings and quotations saved before flights existed still open and save", async () => {
+  const { flightPolicies: _a, flightInstructions: _b, trainPolicies: _c, trainInstructions: _d, ...older } = T.DEFAULT_SETTINGS;
+  void _a; void _b; void _c; void _d;
+  sqlite.prepare("INSERT INTO travel_document_settings (id, value, saved_at) VALUES (1, ?, '2026-01-01')").run(JSON.stringify(older));
+  const { settings, savedAt, series } = await get("settings");
+  assert.deepEqual([settings.flightPolicies.length, settings.trainPolicies.length], [7, 5]);
+  assert.deepEqual(series.filter((s) => ["flight", "train", "ticket-voucher"].includes(s.name)).map((s) => s.prefix), ["TV-FLT-", "TV-TKT-", "TV-RAIL-"]);
+  assert.equal((await post("settings", { savedAt, settings, series })).http, 200);
 });

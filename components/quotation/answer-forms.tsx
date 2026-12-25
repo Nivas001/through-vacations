@@ -57,7 +57,7 @@ export function AcceptForm({ token, version, offers, chosen, consultant, checks,
   return (
     <form onSubmit={submit} noValidate className={cn(CARD, "border-[#C79A3B] bg-[#FFFCF4]")}>
       <h2 className="font-display text-2xl font-bold">Happy with this trip?</h2>
-      <p className="mt-1 text-[15px] leading-relaxed text-[#5B6275]">Accepting tells us to go ahead. No money is taken here. {consultant || "Your consultant"} will check the {checks} first, then tell you how to pay the advance.</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-[#5B6275]">Accepting tells us to go ahead. No money is taken here. {consultant || "Your consultant"} will check the {checks} first, then tell you how to pay.</p>
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 rounded-xl border border-[#E3E6EF] bg-white px-4 py-3">
         {offer ? <><span className="font-semibold">{offer.name}</span><span className="font-display text-2xl font-bold tabular-nums">{offer.price ? formatINR(offer.price) : "No price yet"}</span></>
           : <a href="#options" className={cn("inline-flex min-h-11 items-center font-semibold text-[#1E4BE6] underline underline-offset-4", FOCUS)}>Choose a hotel option first</a>}

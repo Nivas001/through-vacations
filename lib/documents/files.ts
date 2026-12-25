@@ -12,7 +12,7 @@ export type PrivateFile = { id: string; filename: string; byteSize: number; crea
 /** The file's own signature decides its type; what the browser says can't be trusted. */
 export const detectFileType = (bytes: Uint8Array) => (String.fromCharCode(...bytes.subarray(0, 5)) === "%PDF-" ? "application/pdf" as const : detectImageType(bytes));
 
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(binary);

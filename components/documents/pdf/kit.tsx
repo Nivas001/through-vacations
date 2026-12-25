@@ -45,7 +45,8 @@ export function PageHeader({ media, left, right }: { media: string; left: string
       <Image src={`${media}/logo-full.png`} style={{ width: 76 }} />
       <View style={{ alignItems: "flex-end" }}>
         <Text style={{ fontSize: 9.5, fontWeight: 700, color: NAVY, lineHeight: 1.35 }}>{left}</Text>
-        <Text style={styles.label}>{right}</Text>
+        {/* One line. A long title is in full on the first page. */}
+        <Text style={styles.label}>{right.length > 88 ? `${right.slice(0, 87).trimEnd()}…` : right}</Text>
       </View>
     </View>
   );

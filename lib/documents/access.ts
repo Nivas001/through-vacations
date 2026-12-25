@@ -7,6 +7,7 @@ import type { Forms } from "./rules";
 import type { SavedDocument } from "./store";
 import { blankTransportQuoteCosts, blankTransportVoucherCosts, priceTransport, voucherFromTransportQuote } from "./transport";
 import { hiddenSale } from "./sale";
+import { blankTicketQuoteCosts, blankTicketVoucherCosts, hiddenFare, priceTicket, voucherFromTicketQuote, type TicketMode } from "./ticket";
 import { blankCosts, blankOptionCosts, DEFAULT_SETTINGS, type Bank } from "./tour";
 
 type Costs<K extends DocumentKind> = Forms[K]["costs"];
@@ -20,9 +21,18 @@ const HIDE: { [K in DocumentKind]: (form: Forms[K]) => Costs<K> } = {
   hotel: ({ details, costs }) => ({ ...blankHotelQuoteCosts(), final: priceHotel(details, costs).price || null }),
   transport: ({ details, costs }) => ({ ...blankTransportQuoteCosts(), ...hiddenSale(priceTransport(details, costs), costs) }),
   activity: ({ details, costs }) => ({ ...blankActivityQuoteCosts(), ...hiddenSale(priceActivities(details, costs), costs) }),
+  flight: ({ details, costs }) => hiddenFare("flight", details, costs),
+  train: ({ details, costs }) => hiddenFare("train", details, costs),
+  "ticket-voucher": ({ costs }) => ({ ...blankTicketVoucherCosts(), price: costs.price, paid: costs.paid }),
   "activity-voucher": ({ costs }) => ({ ...blankActivityVoucherCosts(), price: costs.price, paid: costs.paid }),
   "transport-voucher": ({ costs }) => ({ ...blankTransportVoucherCosts(), price: costs.price, paid: costs.paid }),
   "hotel-voucher": ({ costs }) => ({ ...blankHotelVoucherCosts(), price: costs.price, paid: costs.paid }),
+};
+
+const keepTicket = (mode: TicketMode) => (details: Forms[TicketMode]["details"], sent: Costs<TicketMode>, kept: Costs<TicketMode> | null) => {
+  const base = kept ?? blankTicketQuoteCosts();
+  const { price } = priceTicket(mode, details, sent);
+  return priceTicket(mode, details, base).price === price ? base : { ...base, final: price };
 };
 
 /**
@@ -54,6 +64,9 @@ const KEEP: { [K in DocumentKind]: (details: Forms[K]["details"], sent: Costs<K>
     const { price } = priceActivities(details, sent);
     return priceActivities(details, base).price === price ? base : { ...base, final: price };
   },
+  flight: keepTicket("flight"),
+  train: keepTicket("train"),
+  "ticket-voucher": (_details, { price, paid }, kept) => ({ ...(kept ?? blankTicketVoucherCosts()), price, paid }),
   "activity-voucher": (_details, { price, paid }, kept) => ({ ...(kept ?? blankActivityVoucherCosts()), price, paid }),
   "transport-voucher": (_details, { price, paid }, kept) => ({ ...(kept ?? blankTransportVoucherCosts()), price, paid }),
   "hotel-voucher": (_details, { price, paid }, kept) => ({ ...(kept ?? blankHotelVoucherCosts()), price, paid }),
@@ -64,6 +77,7 @@ const belowCost = (doc: SavedDocument) => {
   if (doc.kind === "hotel") { const d = doc as SavedDocument<"hotel">; return priceHotel(d.details, d.costs).belowCost; }
   if (doc.kind === "transport") { const d = doc as SavedDocument<"transport">; return priceTransport(d.details, d.costs).belowCost; }
   if (doc.kind === "activity") { const d = doc as SavedDocument<"activity">; return priceActivities(d.details, d.costs).belowCost; }
+  if (doc.kind === "flight" || doc.kind === "train") { const d = doc as SavedDocument<TicketMode>; return priceTicket(d.kind, d.details, d.costs).belowCost; }
   return false;
 };
 
@@ -84,6 +98,10 @@ export function keepHiddenCosts<K extends DocumentKind>(kind: K, sent: Forms[K],
   if (!kept && kind === "transport-voucher" && from?.kind === "transport") {
     const quote = from as SavedDocument<"transport">;
     kept = voucherFromTransportQuote(quote.details, quote.costs, quote, DEFAULT_SETTINGS).costs as Costs<K>;
+  }
+  if (!kept && kind === "ticket-voucher" && (from?.kind === "flight" || from?.kind === "train")) {
+    const quote = from as SavedDocument<TicketMode>;
+    kept = voucherFromTicketQuote(quote.kind, quote.details, quote.costs, quote, DEFAULT_SETTINGS).costs as Costs<K>;
   }
   if (!kept && kind === "activity-voucher" && from?.kind === "activity") {
     const quote = from as SavedDocument<"activity">;

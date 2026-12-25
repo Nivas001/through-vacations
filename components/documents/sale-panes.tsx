@@ -8,10 +8,12 @@ import { AmountField, AreaField, Check, NumberField, SelectField, TextField } fr
 type SetSale = (change: <T extends SaleCosts>(costs: T) => T) => void;
 
 /** From the cost to the price: markup, discount and tax, or one typed price. */
-export function SellingPane({ costs, setCosts, result, costsHidden, show, onShow, more }: {
+export function SellingPane({ costs, setCosts, result, costsHidden, show, onShow, more, ticket }: {
   costs: SaleCosts; setCosts: SetSale; result: Sold; costsHidden: boolean;
   /** Whether the customer sees the discount and tax on their own lines. */
   show: boolean; onShow: (show: boolean) => void; more?: React.ReactNode;
+  /** For fares, where the charges have their own boxes and all of them can be shown to the customer. */
+  ticket?: boolean;
 }) {
   const update = (patch: Partial<SaleCosts>) => setCosts((c) => ({ ...c, ...patch }));
   const typed = costs.final !== null;
@@ -22,10 +24,10 @@ export function SellingPane({ costs, setCosts, result, costsHidden, show, onShow
         <NumberField money label="Price for the customer" className="mt-3 sm:w-64" value={result.price || null} onChange={(final) => update({ ...blankSale(), final })} />
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <NumberField money label="Service charge" optional value={costs.service} onChange={(service) => update({ service })} />
-          <AmountField label="Markup" value={costs.markup} onChange={(markup) => update({ markup })} />
+          {!ticket && <NumberField money label="Service charge" optional value={costs.service} onChange={(service) => update({ service })} />}
+          <AmountField label={ticket ? "Markup, inside the fare" : "Markup"} value={costs.markup} onChange={(markup) => update({ markup })} />
           <AmountField label="Discount" value={costs.discount} onChange={(discount) => update({ discount })} />
-          <AmountField label="Tax, if it applies" value={costs.tax} onChange={(tax) => update({ tax })} />
+          {!ticket && <AmountField label="Tax, if it applies" value={costs.tax} onChange={(tax) => update({ tax })} />}
           <NumberField money label="Type the final price" optional placeholder={result.worked ? result.worked.toLocaleString("en-IN") : ""} value={costs.final} onChange={(final) => update({ final })} />
         </div>
       )}
@@ -40,7 +42,7 @@ export function SellingPane({ costs, setCosts, result, costsHidden, show, onShow
       {!costsHidden && typed && costs.final !== result.worked && result.worked > 0 && <p className="mt-2 text-[13px] text-[var(--cb-muted)]">You typed this price. The sum above comes to {formatINR(result.worked)}.</p>}
       {!costsHidden && result.belowCost && <Notice tone="bad" className="mt-3"><span role="alert">This price is {formatINR(-result.profit)} below your cost.</span></Notice>}
       <div className="mt-3 empty:hidden">
-        {!typed && Boolean(result.discount || result.tax) && <Check on={show} onChange={onShow}>Show the customer the discount and tax on their own lines</Check>}
+        {!typed && (ticket ? !costsHidden && result.price > 0 : Boolean(result.discount || result.tax)) && <Check on={show} onChange={onShow}>{ticket ? "Show the customer the fare and each charge on its own line" : "Show the customer the discount and tax on their own lines"}</Check>}
         {more}
       </div>
     </Pane>

@@ -12,10 +12,12 @@ import { HotelQuotationPdf } from "@/components/documents/pdf/hotel-quotation";
 import { HotelVoucherPdf } from "@/components/documents/pdf/hotel-voucher";
 import { InternalCopyPdf } from "@/components/documents/pdf/internal-copy";
 import { registerFonts } from "@/components/documents/pdf/kit";
+import { TicketQuotationPdf } from "@/components/documents/pdf/ticket-quotation";
+import { TicketVoucherPdf } from "@/components/documents/pdf/ticket-voucher";
 import { TourQuotationPdf } from "@/components/documents/pdf/tour-quotation";
 import { TransportQuotationPdf } from "@/components/documents/pdf/transport-quotation";
 import { TransportVoucherPdf } from "@/components/documents/pdf/transport-voucher";
-import type { ActivityQuotation, ActivityVoucher, DocumentCompany, HotelQuotation, HotelVoucher, TourDay, TourQuotation, TransportQuotation, TransportVoucher } from "@/lib/documents/contents";
+import type { ActivityQuotation, ActivityVoucher, DocumentCompany, HotelQuotation, HotelVoucher, TicketLeg, TicketQuotation, TicketVoucher, TourDay, TourQuotation, TransportQuotation, TransportVoucher } from "@/lib/documents/contents";
 
 const out = resolve(process.argv[2] ?? "pdf-samples");
 const photoFolder = process.argv[3];
@@ -161,6 +163,34 @@ const activityVoucher: ActivityVoucher = {
   terms: [{ heading: "Health and fitness", lines: ["[The provider's rules go here.]"] }],
 };
 
+const flightLeg = (more: Partial<TicketLeg>): TicketLeg => ({ carrier: "Sample Air", from: "Chennai (MAA)", to: "Dubai (DXB)", travelClass: "Economy", baggage: "25 kg for each person", cabinBag: "7 kg", meal: "Included", ...more });
+const flightQuote: TicketQuotation = {
+  company, mode: "flight", thvId: "THV000007", number: "TV-FLT-0001", date: "2026-12-26", validUntil: "2026-12-28", guest: "Mr. Sample Guest", consultant: tour.consultant, title: "Chennai to Dubai flights, round trip", tripType: "Round trip", startDate: "2027-02-12", endDate: "2027-02-17",
+  people: "2 adults, 1 child and 1 infant", childAges: "8 years",
+  journeys: [
+    { label: "Going", legs: [flightLeg({ number: "SA 101", to: "Mumbai (BOM)", date: "2027-02-12", time: "06:40", arriveDate: "2027-02-12", arriveTime: "08:35", duration: "1 h 55 min" }), flightLeg({ number: "SA 501", from: "Mumbai (BOM)", date: "2027-02-12", time: "10:50", arriveDate: "2027-02-12", arriveTime: "12:45", duration: "3 h 25 min", wait: "2 h 15 min" })] },
+    { label: "Return", legs: [flightLeg({ number: "SA 544", from: "Dubai (DXB)", to: "Chennai (MAA)", date: "2027-02-17", time: "22:15", arriveDate: "2027-02-18", arriveTime: "03:55", duration: "4 h 10 min" })] },
+  ],
+  passengers: [{ name: "SAMPLE ONE", type: "Adult", gender: "Male" }, { name: "SAMPLE TWO", type: "Adult", gender: "Female" }, { name: "SAMPLE THREE", type: "Child", age: 8, gender: "Female" }, { name: "SAMPLE FOUR", type: "Infant", age: 1 }], seating: "Together, one window seat",
+  price: 86400, breakdown: [{ label: "Fare", amount: 68200 }, { label: "Airline taxes", amount: 15400 }, { label: "Seat selection", amount: 2400 }, { label: "Convenience fee", amount: 1400 }, { label: "Discount", amount: -1000 }], payments: [{ label: "Pay to book", amount: 86400 }],
+  inclusions: [], extras: [], exclusions: ["Visa fees", "Travel insurance", "Anything bought on board"], policies: [{ heading: "Fare and availability", lines: ["[The company's condition goes here.]"] }, { heading: "Cancellation", lines: ["[The company's condition goes here.]"] }], bank: tour.bank, terms: tour.terms!, signature: tour.signature,
+};
+const trainQuote: TicketQuotation = {
+  ...flightQuote, mode: "train", number: "TV-RAIL-0001", thvId: "THV000008", title: "Chennai to Madurai train", tripType: "One way", startDate: "2027-02-05", endDate: undefined, people: "4 adults", childAges: undefined, cover: "hills",
+  journeys: [{ label: "Your journey", legs: [{ carrier: "Sample Express", number: "12000", from: "Chennai Egmore (MS)", to: "Madurai (MDU)", date: "2027-02-05", time: "21:40", arriveDate: "2027-02-06", arriveTime: "05:25", duration: "7 h 45 min", travelClass: "3A, AC three tier", quota: "General" }] }],
+  passengers: [{ name: "Sample One", type: "Adult", age: 64, gender: "Female", berth: "Lower" }, { name: "Sample Two", type: "Adult", age: 67, gender: "Male", berth: "Lower" }, { name: "Sample Three", type: "Adult", age: 35, gender: "Male" }, { name: "Sample Four", type: "Adult", age: 33, gender: "Female", berth: "Side lower" }], seating: "All in the same coach",
+  price: 4700, perPerson: 1175, breakdown: [{ label: "Fare", amount: 4300 }, { label: "Reservation charges", amount: 160 }, { label: "Service fee", amount: 240 }], payments: [{ label: "Pay to book", amount: 4700 }], exclusions: ["Meals on the train"],
+};
+const flightTicket: TicketVoucher = {
+  company, mode: "flight", number: "TV-TKT-0001", thvId: "THV000007", date: "2026-12-26", status: "Confirmed", bookingRef: "TV-SAMPLE12345", quotationRef: "TV-FLT-0001", confirmationNumber: "SAMPLE-778", title: flightQuote.title, guest: { name: "Mr. Sample Guest", phone: "+91 90000 00001", people: flightQuote.people },
+  journeys: flightQuote.journeys.map((j, i) => ({ ...j, legs: j.legs.map((l) => ({ ...l, pnr: i ? "SMPL22" : "SMPL11" })) })), passengers: flightQuote.passengers.map((p, i) => ({ ...p, seat: ["12A, 9A, 21C", "12B, 9B, 21D", "12C, 9C, 21E", undefined][i], ticket: `000-000000000${i}` })),
+  instructions: ["Carry this copy, your e-ticket and a valid photo ID for every passenger.", "Reach the airport 3 hours before an international flight."], terms: [{ heading: "Date and name changes", lines: ["[The airline's rule goes here.]"] }], payment: "Paid in full", emergency: { name: "Pagalavan", phone: company.phone },
+};
+const trainTicket: TicketVoucher = {
+  ...flightTicket, mode: "train", number: "TV-TKT-0002", thvId: "THV000008", quotationRef: "TV-RAIL-0001", confirmationNumber: undefined, title: trainQuote.title, guest: { ...flightTicket.guest, people: "4 adults" },
+  journeys: trainQuote.journeys.map((j) => ({ ...j, legs: j.legs.map((l) => ({ ...l, pnr: "0000000000" })) })), passengers: trainQuote.passengers.map((p, i) => ({ ...p, seat: ["B2, 17 lower", "B2, 20 lower", "B2, 18 middle", "RAC 4"][i] })), instructions: ["Carry a valid photo ID for every passenger."], terms: [],
+};
+
 const chatQr = await QRCode.toDataURL("https://example.com/sample-as-long-as-a-real-chat-link", { margin: 4, width: 480, color: { dark: "#0B1739" } });
 const files: [string, Parameters<typeof renderToFile>[0]][] = [
   ["tour-quotation-sample", <TourQuotationPdf chatQr={chatQr} key="t" q={tour} media={media} />],
@@ -175,6 +205,10 @@ const files: [string, Parameters<typeof renderToFile>[0]][] = [
   ["activity-quotation-sample", <ActivityQuotationPdf chatQr={chatQr} key="aq" q={activityQuote} media={media} />],
   ["activity-voucher-sample", <ActivityVoucherPdf key="av" v={activityVoucher} media={media} />],
   ["activity-request-sample", <ActivityVoucherPdf key="ar" v={{ ...activityVoucher, audience: "provider", status: "On request", bookingRef: undefined, quotationRef: undefined, confirmationNumber: undefined, ticketRef: undefined, guest: { ...activityVoucher.guest, phone: undefined }, activity: { ...activityVoucher.activity, photos: [], mapUrl: undefined, description: undefined }, instructions: [], terms: [], payment: undefined }} media={media} />],
+  ["flight-quotation-sample", <TicketQuotationPdf chatQr={chatQr} key="fq" q={flightQuote} media={media} />],
+  ["train-quotation-sample", <TicketQuotationPdf chatQr={chatQr} key="rq" q={trainQuote} media={media} />],
+  ["flight-ticket-sample", <TicketVoucherPdf key="ft" v={flightTicket} media={media} />],
+  ["train-ticket-sample", <TicketVoucherPdf key="rt" v={trainTicket} media={media} />],
   ["check-long-voucher", <HotelVoucherPdf key="lv" v={longVoucher} media={media} />],
   ["internal-sample", <InternalCopyPdf key="i" company={company} sheet={{ title: "Sample Tea Valley Hotel", thvId: "THV000004", number: "TV-HOT-0001", guest: "Mrs. Sample Guest", sections: [{ title: "Price", rows: [["Supplier cost", "₹20,000"], ["Selling price", "₹24,800"], ["Profit", "₹4,800"]] }, { title: "Team note", rows: [], note: "Sample note" }] }} />],
   ["check-long", <TourQuotationPdf chatQr={chatQr} key="l" q={long} media={media} />],

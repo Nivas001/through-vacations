@@ -66,6 +66,9 @@ const TransportQuotesDesk = dynamic(() => import("../documents/desks").then((m) 
 const TransportVouchersDesk = dynamic(() => import("../documents/desks").then((m) => m.TransportVouchersDesk), { ssr: false, loading: () => <ListSkeleton label="Loading vouchers…" /> });
 const ActivityQuotesDesk = dynamic(() => import("../documents/desks").then((m) => m.ActivityQuotesDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
 const ActivityVouchersDesk = dynamic(() => import("../documents/desks").then((m) => m.ActivityVouchersDesk), { ssr: false, loading: () => <ListSkeleton label="Loading vouchers…" /> });
+const FlightQuotesDesk = dynamic(() => import("../documents/desks").then((m) => m.FlightQuotesDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
+const TrainQuotesDesk = dynamic(() => import("../documents/desks").then((m) => m.TrainQuotesDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
+const TicketsDesk = dynamic(() => import("../documents/desks").then((m) => m.TicketsDesk), { ssr: false, loading: () => <ListSkeleton label="Loading tickets…" /> });
 const DocumentSettingsDesk = dynamic(() => import("../documents/settings-desk").then((m) => m.DocumentSettingsDesk), { ssr: false, loading: () => <ListSkeleton label="Loading settings…" /> });
 
 /** Phones show the first four of these that the person can open. */
@@ -339,6 +342,9 @@ function WebsiteDeskShell({
                     {section === "transport-quotations" && <TransportQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
                     {section === "transport-vouchers" && <TransportVouchersDesk onOpenSettings={() => setSection("document-settings")} />}
                     {section === "activity-quotations" && <ActivityQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
+                    {section === "flight-quotations" && <FlightQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
+                    {section === "train-quotations" && <TrainQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
+                    {section === "tickets" && <TicketsDesk onOpenSettings={() => setSection("document-settings")} />}
                     {section === "activity-vouchers" && <ActivityVouchersDesk onOpenSettings={() => setSection("document-settings")} />}
                     {section === "document-settings" && <DocumentSettingsDesk />}
                     {section === "reviews" && <ReviewsAndSubscribersPanel />}

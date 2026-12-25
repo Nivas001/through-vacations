@@ -1,10 +1,10 @@
 import { coverFor, type Cover } from "./cover";
-import type { ActivityQuotation, HotelQuotation, TourQuotation, TransportQuotation } from "./contents";
+import type { ActivityQuotation, HotelQuotation, TicketQuotation, TourQuotation, TransportQuotation } from "./contents";
 import { KIND_INFO, type DocumentKind } from "./kinds";
 
 /** Quotations have a customer page. Vouchers are shown on the trip, and have none. */
 export type QuotationKind = Exclude<DocumentKind, `${string}-voucher`>;
-export type Quotation = { kind: "tour"; contents: TourQuotation } | { kind: "hotel"; contents: HotelQuotation } | { kind: "transport"; contents: TransportQuotation } | { kind: "activity"; contents: ActivityQuotation };
+export type Quotation = { kind: "tour"; contents: TourQuotation } | { kind: "hotel"; contents: HotelQuotation } | { kind: "transport"; contents: TransportQuotation } | { kind: "activity"; contents: ActivityQuotation } | { kind: "flight"; contents: TicketQuotation } | { kind: "train"; contents: TicketQuotation };
 export const isQuotation = (kind: DocumentKind): kind is QuotationKind => KIND_INFO[kind].noun === "quotation";
 
 export type Offer = { name: string; price?: number; payments: { label: string; amount: number; due?: string }[] };
@@ -21,6 +21,7 @@ export const titleOf = (q: Quotation): string => (q.kind === "hotel" ? q.content
 export function coverOf(q: Quotation): Cover {
   if (q.contents.cover) return q.contents.cover;
   if (q.kind === "tour") return coverFor(q.contents.title, q.contents.destination);
+  if (q.kind === "flight" || q.kind === "train") return coverFor(q.contents.title);
   if (q.kind === "activity") return coverFor(q.contents.destination, q.contents.title, ...q.contents.activities.map((a) => a.location));
   if (q.kind === "hotel") return coverFor(q.contents.hotel.city, q.contents.hotel.name);
   const { name, drop, via, pickup } = q.contents.trip;

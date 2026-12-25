@@ -1,13 +1,14 @@
 import type { TeamMember } from "@/lib/auth/permissions";
 import { notAllowed, requireTeam } from "@/lib/auth/team";
 import { isBlankAccount, keepHiddenCosts, sameAccount, shownTo } from "@/lib/documents/access";
-import { deleteFile, detectFileType, fileInfo, listFiles, MAX_FILE_BYTES, readFile, saveFile } from "@/lib/documents/files";
+import { deleteFile, detectFileType, fileInfo, listFiles, MAX_FILE_BYTES, readFile, saveFile, toBase64 } from "@/lib/documents/files";
 import { KIND_INFO, kindOf, type DocumentKind } from "@/lib/documents/kinds";
 import { RULES, type Forms, type Rules } from "@/lib/documents/rules";
 import { bookQuotation } from "@/lib/documents/booking";
 import { switchOffLink, switchOnLink } from "@/lib/documents/links";
 import { isQuotation } from "@/lib/documents/offers";
-import { bookInput, describeIssue, emailInput, linkInput, saveInputs, sentInput, settingsInput, statusInput } from "@/lib/documents/schemas";
+import { erasePapers, papersCount, readPapers, savePapers } from "@/lib/documents/papers";
+import { bookInput, describeIssue, emailInput, linkInput, papersInput, saveInputs, sentInput, settingsInput, statusInput } from "@/lib/documents/schemas";
 import { deleteDocument, deleteHotel, documentsOfBooking, keepVersion, getSentVersion, getSeries, getDocument, getSettings, listDocuments, recordSent, saveDocument, saveSettings, searchBookings, searchClients, searchHotels, setStatus } from "@/lib/documents/store";
 import { siteUrl } from "@/lib/site";
 import { logActivity } from "@/lib/travel/activity";
@@ -20,6 +21,8 @@ const output = (data: unknown, status = 200) => Response.json(data, { status, he
 const error = (message: string, status = 400) => output({ error: message }, status);
 const gone = (noun = "document") => error(`This ${noun} was deleted. Refresh the list.`, 404);
 const MAX_BODY = 11_000_000;
+/** Mail services refuse very large emails, and the Worker has to hold it all at once. */
+const MAX_EMAILED_FILES = 12_000_000;
 
 function failed(cause: unknown) {
   if (cause instanceof Error && cause.message.includes("travel_documents.number")) return error("The next number is already used. Set a higher next number in Document settings, then save again.", 409);
@@ -61,6 +64,16 @@ export async function GET(request: Request, { params }: Context) {
             "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox",
           },
         });
+      }
+      case "papers": {
+        const document = query.get("document") ?? "";
+        const kept = await papersCount(db, document);
+        // Only how many there are, until someone asks to see them. Each time is noted in the team's history.
+        if (query.get("open") !== "1") return output({ kept });
+        const doc = await getDocument(db, document, "flight");
+        if (!doc) return gone("quotation");
+        if (kept) await logActivity(db, member, "Opened passport details", doc.number);
+        return output({ kept, papers: await readPapers(db, document) });
       }
       case "settings": return output({ ...(await getSettings(db)), series: await getSeries(db) });
       case "clients": return output({ clients: await searchClients(db, q) });
@@ -178,10 +191,20 @@ export async function POST(request: Request, { params }: Context) {
       case "email": {
         const input = emailInput.safeParse(body);
         if (!input.success) return error(input.error.issues[0].message);
-        const { id, savedAt, to, message, pdf } = input.data;
+        const { id, savedAt, to, message, pdf, files } = input.data;
         const doc = await getDocument(db, id);
         if (!doc) return gone();
         if (doc.savedAt !== savedAt) return error("This was changed by someone else. Open it again before sending.", 409);
+        // Only a ticket's own files go to a customer. A hotel's or driver's confirmation can show what we paid.
+        const own = files.length && doc.kind === "ticket-voucher" ? (await listFiles(db, id)).filter((f) => files.includes(f.id)) : [];
+        if (own.length !== new Set(files).size) return error("One of the files was removed. Close this, check the files and try again.", 409);
+        if (own.reduce((sum, f) => sum + f.byteSize, 0) > MAX_EMAILED_FILES) return error("These files are too large to email together. Send them in two emails, or choose fewer.", 413);
+        const attached: { filename: string; content: string }[] = [];
+        for (const { id: fileId } of own) {
+          const file = await readFile(db, fileId);
+          if (!file) return error("One of the files could not be read. Add it again.", 409);
+          attached.push({ filename: file.filename, content: toBase64(file.bytes) });
+        }
         const { settings } = await getSettings(db);
         // The email opens the customer's page, so what that page shows is kept first.
         let url: string | undefined;
@@ -191,12 +214,22 @@ export async function POST(request: Request, { params }: Context) {
         }
         const listed = (RULES[doc.kind] as Rules).columns(doc);
         const outcome = await dispatchDocumentEmail({
-          url, to, message, pdf, noun: KIND_INFO[doc.kind].noun, thvId: doc.thvId, number: doc.number, guest: doc.details.guest,
+          files: attached, url, to, message, pdf, noun: KIND_INFO[doc.kind].noun, thvId: doc.thvId, number: doc.number, guest: doc.details.guest,
           title: listed.title || listed.destination, consultant: doc.details.consultant, replyTo: settings.company.email,
         });
         if (!outcome.sent) return error(outcome.reason ?? "The email was not sent.", 502);
-        await recordSent(db, doc, `Emailed to ${to}`, who);
+        await recordSent(db, doc, `Emailed to ${to}${attached.length ? ` with ${attached.length === 1 ? attached[0].filename : `${attached.length} files`}` : ""}`, who);
         return output(await shown(id));
+      }
+      case "papers": {
+        const input = papersInput.safeParse(body);
+        if (!input.success) return error(describeIssue(input.error.issues[0]));
+        const { document, papers } = input.data;
+        const doc = await getDocument(db, document, "flight");
+        if (!doc || !(await savePapers(db, document, papers, who))) return gone("quotation");
+        const kept = await papersCount(db, document);
+        await logActivity(db, member, kept ? "Saved passport details" : "Erased passport details", doc.number);
+        return output({ kept });
       }
       case "settings": {
         if (!member.can.includes("settings")) return notAllowed();
@@ -238,6 +271,13 @@ export async function DELETE(request: Request, { params }: Context) {
       if (!file || !(await deleteFile(db, id))) return error("This file was already removed.", 404);
       await logActivity(db, member, "Deleted a private file from a voucher");
       return output({ ok: true });
+    }
+    if (resource === "papers") {
+      const doc = await getDocument(db, id, "flight");
+      if (!doc) return gone("quotation");
+      await erasePapers(db, id);
+      await logActivity(db, member, "Erased passport details", doc.number);
+      return output({ kept: 0 });
     }
     if (resource === "hotels") return (await deleteHotel(db, id)) ? output({ ok: true }) : error("This hotel was already removed.", 404);
     return error("This item could not be found.", 404);

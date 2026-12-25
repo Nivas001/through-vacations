@@ -1,6 +1,8 @@
 import { default as openNextHandler } from "./.open-next/worker.js";
 import { processScheduledBroadcasts, type BroadcastWorkerEnv } from "./lib/travel/broadcast-engine";
 import { runExpiredHoldCheck, type HoldMonitorEnv } from "./lib/travel/hold-monitor";
+import { eraseOldPapers } from "./lib/documents/papers";
+import { indiaDate } from "./lib/travel/types";
 import { MEDIA_PATH, mediaResponse } from "./lib/travel/media";
 
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";
@@ -99,6 +101,14 @@ const worker = {
             console.error("cron_expired_hold_check_failed", cause);
           }),
       );
+      // Passport details are not kept longer than they are needed.
+      if (env.TRAVEL_DB) {
+        ctx.waitUntil(
+          eraseOldPapers(env.TRAVEL_DB, indiaDate())
+            .then((erased) => { if (erased) console.info(JSON.stringify({ event: "cron_passport_details_erased", erased })); })
+            .catch((cause) => { console.error("cron_passport_details_failed", cause); }),
+        );
+      }
     }
   },
 };

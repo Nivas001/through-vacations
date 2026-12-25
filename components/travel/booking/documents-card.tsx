@@ -12,7 +12,7 @@ import type { Asked } from "../../documents/start-quotation";
 import { documentsApi, reasonOf } from "../../documents/api";
 import { Pane } from "./parts";
 
-const PAGES: Record<DocumentKind, AdminSectionId> = { tour: "quote-builder", hotel: "hotel-quotations", "hotel-voucher": "hotel-vouchers", transport: "transport-quotations", "transport-voucher": "transport-vouchers", activity: "activity-quotations", "activity-voucher": "activity-vouchers" };
+const PAGES: Record<DocumentKind, AdminSectionId> = { tour: "quote-builder", hotel: "hotel-quotations", "hotel-voucher": "hotel-vouchers", transport: "transport-quotations", "transport-voucher": "transport-vouchers", activity: "activity-quotations", "activity-voucher": "activity-vouchers", flight: "flight-quotations", train: "train-quotations", "ticket-voucher": "tickets" };
 
 /** The quotation this booking came from, and its vouchers. Shows nothing for a booking that has none. */
 export function DocumentsCard({ reference }: { reference: string }) {

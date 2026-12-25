@@ -18,7 +18,7 @@ import { Notice, Pane } from "../travel/booking/parts";
 import { useCan, useMember } from "../travel/team/access";
 import { documentsApi, postDocuments, reasonOf } from "./api";
 import { BookingPane, CustomerLinkPane, linkUrl } from "./customer-link";
-import { AreaField, SelectField, TextField } from "./fields";
+import { AreaField, Check, SelectField, TextField } from "./fields";
 import { downloadBlob, pdfName } from "./pdf/make";
 
 type Problem = { step: number; text: string; serious?: boolean };
@@ -39,6 +39,8 @@ export type Sending<K extends DocumentKind> = {
   next?: (props: { form: Forms[K]; settings: DocumentSettings; doc: SavedDocument<K> | null; save: () => Promise<SavedDocument<K> | null> }) => ReactNode;
   /** The heading for private files kept with it, when it can have any. */
   files?: string;
+  /** Those files are the customer's own, such as an e-ticket, so they can go with the email. */
+  emailFiles?: boolean;
 };
 type Ids = { thvId: string; number: string };
 /** A quotation's message also carries the customer's private page. */
@@ -119,7 +121,7 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
         saved = await postDocuments<SavedDocument<K>>("link", { id: saved.id, savedAt: saved.savedAt, on: true });
         onDoc(saved);
       }
-      await then({ doc: saved, pdf: await customerPdf(saved, saved), name: pdfName("Through Vacations", noun === "voucher" ? saved.number : saved.thvId, titleOf(saved)) });
+      await then({ doc: saved, pdf: await customerPdf(saved, saved), name: pdfName("Through Vacations", noun !== "quotation" ? saved.number : saved.thvId, titleOf(saved)) });
     } catch (cause) {
       toast.error(reasonOf(cause));
     } finally {
@@ -207,7 +209,7 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
         </Pane>}
 
         {how.next && <how.next form={form} settings={settings} save={save} doc={doc} />}
-        {how.files && <PrivateFiles title={how.files} documentId={doc?.id ?? null} />}
+        {how.files && <PrivateFiles title={how.files} emailed={how.emailFiles} documentId={doc?.id ?? null} />}
 
         {doc && (
           <Pane title="Status and history">
@@ -251,25 +253,34 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
           {preview?.problem && <Notice tone="bad"><span role="alert">{preview.problem}</span></Notice>}
           {preview?.url && (
             <>
-              <iframe key={preview.url} title={`${noun === "voucher" ? "Voucher" : "Quotation"} preview`} src={`${preview.url}#navpanes=0&view=FitH`} className="hidden h-[78vh] w-full rounded-xl border border-[var(--cb-line)] bg-white md:block" />
+              <iframe key={preview.url} title={`Preview of this ${noun}`} src={`${preview.url}#navpanes=0&view=FitH`} className="hidden h-[78vh] w-full rounded-xl border border-[var(--cb-line)] bg-white md:block" />
               <a href={preview.url} target="_blank" rel="noopener" className="cb-btn w-full md:hidden">Open the preview</a>
             </>
           )}
         </div>
       </Pane>
 
-      {sending && <SendDialog key={sending.way} {...sending} noun={noun} message={how.whatsapp(sending.ready.doc, { thvId: sending.ready.doc.thvId, number: sending.ready.doc.number, url: linkUrl(sending.ready.doc) })} contact={how.contact(form.details)} onClose={() => setSending(null)} onDoc={onDoc} />}
+      {sending && <SendDialog key={sending.way} {...sending} noun={noun} emailFiles={how.emailFiles} message={how.whatsapp(sending.ready.doc, { thvId: sending.ready.doc.thvId, number: sending.ready.doc.number, url: linkUrl(sending.ready.doc) })} contact={how.contact(form.details)} onClose={() => setSending(null)} onDoc={onDoc} />}
     </div>
   );
 }
 
-function SendDialog<K extends DocumentKind>({ way, ready, noun, message: words, contact, onClose, onDoc }: { way: Way; ready: Ready<K>; noun: string; message: string; contact: { email: string; whatsapp: string }; onClose: () => void; onDoc: (doc: SavedDocument<K>) => void }) {
+function SendDialog<K extends DocumentKind>({ way, ready, noun, emailFiles, message: words, contact, onClose, onDoc }: { way: Way; ready: Ready<K>; noun: string; emailFiles?: boolean; message: string; contact: { email: string; whatsapp: string }; onClose: () => void; onDoc: (doc: SavedDocument<K>) => void }) {
   const { doc, pdf, name } = ready;
   const [to, setTo] = useState(emailIn(contact.email));
   const [message, setMessage] = useState(way === "email" ? "" : words);
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
   const [problem, setProblem] = useState("");
+  const [files, setFiles] = useState<PrivateFile[]>([]);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const offerFiles = Boolean(emailFiles) && way === "email";
+  useEffect(() => {
+    if (!offerFiles) return;
+    const controller = new AbortController();
+    documentsApi<{ files: PrivateFile[] }>(`files?document=${encodeURIComponent(doc.id)}`, { signal: controller.signal }).then((r) => setFiles(r.files)).catch((cause: unknown) => { if (!controller.signal.aborted) setProblem(reasonOf(cause)); });
+    return () => controller.abort();
+  }, [offerFiles, doc.id]);
   const file = new File([pdf], name, { type: "application/pdf" });
   // Phones can hand the PDF itself to WhatsApp. Computers can only open the chat, so the PDF is downloaded to attach.
   const canShare = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] }) && window.matchMedia("(pointer: coarse)").matches;
@@ -319,6 +330,14 @@ function SendDialog<K extends DocumentKind>({ way, ready, noun, message: words, 
           <div className="space-y-4">
             {way === "email" && <TextField label="Send to" type="email" value={to} maxLength={254} onChange={setTo} />}
             <AreaField label={way === "email" ? "Your message" : "Message"} optional={way === "email"} rows={way === "email" ? 4 : 8} maxLength={2000} value={message} onChange={setMessage} />
+            {offerFiles && files.length > 0 && (
+              <fieldset className="text-sm">
+                <legend className="font-medium">Also attach</legend>
+                <p className="text-[13px] text-[var(--cb-muted)]">Tick only what the customer may see, not a supplier&apos;s invoice.</p>
+                {files.map((f) => <Check key={f.id} on={chosen.includes(f.id)} onChange={(on) => setChosen((all) => (on ? [...all, f.id] : all.filter((x) => x !== f.id)))}><span className="break-all">{f.filename}</span></Check>)}
+              </fieldset>
+            )}
+            {way === "whatsapp" && emailFiles && <p className="text-[13px] text-[var(--cb-muted)]">The e-ticket file does not go by itself. Download it from this page and attach it in the same chat.</p>}
           </div>
         )}
         {problem && <Notice tone="bad"><span role="alert">{problem}</span></Notice>}
@@ -327,7 +346,7 @@ function SendDialog<K extends DocumentKind>({ way, ready, noun, message: words, 
           {opened ? (
             <button type="button" disabled={busy} onClick={() => void run(() => postDocuments("sent", { id: doc.id, savedAt: doc.savedAt, how: "WhatsApp" }), "Marked as sent.")} className="cb-btn cb-btn-ink">{busy ? "Saving…" : "Yes, mark as sent"}</button>
           ) : way === "email" ? (
-            <button type="button" disabled={busy || !to.trim()} onClick={() => void run(async () => postDocuments("email", { id: doc.id, savedAt: doc.savedAt, to, message, pdf: await base64(pdf) }), `Emailed to ${to}.`)} className="cb-btn cb-btn-ink disabled:opacity-60">{busy ? "Sending…" : "Send email"}</button>
+            <button type="button" disabled={busy || !to.trim()} onClick={() => void run(async () => postDocuments("email", { id: doc.id, savedAt: doc.savedAt, to, message, files: chosen, pdf: await base64(pdf) }), `Emailed to ${to}.`)} className="cb-btn cb-btn-ink disabled:opacity-60">{busy ? "Sending…" : "Send email"}</button>
           ) : (
             <button type="button" onClick={() => void openWhatsApp()} className="cb-btn cb-btn-ink">{canShare ? "Share the PDF" : "Download PDF and open WhatsApp"}</button>
           )}
@@ -337,8 +356,8 @@ function SendDialog<K extends DocumentKind>({ way, ready, noun, message: words, 
   );
 }
 
-/** A supplier's confirmation and other papers. Only the team can open them, and they are never sent with anything. */
-function PrivateFiles({ documentId, title }: { documentId: string | null; title: string }) {
+/** A supplier's confirmation and other papers. Only the team can open them. Nothing is sent unless someone ticks it in the email. */
+function PrivateFiles({ documentId, title, emailed }: { documentId: string | null; title: string; emailed?: boolean }) {
   const [files, setFiles] = useState<PrivateFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -378,7 +397,7 @@ function PrivateFiles({ documentId, title }: { documentId: string | null; title:
 
   return (
     <Pane title={title}>
-      <p className="mt-1 text-sm text-[var(--cb-muted)]">Only your team can open these. PDF or photo, up to 5 MB each.</p>
+      <p className="mt-1 text-sm text-[var(--cb-muted)]">Only your team can open these. PDF or photo, up to 5 MB each.{emailed && " When you email the customer, you can choose which to attach."}</p>
       <ul className="mt-3 divide-y divide-[var(--cb-line)]">
         {files.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
@@ -397,7 +416,7 @@ function PrivateFiles({ documentId, title }: { documentId: string | null; title:
           {busy ? <Loader2 className="size-3.5 animate-spin" /> : <FilePlus2 className="size-3.5" />} Add file
           <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy} className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void add(file); }} />
         </label>
-      ) : <p className="mt-3 text-sm">Save the voucher first, then add files here.</p>}
+      ) : <p className="mt-3 text-sm">Save first, then add files here.</p>}
     </Pane>
   );
 }

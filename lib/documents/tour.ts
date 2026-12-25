@@ -129,6 +129,10 @@ export type DocumentSettings = {
   transportInstructions: string[];
   activityPolicies: TermsGroup[];
   activityInstructions: string[];
+  flightPolicies: TermsGroup[];
+  flightInstructions: string[];
+  trainPolicies: TermsGroup[];
+  trainInstructions: string[];
   advancePercent: number;
   validDays: number;
   signature: { name: string; role: string };
@@ -150,6 +154,10 @@ export const DEFAULT_SETTINGS: DocumentSettings = {
   transportPolicies: ["How kilometres are counted", "Office to office", "Extra kilometres", "Driver bata", "Night driving", "Toll and parking", "AC on hill roads", "Extra places to visit", "Cancellation"].map((heading) => ({ heading, lines: [""] })),
   activityPolicies: ["Age restrictions", "Safety", "Health and fitness", "Weather", "Reporting", "Cancellation", "Refunds"].map((heading) => ({ heading, lines: [""] })),
   activityInstructions: ["Show this voucher and a valid photo ID when you report."],
+  flightPolicies: ["Fare and availability", "Cancellation", "Date and name changes", "Refunds", "Missed flight", "Baggage", "Travel documents"].map((heading) => ({ heading, lines: [""] })),
+  flightInstructions: ["Carry this copy, your e-ticket and a valid photo ID for every passenger.", "Check that every name matches the ID exactly, and tell us at once if one does not."],
+  trainPolicies: ["Fare and availability", "Cancellation", "Refunds", "Waiting list and RAC", "Changes"].map((heading) => ({ heading, lines: [""] })),
+  trainInstructions: ["Carry this copy, your e-ticket and a valid photo ID for every passenger."],
   transportInstructions: ["Check the vehicle number before you get in."],
   advancePercent: COMPANY.bookingPolicy.advancePercent,
   validDays: 7,
