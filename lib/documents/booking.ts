@@ -4,6 +4,7 @@ import { normalizeContact, type TravelDb } from "@/lib/travel/db";
 import { formatDay } from "@/lib/travel/dates";
 import { emptyTripDetails, type ConfirmedTripDetails } from "@/lib/travel/types";
 import type { Booking } from "@/lib/types";
+import { activityDates } from "./activity";
 import { isQuotation, offersOf, titleOf, type Quotation } from "./offers";
 import { RULES, type Rules } from "./rules";
 import type { SavedDocument } from "./store";
@@ -30,6 +31,19 @@ export function tripFrom(q: Quotation, option: number): ConfirmedTripDetails {
       mode: cut(`${v.count > 1 ? `${v.count} × ` : ""}${v.name}`, 80), pickupPoint: cut(journey.pickup, 240), reportingTime: cut(journey.startTime, 100),
       details: cut([journey.via.length && `Via: ${journey.via.join(", ")}`, journey.drop && `Drop: ${journey.drop}`, v.seats, v.ac].filter(Boolean).join("\n"), 1000),
     }));
+    return trip;
+  }
+  if (q.kind === "activity") {
+    const { activities } = q.contents;
+    // One day for each date, in order. Anything without a date comes last.
+    const dates = [...new Set(activities.map((a) => a.date ?? ""))].sort((a, b) => (a || "9").localeCompare(b || "9"));
+    trip.finalItinerary = dates.slice(0, 40).map((date, i) => {
+      const today = activities.filter((a) => (a.date ?? "") === date);
+      return {
+        day: i + 1, title: cut(today.map((a) => a.name).join(", "), 200),
+        description: cut(today.map((a) => [`${a.name}${date ? `, ${formatDay(date)}` : ""}${a.time ? `, ${a.time}` : ""}`, a.duration, a.reporting && `Report at ${a.reporting}`].filter(Boolean).join("\n")).join("\n\n"), 2000),
+      };
+    });
     return trip;
   }
   const { plan, options, transport, notes } = q.contents;
@@ -59,13 +73,13 @@ export type BookingResult = { reference: string; made: boolean } | { problem: st
  */
 export async function bookQuotation(db: TravelDb, doc: SavedDocument, option: number, settings: DocumentSettings, who: string): Promise<BookingResult> {
   if (!isQuotation(doc.kind)) return { problem: "Only a quotation can become a booking." };
-  const { details } = doc as SavedDocument<"tour"> | SavedDocument<"hotel"> | SavedDocument<"transport">;
+  const { details } = doc as SavedDocument<"tour"> | SavedDocument<"hotel"> | SavedDocument<"transport"> | SavedDocument<"activity">;
   const q = { kind: doc.kind, contents: (RULES[doc.kind] as Rules).contents(doc, settings, { thvId: doc.thvId, number: doc.number }) } as Quotation;
   const offer = offersOf(q)[option];
-  const startDate = "startDate" in details ? details.startDate : details.checkIn;
+  const startDate = "startDate" in details ? details.startDate : "activities" in details && !("days" in details) ? activityDates(details).first : "checkIn" in details ? details.checkIn : "";
   if (!offer?.price) return { problem: "Add a price for this option first. The booking needs it to follow the payments." };
   if (!details.guest.trim()) return { problem: "Add the customer's name first." };
-  if (!startDate) return { problem: q.kind === "hotel" ? "Choose the check-in day first." : "Choose the day the trip starts first." };
+  if (!startDate) return { problem: q.kind === "hotel" ? "Choose the check-in day first." : q.kind === "activity" ? "Choose the date of an activity first." : "Choose the day the trip starts first." };
   if (!details.phone.trim() && !details.email.trim()) return { problem: "Add the customer's phone number or email first." };
 
   const id = crypto.randomUUID();

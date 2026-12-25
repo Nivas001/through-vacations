@@ -19,6 +19,8 @@ export const ADMIN_SECTION_IDS = [
   "hotel-vouchers",
   "transport-quotations",
   "transport-vouchers",
+  "activity-quotations",
+  "activity-vouchers",
   "document-settings",
   "team",
 ] as const;

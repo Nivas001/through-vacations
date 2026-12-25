@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {
   BarChart3, Calendar, Car, Clapperboard, ClipboardCheck, Compass, BedDouble, FileCheck2, FileCog, FileSpreadsheet, Inbox, LayoutDashboard, Megaphone, Package, ReceiptText,
-  Send, Settings2, ShieldCheck, Snowflake, Star, TicketCheck, Users,
+  Send, Settings2, ShieldCheck, Snowflake, Star, Ticket, TicketCheck, Tickets, Users,
 } from "lucide-react";
 import { canOpen, type Permission } from "@/lib/auth/permissions";
 import { adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
@@ -38,6 +38,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { id: "hotel-vouchers", label: "Hotel vouchers", icon: FileCheck2, keywords: "confirmation check-in guest day use refreshment" },
       { id: "transport-quotations", label: "Transport quotations", icon: Car, keywords: "vehicle cab taxi bus tempo traveller innova rental quote km" },
       { id: "transport-vouchers", label: "Transport vouchers", icon: ClipboardCheck, keywords: "driver vehicle number pickup trip sheet cab" },
+      { id: "activity-quotations", label: "Activity quotations", icon: Ticket, keywords: "sightseeing scuba diving boating trekking safari tickets quote experience" },
+      { id: "activity-vouchers", label: "Activity vouchers", icon: Tickets, keywords: "confirmation slot tickets provider reporting" },
       { id: "document-settings", label: "Document settings", icon: FileCog, keywords: "bank details terms notes consultants numbering hotels quotation" },
     ],
   },

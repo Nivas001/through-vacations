@@ -127,6 +127,8 @@ export type DocumentSettings = {
   hotelInstructions: string[];
   transportPolicies: TermsGroup[];
   transportInstructions: string[];
+  activityPolicies: TermsGroup[];
+  activityInstructions: string[];
   advancePercent: number;
   validDays: number;
   signature: { name: string; role: string };
@@ -146,6 +148,8 @@ export const DEFAULT_SETTINGS: DocumentSettings = {
   hotelInstructions: ["Show this voucher and a valid photo ID for every guest at reception."],
   // The client's own list of headings. Payment is with the general terms.
   transportPolicies: ["How kilometres are counted", "Office to office", "Extra kilometres", "Driver bata", "Night driving", "Toll and parking", "AC on hill roads", "Extra places to visit", "Cancellation"].map((heading) => ({ heading, lines: [""] })),
+  activityPolicies: ["Age restrictions", "Safety", "Health and fitness", "Weather", "Reporting", "Cancellation", "Refunds"].map((heading) => ({ heading, lines: [""] })),
+  activityInstructions: ["Show this voucher and a valid photo ID when you report."],
   transportInstructions: ["Check the vehicle number before you get in."],
   advancePercent: COMPANY.bookingPolicy.advancePercent,
   validDays: 7,

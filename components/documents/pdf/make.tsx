@@ -2,7 +2,7 @@
 
 import { whatsappNumberIn } from "@/lib/documents/contact";
 import { isCoverName, type Cover } from "@/lib/documents/cover";
-import type { BankDetails, DocumentCompany, HotelQuotation, HotelVoucher, InternalSheet, TourQuotation, TransportQuotation, TransportVoucher } from "@/lib/documents/contents";
+import type { ActivityQuotation, ActivityVoucher, BankDetails, DocumentCompany, HotelQuotation, HotelVoucher, InternalSheet, TourQuotation, TransportQuotation, TransportVoucher } from "@/lib/documents/contents";
 
 /** PDFs can't hold WebP, which is how photos are stored, so each one is redrawn as a JPG at the size it is printed. */
 async function asJpeg(url: string, size = 900): Promise<string | null> {
@@ -74,6 +74,17 @@ export async function makeTransportQuotationPdf(contents: TransportQuotation): P
 export async function makeTransportVoucherPdf(contents: TransportVoucher): Promise<Blob> {
   const [pdf, { TransportVoucherPdf }] = await Promise.all([tools(), import("./transport-voucher")]);
   return pdf(<TransportVoucherPdf v={contents} media={media()} />).toBlob();
+}
+
+export async function makeActivityQuotationPdf(contents: ActivityQuotation): Promise<Blob> {
+  const [pdf, { ActivityQuotationPdf }] = await Promise.all([tools(), import("./activity-quotation")]);
+  const activities = await Promise.all(contents.activities.map(async (a) => ({ ...a, photos: await ready(a.photos) })));
+  return pdf(<ActivityQuotationPdf chatQr={await chatCode(contents)} q={{ ...contents, activities, cover: await readyCover(contents.cover), bank: await withQr(contents.bank) }} media={media()} />).toBlob();
+}
+
+export async function makeActivityVoucherPdf(contents: ActivityVoucher): Promise<Blob> {
+  const [pdf, { ActivityVoucherPdf }] = await Promise.all([tools(), import("./activity-voucher")]);
+  return pdf(<ActivityVoucherPdf v={{ ...contents, activity: { ...contents.activity, photos: await ready(contents.activity.photos) } }} media={media()} />).toBlob();
 }
 
 export async function makeInternalPdf(sheet: InternalSheet, company: DocumentCompany): Promise<Blob> {

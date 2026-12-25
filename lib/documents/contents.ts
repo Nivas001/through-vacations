@@ -211,5 +211,65 @@ export type TransportVoucher = {
   emergency?: { name: string; phone: string };
 };
 
+export type ActivityInfo = {
+  name: string; category?: string; location?: string; mapUrl?: string; description?: string; date?: string; time?: string; duration?: string; /** Where to report. */ reporting?: string; ageLimit?: string; weightLimit?: string; photos?: DocumentPhoto[];
+};
+
+export type ActivityQuotation = {
+  company: DocumentCompany;
+  thvId: string;
+  number: string;
+  date: string;
+  validUntil?: string;
+  guest: string;
+  consultant: { name: string; phone: string };
+  title: string;
+  destination?: string;
+  startDate?: string;
+  /** Left out when everything is on one day. */
+  endDate?: string;
+  people?: string;
+  childAges?: string;
+  names: string[];
+  activities: (ActivityInfo & { /** Who joins, when it is not everyone. */ people?: string })[];
+  price?: number;
+  perPerson?: number;
+  breakdown: { label: string; amount: number }[];
+  payments: { label: string; amount: number; due?: string }[];
+  inclusions: string[];
+  extras: { label: string; rate: string }[];
+  exclusions: string[];
+  policies: Terms;
+  bank?: BankDetails;
+  terms: Terms;
+  cover?: Cover;
+  signature?: { name: string; role?: string; image?: string };
+};
+
+export type ActivityVoucher = {
+  company: DocumentCompany;
+  /** The provider's copy says who is coming and what to prepare. Left out, it is the customer's voucher. */
+  audience?: "provider";
+  number: string;
+  thvId?: string;
+  date: string;
+  status: string;
+  bookingRef?: string;
+  quotationRef?: string;
+  guest: { name: string; phone?: string; people?: string; childAges?: string; names: string[] };
+  activity: ActivityInfo & { reportTime?: string };
+  provider?: string;
+  contact?: { name: string; phone: string };
+  confirmationNumber?: string;
+  ticketRef?: string;
+  tickets?: number;
+  requests: string[];
+  inclusions: string[];
+  instructions: string[];
+  terms: Terms;
+  payment?: string;
+  emergency?: { name: string; phone: string };
+};
+
 /** The team's own copy. The only document that may show costs. */
 export type InternalSheet = { title: string; thvId: string; number: string; guest: string; sections: { title: string; rows: [string, string][]; note?: string }[] };

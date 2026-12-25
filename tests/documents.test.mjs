@@ -851,3 +851,99 @@ test("transport: settings saved before transport existed still open and save", a
   assert.ok(series.some((s) => s.name === "transport-voucher" && s.prefix === "TV-TV-"));
   assert.equal((await post("settings", { savedAt, settings, series })).http, 200);
 });
+
+// Activities
+
+const A = await import("../lib/documents/activity.ts");
+function fun(change = {}, money = {}) {
+  const item = (id, more) => ({ ...A.blankQuoteActivity(), id, ...more });
+  const details = {
+    ...A.blankActivityQuote(T.DEFAULT_SETTINGS), ...far, guest: "Ms. Uma", phone: "98765 43210", destination: "Pondicherry", adults: 4, children: 1, childAges: "11",
+    activities: [
+      item("a1", { name: "Scuba dive", category: "Scuba Diving", location: "Rock Beach", date: "2027-02-14", time: "7 am", reporting: "Front desk", provider: "SECRET-PROVIDER", adults: 3, children: 0 }),
+      item("a2", { name: "Boat ride", date: "2027-02-13", duration: "1 hour" }), item("a3", {}),
+    ], ...change,
+  };
+  const rates = (more) => ({ ...A.blankRates(), ...more });
+  return { details, costs: { ...A.blankActivityQuoteCosts(), activities: { a1: rates({ adult: 3000, child: 1000, equipment: 500 }), a2: rates({ adult: 400, child: 200, group: 100 }) }, ...money } };
+}
+
+test("activities: each one counts its own people, then markup, discount and tax", () => {
+  const { details, costs } = fun({}, { markup: { kind: "%", value: 10 }, discount: { kind: "₹", value: 200 }, tax: { kind: "%", value: 5 } });
+  const p = A.priceActivities(details, costs);
+  assert.deepEqual(p.activities.map((a) => a.total), [3 * 3000 + 500, 4 * 400 + 200 + 100, 0]);
+  assert.deepEqual([p.supplier, p.before, p.tax, p.price], [11400, 12540, 617, 12540 - 200 + 617]);
+  assert.deepEqual([p.profit, p.perPerson, p.advance + p.balance], [940, Math.round(p.price / 5), p.price]);
+  assert.equal(A.priceActivities(details, { ...costs, lump: 5000 }).supplier, 5000);
+  assert.equal(A.priceActivities({ ...details, adults: null, children: null }, costs).perPerson, 0);
+  const doc = A.activityQuoteContents({ ...details, showPerPerson: true }, costs, T.DEFAULT_SETTINGS, ids);
+  assert.equal(doc.breakdown.reduce((n, row) => n + row.amount, 0), doc.price);
+  assert.equal(doc.perPerson, p.perPerson);
+});
+
+test("activities: the customer's copy names who joins, the days and what is covered, and never the provider", () => {
+  const { details, costs } = fun({ names: ["Uma", " "] });
+  details.covers = { ...details.covers, safety: { is: "included", rate: "" }, transfers: { is: "extra", rate: "" } };
+  const doc = A.activityQuoteContents(details, costs, T.DEFAULT_SETTINGS, ids);
+  assert.deepEqual([doc.title, doc.startDate, doc.endDate, doc.people, doc.names, doc.cover], ["Scuba dive and Boat ride", "2027-02-13", "2027-02-14", "4 adults and 1 child", ["Uma"], "beach"]);
+  assert.deepEqual(doc.activities.map((a) => [a.name, a.people]), [["Scuba dive", "3 adults"], ["Boat ride", undefined]], "an unnamed one is not printed");
+  assert.deepEqual([doc.inclusions, doc.extras], [["Safety equipment"], [{ label: "Transfers", rate: "Ask us for the price" }]]);
+  assert.doesNotMatch(JSON.stringify(doc), /SECRET/);
+  assert.match(JSON.stringify(A.activityQuoteInternal(details, costs, ids)), /SECRET-PROVIDER/);
+  assert.equal(A.activityTitle({ title: "", destination: "Goa", activities: ["a", "b", "c"].map((name) => ({ name })) }), "3 activities in Goa");
+  const none = A.activityQuoteContents(A.blankActivityQuote(T.DEFAULT_SETTINGS), A.blankActivityQuoteCosts(), T.DEFAULT_SETTINGS, ids);
+  assert.deepEqual([none.price, none.activities, none.policies, none.startDate], [undefined, [], [], undefined]);
+});
+
+test("activities: quotation, booking, one voucher for each, and the customer's page", async () => {
+  const quote = await share(await saveAs("activity-quotes", "f", fun({}, { final: 15000, supplier: "SECRET-S" })));
+  assert.equal(quote.http, 200, quote.error);
+  assert.equal(quote.number, "TV-ACT-0001");
+  assert.deepEqual((await get("activity-quotes", "?q=scuba")).documents.map((d) => [d.title, d.destination, d.startDate, d.price]), [["Scuba dive and Boat ride", "Pondicherry", "2027-02-13", "₹15,000"]]);
+  assert.doesNotMatch(JSON.stringify((await see(quote.link.path)).shared), /SECRET/);
+  assert.equal((await customer(quote.link.path, yes())).accepted.optionName, "Scuba dive and Boat ride");
+  const booked = await post("book", { id: "f", savedAt: quote.savedAt, option: 0 });
+  assert.equal(booked.http, 201, booked.error);
+  const row = JSON.parse(sqlite.prepare("SELECT details FROM travel_requests").get().details);
+  assert.deepEqual([row.startDate, row.adults, row.children, row.rooms], ["2027-02-13", 4, 1, 0]);
+  const trip = tripDetailsSchema.parse(JSON.parse(sqlite.prepare("SELECT trip_details_json FROM travel_request_meta").get().trip_details_json));
+  assert.deepEqual(trip.finalItinerary.map((d) => d.title), ["Boat ride", "Scuba dive"], "in the order of the days");
+  assert.match(trip.finalItinerary[1].description, /14 Feb 2027, 7 am\nReport at Front desk/);
+  assert.doesNotMatch(JSON.stringify(trip), /SECRET/);
+
+  const [dive, boat] = booked.details.activities;
+  const made = A.voucherFromActivityQuote(booked.details, booked.costs, dive, booked, T.DEFAULT_SETTINGS);
+  assert.deepEqual([made.details.adults, made.details.children, made.details.tickets, made.details.activity.provider, made.costs.price, made.costs.cost], [3, null, 3, "SECRET-PROVIDER", null, null], "the price is for both, so it is not copied to one");
+  const one = await saveAs("activity-vouchers", "g1", made, null, "f");
+  const two = await saveAs("activity-vouchers", "g2", A.voucherFromActivityQuote(booked.details, booked.costs, boat, booked, T.DEFAULT_SETTINGS), null, "f");
+  assert.deepEqual([one.http, one.number, two.number, one.thvId, two.thvId], [200, "TV-AV-0001", "TV-AV-0002", "THV000001", "THV000001"]);
+  assert.deepEqual((await get("booking", `?reference=${booked.bookingRef}`)).documents.map((d) => d.number), ["TV-ACT-0001", "TV-AV-0001", "TV-AV-0002"]);
+  assert.equal((await share(one)).http, 404);
+  const single = fun({ activities: [fun().details.activities[1]] });
+  assert.equal(A.voucherFromActivityQuote(single.details, { ...single.costs, final: 3000 }, single.details.activities[0], { number: "", bookingRef: "" }, T.DEFAULT_SETTINGS).costs.price, 3000);
+});
+
+test("activities: no money or note is on a voucher, and the provider gets no phone number", () => {
+  const { details } = fun();
+  const v = { ...A.blankActivityVoucher(T.DEFAULT_SETTINGS), guest: "Uma", phone: "98765 43210", bookingRef: "TV-BOOK", activity: details.activities[0], reportTime: "6:45 am", payment: "Prepaid", requests: ["Can't swim"], names: ["Uma"] };
+  const mine = JSON.stringify(A.activityVoucherContents(v, T.DEFAULT_SETTINGS, ids)), theirs = JSON.stringify(A.activityProviderContents(v, T.DEFAULT_SETTINGS, ids));
+  assert.match(mine, /98765/);
+  assert.match(theirs, /Can't swim/);
+  assert.doesNotMatch(theirs, /98765|TV-BOOK|Prepaid/);
+  const texts = (more) => A.activityVoucherProblems({ ...v, ...more }, "2027-01-01").map((p) => p.text).join("|");
+  assert.match(texts({}), /no confirmation number/);
+  assert.match(texts({ bookingState: "On request", ticketRef: "X" }), /still says/);
+  assert.equal(texts({ confirmationNumber: "X" }), "");
+});
+
+test("activities: one from a tour takes its day and people, and settings from before still open", async () => {
+  const { details } = sample({ activities: [{ ...T.blankActivity(), id: "x", name: "Boat", dayId: "d2", time: "3 pm", provider: "P", remarks: "Bring a cap" }] });
+  const v = A.voucherFromTourActivity(details, details.activities[0], { number: "Q", bookingRef: "" }, T.DEFAULT_SETTINGS);
+  assert.deepEqual([v.details.activity.date, v.details.activity.time, v.details.tickets, v.details.requests, v.costs], ["2027-01-13", "3 pm", 2, ["Bring a cap"], A.blankActivityVoucherCosts()]);
+  assert.equal((await saveAs("activity-vouchers", "z", v)).http, 200);
+  assert.match((await saveAs("activity-quotes", "y", fun({ activities: [{ ...fun().details.activities[0], mapUrl: "http://x" }] }))).error, /map link/i);
+  const { activityPolicies: _p, activityInstructions: _i, ...older } = T.DEFAULT_SETTINGS;
+  void _p; void _i;
+  sqlite.prepare("INSERT INTO travel_document_settings (id, value, saved_at) VALUES (1, ?, '2026-01-01')").run(JSON.stringify(older));
+  assert.equal((await get("settings")).settings.activityPolicies.length, 7);
+});

@@ -3,7 +3,9 @@ import { MEDIA_ID, MEDIA_PATH } from "@/lib/travel/media";
 import { BOOKING_STATES, SUPPLIER_PAYMENTS, type HotelQuoteCosts, type HotelQuoteDetails, type HotelVoucherCosts, type HotelVoucherDetails } from "./hotel";
 import { KINDS } from "./kinds";
 import { isCoverName } from "./cover";
-import { CHARGES, TRIP_COSTS, TRIP_TYPES, type Charge, type TransportQuoteCosts, type TransportQuoteDetails, type TransportVoucherDetails } from "./transport";
+import { ACTIVITY_COSTS, INCLUDES, type ActivityQuoteCosts, type ActivityQuoteDetails, type ActivityVoucherDetails } from "./activity";
+import type { SaleCosts } from "./sale";
+import { CHARGES, TRIP_COSTS, TRIP_TYPES, type TransportQuoteCosts, type TransportQuoteDetails, type TransportVoucherDetails } from "./transport";
 import { HOTEL_CATEGORIES, MEAL_PLANS, MEALS, SHARED_COSTS, SHARING, STATUSES, type DocumentSettings, type DocumentStatus, type TourCosts, type TourDetails } from "./tour";
 
 const text = (max: number) => z.string().trim().max(max);
@@ -103,18 +105,20 @@ const trip = {
   tripName: text(200), tripType: oneOf(TRIP_TYPES), pickup: text(300), pickupMap: mapUrl, drop: text(300), via: z.array(text(200)).max(40), startDate: day, startTime: text(40), endDate: day,
   passengers: whole(2000), luggage: text(300), schedule: z.array(z.object({ id, title: text(200), plan: text(6000) })).max(120),
 };
+const onePayment = z.object({ advance: amount, advanceDue: day, balanceDue: day });
+const sale = { lump: money, service: money, markup: amount, discount: amount, tax: amount, final: money, supplier: text(200), supplierContact: text(200), note: text(6000) } satisfies Record<keyof SaleCosts, z.ZodTypeAny>;
+/** One amount for each name in a list of them. */
+const amounts = <K extends string>(names: Record<K, string>) => z.object(Object.fromEntries(Object.keys(names).map((key) => [key, money])) as Record<K, typeof money>);
 const chargeTerm = z.object({ is: z.enum(["", "included", "extra"]), rate: text(120) });
+const coversFor = <K extends string>(names: Record<K, string>) => z.object(Object.fromEntries(Object.keys(names).map((key) => [key, chargeTerm])) as Record<K, typeof chargeTerm>);
 const transportQuoteDetails = z.object({
   ...traveller, ...trip, enquiryRef: text(80), validUntil: day, days: whole(365), km: whole(100_000), kmPerDay: whole(5000), extraKm: whole(10_000),
   vehicles: z.array(z.object({ id, type: text(80), model: text(120), seats: whole(100), ac, count: whole(100), luggage: text(120) })).min(1).max(40),
-  covers: z.object(Object.fromEntries(Object.keys(CHARGES).map((key) => [key, chargeTerm])) as Record<Charge, typeof chargeTerm>),
-  payment: z.object({ advance: amount, advanceDue: day, balanceDue: day }), showBreakdown: z.boolean(),
+  covers: coversFor(CHARGES), payment: onePayment, showBreakdown: z.boolean(),
   inclusions: list, exclusions: list, policies: terms, bank: z.object({ ...bank, show: z.boolean() }), terms, signature: z.boolean(), cover,
 }) satisfies z.ZodType<TransportQuoteDetails>;
 const transportQuoteCosts = z.object({
-  vehicles: z.record(id, z.object({ by: z.enum(["package", "day", "km"]), rate: money, minKm: whole(5000) })), lump: money, extraKm: whole(100_000), extraKmRate: money, bata: money,
-  trip: z.object(Object.fromEntries(Object.keys(TRIP_COSTS).map((key) => [key, money])) as Record<keyof typeof TRIP_COSTS, typeof money>),
-  service: money, markup: amount, discount: amount, tax: amount, final: money, supplier: text(200), supplierContact: text(200), note: text(6000),
+  vehicles: z.record(id, z.object({ by: z.enum(["package", "day", "km"]), rate: money, minKm: whole(5000) })), extraKm: whole(100_000), extraKmRate: money, bata: money, trip: amounts(TRIP_COSTS), ...sale,
 }) satisfies z.ZodType<TransportQuoteCosts>;
 const transportVoucherDetails = z.object({
   ...traveller, ...trip, quotationRef: text(40), bookingRef: text(40), bookingState: z.enum(BOOKING_STATES),
@@ -123,6 +127,20 @@ const transportVoucherDetails = z.object({
   })).min(1).max(40),
   returnTime: text(40), returnFrom: text(300), returnTo: text(300), reporting: text(1000), instructions: list, notes: list, payment: text(300), terms, emergency: consultant,
 }) satisfies z.ZodType<TransportVoucherDetails>;
+
+const names = z.array(text(160)).max(200);
+const activity = {
+  id, name: text(200), category: text(100), location: text(300), mapUrl, description: text(1500), date: day, time: text(60), duration: text(60), reporting: text(300), provider: text(160), ageLimit: text(200), weightLimit: text(200), photos: z.array(photo).max(3),
+};
+const activityQuoteDetails = z.object({
+  ...person, names, enquiryRef: text(80), validUntil: day, title: text(200), destination: text(200), activities: z.array(z.object({ ...activity, adults: whole(999), children: whole(999) })).min(1).max(60),
+  covers: coversFor(INCLUDES), payment: onePayment, showBreakdown: z.boolean(), showPerPerson: z.boolean(), inclusions: list, exclusions: list, policies: terms, bank: z.object({ ...bank, show: z.boolean() }), terms, signature: z.boolean(), cover,
+}) satisfies z.ZodType<ActivityQuoteDetails>;
+const activityQuoteCosts = z.object({ activities: z.record(id, amounts(ACTIVITY_COSTS).extend({ adult: money, child: money })), ...sale }) satisfies z.ZodType<ActivityQuoteCosts>;
+const activityVoucherDetails = z.object({
+  ...person, names, quotationRef: text(40), bookingRef: text(40), bookingState: z.enum(BOOKING_STATES), activity: z.object(activity), reportTime: text(60), contact: text(120), contactPhone: text(60),
+  confirmationNumber: text(120), ticketRef: text(200), tickets: whole(9999), requests: list, inclusions: list, instructions: list, terms, payment: text(300), emergency: consultant,
+}) satisfies z.ZodType<ActivityVoucherDetails>;
 
 const base = {
   id, savedAt: z.string().max(40).nullable(), parentId: z.string().max(100).nullable().default(null),
@@ -138,6 +156,8 @@ export const saveInputs = {
   hotel: z.object({ ...base, details: hotelQuoteDetails.refine(named, "Add the customer's name or the hotel first, so you can find this quotation again."), costs: hotelQuoteCosts }),
   transport: z.object({ ...base, details: transportQuoteDetails.refine(going, "Add the customer's name or the pickup place first, so you can find this quotation again."), costs: transportQuoteCosts }),
   "transport-voucher": z.object({ ...base, details: transportVoucherDetails.refine(going, "Add the passenger's name or the pickup place first, so you can find this voucher again."), costs: hotelVoucherCosts }),
+  activity: z.object({ ...base, details: activityQuoteDetails.refine((d) => d.guest || d.title || d.activities.some((a) => a.name), "Add the customer's name or an activity first, so you can find this quotation again."), costs: activityQuoteCosts }),
+  "activity-voucher": z.object({ ...base, details: activityVoucherDetails.refine((d) => d.guest || d.activity.name, "Add the customer's name or the activity first, so you can find this voucher again."), costs: hotelVoucherCosts }),
   "hotel-voucher": z.object({ ...base, details: hotelVoucherDetails.refine(named, "Add the guest's name or the hotel first, so you can find this voucher again."), costs: hotelVoucherCosts }),
 };
 export const statusInput = z.object({ id, status: z.enum(Object.keys(STATUSES) as [DocumentStatus, ...DocumentStatus[]]) });
@@ -165,7 +185,7 @@ export const settingsInput = z.object({
     company: z.object({ phone: text(40).min(1), email: z.string().trim().email().max(254), website: text(120).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "Type the website without https://"), address: text(300) }),
     consultants: z.array(consultant.refine((c) => c.name, "Add the consultant's name.")).min(1, "Keep at least one consultant.").max(30),
     bank: z.object(bank), notes: list, inclusions: list, exclusions: list, terms,
-    destinationTerms: z.array(z.object({ name: text(100).min(1, "Name each set of destination terms."), lines: list })).max(60), hotelPolicies: terms, hotelInstructions: list, transportPolicies: terms, transportInstructions: list,
+    destinationTerms: z.array(z.object({ name: text(100).min(1, "Name each set of destination terms."), lines: list })).max(60), hotelPolicies: terms, hotelInstructions: list, transportPolicies: terms, transportInstructions: list, activityPolicies: terms, activityInstructions: list,
     advancePercent: z.number().min(0).max(100), validDays: z.number().int().min(1).max(365), signature: z.object({ name: text(100), role: text(100) }),
   }) satisfies z.ZodType<DocumentSettings>,
   series: z.array(z.object({ name: z.enum(["thv", ...KINDS]), prefix: text(12).regex(/^[A-Za-z0-9/-]*$/, "Use only letters, numbers, - and / before a number."), next: z.number().int().min(1).max(99_999_999) })).max(1 + KINDS.length),
@@ -181,11 +201,11 @@ const NAMES: Record<string, string> = {
   rate: "room rate", markup: "markup", discount: "discount", final: "final price", lump: "supplier price", website: "website", address: "address", prefix: "number prefix", next: "next number", checkInTime: "check-in time", checkOutTime: "check-out time", city: "city", reception: "reception number", category: "category", type: "room type",
   confirmationNumber: "confirmation number", confirmedBy: "confirmed by", nationality: "nationality", otherGuests: "other guests", requests: "special requests", instructions: "instructions", payment: "payment",
   reference: "room reference", guests: "guests", breakfast: "breakfast", supplier: "supplier", supplierContact: "supplier contact", cost: "supplier cost", price: "selling price", paid: "paid by customer", mealRequests: "meal requests",
-  hotelInstructions: "voucher instructions", transportInstructions: "transport voucher instructions", tripName: "trip name", pickupMap: "map link", via: "places on the way", startTime: "pickup time", endDate: "return date", passengers: "passengers", luggage: "luggage",
+  hotelInstructions: "voucher instructions", transportInstructions: "transport voucher instructions", activityInstructions: "activity voucher instructions", names: "participant names", reporting: "where to report", ageLimit: "age limit", weightLimit: "weight limit", contact: "contact person", contactPhone: "contact's phone", ticketRef: "ticket reference", tickets: "number of tickets", adult: "adult rate", child: "child rate", tripName: "trip name", pickupMap: "map link", via: "places on the way", startTime: "pickup time", endDate: "return date", passengers: "passengers", luggage: "luggage",
   plan: "plan", days: "days", km: "kilometres", kmPerDay: "kilometres a day", extraKm: "extra kilometres", extraKmRate: "extra kilometre rate", minKm: "least kilometres a day", bata: "driver bata", model: "model", seats: "seats", count: "number of vehicles",
-  number: "vehicle number", colour: "colour", driver: "driver's name", driverPhone: "driver's phone", driverPhone2: "driver's other phone", reportTime: "reporting time", reportPlace: "reporting place", returnTime: "return time", returnFrom: "return pickup", returnTo: "return drop", reporting: "how to meet the vehicle", tax: "tax",
+  number: "vehicle number", colour: "colour", driver: "driver's name", driverPhone: "driver's phone", driverPhone2: "driver's other phone", reportTime: "reporting time", reportPlace: "reporting place", returnTime: "return time", returnFrom: "return pickup", returnTo: "return drop", tax: "tax",
 };
-const ROWS: Record<string, string> = { days: "Day", options: "Hotel option", stays: "hotel", activities: "Activity", terms: "Terms", consultants: "Consultant", destinationTerms: "Destination terms", rooms: "Room", visits: "Visit", policies: "Policy", hotelPolicies: "Hotel policy", transportPolicies: "Transport policy", vehicles: "Vehicle", schedule: "Day" };
+const ROWS: Record<string, string> = { days: "Day", options: "Hotel option", stays: "hotel", activities: "Activity", terms: "Terms", consultants: "Consultant", destinationTerms: "Destination terms", rooms: "Room", visits: "Visit", policies: "Policy", hotelPolicies: "Hotel policy", transportPolicies: "Transport policy", activityPolicies: "Activity policy", vehicles: "Vehicle", schedule: "Day" };
 
 /** A saving problem in plain words, e.g. "Hotel option 1, hotel 2, map link: paste the full map link…". */
 export function describeIssue(issue?: { path: PropertyKey[]; message: string; code?: string }): string {

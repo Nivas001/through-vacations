@@ -1,6 +1,8 @@
 "use client";
 
 import { DocumentsDesk } from "./documents-desk";
+import { activityQuoteForm } from "./activity/quote-form";
+import { activityVoucherForm } from "./activity/voucher-form";
 import { hotelQuoteForm } from "./hotel/quote-form";
 import { hotelVoucherForm } from "./hotel/voucher-form";
 import { tourForm } from "./tour/tour-form";
@@ -15,3 +17,5 @@ export const HotelQuotesDesk = (props: Props) => <DocumentsDesk {...props} form=
 export const HotelVouchersDesk = (props: Props) => <DocumentsDesk {...props} form={hotelVoucherForm} placeholder="Guest, phone, hotel, voucher or booking ID" title="Hotel vouchers" about="The paper your guest shows at the hotel. Make one here, or from a quotation." monthLabel="Month of check-in" />;
 export const TransportQuotesDesk = (props: Props) => <DocumentsDesk {...props} form={transportQuoteForm} placeholder="Customer, phone, THV ID or place" title="Transport quotations" about="Quote a vehicle for a trip, then turn it into a voucher when it is booked." monthLabel="Month of pickup" />;
 export const TransportVouchersDesk = (props: Props) => <DocumentsDesk {...props} form={transportVoucherForm} placeholder="Passenger, phone, place, voucher or booking ID" title="Transport vouchers" about="The vehicle, driver and pickup details your customer travels with. Make one here, or from a quotation." monthLabel="Month of pickup" />;
+export const ActivityQuotesDesk = (props: Props) => <DocumentsDesk {...props} form={activityQuoteForm} placeholder="Customer, phone, THV ID or activity" title="Activity quotations" about="Quote one or more activities, then make a voucher for each one when it is booked." monthLabel="Month of the first activity" />;
+export const ActivityVouchersDesk = (props: Props) => <DocumentsDesk {...props} form={activityVoucherForm} placeholder="Customer, phone, activity, voucher or booking ID" title="Activity vouchers" about="The paper your customer shows when they report for an activity. Make one here, or from a quotation." monthLabel="Month of the activity" />;

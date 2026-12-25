@@ -64,6 +64,8 @@ const HotelQuotesDesk = dynamic(() => import("../documents/desks").then((m) => m
 const HotelVouchersDesk = dynamic(() => import("../documents/desks").then((m) => m.HotelVouchersDesk), { ssr: false, loading: () => <ListSkeleton label="Loading vouchers…" /> });
 const TransportQuotesDesk = dynamic(() => import("../documents/desks").then((m) => m.TransportQuotesDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
 const TransportVouchersDesk = dynamic(() => import("../documents/desks").then((m) => m.TransportVouchersDesk), { ssr: false, loading: () => <ListSkeleton label="Loading vouchers…" /> });
+const ActivityQuotesDesk = dynamic(() => import("../documents/desks").then((m) => m.ActivityQuotesDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
+const ActivityVouchersDesk = dynamic(() => import("../documents/desks").then((m) => m.ActivityVouchersDesk), { ssr: false, loading: () => <ListSkeleton label="Loading vouchers…" /> });
 const DocumentSettingsDesk = dynamic(() => import("../documents/settings-desk").then((m) => m.DocumentSettingsDesk), { ssr: false, loading: () => <ListSkeleton label="Loading settings…" /> });
 
 /** Phones show the first four of these that the person can open. */
@@ -336,6 +338,8 @@ function WebsiteDeskShell({
                     {section === "hotel-vouchers" && <HotelVouchersDesk onOpenSettings={() => setSection("document-settings")} />}
                     {section === "transport-quotations" && <TransportQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
                     {section === "transport-vouchers" && <TransportVouchersDesk onOpenSettings={() => setSection("document-settings")} />}
+                    {section === "activity-quotations" && <ActivityQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
+                    {section === "activity-vouchers" && <ActivityVouchersDesk onOpenSettings={() => setSection("document-settings")} />}
                     {section === "document-settings" && <DocumentSettingsDesk />}
                     {section === "reviews" && <ReviewsAndSubscribersPanel />}
                     {section === "enquiries" && <EnquiriesDesk />}

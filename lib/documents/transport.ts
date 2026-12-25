@@ -3,8 +3,9 @@ import { indiaDate } from "@/lib/travel/types";
 import { plusDays } from "@/lib/travel/group-trips";
 import type { InternalSheet, TransportQuotation, TransportVoucher } from "./contents";
 import { coverFor, type Cover, type CoverName } from "./cover";
-import { amountOf, bankOf, blankHotelVoucherCosts, BOOKING_STATES, clean, companyOf, groups, nightsBetween, rupees, sum, type HotelVoucherCosts, type Problem, type VoucherSource } from "./hotel";
-import { dayDate, newId, type Amount, type Bank, type DocumentSettings, type TermsGroup, type TourDetails } from "./tour";
+import { bankOf, blankHotelVoucherCosts, BOOKING_STATES, clean, companyOf, groups, nightsBetween, rupees, sum, type HotelVoucherCosts, type Problem, type VoucherSource } from "./hotel";
+import { blankCovers, blankSale, breakdownOf, coversOf, paymentsOf, sell, type Covers, type OnePayment, type SaleCosts } from "./sale";
+import { dayDate, newId, type Bank, type DocumentSettings, type TermsGroup, type TourDetails } from "./tour";
 
 export const TRIP_TYPES = ["One way", "Round trip", "Multi-day", "Local"] as const;
 export const VEHICLE_TYPES = ["Sedan", "SUV", "Innova", "Innova Crysta", "Tempo Traveller", "Mini Bus", "Coach Bus", "Luxury Bus", "Bike Rental"] as const;
@@ -25,17 +26,14 @@ export const CHARGES = {
   fuel: "Fuel", bata: "Driver bata", toll: "Toll", parking: "Parking", state: "State permit", interstate: "Interstate permit", night: "Night driving", hill: "Hill station charge", waiting: "Extra waiting time",
 } as const;
 export type Charge = keyof typeof CHARGES;
-/** `rate` is how an extra is worded, for example "₹500 a day". */
-export type ChargeTerm = { is: "" | "included" | "extra"; rate: string };
-
 export type TransportQuoteDetails = Person & Trip & {
   enquiryRef: string; validUntil: string;
   /** Used only while the dates don't say how long the trip is. */
   days: number | null;
   /** Kilometres in the price, the daily limit, and what each one beyond that costs the customer. */
   km: number | null; kmPerDay: number | null; extraKm: number | null;
-  vehicles: TransportVehicle[]; covers: Record<Charge, ChargeTerm>;
-  payment: { advance: Amount; advanceDue: string; balanceDue: string };
+  vehicles: TransportVehicle[]; covers: Covers<Charge>;
+  payment: OnePayment;
   /** Whether a discount and tax print as their own lines. */
   showBreakdown: boolean;
   inclusions: string[]; exclusions: string[]; policies: TermsGroup[]; bank: Bank & { show: boolean }; terms: TermsGroup[]; signature: boolean; cover?: Cover;
@@ -44,9 +42,8 @@ export type TransportQuoteDetails = Person & Trip & {
 export type VehicleRate = { by: "package" | "day" | "km"; rate: number | null; /** The least that is charged for each day, when paying by kilometre. */ minKm: number | null };
 /** Amounts for the whole trip, except driver bata, which is for one driver for one day. */
 export const TRIP_COSTS = { night: "Night charges", toll: "Toll", parking: "Parking", state: "State permit", interstate: "Interstate permit", hill: "Hill station charges", waiting: "Waiting charges", other: "Other charges" } as const;
-export type TransportQuoteCosts = {
-  vehicles: Record<string, VehicleRate>; lump: number | null; extraKm: number | null; extraKmRate: number | null; bata: number | null; trip: Record<keyof typeof TRIP_COSTS, number | null>;
-  service: number | null; markup: Amount; discount: Amount; tax: Amount; final: number | null; supplier: string; supplierContact: string; note: string;
+export type TransportQuoteCosts = SaleCosts & {
+  vehicles: Record<string, VehicleRate>; extraKm: number | null; extraKmRate: number | null; bata: number | null; trip: Record<keyof typeof TRIP_COSTS, number | null>;
 };
 
 /** One actual vehicle on a voucher, with the person driving it. */
@@ -67,16 +64,14 @@ export const blankRate = (): VehicleRate => ({ by: "package", rate: null, minKm:
 
 const person = (settings: DocumentSettings): Person => ({ clientId: "", guest: "", phone: "", whatsapp: "", email: "", consultant: settings.consultants[0] ?? { name: "", phone: "" }, date: indiaDate() });
 const blankTrip = (): Trip => ({ tripName: "", tripType: "", pickup: "", pickupMap: "", drop: "", via: [], startDate: "", startTime: "", endDate: "", passengers: null, luggage: "", schedule: [] });
-const blankCovers = () => Object.fromEntries(Object.keys(CHARGES).map((key) => [key, { is: "", rate: "" }])) as Record<Charge, ChargeTerm>;
 
 export const blankTransportQuote = (settings: DocumentSettings): TransportQuoteDetails => ({
-  ...person(settings), ...blankTrip(), enquiryRef: "", validUntil: plusDays(indiaDate(), settings.validDays), days: null, km: null, kmPerDay: null, extraKm: null, vehicles: [blankVehicle()], covers: blankCovers(),
+  ...person(settings), ...blankTrip(), enquiryRef: "", validUntil: plusDays(indiaDate(), settings.validDays), days: null, km: null, kmPerDay: null, extraKm: null, vehicles: [blankVehicle()], covers: blankCovers(CHARGES),
   payment: { advance: { kind: "%", value: settings.advancePercent }, advanceDue: "", balanceDue: "" }, showBreakdown: true, inclusions: [], exclusions: [], policies: structuredClone(settings.transportPolicies),
   bank: { ...settings.bank, show: Boolean(settings.bank.account || settings.bank.upi) }, terms: structuredClone(settings.terms), signature: Boolean(settings.signature.name),
 });
 export const blankTransportQuoteCosts = (): TransportQuoteCosts => ({
-  vehicles: {}, lump: null, extraKm: null, extraKmRate: null, bata: null, trip: { night: null, toll: null, parking: null, state: null, interstate: null, hill: null, waiting: null, other: null },
-  service: null, markup: { kind: "%", value: null }, discount: { kind: "₹", value: null }, tax: { kind: "%", value: null }, final: null, supplier: "", supplierContact: "", note: "",
+  ...blankSale(), vehicles: {}, extraKm: null, extraKmRate: null, bata: null, trip: { night: null, toll: null, parking: null, state: null, interstate: null, hill: null, waiting: null, other: null },
 });
 export function blankTransportVoucher(settings: DocumentSettings): TransportVoucherDetails {
   const base = person(settings);
@@ -93,7 +88,6 @@ export const tripDays = (trip: Pick<TransportQuoteDetails, "startDate" | "endDat
 /** The last day, also when only the number of days is known. */
 const lastDay = (trip: Pick<TransportQuoteDetails, "startDate" | "endDate" | "days">) => trip.endDate || (trip.startDate && (trip.days ?? 0) > 1 ? plusDays(trip.startDate, trip.days! - 1) : "");
 
-/** Whole rupees. Each line a customer may see is rounded by itself, so the lines always add up to the total. */
 export function priceTransport(quote: TransportQuoteDetails, costs: TransportQuoteCosts) {
   const days = tripDays(quote);
   const vehicles = quote.vehicles.map((vehicle) => {
@@ -104,16 +98,8 @@ export function priceTransport(quote: TransportQuoteDetails, costs: TransportQuo
   const count = sum(quote.vehicles.map((v) => v.count));
   const extraKm = (costs.extraKm ?? 0) * (costs.extraKmRate ?? 0);
   const bata = (costs.bata ?? 0) * days * count;
-  const supplier = Math.round(costs.lump ?? sum(vehicles.map((v) => v.total)) + extraKm + bata + sum(Object.values(costs.trip)));
-  const before = Math.round(supplier + (costs.service ?? 0) + amountOf(costs.markup, supplier));
-  const discount = Math.min(before, Math.round(amountOf(costs.discount, before)));
-  const tax = Math.round(amountOf(costs.tax, before - discount));
-  const worked = before - discount + tax;
-  const price = costs.final ?? worked;
-  // Tax is collected for the government, so it is never profit.
-  const earned = price - (costs.final === null ? tax : 0);
-  const advance = Math.min(price, Math.max(0, Math.round(amountOf(quote.payment.advance, price))));
-  return { days, vehicles, count, extraKm, bata, supplier, before, discount, tax, worked, price, profit: earned - supplier, belowCost: price > 0 && earned < supplier, advance, balance: price - advance };
+  const cost = sum(vehicles.map((v) => v.total)) + extraKm + bata + sum(Object.values(costs.trip));
+  return { ...sell(cost, costs, quote.payment), days, vehicles, count, extraKm, bata };
 }
 
 export const vehicleName = (v: Pick<TransportVehicle, "type" | "model">) => [v.type, v.model].map((s) => s.trim()).filter(Boolean).join(", ") || "Vehicle";
@@ -134,8 +120,9 @@ const tripOf = (trip: Trip) => ({
 type Ids = { thvId: string; number: string };
 
 export function transportQuoteContents(quote: TransportQuoteDetails, costs: TransportQuoteCosts, settings: Pick<DocumentSettings, "company" | "signature">, ids: Ids): TransportQuotation {
-  const { price, before, discount, tax, days, advance, balance } = priceTransport(quote, costs);
-  const charges = (Object.keys(CHARGES) as Charge[]).map((key) => ({ label: CHARGES[key], ...quote.covers[key] }));
+  const sold = priceTransport(quote, costs);
+  const { price, days } = sold;
+  const { included, extras } = coversOf(CHARGES, quote.covers, "As charged on the trip");
   const known = Boolean(quote.endDate || quote.days);
   return {
     company: companyOf(settings), thvId: ids.thvId, number: ids.number, date: quote.date, validUntil: quote.validUntil || undefined, guest: quote.guest.trim() || "Guest",
@@ -143,15 +130,9 @@ export function transportQuoteContents(quote: TransportQuoteDetails, costs: Tran
     trip: { ...tripOf(quote), endDate: lastDay(quote) || undefined, days: known ? days : undefined, km: quote.km || undefined, kmPerDay: quote.kmPerDay || undefined }, people: people(quote.passengers),
     vehicles: quote.vehicles.filter((v) => v.count && (v.type.trim() || v.model.trim())).map((v) => ({ name: vehicleName(v), count: v.count!, seats: seatsOf(v.seats), ac: v.ac || undefined, luggage: v.luggage.trim() || undefined })),
     schedule: scheduleOf(quote), price: price || undefined,
-    breakdown: price && quote.showBreakdown && costs.final === null && (discount || tax) ? [
-      { label: "Trip price", amount: before }, ...(discount ? [{ label: "Discount", amount: -discount }] : []), ...(tax ? [{ label: "Tax", amount: tax }] : []),
-    ] : [],
-    payments: price ? [{ label: "Advance to book", amount: advance, due: quote.payment.advanceDue || undefined }, { label: "Balance", amount: balance, due: quote.payment.balanceDue || undefined }].filter((p) => p.amount > 0) : [],
-    inclusions: [...charges.filter((c) => c.is === "included").map((c) => c.label), ...clean(quote.inclusions)],
-    extras: [
-      ...(quote.extraKm ? [{ label: "Each extra kilometre", rate: formatINR(quote.extraKm) }] : []),
-      ...charges.filter((c) => c.is === "extra").map((c) => ({ label: c.label, rate: c.rate.trim() || "As charged on the trip" })),
-    ],
+    breakdown: breakdownOf(sold, costs, quote.showBreakdown, "Trip price"), payments: paymentsOf(sold, quote.payment),
+    inclusions: [...included, ...clean(quote.inclusions)],
+    extras: [...(quote.extraKm ? [{ label: "Each extra kilometre", rate: formatINR(quote.extraKm) }] : []), ...extras],
     exclusions: clean(quote.exclusions), policies: groups(quote.policies), bank: bankOf(quote.bank), terms: groups(quote.terms),
     signature: quote.signature && settings.signature.name ? { name: settings.signature.name, role: settings.signature.role || undefined } : undefined, cover: quote.cover || transportCover(quote),
   };

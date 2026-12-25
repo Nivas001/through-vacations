@@ -15,7 +15,7 @@ import { BankFields, TermsFields } from "./tour/words-step";
 type Saved = { settings: DocumentSettings; savedAt: string | null; series: NumberSeries[] };
 type Form = Pick<Saved, "settings" | "series">;
 const KEY = "tv:document-settings";
-const SERIES_NAMES = { thv: "THV ID", tour: "Tour quotation", hotel: "Hotel quotation", "hotel-voucher": "Hotel voucher", transport: "Transport quotation", "transport-voucher": "Transport voucher" } as const;
+const SERIES_NAMES = { thv: "THV ID", tour: "Tour quotation", hotel: "Hotel quotation", "hotel-voucher": "Hotel voucher", transport: "Transport quotation", "transport-voucher": "Transport voucher", activity: "Activity quotation", "activity-voucher": "Activity voucher" } as const;
 
 export function DocumentSettingsDesk() {
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -148,6 +148,11 @@ export function DocumentSettingsDesk() {
         <TermsFields terms={settings.transportPolicies} onChange={(update) => set((s) => ({ transportPolicies: update(s.transportPolicies) }))} />
       </Pane>
       <Pane title="Transport voucher instructions"><div className="mt-4"><Lines label="Transport voucher instructions" lines={settings.transportInstructions} onChange={(transportInstructions) => set({ transportInstructions })} addLabel="Add instruction" /></div></Pane>
+      <Pane title="Activity policies">
+        <p className="mt-1 text-sm text-[var(--cb-muted)]">Start every activity quotation with these. A heading with nothing under it is not printed.</p>
+        <TermsFields terms={settings.activityPolicies} onChange={(update) => set((s) => ({ activityPolicies: update(s.activityPolicies) }))} />
+      </Pane>
+      <Pane title="Activity voucher instructions"><div className="mt-4"><Lines label="Activity voucher instructions" lines={settings.activityInstructions} onChange={(activityInstructions) => set({ activityInstructions })} addLabel="Add instruction" /></div></Pane>
 
       <Pane title="Usual choices">
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

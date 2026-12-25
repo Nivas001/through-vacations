@@ -194,7 +194,7 @@ test("adding, changing and checking a person", async () => {
 
 /** Every request that needs more than being in the team. */
 const GUARDED = {
-  delete: { "a quotation": () => docs.remove("tours", "x"), "a hotel quotation": () => docs.remove("hotel-quotes", "x"), "a voucher": () => docs.remove("hotel-vouchers", "x"), "a transport quotation": () => docs.remove("transport-quotes", "x"), "a transport voucher": () => docs.remove("transport-vouchers", "x"), "a payment": () => desk.remove("payments", "x"), "a group trip": () => desk.remove("schedule", "x") },
+  delete: { "a quotation": () => docs.remove("tours", "x"), "a hotel quotation": () => docs.remove("hotel-quotes", "x"), "a voucher": () => docs.remove("hotel-vouchers", "x"), "a transport quotation": () => docs.remove("transport-quotes", "x"), "a transport voucher": () => docs.remove("transport-vouchers", "x"), "an activity quotation": () => docs.remove("activity-quotes", "x"), "an activity voucher": () => docs.remove("activity-vouchers", "x"), "a payment": () => desk.remove("payments", "x"), "a group trip": () => desk.remove("schedule", "x") },
   website: {
     content: () => desk.post("cms", { key: "offers", data: [] }), banner: () => desk.post("cms", { key: "floating_banner", data: {} }), packages: () => desk.post("packages", []), "delete a photo": async () => read(await media.DELETE(req("/api/media?id=x", "DELETE"))),
     ...Object.fromEntries(["create_testimonial", "update_testimonial", "delete_testimonial", "anything"].map((action) => [action, async () => read(await services.PATCH(req("/api/services", "PATCH", { action })))])),
@@ -421,4 +421,27 @@ test("transport costs stay hidden, while the discount and tax the customer sees 
   await pause();
   const typed = await docs.post("transport-quotes", { id: "r", savedAt: saved.savedAt, details: saved.details, costs: { ...R.blankTransportQuoteCosts(), final: 90_000 } });
   assert.deepEqual([shown(typed).price, shown(typed).breakdown, typed.belowCost, storedCosts("r").supplier], [90_000, [], true, "SECRET-S"]);
+});
+
+test("activity costs stay hidden, and are kept when staff save or make a voucher", async () => {
+  const A = await import("../lib/documents/activity.ts");
+  const details = { ...A.blankActivityQuote(T.DEFAULT_SETTINGS), guest: "Asha", phone: "98765 43210", activities: [{ ...A.blankQuoteActivity(), id: "a1", name: "Dive", date: "2027-02-05" }] };
+  const costs = { ...A.blankActivityQuoteCosts(), activities: { a1: Object.fromEntries(Object.keys(A.blankRates()).map((key, i) => [key, 71_001 + i])) }, service: 71_050, markup: { kind: "%", value: 12.5 }, discount: { kind: "₹", value: 1500 }, tax: { kind: "%", value: 5 }, supplier: "SECRET-S", supplierContact: "SECRET-C", note: "SECRET-N" };
+  const mine = await docs.post("activity-quotes", { id: "r", savedAt: null, details, costs });
+  assert.equal(mine.http, 200, mine.error);
+  const shown = (doc) => A.activityQuoteContents(doc.details, doc.costs, T.DEFAULT_SETTINGS, { thvId: "T", number: "N" });
+
+  await workAs("staff");
+  const doc = await docs.get("activity-quotes", "?id=r");
+  assert.doesNotMatch(JSON.stringify(doc), NO_LEAK);
+  assert.deepEqual(shown(doc), shown(mine));
+  await pause();
+  const saved = await docs.post("activity-quotes", { id: "r", savedAt: doc.savedAt, details: { ...doc.details, guest: "Mrs. Asha" }, costs: doc.costs });
+  assert.equal(saved.http, 200, saved.error);
+  assert.deepEqual(storedCosts("r"), costs);
+  const made = A.voucherFromActivityQuote(saved.details, saved.costs, saved.details.activities[0], saved, T.DEFAULT_SETTINGS);
+  const voucher = await docs.post("activity-vouchers", { id: "w", savedAt: null, parentId: "r", ...made });
+  assert.equal(voucher.http, 200, voucher.error);
+  assert.doesNotMatch(JSON.stringify(voucher), NO_LEAK);
+  assert.deepEqual([storedCosts("w").supplier, storedCosts("w").cost, storedCosts("w").price], ["SECRET-S", A.priceActivities(details, costs).supplier, A.priceActivities(details, costs).price]);
 });

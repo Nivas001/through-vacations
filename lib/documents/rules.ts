@@ -1,3 +1,4 @@
+import { activityDates, activityQuoteContents, activityTitle, activityVoucherContents, priceActivities, type ActivityQuoteCosts, type ActivityQuoteDetails, type ActivityVoucherDetails } from "./activity";
 import { formatINR } from "@/lib/site";
 import { hotelQuoteContents, hotelVoucherContents, priceHotel, type HotelInfo, type HotelQuoteCosts, type HotelQuoteDetails, type HotelVoucherCosts, type HotelVoucherDetails } from "./hotel";
 import type { DocumentKind } from "./kinds";
@@ -10,8 +11,10 @@ export type Forms = {
   tour: { details: TourDetails; costs: TourCosts };
   hotel: { details: HotelQuoteDetails; costs: HotelQuoteCosts };
   transport: { details: TransportQuoteDetails; costs: TransportQuoteCosts };
+  activity: { details: ActivityQuoteDetails; costs: ActivityQuoteCosts };
   "hotel-voucher": { details: HotelVoucherDetails; costs: HotelVoucherCosts };
   "transport-voucher": { details: TransportVoucherDetails; costs: HotelVoucherCosts };
+  "activity-voucher": { details: ActivityVoucherDetails; costs: HotelVoucherCosts };
 };
 type Ids = { thvId: string; number: string };
 type ListColumns = { title: string; destination: string; startDate: string; validUntil: string; price: string; bookingRef: string };
@@ -47,6 +50,16 @@ export const RULES: { [K in DocumentKind]: Rules<K> } = {
   transport: {
     columns: ({ details, costs }) => ({ title: tripName(details), destination: details.drop, startDate: details.startDate, validUntil: details.validUntil, bookingRef: "", price: range([priceTransport(details, costs).price]) }),
     contents: ({ details, costs }, settings, ids) => transportQuoteContents(details, costs, settings, ids),
+    hotels: () => [],
+  },
+  activity: {
+    columns: ({ details, costs }) => ({ title: activityTitle(details), destination: details.destination, startDate: activityDates(details).first, validUntil: details.validUntil, bookingRef: "", price: range([priceActivities(details, costs).price]) }),
+    contents: ({ details, costs }, settings, ids) => activityQuoteContents(details, costs, settings, ids),
+    hotels: () => [],
+  },
+  "activity-voucher": {
+    columns: ({ details }) => ({ title: details.activity.name, destination: details.activity.location, startDate: details.activity.date, validUntil: "", bookingRef: details.bookingRef, price: "" }),
+    contents: ({ details }, settings, ids) => activityVoucherContents(details, settings, ids),
     hotels: () => [],
   },
   "transport-voucher": {

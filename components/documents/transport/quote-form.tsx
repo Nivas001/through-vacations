@@ -5,19 +5,20 @@ import { FileCheck2, Loader2, Lock, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   blankRate, blankTransportQuote, blankTransportQuoteCosts, blankVehicle, CHARGES, priceTransport, transportCover, transportQuoteInternal, transportQuoteProblems, transportSupplierContents, TRIP_COSTS, tripName, vehicleName, voucherFromTransportQuote,
-  type Charge, type ChargeTerm, type TransportQuoteCosts, type TransportVehicle, type VehicleRate,
+  type TransportQuoteCosts, type TransportVehicle, type VehicleRate,
 } from "@/lib/documents/transport";
 import { COMPANY, formatINR } from "@/lib/site";
 import { plusDays } from "@/lib/travel/group-trips";
 import { indiaDate } from "@/lib/travel/types";
 import { Notice, Pane } from "../../travel/booking/parts";
 import type { DocumentForm, StepProps } from "../editor";
-import { AmountField, AreaField, Check, NumberField, SelectField, TextField } from "../fields";
+import { Check, NumberField, SelectField, TextField } from "../fields";
 import { CostsHiddenNote } from "../hidden-costs";
 import { useMakeVoucher } from "../make-voucher";
 import { makeInternalPdf, makeTransportQuotationPdf, makeTransportVoucherPdf } from "../pdf/make";
 import { PersonPane } from "../person";
 import { QuoteWording } from "../quote-wording";
+import { CoversPane, PaymentsPane, SellingPane, SupplierPane } from "../sale-panes";
 import { change, putBack } from "../tour/parts";
 import { SchedulePane, TripPane, VehicleKindFields } from "./steps";
 import { transportVoucherForm } from "./voucher-form";
@@ -111,10 +112,6 @@ function Costs({ details, costs, setCosts, result }: Pick<Props, "details" | "co
 function Price(props: Props) {
   const { details, costs, set, setCosts, costsHidden } = props;
   const result = priceTransport(details, costs);
-  const update = (patch: Partial<TransportQuoteCosts>) => setCosts((c) => ({ ...c, ...patch }));
-  const setPayment = (patch: Partial<typeof details.payment>) => set((d) => ({ payment: { ...d.payment, ...patch } }));
-  const setCharge = (key: Charge, patch: Partial<ChargeTerm>) => set((d) => ({ covers: { ...d.covers, [key]: { ...d.covers[key], ...patch } } }));
-  const typed = costs.final !== null;
   return (
     <div className="space-y-5">
       {costsHidden ? <CostsHiddenNote belowCost={props.doc?.belowCost} /> : <Notice tone="plain" className="flex items-start gap-2.5"><Lock className="mt-0.5 size-4 shrink-0" /> <span>Costs, profit, the operator and the private note are never shown to the customer or the operator.</span></Notice>}
@@ -129,63 +126,10 @@ function Price(props: Props) {
 
       {!costsHidden && <Costs {...props} result={result} />}
 
-      <Pane title="Selling price" aside={<strong className="font-display text-xl tabular-nums">{result.price ? formatINR(result.price) : "No price yet"}</strong>}>
-        {costsHidden ? (
-          // Typing a price replaces the discount and tax it was made from.
-          <NumberField money label="Price for the customer" className="mt-3 sm:w-64" value={result.price || null} onChange={(final) => setCosts(() => ({ ...blankTransportQuoteCosts(), final }))} />
-        ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <NumberField money label="Service charge" optional value={costs.service} onChange={(service) => update({ service })} />
-            <AmountField label="Markup" value={costs.markup} onChange={(markup) => update({ markup })} />
-            <AmountField label="Discount" value={costs.discount} onChange={(discount) => update({ discount })} />
-            <AmountField label="Tax, if it applies" value={costs.tax} onChange={(tax) => update({ tax })} />
-            <NumberField money label="Type the final price" optional placeholder={result.worked ? result.worked.toLocaleString("en-IN") : ""} value={costs.final} onChange={(final) => update({ final })} />
-          </div>
-        )}
-        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl bg-[var(--cb-well)] p-4 text-sm sm:grid-cols-4">
-          {([
-            ...(costsHidden ? [] : [["Your cost", result.supplier], ["Profit", result.profit]] as const), ...(result.discount && !typed ? [["Discount", result.discount] as const] : []), ...(result.tax && !typed ? [["Tax", result.tax] as const] : []),
-            ["Final price", result.price], ["Advance", result.advance], ["Balance", result.balance],
-          ] as const).map(([label, value]) => (
-            <div key={label}><dt className="text-[13px] text-[var(--cb-muted)]">{label}</dt><dd className="font-bold tabular-nums">{value < 0 ? `−${formatINR(-value)}` : formatINR(value)}</dd></div>
-          ))}
-        </dl>
-        {!costsHidden && typed && costs.final !== result.worked && result.worked > 0 && <p className="mt-2 text-[13px] text-[var(--cb-muted)]">You typed this price. The sum above comes to {formatINR(result.worked)}.</p>}
-        {!costsHidden && result.belowCost && <Notice tone="bad" className="mt-3"><span role="alert">This price is {formatINR(-result.profit)} below your cost.</span></Notice>}
-        {!typed && Boolean(result.discount || result.tax) && <div className="mt-3"><Check on={details.showBreakdown} onChange={(showBreakdown) => set({ showBreakdown })}>Show the customer the discount and tax on their own lines</Check></div>}
-      </Pane>
-
-      <Pane title="What the price covers">
-        <p className="mt-1 text-sm text-[var(--cb-muted)]">Say what is in the price and what is extra, so there are no surprises at the end of the trip. “Not shown” is not printed.</p>
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(Object.keys(CHARGES) as Charge[]).map((key) => {
-            const { is, rate } = details.covers[key];
-            return (
-              <li key={key} className="space-y-2">
-                <SelectField label={CHARGES[key]} value={is} blank="Not shown" choices={[["included", "In the price"], ["extra", "Charged separately"]]} onChange={(value) => setCharge(key, { is: value as ChargeTerm["is"] })} />
-                {is === "extra" && <TextField label={`How much for ${CHARGES[key].toLowerCase()}`} optional value={rate} maxLength={120} placeholder="As charged on the trip" onChange={(value) => setCharge(key, { rate: value })} />}
-              </li>
-            );
-          })}
-        </ul>
-      </Pane>
-
-      <Pane title="Payments">
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <AmountField label="Advance" value={details.payment.advance} onChange={(advance) => setPayment({ advance })} />
-          <TextField label="Advance due" optional type="date" value={details.payment.advanceDue} onChange={(advanceDue) => setPayment({ advanceDue })} />
-          <TextField label="Balance due" optional type="date" value={details.payment.balanceDue} onChange={(balanceDue) => setPayment({ balanceDue })} />
-        </div>
-      </Pane>
-      {!costsHidden && (
-        <Pane title="Operator and private note">
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <TextField label="Operator" optional value={costs.supplier} maxLength={200} onChange={(supplier) => update({ supplier })} />
-            <TextField label="Operator contact" optional value={costs.supplierContact} maxLength={200} onChange={(supplierContact) => update({ supplierContact })} />
-            <AreaField label="Only people who can see costs can read this" className="sm:col-span-2" maxLength={6000} value={costs.note} onChange={(note) => update({ note })} />
-          </div>
-        </Pane>
-      )}
+      <SellingPane costs={costs} setCosts={setCosts} result={result} costsHidden={costsHidden} show={details.showBreakdown} onShow={(showBreakdown) => set({ showBreakdown })} />
+      <CoversPane names={CHARGES} covers={details.covers} later="As charged on the trip" onChange={(covers) => set((d) => ({ covers: covers(d.covers) }))} />
+      <PaymentsPane payment={details.payment} onChange={(patch) => set((d) => ({ payment: { ...d.payment, ...patch } }))} />
+      {!costsHidden && <SupplierPane name="Operator" costs={costs} setCosts={setCosts} />}
     </div>
   );
 }

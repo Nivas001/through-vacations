@@ -6,6 +6,8 @@ import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { renderToFile } from "@react-pdf/renderer";
 import QRCode from "qrcode";
+import { ActivityQuotationPdf } from "@/components/documents/pdf/activity-quotation";
+import { ActivityVoucherPdf } from "@/components/documents/pdf/activity-voucher";
 import { HotelQuotationPdf } from "@/components/documents/pdf/hotel-quotation";
 import { HotelVoucherPdf } from "@/components/documents/pdf/hotel-voucher";
 import { InternalCopyPdf } from "@/components/documents/pdf/internal-copy";
@@ -13,7 +15,7 @@ import { registerFonts } from "@/components/documents/pdf/kit";
 import { TourQuotationPdf } from "@/components/documents/pdf/tour-quotation";
 import { TransportQuotationPdf } from "@/components/documents/pdf/transport-quotation";
 import { TransportVoucherPdf } from "@/components/documents/pdf/transport-voucher";
-import type { DocumentCompany, HotelQuotation, HotelVoucher, TourDay, TourQuotation, TransportQuotation, TransportVoucher } from "@/lib/documents/contents";
+import type { ActivityQuotation, ActivityVoucher, DocumentCompany, HotelQuotation, HotelVoucher, TourDay, TourQuotation, TransportQuotation, TransportVoucher } from "@/lib/documents/contents";
 
 const out = resolve(process.argv[2] ?? "pdf-samples");
 const photoFolder = process.argv[3];
@@ -141,6 +143,24 @@ const transportVoucher: TransportVoucher = {
   payment: "Prepaid. Parking is paid on the trip.", terms: [], emergency: { name: "Pagalavan", phone: company.phone },
 };
 
+const activityQuote: ActivityQuotation = {
+  company, thvId: "THV000006", number: "TV-ACT-0001", date: "2026-12-26", validUntil: "2027-01-02", guest: "Ms. Sample Guest", consultant: tour.consultant, title: "Weekend by the sea", destination: "Pondicherry", startDate: "2027-02-13", endDate: "2027-02-14",
+  people: "4 adults and 1 child", childAges: "11 years", names: [],
+  activities: [
+    { name: "Scuba diving for beginners", category: "Scuba Diving", location: "Sample Dive Centre, Pondicherry", mapUrl: map("Pondicherry beach"), description: "A shallow dive with one instructor for each person, after a short practice session.", date: "2027-02-13", time: "7:00 am", duration: "3 hours", reporting: "Dive centre front desk", people: "4 adults", ageLimit: "12 years and above", photos: photo("munnar-alleppey-2") },
+    { name: "Mangrove boat ride", category: "Boating", location: "Sample Jetty", date: "2027-02-14", time: "4:30 pm", duration: "1 hour 30 minutes", reporting: "Jetty ticket counter" },
+    { name: "Candlelight dinner", category: "Candlelight Dinner", location: "Sample Beach Restaurant", date: "2027-02-14", time: "8:00 pm" },
+  ],
+  price: 28350, perPerson: 5670, breakdown: [{ label: "Price", amount: 28000 }, { label: "Discount", amount: -1000 }, { label: "Tax", amount: 1350 }], payments: [{ label: "Advance to book", amount: 14175 }, { label: "Balance", amount: 14175, due: "2027-02-10" }],
+  inclusions: ["Entry tickets", "Equipment", "Safety equipment", "Guide or instructor"], extras: [{ label: "Transfers", rate: "₹600 each way" }], exclusions: ["Photos and videos", "Personal expenses"], policies: [{ heading: "Weather", lines: ["[The company's policy goes here.]"] }], bank: tour.bank, terms: tour.terms!, signature: tour.signature,
+};
+const activityVoucher: ActivityVoucher = {
+  company, number: "TV-AV-0001", thvId: "THV000006", date: "2026-12-26", status: "Confirmed", bookingRef: "TV-SAMPLE12345", quotationRef: "TV-ACT-0001", guest: { name: "Ms. Sample Guest", phone: "+91 90000 00001", people: "4 adults", names: ["Sample One", "Sample Two", "Sample Three"] },
+  activity: { ...activityQuote.activities[0], reportTime: "6:45 am", photos: photo("munnar-alleppey-2", "munnar-2") }, provider: "Sample Dive Centre", contact: { name: "Mr. Sample Instructor", phone: "+91 90000 00002" }, confirmationNumber: "SAMPLE-8812", ticketRef: "SLOT-7AM", tickets: 4,
+  requests: ["One person can't swim"], inclusions: ["Equipment", "Safety equipment", "Guide or instructor"], instructions: ["Show this voucher and a valid photo ID when you report.", "Bring a towel and a change of clothes."], payment: "Prepaid", emergency: { name: "Pagalavan", phone: company.phone },
+  terms: [{ heading: "Health and fitness", lines: ["[The provider's rules go here.]"] }],
+};
+
 const chatQr = await QRCode.toDataURL("https://example.com/sample-as-long-as-a-real-chat-link", { margin: 4, width: 480, color: { dark: "#0B1739" } });
 const files: [string, Parameters<typeof renderToFile>[0]][] = [
   ["tour-quotation-sample", <TourQuotationPdf chatQr={chatQr} key="t" q={tour} media={media} />],
@@ -152,6 +172,9 @@ const files: [string, Parameters<typeof renderToFile>[0]][] = [
   ["transport-voucher-sample", <TransportVoucherPdf key="tv" v={transportVoucher} media={media} />],
   ["driver-trip-sheet-sample", <TransportVoucherPdf key="ts" v={{ ...transportVoucher, audience: "driver", bookingRef: undefined, quotationRef: undefined, instructions: [], payment: undefined }} media={media} />],
   ["vehicle-request-sample", <TransportVoucherPdf key="vr" v={{ ...transportVoucher, audience: "operator", status: "On request", bookingRef: undefined, quotationRef: undefined, guest: { ...transportVoucher.guest, phone: undefined }, vehicles: [{ name: "Tempo Traveller, Force Traveller", seats: "12 seats", ac: "AC", reportTime: "5:15 am" }], reporting: undefined, instructions: [], notes: [], payment: undefined }} media={media} />],
+  ["activity-quotation-sample", <ActivityQuotationPdf chatQr={chatQr} key="aq" q={activityQuote} media={media} />],
+  ["activity-voucher-sample", <ActivityVoucherPdf key="av" v={activityVoucher} media={media} />],
+  ["activity-request-sample", <ActivityVoucherPdf key="ar" v={{ ...activityVoucher, audience: "provider", status: "On request", bookingRef: undefined, quotationRef: undefined, confirmationNumber: undefined, ticketRef: undefined, guest: { ...activityVoucher.guest, phone: undefined }, activity: { ...activityVoucher.activity, photos: [], mapUrl: undefined, description: undefined }, instructions: [], terms: [], payment: undefined }} media={media} />],
   ["check-long-voucher", <HotelVoucherPdf key="lv" v={longVoucher} media={media} />],
   ["internal-sample", <InternalCopyPdf key="i" company={company} sheet={{ title: "Sample Tea Valley Hotel", thvId: "THV000004", number: "TV-HOT-0001", guest: "Mrs. Sample Guest", sections: [{ title: "Price", rows: [["Supplier cost", "₹20,000"], ["Selling price", "₹24,800"], ["Profit", "₹4,800"]] }, { title: "Team note", rows: [], note: "Sample note" }] }} />],
   ["check-long", <TourQuotationPdf chatQr={chatQr} key="l" q={long} media={media} />],

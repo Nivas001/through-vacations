@@ -6,7 +6,7 @@ import { uploadImage } from "@/lib/data/media";
 import { FOCUS, Notice } from "../travel/booking/parts";
 import { reasonOf } from "./api";
 
-/** Up to three hotel photos. `onAdd` is called as each one arrives, so other changes made meanwhile are kept. */
+/** Up to three photos of a hotel or an activity. `onAdd` is called as each one arrives, so other changes made meanwhile are kept. */
 export function HotelPhotos({ photos, hotel, onAdd, onRemove }: { photos: string[]; hotel: string; onAdd: (url: string) => void; onRemove: (url: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -31,7 +31,7 @@ export function HotelPhotos({ photos, hotel, onAdd, onRemove }: { photos: string
         {photos.map((url, i) => (
           <div key={url} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={`Photo ${i + 1} of ${hotel || "the hotel"}`} className="h-20 w-28 rounded-xl object-cover" />
+            <img src={url} alt={`Photo ${i + 1} of ${hotel || "this"}`} className="h-20 w-28 rounded-xl object-cover" />
             <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onRemove(url)} className={`absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full bg-[var(--cb-text)] text-[var(--cb-bg)] ${FOCUS}`}><X className="size-3.5" /></button>
           </div>
         ))}
@@ -50,5 +50,5 @@ export function HotelPhotos({ photos, hotel, onAdd, onRemove }: { photos: string
 /** The map link, with help on where to find it and a warning when it is not a link. */
 export const isBadMapLink = (url: string) => Boolean(url) && !/^https:\/\/\S+\.\S+/.test(url.trim());
 export const mapHelp = (bad: boolean) => (
-  <p className={`mt-1 text-[13px] ${bad ? "font-medium text-[var(--cb-down)]" : "text-[var(--cb-muted)]"}`}>{bad ? "Paste the full link, starting with https://" : "In Google Maps, open the hotel, press Share, and copy the link. Without a link, nothing is shown."}</p>
+  <p className={`mt-1 text-[13px] ${bad ? "font-medium text-[var(--cb-down)]" : "text-[var(--cb-muted)]"}`}>{bad ? "Paste the full link, starting with https://" : "In Google Maps, open the place, press Share, and copy the link. Without a link, nothing is shown."}</p>
 );
