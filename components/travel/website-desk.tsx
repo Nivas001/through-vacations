@@ -40,7 +40,7 @@ import { BroadcastsDesk } from "./broadcasts-desk";
 import { CalendarDesk } from "./calendar-desk";
 import { CreatorsDesk } from "./creators-desk";
 import { CustomersDesk } from "./customers-desk";
-import { ALL_NAV_ITEMS, DeskNav } from "./desk-nav";
+import { ALL_NAV_ITEMS, DeskNav, isDocumentPage } from "./desk-nav";
 import { FloatingBannerCms } from "./floating-banner-cms";
 import { GroupTripsDesk } from "./group-trips-desk";
 import { InvoicesDesk } from "./invoices-desk";
@@ -364,7 +364,7 @@ function WebsiteDeskShell({
               <Link
                 key={id}
                 href={adminSectionHref(id)}
-                aria-current={section === id ? "page" : undefined}
+                aria-current={section === id || (id === "quote-builder" && isDocumentPage(section)) ? "page" : undefined}
                 className="relative grid min-h-[58px] place-items-center content-center gap-1 text-xs font-medium text-[var(--cb-muted)] aria-[current=page]:font-bold aria-[current=page]:text-[var(--cb-text)]"
               >
                 <Icon className="size-5" />

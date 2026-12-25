@@ -1,22 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import {
   BarChart3, Calendar, Car, Clapperboard, ClipboardCheck, Compass, BedDouble, FileCheck2, FileCog, FileSpreadsheet, Inbox, LayoutDashboard, Megaphone, Package, ReceiptText,
   Plane, Send, Settings2, ShieldCheck, Snowflake, Star, Ticket, TicketCheck, Tickets, TicketsPlane, TrainFront, Users,
 } from "lucide-react";
 import { canOpen, type Permission } from "@/lib/auth/permissions";
-import { adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
+import { adminSectionFromPathname, adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
 import { cn } from "@/lib/utils";
 
-type NavItem = {
+type Page = {
   id: AdminSectionId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   /** Other words the team may search for. */
   keywords: string;
 };
+/** A place in the menu. `id` is the page it opens first. */
+type NavItem = Page & { /** The pages shown as tabs inside it, each with its own address. */ pages?: (Page & { tab: string })[] };
 
 /** Every admin page, grouped by the job it is for. Page titles use the same names. */
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
@@ -34,16 +37,41 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Quotations and vouchers",
     items: [
-      { id: "quote-builder", label: "Tour quotations", icon: FileSpreadsheet, keywords: "quote builder whatsapp itinerary pdf package thv" },
-      { id: "hotel-quotations", label: "Hotel quotations", icon: BedDouble, keywords: "rooms quote price hotel only" },
-      { id: "hotel-vouchers", label: "Hotel vouchers", icon: FileCheck2, keywords: "confirmation check-in guest day use refreshment" },
-      { id: "transport-quotations", label: "Transport quotations", icon: Car, keywords: "vehicle cab taxi bus tempo traveller innova rental quote km" },
-      { id: "transport-vouchers", label: "Transport vouchers", icon: ClipboardCheck, keywords: "driver vehicle number pickup trip sheet cab" },
-      { id: "activity-quotations", label: "Activity quotations", icon: Ticket, keywords: "sightseeing scuba diving boating trekking safari tickets quote experience" },
-      { id: "activity-vouchers", label: "Activity vouchers", icon: Tickets, keywords: "confirmation slot tickets provider reporting" },
-      { id: "flight-quotations", label: "Flight quotations", icon: Plane, keywords: "air ticket airline fare airport pnr passport quote" },
-      { id: "train-quotations", label: "Train quotations", icon: TrainFront, keywords: "rail irctc ticket fare berth station quote" },
-      { id: "tickets", label: "Ticket confirmations", icon: TicketsPlane, keywords: "flight train voucher pnr e-ticket seat berth" },
+      {
+        id: "quote-builder", label: "Tours", icon: FileSpreadsheet, keywords: "",
+        pages: [
+          { id: "quote-builder", tab: "Quotations", label: "Tour quotations", icon: FileSpreadsheet, keywords: "quote builder whatsapp itinerary pdf package thv" },
+        ],
+      },
+      {
+        id: "hotel-quotations", label: "Hotels", icon: BedDouble, keywords: "",
+        pages: [
+          { id: "hotel-quotations", tab: "Quotations", label: "Hotel quotations", icon: BedDouble, keywords: "rooms quote price hotel only" },
+          { id: "hotel-vouchers", tab: "Vouchers", label: "Hotel vouchers", icon: FileCheck2, keywords: "confirmation check-in guest day use refreshment" },
+        ],
+      },
+      {
+        id: "transport-quotations", label: "Transport", icon: Car, keywords: "",
+        pages: [
+          { id: "transport-quotations", tab: "Quotations", label: "Transport quotations", icon: Car, keywords: "vehicle cab taxi bus tempo traveller innova rental quote km" },
+          { id: "transport-vouchers", tab: "Vouchers", label: "Transport vouchers", icon: ClipboardCheck, keywords: "driver vehicle number pickup trip sheet cab" },
+        ],
+      },
+      {
+        id: "flight-quotations", label: "Flights and trains", icon: Plane, keywords: "",
+        pages: [
+          { id: "flight-quotations", tab: "Flights", label: "Flight quotations", icon: Plane, keywords: "air ticket airline fare airport pnr passport quote" },
+          { id: "train-quotations", tab: "Trains", label: "Train quotations", icon: TrainFront, keywords: "rail irctc ticket fare berth station quote" },
+          { id: "tickets", tab: "Tickets", label: "Ticket confirmations", icon: TicketsPlane, keywords: "flight train voucher pnr e-ticket seat berth" },
+        ],
+      },
+      {
+        id: "activity-quotations", label: "Activities", icon: Ticket, keywords: "",
+        pages: [
+          { id: "activity-quotations", tab: "Quotations", label: "Activity quotations", icon: Ticket, keywords: "sightseeing scuba diving boating trekking safari tickets quote experience" },
+          { id: "activity-vouchers", tab: "Vouchers", label: "Activity vouchers", icon: Tickets, keywords: "confirmation slot tickets provider reporting" },
+        ],
+      },
       { id: "document-settings", label: "Document settings", icon: FileCog, keywords: "bank details terms notes consultants numbering hotels quotation" },
     ],
   },
@@ -69,7 +97,23 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-export const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
+const MENU = NAV_GROUPS.flatMap((group) => group.items);
+/** Every page by itself, for searching and for titles. */
+export const ALL_NAV_ITEMS: Page[] = MENU.flatMap((item) => item.pages?.map((page) => ({ ...page, keywords: `${item.label} ${page.keywords}` })) ?? [item]);
+const holds = (item: NavItem, section: AdminSectionId) => item.id === section || Boolean(item.pages?.some((page) => page.id === section));
+export const isDocumentPage = (section: AdminSectionId) => MENU.some((item) => item.pages && holds(item, section));
+
+/** The tabs of the open page, such as quotations and vouchers for hotels. Shows nothing for a page that has none. */
+export function PageTabs() {
+  const section = adminSectionFromPathname(usePathname());
+  const item = MENU.find((one) => holds(one, section));
+  if (!item?.pages || item.pages.length < 2) return null;
+  return (
+    <nav aria-label={item.label} className="flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none]">
+      {item.pages.map(({ id, tab }) => <Link key={id} href={adminSectionHref(id)} aria-current={section === id ? "page" : undefined} className={cn("cb-btn shrink-0", section === id && "cb-btn-ink")}>{tab}</Link>)}
+    </nav>
+  );
+}
 
 /** The one admin menu: the side menu on computers and the menu panel on phones. */
 export function DeskNav({ section, can, counts = {}, compact = false, onPick }: {
@@ -91,14 +135,15 @@ export function DeskNav({ section, can, counts = {}, compact = false, onPick }: 
         <div key={group.label}>
           {compact ? <span className="sr-only">{group.label}</span> : <p className="mb-1.5 px-[11px] text-[13px] font-semibold text-[var(--cb-faint)]">{group.label}</p>}
           <ul className={cn("grid gap-0.5", compact && "border-t border-[var(--cb-line)] pt-3")}>
-            {group.items.map(({ id, label, icon: Icon }) => {
+            {group.items.map((item) => {
+              const { id, label, icon: Icon } = item;
               const waiting = counts[id] ?? 0;
               return (
                 <li key={id}>
                   <Link
                     href={adminSectionHref(id)}
                     onClick={onPick}
-                    aria-current={section === id ? "page" : undefined}
+                    aria-current={holds(item, section) ? "page" : undefined}
                     aria-label={waiting ? `${label}, ${waiting} waiting` : compact ? label : undefined}
                     title={compact ? label : undefined}
                     className={cn("cb-nav-link relative", compact && "justify-center px-0")}

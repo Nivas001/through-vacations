@@ -10,6 +10,7 @@ import type { Forms } from "@/lib/documents/rules";
 import { STATUSES, type DocumentSettings } from "@/lib/documents/tour";
 import { formatDay, formatDayTime } from "@/lib/travel/dates";
 import { AskDialog, FOCUS, Notice, SELECT, type Question } from "../travel/booking/parts";
+import { PageTabs } from "../travel/desk-nav";
 import { Land, RiseTitle } from "../travel/corbel/primitives";
 import { useCan } from "../travel/team/access";
 import { documentsApi, reasonOf } from "./api";
@@ -120,6 +121,7 @@ function DocumentsList<K extends DocumentKind>({ form, title, about, placeholder
   const filtered = Boolean(search || status || month);
   return (
     <div className="space-y-6">
+      <PageTabs />
       <RiseTitle
         title={title} subtitle={about}
         actions={<button type="button" onClick={() => onOpen(newDraft(form, settings))} className="cb-btn cb-btn-ink"><Plus className="size-4" /> New {noun}</button>}
