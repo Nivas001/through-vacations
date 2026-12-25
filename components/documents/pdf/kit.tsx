@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Font, Image, Link, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { DocumentCompany } from "@/lib/documents/contents";
+import { Icon, type IconName } from "./icons";
 
 /* react-pdf's Image has no alt text option. */
 /* eslint-disable jsx-a11y/alt-text */
@@ -50,9 +51,18 @@ export function PageHeader({ media, left, right }: { media: string; left: string
   );
 }
 
+/** The hills at the foot of the page. Goes first on a page, so everything else is drawn over it. */
+export const PageGround = () => (
+  <View fixed style={{ position: "absolute", bottom: 0, left: 0 }}>
+    <Svg viewBox="0 0 595 70" style={{ width: 595, height: 70 }}>
+      <Path d="M0 40Q70 12 140 32T290 24T430 34T595 14V70H0Z" fill="#F5F7FC" /><Path d="M0 54Q90 30 190 48T380 40T595 44V70H0Z" fill="#EBEFF8" />
+    </Svg>
+  </View>
+);
+
 export function PageFooter({ company }: { company: DocumentCompany }) {
   return (
-    <View fixed style={{ position: "absolute", bottom: 24, left: MARGIN, right: MARGIN, borderTop: `1 solid ${GOLD}`, paddingTop: 8, flexDirection: "row", justifyContent: "space-between" }}>
+    <View fixed style={{ position: "absolute", bottom: 20, left: MARGIN, right: MARGIN, borderTop: `1 solid ${GOLD}`, paddingTop: 8, flexDirection: "row", justifyContent: "space-between" }}>
       <View style={{ flexDirection: "row", gap: 14 }}>
         {[[`tel:${company.phone.replace(/\s/g, "")}`, company.phone], [`mailto:${company.email}`, company.email], [`https://${company.website}`, company.website]].map(([href, text]) => (
           <Link key={href} src={href} style={{ textDecoration: "none" }}><Text style={styles.label}>{text}</Text></Link>
@@ -66,11 +76,20 @@ export function PageFooter({ company }: { company: DocumentCompany }) {
 /** Kept small: react-pdf counts space under a piece when it decides whether the piece fits, so most of it goes above headings. */
 export const SECTION_GAP = 6;
 
-export function Heading({ children }: { children: string }) {
+export function Heading({ children, icon }: { children: string; icon?: IconName }) {
+  if (!icon) {
+    return (
+      <View style={{ marginTop: 12, marginBottom: 12 }}>
+        <Text style={{ ...styles.display, fontSize: 18 }}>{children}</Text>
+        <View style={{ width: 28, height: 2, backgroundColor: GOLD, marginTop: 6 }} />
+      </View>
+    );
+  }
   return (
-    <View style={{ marginTop: 12, marginBottom: 12 }}>
-      <Text style={{ ...styles.display, fontSize: 18 }}>{children}</Text>
-      <View style={{ width: 28, height: 2, backgroundColor: GOLD, marginTop: 6 }} />
+    <View style={{ marginTop: 14, marginBottom: 12, flexDirection: "row", alignItems: "center", gap: 9 }}>
+      <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: NAVY, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={14} color="#F6CE7C" /></View>
+      <Text style={{ ...styles.display, fontSize: 19 }}>{children}</Text>
+      <View style={{ flex: 1, height: 1, backgroundColor: LINE, marginLeft: 4 }} />
     </View>
   );
 }
@@ -82,10 +101,10 @@ export type Piece = { node: ReactNode; /** Space under it. */ gap?: number };
  * must break across pages inside another box: react-pdf squashes it when the break falls at the box's start, and
  * starts new pages too early.
  */
-export function Section({ title, pieces }: { title: string; pieces: Piece[] }) {
+export function Section({ title, icon, pieces }: { title: string; icon?: IconName; pieces: Piece[] }) {
   return pieces.map(({ node, gap = 0 }, i) => (
     <View key={i} wrap={false} style={{ ...styles.body, flexShrink: 0, marginBottom: i === pieces.length - 1 ? SECTION_GAP : gap }}>
-      {i === 0 && <Heading>{title}</Heading>}
+      {i === 0 && <Heading icon={icon}>{title}</Heading>}
       {node}
     </View>
   ));
@@ -128,6 +147,33 @@ export function MapLink({ url }: { url?: string }) {
         <Text style={{ ...styles.link, fontSize: 9, fontWeight: 500, lineHeight: 1.3 }}>View on Google Maps</Text>
       </View>
     </Link>
+  );
+}
+
+/** Facts with a small picture each, for the ones a customer looks for first. */
+export function IconFacts({ items, columns = 3 }: { items: [IconName, string, string | number | undefined | false][]; columns?: number }) {
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 11 }}>
+      {items.filter(([, , value]) => value !== undefined && value !== false && value !== "").map(([icon, label, value]) => (
+        <View key={label} style={{ width: `${100 / columns}%`, paddingRight: 10, flexDirection: "row", gap: 7 }}>
+          <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: "#EDF0F9", alignItems: "center", justifyContent: "center", marginTop: 1 }}><Icon name={icon} size={12} /></View>
+          <View style={{ flex: 1 }}><Text style={styles.label}>{label}</Text><Text style={styles.value}>{String(value)}</Text></View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** One photo fills the width, two share it, and three make one large with two beside it. */
+export function PhotoWall({ photos = [], height = 138 }: { photos?: string[]; height?: number }) {
+  const [first, second, third] = photos;
+  if (!first) return null;
+  const photo = (src: string, style: object) => <Image src={src} style={{ objectFit: "cover", borderRadius: 7, ...style }} />;
+  return (
+    <View style={{ flexDirection: "row", gap: 6, height }}>
+      {photo(first, { flex: third ? 1.9 : 1, height })}
+      {third ? <View style={{ flex: 1, gap: 6 }}>{photo(second, { height: (height - 6) / 2 })}{photo(third, { height: (height - 6) / 2 })}</View> : second ? photo(second, { flex: 1, height }) : null}
+    </View>
   );
 }
 

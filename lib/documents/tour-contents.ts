@@ -1,6 +1,7 @@
 import type { InternalSheet, TourQuotation } from "./contents";
 import { COMPANY } from "@/lib/site";
 import { priceOption } from "./pricing";
+import { coverFor, type CoverName } from "./cover";
 import { dayDate, dayNumber, MEAL_PLANS, SHARED_COSTS, stayDates, tourEnd, tourNights, type DocumentSettings, type TourCosts, type TourDetails } from "./tour";
 
 const clean = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean);
@@ -27,6 +28,9 @@ function routeOf(tour: TourDetails): TourQuotation["route"] {
   if (end && end.toLowerCase() !== stops.at(-1)!.place.toLowerCase()) stops.push({ place: end });
   return stops;
 }
+
+/** The cover for a tour: from its title, then where they sleep, then the destination. The form names the same one. */
+export const tourCover = (tour: TourDetails): CoverName => coverFor(tour.title, ...(routeOf(tour) ?? []).filter((stop) => stop.nights).map((stop) => stop.place), tour.destination);
 
 /**
  * The customer's document, built field by field from what they may see. The costs go in only to work out each
@@ -125,6 +129,7 @@ export function customerContents(tour: TourDetails, costs: TourCosts, settings: 
     } : undefined,
     terms: tour.terms.map(({ heading, lines }) => ({ heading: heading.trim() || undefined, lines: clean(lines) })).filter((group) => group.lines.length),
     signature: tour.signature && settings.signature.name ? { name: settings.signature.name, role: settings.signature.role || undefined } : undefined,
+    cover: tour.cover || tourCover(tour),
   };
 }
 

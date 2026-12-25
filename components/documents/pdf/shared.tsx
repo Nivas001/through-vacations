@@ -1,7 +1,8 @@
-import { Image, Link, Text, View } from "@react-pdf/renderer";
+import { Image, Text, View } from "@react-pdf/renderer";
 import type { BankDetails, DocumentCompany } from "@/lib/documents/contents";
 import { formatDay } from "@/lib/travel/dates";
-import { Bullets, Facts, GOLD, INK, LINE, NAVY, rupees, styles, TINT, type Piece } from "./kit";
+import { Icon } from "./icons";
+import { Bullets, GOLD, NAVY, rupees, styles, type Piece } from "./kit";
 
 /* eslint-disable jsx-a11y/alt-text */
 
@@ -9,43 +10,35 @@ import { Bullets, Facts, GOLD, INK, LINE, NAVY, rupees, styles, TINT, type Piece
 
 export const weekday = (date?: string) => (date ? new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" }) : "");
 
-/** The logo, name and tagline at the top of a first page's navy band. */
-export const BandTop = ({ company, media }: { company: DocumentCompany; media: string }) => (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-      <Image src={`${media}/logo-full-white.png`} style={{ width: 128 }} />
-      <View style={{ alignItems: "flex-end" }}>
-        <Text style={{ color: "#fff", fontWeight: 700, fontSize: 11, letterSpacing: 0.6 }}>{company.name.toUpperCase()}</Text>
-        <Text style={{ color: "#C5CCE0", fontSize: 9 }}>{company.tagline}</Text>
-      </View>
-    </View>
-);
+type Payment = { label: string; amount: number; due?: string };
+const SHARES = [NAVY, GOLD, "#8FA0D6"];
 
-export const ConsultantBox = ({ consultant, thvId }: { consultant: { name: string; phone: string }; thvId: string }) => (
-  <View style={{ marginTop: -36, backgroundColor: "#fff", border: `1 solid ${LINE}`, borderTop: `3 solid ${GOLD}`, borderRadius: 6, padding: 18, flexDirection: "row", justifyContent: "space-between" }}>
+/** Each payment as its share of the whole, with the amount and day under it. */
+export function PaymentBar({ payments }: { payments: Payment[] }) {
+  if (!payments.length) return null;
+  return (
     <View>
-      <Text style={styles.label}>Your travel consultant</Text>
-      <Text style={{ ...styles.display, fontSize: 17, marginTop: 2 }}>{consultant.name}</Text>
-      <Link src={`tel:${consultant.phone.replace(/\s/g, "")}`} style={{ color: NAVY, fontSize: 11, fontWeight: 500, textDecoration: "none", marginTop: 3 }}>{consultant.phone}</Link>
-    </View>
-    <View style={{ alignItems: "flex-end" }}>
-      <Text style={styles.label}>THV ID</Text>
-      <Text style={{ ...styles.display, fontSize: 17, marginTop: 2 }}>{thvId}</Text>
-      <Text style={{ ...styles.label, marginTop: 5 }}>Please mention this when you call</Text>
-    </View>
-  </View>
-);
-
-/** The one price a customer needs to find, and when to pay it. */
-export const PriceFigure = ({ price, note, payments }: { price?: number; note?: string; payments?: { label: string; amount: number; due?: string }[] }) => (
-  <>
-    <Text style={{ ...styles.display, fontSize: 25, marginTop: 13 }}>{price ? rupees(price) : "On request"}</Text>
-    {note && <Text style={{ fontSize: 9, color: INK, marginTop: 2 }}>{note}</Text>}
-    {payments?.length ? (
-      <View style={{ borderTop: `1 solid ${LINE}`, marginTop: 12, paddingTop: 10 }}>
-        <Facts columns={2} items={payments.map((p) => [p.due ? `${p.label}, by ${formatDay(p.due)}` : p.label, rupees(p.amount)])} />
+      <View style={{ flexDirection: "row", gap: 2, height: 7 }}>
+        {payments.map((p, i) => <View key={i} style={{ flexGrow: p.amount, flexBasis: 0, backgroundColor: SHARES[i % 3], borderRadius: 3.5 }} />)}
       </View>
-    ) : null}
-  </>
+      <View style={{ flexDirection: "row", gap: 12, marginTop: 7 }}>
+        {payments.map((p, i) => (
+          <View key={i} style={{ flex: 1, flexDirection: "row", gap: 5 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: SHARES[i % 3], marginTop: 2.5 }} />
+            <View style={{ flex: 1 }}><Text style={styles.label}>{p.label}</Text><Text style={{ fontSize: 11, fontWeight: 700, color: NAVY }}>{rupees(p.amount)}</Text>{p.due && <Text style={styles.label}>by {formatDay(p.due)}</Text>}</View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** What is and is not in the price, on two tinted cards. */
+export const IncludedCard = ({ title, lines, yes }: { title: string; lines: string[]; yes: boolean }) => (
+  <View style={{ flex: 1, backgroundColor: yes ? "#EFF7F2" : "#FCF3F1", borderRadius: 10, padding: 15 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 9 }}><Icon name={yes ? "yes" : "no"} size={16} color={yes ? "#1F7A4D" : "#A33A3A"} /><Text style={{ ...styles.display, fontSize: 14 }}>{title}</Text></View>
+    <Bullets lines={lines} mark={yes ? "yes" : "no"} />
+  </View>
 );
 
 export const termPieces = ({ heading, lines }: { heading?: string; lines: string[] }): Piece[] => lines.map((line, i) => ({
@@ -53,14 +46,20 @@ export const termPieces = ({ heading, lines }: { heading?: string; lines: string
   gap: i === lines.length - 1 ? 11 : 3.5,
 }));
 
-export const Bank = ({ bank }: { bank: BankDetails }) => (
-  <View style={{ backgroundColor: TINT, borderRadius: 6, padding: 16, flexDirection: "row", gap: 16, alignItems: "center" }}>
-    <View style={{ flex: 1 }}>
-      <Facts columns={2} items={[["Account holder", bank.holder], ["Bank", bank.bank], ["Account number", bank.account], ["IFSC code", bank.ifsc], ["Branch", bank.branch], ["UPI ID", bank.upi]]} />
+/** Laid out like a bank card, with the payment code beside it. */
+export function Bank({ bank }: { bank: BankDetails }) {
+  const rows: [string, string | undefined][] = [["Account holder", bank.holder], ["Bank", bank.bank], ["Account number", bank.account], ["IFSC code", bank.ifsc], ["Branch", bank.branch], ["UPI ID", bank.upi]];
+  return (
+    <View style={{ backgroundColor: NAVY, borderRadius: 12, padding: 18, flexDirection: "row", gap: 18, alignItems: "center" }}>
+      <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", rowGap: 11 }}>
+        {rows.filter(([, value]) => value).map(([label, value]) => (
+          <View key={label} style={{ width: "50%", paddingRight: 10 }}><Text style={{ fontSize: 8, color: "#C5CCE0", lineHeight: 1.35 }}>{label}</Text><Text style={{ fontSize: 11, fontWeight: 700, color: "#fff", lineHeight: 1.4 }}>{value}</Text></View>
+        ))}
+      </View>
+      {bank.qr && <View style={{ alignItems: "center", backgroundColor: "#fff", borderRadius: 8, padding: 2, paddingBottom: 7 }}><Image src={bank.qr} style={{ width: 98, height: 98 }} /><Text style={{ fontSize: 8, fontWeight: 700, color: NAVY, marginTop: -3 }}>Scan to pay</Text></View>}
     </View>
-    {bank.qr && <View style={{ alignItems: "center" }}><Image src={bank.qr} style={{ width: 84, height: 84 }} /><Text style={{ ...styles.label, marginTop: 3 }}>Scan to pay</Text></View>}
-  </View>
-);
+  );
+}
 
 export const Signature = ({ signature, company }: { signature?: { name: string; role?: string; image?: string }; company: DocumentCompany }) => signature && (
   <View style={{ alignItems: "flex-end", marginTop: 14 }}>

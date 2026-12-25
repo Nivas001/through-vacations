@@ -66,7 +66,7 @@ const tour: TourQuotation = {
   inclusions: ["4 nights' accommodation", "Meals shown in the day plan", "Airport pickup and drop", "Private vehicle for all sightseeing", "Periyar Lake boat tickets", "Travel support on WhatsApp"],
   exclusions: ["Flight and train tickets", "Meals not shown in the day plan", "Entry tickets not listed", "Travel insurance", "Personal expenses and tips"],
   notes: ["Please carry an original photo ID for every guest.", "Hotels usually give rooms from 2:00 pm and ask you to leave by 11:00 am.", "The order of sightseeing can change because of weather, traffic or local closures.", "Rooms are confirmed only after the advance is received."],
-  bank: { holder: "SAMPLE ACCOUNT", bank: "Sample Bank", account: "0000 0000 0000", ifsc: "SAMP0000000", branch: "Sample Branch", upi: "sample@upi", qr: await QRCode.toDataURL("SAMPLE ONLY, not a payment code", { margin: 1, width: 400 }) },
+  bank: { holder: "SAMPLE ACCOUNT", bank: "Sample Bank", account: "0000 0000 0000", ifsc: "SAMP0000000", branch: "Sample Branch", upi: "sample@upi", qr: await QRCode.toDataURL("SAMPLE ONLY, not a payment code", { margin: 4, width: 480 }) },
   terms: [
     { heading: "Payment", lines: ["50% of the total package amount is payable at the time of booking.", "The balance is payable as per the schedule confirmed during booking."] },
     { heading: "Prices and availability", lines: ["Prices depend on availability when you book.", "If a listed hotel is full, we will suggest a similar one before you pay."] },
@@ -117,16 +117,17 @@ const hotelQuote: HotelQuotation = {
 };
 const longVoucher: HotelVoucher = { ...voucher, rooms: Array.from({ length: 9 }, (_, i) => ({ ...voucher.rooms[0], reference: `R${i + 1}`, guests: "Sample One, Sample Two" })), instructions: Array.from({ length: 30 }, (_, i) => `Instruction ${i + 1}. ${tour.notes![i % 4]}`), terms: tour.terms, visits: undefined };
 
+const chatQr = await QRCode.toDataURL("https://example.com/sample-as-long-as-a-real-chat-link", { margin: 4, width: 480, color: { dark: "#0B1739" } });
 const files: [string, Parameters<typeof renderToFile>[0]][] = [
-  ["tour-quotation-sample", <TourQuotationPdf key="t" q={tour} media={media} />],
+  ["tour-quotation-sample", <TourQuotationPdf chatQr={chatQr} key="t" q={tour} media={media} />],
   ["hotel-voucher-sample", <HotelVoucherPdf key="v" v={voucher} media={media} />],
   ["hotel-voucher-day-use-sample", <HotelVoucherPdf key="d" v={dayUse} media={media} />],
-  ["hotel-quotation-sample", <HotelQuotationPdf key="q" q={hotelQuote} media={media} />],
+  ["hotel-quotation-sample", <HotelQuotationPdf chatQr={chatQr} key="q" q={hotelQuote} media={media} />],
   ["hotel-request-sample", <HotelVoucherPdf key="r" v={{ ...voucher, audience: "supplier", hotel: { ...voucher.hotel, photos: [], mapUrl: undefined }, guest: { ...voucher.guest, phone: undefined }, instructions: [], payment: undefined }} media={media} />],
   ["check-long-voucher", <HotelVoucherPdf key="lv" v={longVoucher} media={media} />],
   ["internal-sample", <InternalCopyPdf key="i" company={company} sheet={{ title: "Sample Tea Valley Hotel", thvId: "THV000004", number: "TV-HOT-0001", guest: "Mrs. Sample Guest", sections: [{ title: "Price", rows: [["Supplier cost", "₹20,000"], ["Selling price", "₹24,800"], ["Profit", "₹4,800"]] }, { title: "Team note", rows: [], note: "Sample note" }] }} />],
-  ["check-long", <TourQuotationPdf key="l" q={long} media={media} />],
-  ["check-short", <TourQuotationPdf key="s" q={short} media={media} />],
+  ["check-long", <TourQuotationPdf chatQr={chatQr} key="l" q={long} media={media} />],
+  ["check-short", <TourQuotationPdf chatQr={chatQr} key="s" q={short} media={media} />],
 ];
 for (const [name, document] of files) {
   try {

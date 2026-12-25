@@ -1,14 +1,16 @@
 "use client";
 
+import { whatsappNumberIn } from "@/lib/documents/contact";
+import { isCoverName, type Cover } from "@/lib/documents/cover";
 import type { BankDetails, DocumentCompany, HotelQuotation, HotelVoucher, InternalSheet, TourQuotation } from "@/lib/documents/contents";
 
 /** PDFs can't hold WebP, which is how photos are stored, so each one is redrawn as a JPG at the size it is printed. */
-async function asJpeg(url: string): Promise<string | null> {
+async function asJpeg(url: string, size = 900): Promise<string | null> {
   try {
     const response = await fetch(url);
     if (!response.ok) return null;
     const bitmap = await createImageBitmap(await response.blob());
-    const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
@@ -34,18 +36,29 @@ async function tools() {
 }
 const media = () => `${window.location.origin}/media`;
 const ready = async (photos?: string[]) => (await Promise.all((photos ?? []).map(asJpeg))).filter((photo) => photo !== null);
+/** A cover photo the team added. When it can't be read, the destination's own photo is used. */
+const readyCover = async (cover?: Cover) => (cover && !isCoverName(cover) ? (await asJpeg(cover, 1400)) ?? undefined : cover);
+/** Four blocks of blank space around a code, as the QR standard asks, or some phones can't read it. */
+const QUIET = 4;
 const withQr = async (bank?: BankDetails) =>
-  bank && { ...bank, qr: bank.qr?.startsWith("upi:") ? await (await import("qrcode")).default.toDataURL(bank.qr, { margin: 1, width: 400 }) : bank.qr };
+  bank && { ...bank, qr: bank.qr?.startsWith("upi:") ? await (await import("qrcode")).default.toDataURL(bank.qr, { margin: QUIET, width: 480 }) : bank.qr };
+
+/** Kept short, because every extra letter makes the code finer and harder to scan.
+ * Opens a WhatsApp chat with the consultant, or the office when their number can't be used. */
+const chatCode = async ({ consultant, company, thvId }: Pick<TourQuotation, "consultant" | "company" | "thvId">) => {
+  const number = whatsappNumberIn(consultant.phone) || whatsappNumberIn(company.phone);
+  return number ? (await import("qrcode")).default.toDataURL(`https://wa.me/${number}?text=${encodeURIComponent(`Quotation ${thvId}`)}`, { margin: QUIET, width: 480, color: { dark: "#0B1739" } }) : undefined;
+};
 
 export async function makeTourPdf(contents: TourQuotation): Promise<Blob> {
   const [pdf, { TourQuotationPdf }] = await Promise.all([tools(), import("./tour-quotation")]);
   const options = await Promise.all(contents.options.map(async (option) => ({ ...option, stays: await Promise.all(option.stays.map(async (stay) => ({ ...stay, photos: await ready(stay.photos) }))) })));
-  return pdf(<TourQuotationPdf q={{ ...contents, options, bank: await withQr(contents.bank) }} media={media()} />).toBlob();
+  return pdf(<TourQuotationPdf chatQr={await chatCode(contents)} q={{ ...contents, cover: await readyCover(contents.cover), options, bank: await withQr(contents.bank) }} media={media()} />).toBlob();
 }
 
 export async function makeHotelQuotationPdf(contents: HotelQuotation): Promise<Blob> {
   const [pdf, { HotelQuotationPdf }] = await Promise.all([tools(), import("./hotel-quotation")]);
-  return pdf(<HotelQuotationPdf q={{ ...contents, hotel: { ...contents.hotel, photos: await ready(contents.hotel.photos) }, bank: await withQr(contents.bank) }} media={media()} />).toBlob();
+  return pdf(<HotelQuotationPdf chatQr={await chatCode(contents)} q={{ ...contents, cover: await readyCover(contents.cover), hotel: { ...contents.hotel, photos: await ready(contents.hotel.photos) }, bank: await withQr(contents.bank) }} media={media()} />).toBlob();
 }
 
 export async function makeHotelVoucherPdf(contents: HotelVoucher): Promise<Blob> {

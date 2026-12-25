@@ -2,8 +2,10 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { tourCover } from "@/lib/documents/tour-contents";
 import type { Bank, TermsGroup } from "@/lib/documents/tour";
 import { FOCUS, Pane, SELECT } from "../../travel/booking/parts";
+import { CoverPicture } from "../cover-picture";
 import { Check, Lines, swap, TextField } from "../fields";
 import { putBack, type StepProps } from "./parts";
 
@@ -52,10 +54,12 @@ export function TermsFields({ terms, onChange }: { terms: TermsGroup[]; onChange
   );
 }
 
+/** Which drawing the first page opens with. */
 export function WordsStep({ tour, set, settings }: StepProps) {
   return (
     <div className="space-y-5">
       <p className="text-sm text-[var(--cb-muted)]">These start from your saved company text. Changes here affect only this quotation.</p>
+      <CoverPicture value={tour.cover} found={tourCover(tour)} onChange={(cover) => set({ cover })} />
       <div className="grid gap-5 lg:grid-cols-2">
         <Pane title="Included"><div className="mt-4"><Lines label="Included" lines={tour.inclusions} onChange={(inclusions) => set({ inclusions })} addLabel="Add more" /></div></Pane>
         <Pane title="Not included"><div className="mt-4"><Lines label="Not included" lines={tour.exclusions} onChange={(exclusions) => set({ exclusions })} addLabel="Add more" /></div></Pane>

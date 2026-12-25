@@ -2,6 +2,7 @@ import { COMPANY } from "@/lib/site";
 import { indiaDate } from "@/lib/travel/types";
 import { plusDays } from "@/lib/travel/group-trips";
 import type { HotelQuotation, HotelVoucher, InternalSheet } from "./contents";
+import { coverFor, type Cover, type CoverName } from "./cover";
 import { peopleText } from "./tour-contents";
 import {
   HOTEL_CATEGORIES, MEAL_PLANS, newId, SHARING, stayDates, type Amount, type Bank, type DocumentSettings, type TermsGroup, type TourDetails, type TourOption, type TourStay,
@@ -27,7 +28,7 @@ type StayTimes = { checkIn: string; checkInTime: string; checkOut: string; check
 export type HotelQuoteDetails = Person & Party & StayTimes & {
   enquiryRef: string; validUntil: string; hotel: HotelInfo; rooms: HotelRoom[]; mealRequests: string;
   payment: { advance: Amount; advanceDue: string; balanceDue: string }; showRates: boolean;
-  inclusions: string[]; exclusions: string[]; policies: TermsGroup[]; bank: Bank & { show: boolean }; terms: TermsGroup[]; signature: boolean;
+  inclusions: string[]; exclusions: string[]; policies: TermsGroup[]; bank: Bank & { show: boolean }; terms: TermsGroup[]; signature: boolean; cover?: Cover;
 };
 export type HotelQuoteCosts = {
   rates: Record<string, number | null>; lump: number | null; extraBed: number | null; meals: number | null; guests: number | null; taxes: number | null; other: number | null;
@@ -105,6 +106,8 @@ const extrasOf = (room: HotelRoom) => [
   room.childrenWithoutBed && `${room.childrenWithoutBed} ${room.childrenWithoutBed === 1 ? "child" : "children"} without bed`,
 ].filter((s): s is string => Boolean(s));
 
+export const hotelCover = (hotel: Pick<HotelInfo, "name" | "city" | "address">): CoverName => coverFor(hotel.city, hotel.name, hotel.address);
+
 type Ids = { thvId: string; number: string };
 
 /** The customer's quotation. The hotel's phone, email and website stay off it: they are the team's contacts, and go on the voucher once booked. */
@@ -130,6 +133,7 @@ export function hotelQuoteContents(quote: HotelQuoteDetails, costs: HotelQuoteCo
     inclusions: clean(quote.inclusions), exclusions: clean(quote.exclusions), policies: groups(quote.policies),
     bank: bankOf(quote.bank), terms: groups(quote.terms),
     signature: quote.signature && settings.signature.name ? { name: settings.signature.name, role: settings.signature.role || undefined } : undefined,
+    cover: quote.cover || hotelCover(quote.hotel),
   };
 }
 

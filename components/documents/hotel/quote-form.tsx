@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FileCheck2, Loader2, Lock } from "lucide-react";
 import {
-  blankHotelQuote, blankHotelQuoteCosts, hotelQuoteInternal, hotelQuoteProblems, priceHotel, supplierContents, voucherFromHotelQuote, type HotelQuoteCosts,
+  blankHotelQuote, blankHotelQuoteCosts, hotelQuoteInternal, hotelQuoteProblems, hotelCover, priceHotel, supplierContents, voucherFromHotelQuote, type HotelQuoteCosts,
 } from "@/lib/documents/hotel";
 import { formatINR } from "@/lib/site";
 import { indiaDate } from "@/lib/travel/types";
@@ -11,6 +11,7 @@ import { plusDays } from "@/lib/travel/group-trips";
 import { COMPANY } from "@/lib/site";
 import { Notice, Pane } from "../../travel/booking/parts";
 import type { DocumentForm, StepProps } from "../editor";
+import { CoverPicture } from "../cover-picture";
 import { AmountField, AreaField, Check, Lines, NumberField, TextField } from "../fields";
 import { PartyFields, PersonPane } from "../person";
 import { makeHotelQuotationPdf, makeHotelVoucherPdf, makeInternalPdf } from "../pdf/make";
@@ -101,6 +102,7 @@ function Price({ details, costs, set, setCosts }: Props) {
 
 const Wording = ({ details, set, settings }: Props) => (
   <div className="space-y-5">
+    <CoverPicture value={details.cover} found={hotelCover(details.hotel)} onChange={(cover) => set({ cover })} />
     <div className="grid gap-5 lg:grid-cols-2">
       <Pane title="Included"><div className="mt-4"><Lines label="Included" lines={details.inclusions} onChange={(inclusions) => set({ inclusions })} addLabel="Add more" /></div></Pane>
       <Pane title="Not included"><div className="mt-4"><Lines label="Not included" lines={details.exclusions} onChange={(exclusions) => set({ exclusions })} addLabel="Add more" /></div></Pane>

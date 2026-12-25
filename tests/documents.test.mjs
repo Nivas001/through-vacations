@@ -218,6 +218,29 @@ test("what was sent is kept, and changing it afterwards makes version 2", async 
   assert.equal((await post("sent", { id: "a", savedAt: first.savedAt, how: "WhatsApp" })).http, 409);
 });
 
+test("the cover follows the destination, can be chosen, and is never a new version", async () => {
+  const { COVERS, coverFor } = await import("../lib/documents/cover.ts");
+  const places = { Alleppey: "backwaters", "Kerala, India": "backwaters", Maldives: "maldives", Srinagar: "kashmir", "Kashmir houseboat stay": "kashmir", "Leh Ladakh": "ladakh", Manali: "snow", Dubai: "dubai", Madurai: "temple", Mahabalipuram: "temple", Agra: "taj", Jaipur: "palace", Singapore: "singapore", Munnar: "hills", Chikkamagaluru: "hills", Goa: "beach", "Andaman Islands": "island", "Ubud, Bali": "bali", "Krabi island tour": "thailand" };
+  for (const [place, cover] of Object.entries(places)) assert.equal(coverFor(place), cover, place);
+  // A photo of one place must never stand for another, so places without their own photo get the clouds.
+  for (const place of ["Tokyo", "Switzerland", "Varanasi", "Paris", "", undefined]) assert.equal(coverFor(place), "travel", place);
+  assert.equal(coverFor("Family holiday", "Ooty", "India"), "hills");
+  for (const name of Object.keys(COVERS)) assert.ok(existsSync(new URL(`../public/media/covers/${name}.jpg`, import.meta.url)), name);
+  const first = await save("a");
+  await post("sent", { id: "a", savedAt: first.savedAt, how: "WhatsApp" });
+  // A copy kept by the version before covers existed has no such field at all.
+  const row = sqlite.prepare("SELECT contents FROM travel_document_versions").get();
+  const { cover: _cover, ...before } = JSON.parse(row.contents);
+  void _cover;
+  sqlite.prepare("UPDATE travel_document_versions SET contents = ?").run(JSON.stringify(before));
+  await pause();
+  const chosen = await save("a", { cover: "snow" }, first.savedAt);
+  assert.deepEqual([chosen.http, chosen.details.cover, chosen.version, chosen.status], [200, "snow", 1, "sent"]);
+  const own = "/api/media/m_0123456789abcdef0123456789abcdef";
+  assert.deepEqual([(await save("b", { cover: own })).details.cover, (await save("c", { cover: "" })).http], [own, 200]);
+  for (const cover of ["moon", "toString", "https://example.test/a.jpg", "/api/media/../x"]) assert.equal((await save("d", { cover })).http, 400, cover);
+});
+
 test("emailing sends the PDF, records it, and refuses anything that is not a PDF", async () => {
   const { savedAt } = await save("a");
   const pdf = Buffer.from("%PDF-1.7 test").toString("base64");

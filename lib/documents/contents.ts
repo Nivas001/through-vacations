@@ -1,3 +1,5 @@
+import type { Cover } from "./cover";
+
 /**
  * What a customer's document can contain. Costs, profit and supplier details have no place in these types on
  * purpose, so a customer PDF has nothing internal to show. Anything left out is simply not printed.
@@ -89,6 +91,8 @@ export type TourQuotation = {
   notes?: string[];
   bank?: BankDetails;
   terms?: { heading?: string; lines: string[] }[];
+  /** The cover photo. Quotations sent before covers existed have none, and get one from the destination. */
+  cover?: Cover;
   signature?: { name: string; role?: string; image?: string };
 };
 
@@ -117,6 +121,7 @@ export type HotelQuotation = {
   policies: Terms;
   bank?: BankDetails;
   terms: Terms;
+  cover?: Cover;
   signature?: { name: string; role?: string; image?: string };
 };
 

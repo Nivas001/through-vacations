@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MEDIA_ID, MEDIA_PATH } from "@/lib/travel/media";
 import { BOOKING_STATES, SUPPLIER_PAYMENTS, type HotelQuoteCosts, type HotelQuoteDetails, type HotelVoucherCosts, type HotelVoucherDetails } from "./hotel";
 import { KINDS } from "./kinds";
+import { isCoverName } from "./cover";
 import { HOTEL_CATEGORIES, MEAL_PLANS, MEALS, SHARED_COSTS, SHARING, STATUSES, type DocumentSettings, type DocumentStatus, type TourCosts, type TourDetails } from "./tour";
 
 const text = (max: number) => z.string().trim().max(max);
@@ -17,7 +18,9 @@ const terms = z.array(z.object({ heading: text(160), lines: list })).max(40);
 const bank = { holder: text(160), bank: text(160), account: text(40), ifsc: text(20), branch: text(160), upi: text(100), showQr: z.boolean() };
 const consultant = z.object({ name: text(100), phone: text(40) });
 const oneOf = <T extends string>(values: readonly T[]) => z.enum(["", ...values] as ["", ...T[]]);
-const photo = z.string().refine((url) => url.startsWith(MEDIA_PATH) && MEDIA_ID.test(url.slice(MEDIA_PATH.length)), "Add the photo again.");
+const isPhoto = (url: string) => url.startsWith(MEDIA_PATH) && MEDIA_ID.test(url.slice(MEDIA_PATH.length));
+const photo = z.string().refine(isPhoto, "Add the photo again.");
+const cover = z.string().refine((value) => !value || isCoverName(value) || isPhoto(value), "Choose the cover photo again.").optional();
 export const isMapLink = (url: string) => {
   try {
     return new URL(url).protocol === "https:";
@@ -50,7 +53,7 @@ const tourDetails = z.object({
   })).max(100),
   payment: z.object({ advance: amount, advanceDue: day, second: money, secondDue: day, balanceDue: day, perPerson: z.boolean() }),
   inclusions: list, exclusions: list, notes: list,
-  bank: z.object({ ...bank, show: z.boolean() }), terms, signature: z.boolean(),
+  bank: z.object({ ...bank, show: z.boolean() }), terms, signature: z.boolean(), cover,
 }) satisfies z.ZodType<TourDetails>;
 
 const stayCosts = z.object({ rate: money, extraBed: money, childWithoutBed: money, meals: money, guests: money, taxes: money, other: money });
@@ -75,7 +78,7 @@ const rooms = z.array(z.object({
 const hotelQuoteDetails = z.object({
   ...person, ...stayTimes, enquiryRef: text(80), validUntil: day, hotel, rooms, mealRequests: text(600),
   payment: z.object({ advance: amount, advanceDue: day, balanceDue: day }), showRates: z.boolean(),
-  inclusions: list, exclusions: list, policies: terms, bank: z.object({ ...bank, show: z.boolean() }), terms, signature: z.boolean(),
+  inclusions: list, exclusions: list, policies: terms, bank: z.object({ ...bank, show: z.boolean() }), terms, signature: z.boolean(), cover,
 }) satisfies z.ZodType<HotelQuoteDetails>;
 const hotelQuoteCosts = z.object({
   rates: z.record(id, money), lump: money, extraBed: money, meals: money, guests: money, taxes: money, other: money, service: money, markup: amount, discount: amount, final: money,

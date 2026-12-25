@@ -117,8 +117,8 @@ async function clientFor(db: TravelDb, details: Pick<TourDetails, "clientId" | "
 const event = (db: TravelDb, id: string, now: string, who: string, what: string) =>
   db.prepare("INSERT INTO travel_document_events (document_id, at, who, what) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM travel_documents WHERE id = ?1 AND saved_at = ?2)").bind(id, now, who, what);
 
-/** What a customer would notice. Company details are left out: changing those is not a change to a quotation. */
-const seenByCustomer = (contents: object) => JSON.stringify({ ...contents, company: null, signature: null });
+/** What a customer would notice. Company details and the cover photo are left out: changing those is not a change to a quotation. */
+const seenByCustomer = (contents: object) => JSON.stringify(Object.entries(contents).filter(([key]) => !["company", "signature", "cover"].includes(key)));
 
 /** `savedAt` is when the copy being edited was last saved, or null for a new quotation. */
 export async function saveDocument<K extends DocumentKind>(db: TravelDb, kind: K, input: Forms[K] & { id: string; savedAt: string | null; parentId: string | null }, who: string): Promise<"saved" | "changed" | "missing"> {

@@ -766,5 +766,157 @@
     "author": "Glenn Carstens-Peters glenncarstenspeters",
     "license": "CC0",
     "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Reviewing%20photography%20%28Unsplash%29.jpg?width=1600"
+  },
+  {
+    "name": "quotation-cover-backwaters",
+    "page": "https://unsplash.com/photos/brown-boat-on-body-of-water-near-green-trees-during-daytime-29ezCWtMtnM",
+    "url": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/backwaters.jpg",
+    "author": "Nature Photographer",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-hills",
+    "page": "https://unsplash.com/photos/a-landscape-with-hills-and-trees-zVGUwPd8-lo",
+    "url": "https://images.unsplash.com/photo-1650612157176-b9e3b50c24b6?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/hills.jpg",
+    "author": "Navi",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-beach",
+    "page": "https://unsplash.com/photos/blue-body-of-water-under-sunny-sky-bWJiSZjIgTM",
+    "url": "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/beach.jpg",
+    "author": "alexey turenkov",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-island",
+    "page": "https://unsplash.com/photos/green-palm-tree-on-white-sand-beach-during-daytime-5fPA8j4pcTY",
+    "url": "https://images.unsplash.com/photo-1587320754512-da4dbc717fc7?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/island.jpg",
+    "author": "Dorsa Masghati",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-maldives",
+    "page": "https://unsplash.com/photos/wooden-pier-at-tropical-island-resort-lVRolxDY5q0",
+    "url": "https://images.unsplash.com/photo-1620065487644-1080510335f5?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/maldives.jpg",
+    "author": "Pedro Bariak",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-snow",
+    "page": "https://unsplash.com/photos/snow-covered-mountain-under-blue-sky-during-daytime-Bw-Hm2ya8aA",
+    "url": "https://images.unsplash.com/photo-1581747365444-7d31a94c0237?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/snow.jpg",
+    "author": "Vivek",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-kashmir",
+    "page": "https://unsplash.com/photos/a-group-of-boats-floating-on-top-of-a-lake-XHG0uFAlEGM",
+    "url": "https://images.unsplash.com/photo-1715457573748-8e8a70b2c1be?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/kashmir.jpg",
+    "author": "Naweedey",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-ladakh",
+    "page": "https://unsplash.com/photos/blue-sea-near-brown-and-white-mountains-under-blue-sky-during-daytime-n1666P1ReCA",
+    "url": "https://images.unsplash.com/photo-1600356033695-a003690a6351?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/ladakh.jpg",
+    "author": "Aditya Rao",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-temple",
+    "page": "https://unsplash.com/photos/hindu-temple-on-island-pond-bX-Ntx0YgG8",
+    "url": "https://images.unsplash.com/photo-1789113259561-80e170ac02ae?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/temple.jpg",
+    "author": "Ramani bharathi",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-palace",
+    "page": "https://unsplash.com/photos/jal-mahal-with-a-gold-roof-by-a-body-of-water-TZyQfx1ukh4",
+    "url": "https://images.unsplash.com/photo-1661924326425-c14a6426d989?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/palace.jpg",
+    "author": "Mayur Sable",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-taj",
+    "page": "https://unsplash.com/photos/reflections-of-white-mosque-on-water-DDiLYt_F88w",
+    "url": "https://images.unsplash.com/photo-1576487248805-cf45f6bcc67f?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/taj.jpg",
+    "author": "Shan Elahi",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-singapore",
+    "page": "https://unsplash.com/photos/singapore-skyline-with-marina-bay-sands-and-ferris-wheel-3GRENNknIsw",
+    "url": "https://images.unsplash.com/photo-1774075884764-be7319c06e08?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/singapore.jpg",
+    "author": "Sigrid",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-dubai",
+    "page": "https://unsplash.com/photos/a-view-of-a-city-at-night-from-the-top-of-a-skyscraper-6Xg267sypu8",
+    "url": "https://images.unsplash.com/photo-1652707228067-25672fa0b082?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/dubai.jpg",
+    "author": "PhotoHound",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-desert",
+    "page": "https://unsplash.com/photos/brown-sand-under-cloudy-sky-during-daytime-0tcgMRJKDf8",
+    "url": "https://images.unsplash.com/photo-1603349823484-16e8823f73e6?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/desert.jpg",
+    "author": "K T",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-thailand",
+    "page": "https://unsplash.com/photos/five-brown-wooden-boats-jWKk-0ZBUyg",
+    "url": "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/thailand.jpg",
+    "author": "Sumit Chinchane",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-bali",
+    "page": "https://unsplash.com/photos/a-group-of-buildings-sitting-on-top-of-a-body-of-water-nKxzrl6mfYU",
+    "url": "https://images.unsplash.com/photo-1653189382464-25302f3e7409?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/bali.jpg",
+    "author": "Norbert Braun",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-malaysia",
+    "page": "https://unsplash.com/photos/cn-tower-at-distance-7Y7RkXkHyRk",
+    "url": "https://images.unsplash.com/photo-1573110348543-93d9092b50b5?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/malaysia.jpg",
+    "author": "Muhammad Faiz Zulkeflee",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-vietnam",
+    "page": "https://unsplash.com/photos/karst-islands-in-the-ocean-at-sunset-wTJQjCQm90k",
+    "url": "https://images.unsplash.com/photo-1764645859246-8c6db98330a7?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/vietnam.jpg",
+    "author": "Vivu Vietnam",
+    "license": "Unsplash License"
+  },
+  {
+    "name": "quotation-cover-travel",
+    "page": "https://unsplash.com/photos/white-and-black-airplane-wing-over-white-clouds-during-daytime-KB9r_hTzyeQ",
+    "url": "https://images.unsplash.com/photo-1593182440709-4b7b56482c55?w=2000&q=88&fm=jpg",
+    "file": "/media/covers/travel.jpg",
+    "author": "Johny Goerend",
+    "license": "Unsplash License"
   }
 ]

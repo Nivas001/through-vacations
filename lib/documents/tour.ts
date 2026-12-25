@@ -2,6 +2,7 @@ import { COMPANY, siteDefaults } from "@/lib/site";
 import { plusDays } from "@/lib/travel/group-trips";
 import { indiaDate } from "@/lib/travel/types";
 import type { DocumentCompany } from "./contents";
+import type { Cover } from "./cover";
 
 export const MEALS = ["Breakfast", "Lunch", "Dinner"] as const;
 export const HOTEL_CATEGORIES = ["2", "3", "4", "5", "Resort"] as const;
@@ -94,6 +95,8 @@ export type TourDetails = {
   bank: Bank & { show: boolean };
   terms: TermsGroup[];
   signature: boolean;
+  /** The cover photo. Blank follows the destination. */
+  cover?: Cover;
 };
 
 export type StayCosts = { rate: number | null; extraBed: number | null; childWithoutBed: number | null; meals: number | null; guests: number | null; taxes: number | null; other: number | null };
