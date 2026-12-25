@@ -54,8 +54,9 @@ import { useTravelFeed } from "./use-travel-feed";
 import { CorbelThemeProvider, useCorbelTheme } from "./corbel/theme-context";
 import { CORBEL_EASE, Land, PalettePicker, RiseTitle, StatusDot } from "./corbel/primitives";
 
-// The quote number is random, so this form is only drawn in the browser.
-const QuoteBuilder = dynamic(() => import("./quote-builder").then((m) => m.QuoteBuilder), { ssr: false, loading: () => <ListSkeleton label="Loading the quote builder…" /> });
+// Unsaved work is kept in the browser tab, so these are only drawn there.
+const ToursDesk = dynamic(() => import("../documents/tours-desk").then((m) => m.ToursDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
+const DocumentSettingsDesk = dynamic(() => import("../documents/settings-desk").then((m) => m.DocumentSettingsDesk), { ssr: false, loading: () => <ListSkeleton label="Loading settings…" /> });
 
 const MOBILE_DOCK_IDS: AdminSectionId[] = ["overview", "bookings", "events", "packages"];
 const COMPACT_KEY = "tv-admin-menu-compact";
@@ -315,7 +316,8 @@ function WebsiteDeskShell({
                 {section === "themes" && <ThemeControlDesk />}
                 {section === "packages" && <PackagesDesk initial={packages} />}
                 {section === "cms" && <SiteCmsDesk packages={packages} />}
-                {section === "quote-builder" && <QuoteBuilder />}
+                {section === "quote-builder" && <ToursDesk onOpenSettings={() => setSection("document-settings")} />}
+                {section === "document-settings" && <DocumentSettingsDesk />}
                 {section === "reviews" && <ReviewsAndSubscribersPanel />}
                 {section === "enquiries" && <EnquiriesDesk />}
               </motion.div>

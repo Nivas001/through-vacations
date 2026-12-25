@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:security": "node --experimental-test-module-mocks --test tests/security.test.mjs tests/email-campaigns.test.mjs tests/booking-details.test.mjs tests/creators-desk.test.mjs tests/enquiries.test.mjs tests/customers.test.mjs tests/group-trips.test.mjs",
+    "pdf:samples": "esbuild scripts/pdf-samples.tsx --bundle --platform=node --format=esm --packages=external --jsx=automatic --alias:@=. --outfile=node_modules/.cache/pdf-samples.mjs --log-level=warning && node node_modules/.cache/pdf-samples.mjs",
+    "test:security": "node --experimental-test-module-mocks --test tests/security.test.mjs tests/email-campaigns.test.mjs tests/booking-details.test.mjs tests/creators-desk.test.mjs tests/enquiries.test.mjs tests/customers.test.mjs tests/group-trips.test.mjs tests/documents.test.mjs",
     "build:cloudflare": "CLOUDFLARE_BUILD=1 opennextjs-cloudflare build --config wrangler.jsonc && node -e \"const fs=require('fs');if(fs.existsSync('.open-next/cache'))fs.cpSync('.open-next/cache','.open-next/assets/cdn-cgi/_next_cache',{recursive:true});\"",
     "preview:cloudflare": "opennextjs-cloudflare preview --config wrangler.jsonc",
     "deploy:cloudflare": "opennextjs-cloudflare deploy --config wrangler.jsonc"
@@ -15,6 +16,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@hookform/resolvers": "^5.9.1",
+    "@react-pdf/renderer": "^4.9.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@types/qrcode": "^1.5.6",

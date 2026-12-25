@@ -1,0 +1,122 @@
+/**
+ * Makes sample PDFs with made-up details, to check the design: `npm run pdf:samples -- <folder> [photo folder]`.
+ * Nothing here is a real customer, hotel, price or bank account.
+ */
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { renderToFile } from "@react-pdf/renderer";
+import QRCode from "qrcode";
+import { HotelVoucherPdf } from "@/components/documents/pdf/hotel-voucher";
+import { registerFonts } from "@/components/documents/pdf/kit";
+import { TourQuotationPdf } from "@/components/documents/pdf/tour-quotation";
+import type { DocumentCompany, HotelVoucher, TourDay, TourQuotation } from "@/lib/documents/contents";
+
+const out = resolve(process.argv[2] ?? "pdf-samples");
+const photoFolder = process.argv[3];
+const photo = (...names: string[]) => (photoFolder ? names.map((name) => join(resolve(photoFolder), `${name}.jpg`)) : undefined);
+const map = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+mkdirSync(out, { recursive: true });
+registerFonts(resolve("public"));
+const media = resolve("public/media");
+
+const company: DocumentCompany = {
+  name: "Through Vacations", legalName: "Through Vacations Destinations LLP", tagline: "Travel Made Seamless",
+  phone: "+91 80159 50987", email: "throughvacations@gmail.com", website: "throughvacations.com",
+  address: "No. 30, Gangaiamman Koil Street, Abishegapakkam, Puducherry 605 007",
+};
+
+const tour: TourQuotation = {
+  company, thvId: "THV000001", number: "TV-QTN-0001", date: "2026-12-26", validUntil: "2027-01-02",
+  guest: "Mrs. Sample Guest", consultant: { name: "Pagalavan", phone: company.phone },
+  title: "Kerala hills and backwaters", destination: "Kerala, India",
+  startDate: "2027-01-12", endDate: "2027-01-16", nights: 4, days: 5, adults: 2, children: 1, childAges: "8 years",
+  route: [{ place: "Kochi" }, { place: "Munnar", nights: 2 }, { place: "Thekkady", nights: 1 }, { place: "Alleppey", nights: 1 }, { place: "Kochi" }],
+  plan: [
+    { number: "01", date: "2027-01-12", title: "Arrival and drive to Munnar", from: "Kochi airport", to: "Munnar", activities: ["Meet your driver at Kochi airport", "Stop at Cheeyappara and Valara waterfalls", "Check in at the hotel", "Evening free to rest"], meals: ["Dinner"], overnight: { kind: "stay", text: "Munnar" } },
+    { number: "02", date: "2027-01-13", title: "Munnar sightseeing", from: "Munnar", to: "Munnar", activities: ["Tea Museum and a walk in the tea gardens", "Mattupetty Dam and Echo Point", "Eravikulam National Park, if it is open that day"], meals: ["Breakfast", "Dinner"], overnight: { kind: "stay", text: "Munnar" } },
+    { number: "03", date: "2027-01-14", title: "Spice country", from: "Munnar", to: "Thekkady", activities: ["Drive to Thekkady through cardamom hills", "Guided spice garden visit", "Periyar Lake boat ride"], meals: ["Breakfast"], overnight: { kind: "stay", text: "Thekkady" } },
+    { number: "04", date: "2027-01-15", title: "Houseboat on the backwaters", from: "Thekkady", to: "Alleppey", activities: ["Board the houseboat at noon", "Cruise past villages and paddy fields", "Kerala lunch and dinner cooked on board"], meals: ["Breakfast", "Lunch", "Dinner"], overnight: { kind: "stay", text: "Houseboat, Alleppey" } },
+    { number: "05", date: "2027-01-16", title: "Journey home", from: "Alleppey", to: "Kochi airport", activities: ["Breakfast on board and check out", "Drive to Kochi airport"], meals: ["Breakfast"], overnight: { kind: "travel", text: "Evening flight from Kochi" } },
+  ],
+  options: [
+    {
+      name: "Hotel option 01", price: 68500, priceFor: "for 2 adults and 1 child", payments: [{ label: "Advance to book", amount: 34250 }, { label: "Balance", amount: 34250 }],
+      stays: [
+        { hotel: "Sample Tea Valley Hotel", location: "Munnar", category: 4, days: "Days 1 and 2", nights: 2, checkIn: "2027-01-12", checkOut: "2027-01-14", room: "Deluxe valley view", rooms: 1, sharing: "Double", extras: ["Child without bed"], mealPlan: "MAP, breakfast and dinner", mapUrl: map("Munnar, Kerala"), photos: photo("munnar-2", "munnar-alleppey-2", "munnar-alleppey-4") },
+        { hotel: "Sample Spice Garden Inn", location: "Thekkady", category: 3, days: "Day 3", nights: 1, checkIn: "2027-01-14", checkOut: "2027-01-15", room: "Standard", rooms: 1, sharing: "Double", mealPlan: "CP, breakfast" },
+        { hotel: "Sample Deluxe Houseboat", location: "Alleppey", days: "Day 4", nights: 1, checkIn: "2027-01-15", checkOut: "2027-01-16", room: "Private one bedroom", rooms: 1, sharing: "Double", mealPlan: "AP, all meals", mapUrl: map("Alleppey, Kerala"), remarks: "Air conditioning in the bedroom from 9 pm to 6 am." },
+      ],
+    },
+    {
+      name: "Hotel option 02", price: 92000, priceFor: "for 2 adults and 1 child", payments: [{ label: "Advance to book", amount: 46000 }, { label: "Balance", amount: 46000 }],
+      stays: [
+        { hotel: "Sample Cloud Ridge Resort", location: "Munnar", category: "Resort", days: "Days 1 and 2", nights: 2, checkIn: "2027-01-12", checkOut: "2027-01-14", room: "Pool villa", rooms: 1, sharing: "Double", extras: ["Extra bed"], mealPlan: "MAP, breakfast and dinner", mapUrl: map("Munnar, Kerala") },
+        { hotel: "Sample Periyar Grand", location: "Thekkady", category: 5, days: "Day 3", nights: 1, checkIn: "2027-01-14", checkOut: "2027-01-15", room: "Premium room", rooms: 1, sharing: "Double", mealPlan: "CP, breakfast" },
+        { hotel: "Sample Premium Houseboat", location: "Alleppey", days: "Day 4", nights: 1, checkIn: "2027-01-15", checkOut: "2027-01-16", room: "Private one bedroom", rooms: 1, sharing: "Double", mealPlan: "AP, all meals" },
+      ],
+    },
+  ],
+  transport: [{ label: "Vehicle", value: "AC Innova Crysta" }, { label: "Pickup", value: "Kochi airport" }, { label: "Drop", value: "Kochi airport" }, { label: "Covers", value: "Driver allowance, tolls, parking" }],
+  activities: [
+    { day: "Day 03", date: "2027-01-14", name: "Periyar Lake boat ride", location: "Thekkady", time: "3:30 pm", duration: "1 hour 30 minutes", description: "Shared boat. Tickets depend on availability that day." },
+    { day: "Day 04", date: "2027-01-15", name: "Backwater cruise", location: "Alleppey", time: "12:00 noon", duration: "Until sunset" },
+  ],
+  inclusions: ["4 nights' accommodation", "Meals shown in the day plan", "Airport pickup and drop", "Private vehicle for all sightseeing", "Periyar Lake boat tickets", "Travel support on WhatsApp"],
+  exclusions: ["Flight and train tickets", "Meals not shown in the day plan", "Entry tickets not listed", "Travel insurance", "Personal expenses and tips"],
+  notes: ["Please carry an original photo ID for every guest.", "Hotels usually give rooms from 2:00 pm and ask you to leave by 11:00 am.", "The order of sightseeing can change because of weather, traffic or local closures.", "Rooms are confirmed only after the advance is received."],
+  bank: { holder: "SAMPLE ACCOUNT", bank: "Sample Bank", account: "0000 0000 0000", ifsc: "SAMP0000000", branch: "Sample Branch", upi: "sample@upi", qr: await QRCode.toDataURL("SAMPLE ONLY, not a payment code", { margin: 1, width: 400 }) },
+  terms: [
+    { heading: "Payment", lines: ["50% of the total package amount is payable at the time of booking.", "The balance is payable as per the schedule confirmed during booking."] },
+    { heading: "Prices and availability", lines: ["Prices depend on availability when you book.", "If a listed hotel is full, we will suggest a similar one before you pay."] },
+    { heading: "Cancellation and refunds", lines: ["[The approved policy from Through Vacations goes here.]"] },
+  ],
+  signature: { name: "Pagalavan", role: "Co-Founder" },
+};
+
+const longDay = (n: number): TourDay => ({
+  ...tour.plan[n % 5], number: String(n + 1).padStart(2, "0"), date: new Date(Date.UTC(2027, 0, 12 + n)).toISOString().slice(0, 10),
+  activities: n === 6 ? Array.from({ length: 40 }, (_, i) => `Long day line ${i + 1}: a detailed note about the place, the timing and what the guest should carry with them on the way`) : tour.plan[n % 5].activities,
+});
+const long: TourQuotation = {
+  ...tour, thvId: "THV000002", number: "TV-QTN-0002", guest: "Dr. Venkatasubramanian Krishnamoorthy Iyer", title: "A twenty-day family journey across the south of India", nights: 19, days: 20, endDate: "2027-01-31", route: undefined,
+  plan: Array.from({ length: 20 }, (_, n) => longDay(n)), options: [...tour.options, { ...tour.options[0], name: "Hotel option 03", price: 1234567 }],
+  notes: Array.from({ length: 25 }, (_, i) => `Note ${i + 1}. ${tour.notes![i % 4]}`),
+};
+const short: TourQuotation = {
+  company, thvId: "THV000003", number: "TV-QTN-0003", date: "2026-12-26", guest: "Mr. Sample", consultant: tour.consultant, title: "Pondicherry day out", destination: "Pondicherry", nights: 0, days: 1, adults: 1,
+  plan: [{ number: "01", title: "White Town and Auroville", activities: ["Visit Auroville", "Walk through White Town"], meals: [] }], options: [],
+};
+
+const voucher: HotelVoucher = {
+  company, number: "TV-HV-0001", thvId: "THV000001", date: "2026-12-26", status: "Confirmed", place: "Munnar",
+  hotel: { name: "Sample Tea Valley Hotel", category: 4, address: "12 Sample Road, near the Tea Museum, Munnar, Kerala 685 612", phone: "+91 90000 00000", mapUrl: map("Munnar, Kerala"), confirmationNumber: "SAMPLE-4471", confirmedBy: "Mr. Sample Manager", photos: photo("munnar-2", "munnar-alleppey-2", "munnar-alleppey-4") },
+  guest: { name: "Mrs. Sample Guest", phone: "+91 90000 00001", others: ["Mr. Sample Guest", "Sample Child"], adults: 2, children: 1, childAges: "8 years" },
+  stay: { checkIn: "2027-01-12", checkInTime: "2:00 pm", checkOut: "2027-01-14", checkOutTime: "11:00 am", nights: 2 },
+  rooms: [{ type: "Deluxe valley view", rooms: 1, occupancy: "Double, child without bed", mealPlan: "MAP, breakfast and dinner" }],
+  inclusions: ["Breakfast and dinner", "Welcome drink", "Wi-Fi in the room"], requests: ["Room on a lower floor", "Vegetarian meals"],
+  instructions: ["Show this voucher and an original photo ID for every guest at reception.", "Breakfast is served from 7:30 am to 10:00 am.", "Anything not listed above is paid directly to the hotel."],
+  payment: "Prepaid. Nothing to pay for the room.", emergency: { name: "Pagalavan", phone: company.phone },
+};
+const dayUse: HotelVoucher = {
+  company, number: "TV-HV-0002", date: "2026-12-26", status: "Confirmed", place: "Pondicherry",
+  hotel: { name: "Sample Guest House", address: "24 Sample Street, near the bus stand, Puducherry 605 013", phone: "+91 90000 00000", confirmedBy: "Mr. Sample" },
+  guest: { name: "Ms. Sample Guest", adults: 2 },
+  visits: [{ date: "2027-01-12", time: "5:30 am", duration: "2.5 hours" }, { date: "2027-01-14", time: "8:00 am", duration: "2.5 hours" }],
+  rooms: [{ type: "Two sharing", rooms: 1 }], inclusions: ["Refreshment only, 2.5 hours each visit"], payment: "Prepaid", emergency: { name: "Pagalavan", phone: company.phone },
+};
+
+const files: [string, Parameters<typeof renderToFile>[0]][] = [
+  ["tour-quotation-sample", <TourQuotationPdf key="t" q={tour} media={media} />],
+  ["hotel-voucher-sample", <HotelVoucherPdf key="v" v={voucher} media={media} />],
+  ["hotel-voucher-day-use-sample", <HotelVoucherPdf key="d" v={dayUse} media={media} />],
+  ["check-long", <TourQuotationPdf key="l" q={long} media={media} />],
+  ["check-short", <TourQuotationPdf key="s" q={short} media={media} />],
+];
+for (const [name, document] of files) {
+  try {
+    await renderToFile(document, join(out, `${name}.pdf`));
+  } catch (cause) {
+    console.error(`${name} failed:`, cause instanceof Error ? cause.message : cause);
+    process.exitCode = 1;
+  }
+}

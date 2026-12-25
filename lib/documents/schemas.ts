@@ -1,0 +1,111 @@
+import { z } from "zod";
+import { MEDIA_ID, MEDIA_PATH } from "@/lib/travel/media";
+import { HOTEL_CATEGORIES, MEAL_PLANS, MEALS, SHARED_COSTS, SHARING, STATUSES, type DocumentSettings, type DocumentStatus, type TourCosts, type TourDetails } from "./tour";
+
+const text = (max: number) => z.string().trim().max(max);
+const id = z.string().min(1).max(100);
+const day = z.string().date().or(z.literal(""));
+const whole = (max: number) => z.number().int().min(0).max(max).nullable();
+const money = whole(100_000_000);
+const amount = z.object({ kind: z.enum(["₹", "%"]), value: z.number().min(0).max(100_000_000).nullable() })
+  .refine((a) => a.kind !== "%" || (a.value ?? 0) <= 100, "A percentage can't be more than 100.");
+const line = text(1000);
+const list = z.array(line).max(100);
+const terms = z.array(z.object({ heading: text(160), lines: list })).max(40);
+const bank = { holder: text(160), bank: text(160), account: text(40), ifsc: text(20), branch: text(160), upi: text(100), showQr: z.boolean() };
+const consultant = z.object({ name: text(100), phone: text(40) });
+const oneOf = <T extends string>(values: readonly T[]) => z.enum(["", ...values] as ["", ...T[]]);
+const photo = z.string().refine((url) => url.startsWith(MEDIA_PATH) && MEDIA_ID.test(url.slice(MEDIA_PATH.length)), "Add the photo again.");
+export const isMapLink = (url: string) => {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+const tourDetails = z.object({
+  clientId: text(100), guest: text(160), phone: text(40), whatsapp: text(40), email: z.string().trim().email().max(254).or(z.literal("")),
+  consultant, title: text(160), destination: text(200), startDate: day,
+  adults: whole(999), children: whole(999), childAges: text(100), infants: whole(99), date: day, validUntil: day,
+  days: z.array(z.object({
+    id, number: text(20), title: text(200), from: text(120), to: text(120), activities: text(6000), meals: z.array(z.enum(MEALS)).max(3),
+    overnight: z.enum(["", "stay", "travel"]), overnightText: text(200),
+  })).min(1).max(120),
+  options: z.array(z.object({
+    id, name: text(80), nights: z.record(id, id),
+    stays: z.array(z.object({
+      id, hotel: text(200), location: text(200), category: oneOf(HOTEL_CATEGORIES), description: text(1200), roomCategory: text(120), roomType: text(120),
+      rooms: whole(500), sharing: oneOf(SHARING), extraBeds: whole(100), childrenWithoutBed: whole(100), mealPlan: oneOf(Object.keys(MEAL_PLANS) as (keyof typeof MEAL_PLANS)[]),
+      checkIn: day, checkOut: day, nights: whole(365), remarks: text(600),
+      mapUrl: text(1000).refine((url) => !url || isMapLink(url), "Paste the full map link, starting with https://"), photos: z.array(photo).max(3),
+    })).max(40),
+  })).max(20),
+  transport: z.object({ vehicle: text(400), count: whole(100), ac: z.enum(["", "AC", "Non-AC"]), pickup: text(200), drop: text(200), covers: text(400) }),
+  activities: z.array(z.object({
+    id, name: text(200), category: text(100), location: text(200), description: text(1000), dayId: text(100), date: day,
+    time: text(60), duration: text(60), provider: text(160), remarks: text(600),
+  })).max(100),
+  payment: z.object({ advance: amount, advanceDue: day, second: money, secondDue: day, balanceDue: day, perPerson: z.boolean() }),
+  inclusions: list, exclusions: list, notes: list,
+  bank: z.object({ ...bank, show: z.boolean() }), terms, signature: z.boolean(),
+}) satisfies z.ZodType<TourDetails>;
+
+const stayCosts = z.object({ rate: money, extraBed: money, childWithoutBed: money, meals: money, guests: money, taxes: money, other: money });
+const tourCosts = z.object({
+  shared: z.object(Object.fromEntries(Object.keys(SHARED_COSTS).map((key) => [key, money])) as Record<keyof typeof SHARED_COSTS, typeof money>),
+  options: z.record(id, z.object({ lump: money, stays: z.record(id, stayCosts), service: money, markup: amount, discount: amount, final: money })),
+  note: text(6000),
+}) satisfies z.ZodType<TourCosts>;
+
+export const tourSaveInput = z.object({
+  id, savedAt: z.string().max(40).nullable(),
+  details: tourDetails.refine((d) => d.guest || d.destination || d.title, "Add the customer's name or a destination first, so you can find this quotation again."),
+  costs: tourCosts,
+});
+export const statusInput = z.object({ id, status: z.enum(Object.keys(STATUSES) as [DocumentStatus, ...DocumentStatus[]]) });
+export const sentInput = z.object({ id, savedAt: z.string().max(40), how: z.enum(["WhatsApp", "download"]) });
+export const emailInput = z.object({
+  id, savedAt: z.string().max(40), to: z.string().trim().email("Check the customer's email address.").max(254), message: text(2000),
+  // About 7 MB of PDF once decoded.
+  pdf: z.string().max(10_000_000, "This PDF is too large to email. Remove some photos.").regex(/^JVBERi[A-Za-z0-9+/]+=*$/, "The PDF could not be read. Try again."),
+});
+
+export const settingsInput = z.object({
+  savedAt: z.string().max(40).nullable(),
+  settings: z.object({
+    company: z.object({ phone: text(40).min(1), email: z.string().trim().email().max(254), website: text(120).regex(/^[a-z0-9.-]+\.[a-z]{2,}$/i, "Type the website without https://"), address: text(300) }),
+    consultants: z.array(consultant.refine((c) => c.name, "Add the consultant's name.")).min(1, "Keep at least one consultant.").max(30),
+    bank: z.object(bank), notes: list, inclusions: list, exclusions: list, terms,
+    destinationTerms: z.array(z.object({ name: text(100).min(1, "Name each set of destination terms."), lines: list })).max(60),
+    advancePercent: z.number().min(0).max(100), validDays: z.number().int().min(1).max(365), signature: z.object({ name: text(100), role: text(100) }),
+  }) satisfies z.ZodType<DocumentSettings>,
+  series: z.array(z.object({ name: z.enum(["thv", "tour"]), prefix: text(12).regex(/^[A-Za-z0-9/-]*$/, "Use only letters, numbers, - and / before a number."), next: z.number().int().min(1).max(99_999_999) })).max(2),
+});
+
+const NAMES: Record<string, string> = {
+  guest: "customer name", phone: "phone number", whatsapp: "WhatsApp number", email: "email address", title: "title", destination: "destination", startDate: "start date",
+  adults: "adults", children: "children", childAges: "child ages", infants: "infants", validUntil: "valid until", from: "from", to: "to", activities: "activities", overnightText: "overnight place",
+  hotel: "hotel name", location: "location", description: "description", roomCategory: "room category", roomType: "room type", rooms: "rooms", checkIn: "check-in", checkOut: "check-out",
+  nights: "nights", remarks: "remarks", mapUrl: "map link", photos: "photos", vehicle: "vehicle", pickup: "pickup", drop: "drop", covers: "what transport covers", name: "name", time: "time",
+  duration: "duration", provider: "provider", date: "date", advance: "advance", second: "second payment", inclusions: "included", exclusions: "not included", notes: "important notes",
+  holder: "account holder", bank: "bank", account: "account number", ifsc: "IFSC code", branch: "branch", upi: "UPI ID", heading: "heading", lines: "terms", note: "team note",
+  rate: "room rate", markup: "markup", discount: "discount", final: "final price", lump: "supplier price", website: "website", address: "address", prefix: "number prefix", next: "next number",
+};
+const ROWS: Record<string, string> = { days: "Day", options: "Hotel option", stays: "hotel", activities: "Activity", terms: "Terms", consultants: "Consultant", destinationTerms: "Destination terms" };
+
+/** A saving problem in plain words, e.g. "Hotel option 1, hotel 2, map link: paste the full map link…". */
+export function describeIssue(issue?: { path: PropertyKey[]; message: string; code?: string }): string {
+  if (!issue) return "Some of these details can't be saved. Check each part and try again.";
+  const parts = issue.path.flatMap((part, i) => {
+    const before = String(issue.path[i - 1]);
+    if (typeof part === "number") return ROWS[before] ? [`${ROWS[before]} ${part + 1}`] : [`line ${part + 1}`];
+    const isRow = typeof issue.path[i + 1] === "number" && ROWS[String(part)];
+    return NAMES[String(part)] && !isRow ? [NAMES[String(part)]] : [];
+  });
+  const where = parts.join(", ").replace(/^./, (c) => c.toUpperCase());
+  const why = issue.code === "too_big" ? "this is too long or too large" : ["invalid_type", "invalid_enum_value", "invalid_union"].includes(issue.code ?? "") || /^Invalid/.test(issue.message) ? "check this" : issue.message;
+  if (!where) return why.replace(/^./, (c) => c.toUpperCase());
+  return `${where}: ${why}${/[.!?]$/.test(why) ? "" : "."}`;
+}
+

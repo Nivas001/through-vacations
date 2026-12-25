@@ -1,0 +1,113 @@
+/**
+ * What a customer's document can contain. Costs, profit and supplier details have no place in these types on
+ * purpose, so a customer PDF has nothing internal to show. Anything left out is simply not printed.
+ */
+export type DocumentCompany = {
+  name: string;
+  legalName: string;
+  tagline: string;
+  phone: string;
+  email: string;
+  website: string;
+  address: string;
+};
+
+export type DocumentPhoto = string;
+
+export type TourDay = {
+  number: string;
+  date?: string;
+  title: string;
+  from?: string;
+  to?: string;
+  activities: string[];
+  meals: ("Breakfast" | "Lunch" | "Dinner")[];
+  /** One line at the foot of the day: where they sleep, or how they travel overnight. */
+  overnight?: { kind: "stay" | "travel"; text: string };
+};
+
+export type TourStay = {
+  hotel: string;
+  location?: string;
+  /** 2 to 5, or "Resort". */
+  category?: number | "Resort";
+  days?: string;
+  checkIn?: string;
+  checkOut?: string;
+  nights?: number;
+  room?: string;
+  rooms?: number;
+  sharing?: string;
+  extras?: string[];
+  mealPlan?: string;
+  description?: string;
+  remarks?: string;
+  mapUrl?: string;
+  photos?: DocumentPhoto[];
+};
+
+export type TourOption = {
+  name: string;
+  stays: TourStay[];
+  price?: number;
+  /** "for 2 adults" */
+  priceFor?: string;
+  perPerson?: number;
+  payments?: { label: string; amount: number; due?: string }[];
+};
+
+export type TourActivity = { day?: string; date?: string; name: string; location?: string; time?: string; duration?: string; description?: string };
+
+export type BankDetails = { holder: string; bank: string; account: string; ifsc: string; branch?: string; upi?: string; /** A picture, or a upi:// address that becomes one. */ qr?: string };
+
+export type TourQuotation = {
+  company: DocumentCompany;
+  thvId: string;
+  number: string;
+  date: string;
+  validUntil?: string;
+  guest: string;
+  consultant: { name: string; phone: string };
+  title: string;
+  destination: string;
+  startDate?: string;
+  endDate?: string;
+  nights: number;
+  days: number;
+  adults: number;
+  children?: number;
+  childAges?: string;
+  infants?: number;
+  /** Places in order, with the nights at each. Drawn as the route on the first page. */
+  route?: { place: string; nights?: number }[];
+  plan: TourDay[];
+  options: TourOption[];
+  transport?: { label: string; value: string }[];
+  activities?: TourActivity[];
+  inclusions?: string[];
+  exclusions?: string[];
+  notes?: string[];
+  bank?: BankDetails;
+  terms?: { heading?: string; lines: string[] }[];
+  signature?: { name: string; role?: string; image?: string };
+};
+
+export type HotelVoucher = {
+  company: DocumentCompany;
+  number: string;
+  thvId?: string;
+  date: string;
+  status: string;
+  place?: string;
+  hotel: { name: string; category?: number | "Resort"; address?: string; phone?: string; mapUrl?: string; confirmationNumber?: string; confirmedBy?: string; photos?: DocumentPhoto[] };
+  guest: { name: string; phone?: string; others?: string[]; adults: number; children?: number; childAges?: string };
+  /** A stay has a check-in and check-out. Day use has one or more short visits, such as refreshment stops. */
+  stay?: { checkIn: string; checkInTime?: string; checkOut: string; checkOutTime?: string; nights?: number };
+  visits?: { date: string; time: string; duration: string }[];
+  rooms: { type: string; rooms: number; occupancy?: string; extraBed?: string; mealPlan?: string; guests?: string }[];
+  inclusions?: string[];
+  requests?: string[];
+  instructions?: string[];
+  payment?: string;
+  emergency?: { name: string; phone: string };
+};

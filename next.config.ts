@@ -9,15 +9,17 @@ if (development) void initOpenNextCloudflareForDev({ remoteBindings: false });
 
 const contentSecurityPolicy = [
   "default-src 'self'",
+  // WebAssembly (not eval) lays out the PDFs made in the admin.
   // Next's prerendered bootstrap, next-themes, and paletteScript use inline script elements.
-  `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ""} 'wasm-unsafe-eval'`,
   "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'",
   // HTTPS covers OpenStreetMap tiles and externally hosted CMS and account images.
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
   `connect-src 'self'${development ? " ws://localhost:* ws://127.0.0.1:*" : ""}`,
-  "frame-src 'self' https://www.google.com",
+  // blob: shows a PDF that was just made in the browser.
+  "frame-src 'self' blob: https://www.google.com",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'none'",

@@ -39,10 +39,10 @@ export async function listMedia(db: TravelDb): Promise<SiteMedia[]> {
   return results.map((row) => ({ ...row, url: `${MEDIA_PATH}${row.id}` }));
 }
 
-/** Refuses while a saved website record or review still shows the photo. */
+/** Refuses while a saved website record or review still shows the photo, or a quotation or saved hotel uses it. */
 export async function deleteMedia(db: TravelDb, id: string): Promise<"deleted" | "in-use" | "missing"> {
   const used = await db
-    .prepare("SELECT 1 AS used FROM travel_site_store WHERE instr(value, ?1) > 0 UNION ALL SELECT 1 FROM travel_testimonials WHERE instr(photos, ?1) > 0 LIMIT 1")
+    .prepare("SELECT 1 AS used FROM travel_site_store WHERE instr(value, ?1) > 0 UNION ALL SELECT 1 FROM travel_testimonials WHERE instr(photos, ?1) > 0 UNION ALL SELECT 1 FROM travel_documents WHERE instr(details, ?1) > 0 UNION ALL SELECT 1 FROM travel_document_versions WHERE instr(contents, ?1) > 0 UNION ALL SELECT 1 FROM travel_hotels WHERE instr(details, ?1) > 0 LIMIT 1")
     .bind(id)
     .first();
   if (used) return "in-use";

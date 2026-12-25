@@ -1,0 +1,164 @@
+import type { ReactNode } from "react";
+import { Font, Image, Link, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import type { DocumentCompany } from "@/lib/documents/contents";
+
+/* react-pdf's Image has no alt text option. */
+/* eslint-disable jsx-a11y/alt-text */
+
+export const NAVY = "#0B1739";
+/** Lines and shapes only: gold words on white are too faint to read. */
+export const GOLD = "#C9A24B";
+export const INK = "#262B38";
+export const MUTED = "#5B6275";
+export const LINE = "#DDE1EA";
+export const TINT = "#F5F6FA";
+export const MARGIN = 40;
+
+/** `base` is the site's own address in a browser, or the public folder when making files on a computer. */
+export function registerFonts(base = "") {
+  const src = (name: string) => `${base}/fonts/pdf/${name}.ttf`;
+  Font.register({ family: "Inter", fonts: [{ src: src("inter-400") }, { src: src("inter-500"), fontWeight: 500 }, { src: src("inter-700"), fontWeight: 700 }] });
+  Font.register({ family: "Bricolage", src: src("bricolage-700") });
+  // Whole words only, except a run of letters too long for any line, such as a web address.
+  Font.registerHyphenationCallback((word) => (word.length > 32 ? word.match(/.{1,16}/g) ?? [word] : [word]));
+}
+
+export const styles = StyleSheet.create({
+  // No line height here: react-pdf drops page numbers from any page that sets one. `body` sets it instead.
+  page: { fontFamily: "Inter", fontSize: 9.5, color: INK, paddingTop: 72, paddingBottom: 52, paddingHorizontal: MARGIN },
+  body: { fontSize: 9.5, lineHeight: 1.5 },
+  display: { fontFamily: "Bricolage", color: NAVY, lineHeight: 1.15 },
+  label: { fontSize: 8, color: MUTED, lineHeight: 1.35 },
+  value: { fontSize: 10, fontWeight: 500, color: NAVY, lineHeight: 1.4 },
+  link: { color: "#1E4BE6", textDecoration: "underline" },
+});
+
+export const rupees = (amount: number) => `₹${Math.round(amount).toLocaleString("en-IN")}`;
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const guests = (adults: number, children = 0, ages = "") =>
+  [plural(adults, "adult"), children > 0 && `${plural(children, "child", "children")}${ages ? ` (${ages})` : ""}`].filter(Boolean).join(", ");
+
+export function PageHeader({ media, left, right }: { media: string; left: string; right: string }) {
+  return (
+    <View fixed style={{ position: "absolute", top: 24, left: MARGIN, right: MARGIN, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottom: `1 solid ${LINE}`, paddingBottom: 10 }}>
+      <Image src={`${media}/logo-full.png`} style={{ width: 76 }} />
+      <View style={{ alignItems: "flex-end" }}>
+        <Text style={{ fontSize: 9.5, fontWeight: 700, color: NAVY, lineHeight: 1.35 }}>{left}</Text>
+        <Text style={styles.label}>{right}</Text>
+      </View>
+    </View>
+  );
+}
+
+export function PageFooter({ company }: { company: DocumentCompany }) {
+  return (
+    <View fixed style={{ position: "absolute", bottom: 24, left: MARGIN, right: MARGIN, borderTop: `1 solid ${GOLD}`, paddingTop: 8, flexDirection: "row", justifyContent: "space-between" }}>
+      <View style={{ flexDirection: "row", gap: 14 }}>
+        {[[`tel:${company.phone.replace(/\s/g, "")}`, company.phone], [`mailto:${company.email}`, company.email], [`https://${company.website}`, company.website]].map(([href, text]) => (
+          <Link key={href} src={href} style={{ textDecoration: "none" }}><Text style={styles.label}>{text}</Text></Link>
+        ))}
+      </View>
+      <Text style={{ fontSize: 8, color: MUTED }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+    </View>
+  );
+}
+
+/** Kept small: react-pdf counts space under a piece when it decides whether the piece fits, so most of it goes above headings. */
+export const SECTION_GAP = 6;
+
+export function Heading({ children }: { children: string }) {
+  return (
+    <View style={{ marginTop: 12, marginBottom: 12 }}>
+      <Text style={{ ...styles.display, fontSize: 18 }}>{children}</Text>
+      <View style={{ width: 28, height: 2, backgroundColor: GOLD, marginTop: 6 }} />
+    </View>
+  );
+}
+
+export type Piece = { node: ReactNode; /** Space under it. */ gap?: number };
+
+/**
+ * A heading and its contents, as pieces that each stay whole and sit directly on the page. Don't put a list that
+ * must break across pages inside another box: react-pdf squashes it when the break falls at the box's start, and
+ * starts new pages too early.
+ */
+export function Section({ title, pieces }: { title: string; pieces: Piece[] }) {
+  return pieces.map(({ node, gap = 0 }, i) => (
+    <View key={i} wrap={false} style={{ ...styles.body, flexShrink: 0, marginBottom: i === pieces.length - 1 ? SECTION_GAP : gap }}>
+      {i === 0 && <Heading>{title}</Heading>}
+      {node}
+    </View>
+  ));
+}
+
+export const linePieces = (lines: string[], mark: Mark): Piece[] => lines.map((line, i) => ({ node: <Bullets lines={[line]} mark={mark} from={i + 1} />, gap: 3.5 }));
+
+export function Facts({ items, columns = 3, large = false }: { items: [string, string | number | undefined | false][]; columns?: number; large?: boolean }) {
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: large ? 13 : 9 }}>
+      {items.filter(([, value]) => value !== undefined && value !== false && value !== "").map(([label, value]) => (
+        <View key={label} style={{ width: `${100 / columns}%`, paddingRight: 10 }}>
+          <Text style={styles.label}>{label}</Text>
+          <Text style={large ? { ...styles.value, fontSize: 11 } : styles.value}>{String(value)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const STAR = "M5 0.4 L6.4 3.5 L9.8 3.9 L7.3 6.2 L8 9.6 L5 7.9 L2 9.6 L2.7 6.2 L0.2 3.9 L3.6 3.5 Z";
+
+export function Category({ value }: { value?: number | "Resort" }) {
+  if (!value) return null;
+  if (value === "Resort") return <Text style={{ ...styles.label, color: INK }}>Resort</Text>;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+      {Array.from({ length: value }, (_, i) => <Svg key={i} viewBox="0 0 10 10" style={{ width: 8, height: 8 }}><Path d={STAR} fill={GOLD} /></Svg>)}
+      <Text style={{ ...styles.label, color: INK, marginLeft: 3 }}>{value} star</Text>
+    </View>
+  );
+}
+
+export function MapLink({ url }: { url?: string }) {
+  if (!url) return null;
+  return (
+    <Link src={url} style={{ textDecoration: "none" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <Svg viewBox="0 0 10 12" style={{ width: 8, height: 9.6, marginBottom: 1.5 }}><Path d="M5 0 C2.2 0 0.4 2 0.4 4.5 C0.4 7.7 5 12 5 12 C5 12 9.6 7.7 9.6 4.5 C9.6 2 7.8 0 5 0 Z M5 6.3 A1.8 1.8 0 1 1 5 2.7 A1.8 1.8 0 0 1 5 6.3 Z" fill="#1E4BE6" fillRule="evenodd" /></Svg>
+        <Text style={{ ...styles.link, fontSize: 9, fontWeight: 500, lineHeight: 1.3 }}>View on Google Maps</Text>
+      </View>
+    </Link>
+  );
+}
+
+export function Photos({ photos, height = 92 }: { photos?: string[]; height?: number }) {
+  if (!photos?.length) return null;
+  return (
+    <View style={{ flexDirection: "row", gap: 6, marginTop: 10 }}>
+      {photos.slice(0, 3).map((src) => <Image key={src} src={src} style={{ flex: 1, height, objectFit: "cover", borderRadius: 4 }} />)}
+    </View>
+  );
+}
+
+type Mark = "dot" | "yes" | "no" | "number";
+
+export function Bullets({ lines, mark = "dot", from = 1 }: { lines: string[]; mark?: Mark; from?: number }) {
+  return (
+    <View style={{ rowGap: 3.5 }}>
+      {lines.map((line, i) => (
+        <View key={i} style={{ flexDirection: "row", flexShrink: 0 }}>
+          <View style={{ width: mark === "number" ? 17 : 13, paddingTop: mark === "number" ? 0 : mark === "dot" ? 5 : 3 }}>
+            {mark === "number" && <Text style={{ fontWeight: 700, color: NAVY }}>{i + from}</Text>}
+            {mark === "dot" && <View style={{ width: 3, height: 3, borderRadius: 1.5, backgroundColor: NAVY }} />}
+            {(mark === "yes" || mark === "no") && (
+              <Svg viewBox="0 0 10 10" style={{ width: 7.5, height: 7.5 }}>
+                <Path d={mark === "yes" ? "M1 5.4 L3.9 8.2 L9 2" : "M1.8 1.8 L8.2 8.2 M8.2 1.8 L1.8 8.2"} stroke={mark === "yes" ? "#1F7A4D" : "#A33A3A"} strokeWidth={1.6} fill="none" />
+              </Svg>
+            )}
+          </View>
+          <Text style={{ flex: 1 }}>{line}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}

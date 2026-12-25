@@ -15,6 +15,7 @@ export const ADMIN_SECTION_IDS = [
   "packages",
   "cms",
   "quote-builder",
+  "document-settings",
 ] as const;
 
 export type AdminSectionId = (typeof ADMIN_SECTION_IDS)[number];

@@ -1,0 +1,330 @@
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, beforeEach, mock, test } from "node:test";
+
+const project = new URL("../", import.meta.url);
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const alias = specifier.startsWith("@/");
+    if (alias || (specifier.startsWith(".") && context.parentURL?.startsWith(project.href))) {
+      const typescript = new URL(`${(alias ? new URL(specifier.slice(2), project) : new URL(specifier, context.parentURL)).href}.ts`);
+      if (existsSync(typescript)) return nextResolve(typescript.href, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+let sqlite;
+let session;
+const realFetch = globalThis.fetch;
+
+function prepare(sql) {
+  const statement = (values) => ({
+    bind: (...args) => statement(args),
+    all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
+    first: async () => sqlite.prepare(sql).get(...values) ?? null,
+    run: async () => ({ meta: { changes: sqlite.prepare(sql).run(...values).changes } }),
+  });
+  return statement([]);
+}
+async function batch(commands) {
+  sqlite.exec("BEGIN");
+  try {
+    const results = [];
+    for (const command of commands) results.push(await command.run());
+    sqlite.exec("COMMIT");
+    return results;
+  } catch (cause) {
+    sqlite.exec("ROLLBACK");
+    throw cause;
+  }
+}
+
+// D1 runs one batch at a time.
+let queue = Promise.resolve();
+mock.module("@opennextjs/cloudflare", { exports: { getCloudflareContext: () => ({ env: { TRAVEL_DB: { prepare, batch: (steps) => (queue = queue.catch(() => {}).then(() => batch(steps))) }, RESEND_API_KEY: "test-key", BETTER_AUTH_SECRET: "test-secret-at-least-16" } }) } });
+mock.module(new URL("lib/auth/server.ts", project), {
+  exports: { getServerSession: async () => session, isTeamMember: async (user) => user?.id === "staff", getAuthEnv: async () => ({}) },
+});
+const { GET, POST, DELETE } = await import("../app/api/documents/[resource]/route.ts");
+const T = await import("../lib/documents/tour.ts");
+const { priceOption } = await import("../lib/documents/pricing.ts");
+const { customerContents, tourProblems } = await import("../lib/documents/tour-contents.ts");
+const { deleteMedia } = await import("../lib/travel/media.ts");
+
+const dir = new URL("migrations/", project);
+const files = readdirSync(dir).filter((n) => n.endsWith(".sql")).sort();
+const migrate = (names) => names.forEach((f) => sqlite.exec(readFileSync(new URL(f, dir), "utf8")));
+let mail;
+
+beforeEach(() => {
+  sqlite = new DatabaseSync(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
+  migrate(files);
+  session = { user: { id: "staff", email: "staff@example.test", emailVerified: true } };
+  mail = [];
+  globalThis.fetch = async (_url, init) => { mail.push(JSON.parse(init.body)); return Response.json({ id: "email" }); };
+});
+afterEach(() => { sqlite.close(); globalThis.fetch = realFetch; });
+
+const at = (resource) => ({ params: Promise.resolve({ resource }) });
+const url = (resource, search = "") => `https://example.test/api/documents/${resource}${search}`;
+const read = async (res) => ({ http: res.status, ...(await res.json()) });
+const get = async (resource, search) => read(await GET(new Request(url(resource, search)), at(resource)));
+const post = async (resource, body) => read(await POST(new Request(url(resource), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), at(resource)));
+const remove = async (resource, id) => read(await DELETE(new Request(url(resource, `?id=${encodeURIComponent(id)}`), { method: "DELETE" }), at(resource)));
+const pause = () => new Promise((done) => setTimeout(done, 3));
+
+/** Two hotels in option 1, one in option 2, over three days. */
+function sample(change = {}) {
+  const day = (id, more) => ({ ...T.blankDay(), id, title: `Title ${id}`, ...more });
+  const stay = (id, hotel, more) => ({ ...T.blankStay(), id, hotel, location: "Munnar", ...more });
+  const details = {
+    ...T.blankTour(T.DEFAULT_SETTINGS), guest: "Mrs. Asha", phone: "+91 98765 43210", destination: "Kerala", startDate: "2027-01-12",
+    days: [day("d1", { from: "Kochi", activities: "- Arrive\n\n• Rest", meals: ["Dinner"] }), day("d2"), day("d3", { to: "Kochi" })],
+    options: [
+      { id: "o1", name: "Hotel option 01", nights: { d1: "s1", d2: "s2" }, stays: [stay("s1", "Hill House", { mealPlan: "MAP", mapUrl: "https://maps.app.goo.gl/x" }), stay("s2", "Lake Inn", { location: "Thekkady" })] },
+      { id: "o2", name: "Hotel option 02", nights: { d1: "s3", d2: "s3" }, stays: [stay("s3", "Grand", { rooms: 2 })] },
+    ],
+    ...change,
+  };
+  const line = (rate, more) => ({ ...T.blankStayCosts(), rate, ...more });
+  const costs = { ...T.blankCosts(), options: {
+    o1: { ...T.blankOptionCosts(), stays: { s1: line(4000), s2: line(3500, { meals: 500 }) }, markup: { kind: "%", value: 15 }, discount: { kind: "₹", value: 500 } },
+    o2: { ...T.blankOptionCosts(), stays: { s3: line(6000) }, final: 45000 },
+  } };
+  costs.shared.transport = 12000;
+  return { details, costs };
+}
+const save = (id, change, savedAt = null, costs) => { const s = sample(change); return post("tours", { id, savedAt, details: s.details, costs: { ...s.costs, ...costs } }); };
+
+test("each option has its own price, and shared costs are added to every option", () => {
+  const { details, costs } = sample();
+  const [one, two] = details.options.map((o) => priceOption(details, costs, o));
+  assert.equal(one.supplier, 4000 + 3500 + 500 + 12000);
+  assert.equal(one.price, Math.round(20000 * 1.15 - 500));
+  assert.equal(one.profit, one.price - 20000);
+  assert.deepEqual([one.advance, one.balance], [11250, 11250]);
+  assert.deepEqual([two.stays[0].rooms, two.supplier, two.price, two.profit], [6000 * 2 * 2, 36000, 45000, 9000]);
+  costs.options.o2.stays.s3.rate = 1;
+  assert.equal(priceOption(details, costs, details.options[0]).price, one.price, "changing option 2 leaves option 1 alone");
+});
+
+test("one lump supplier price replaces the lines, and a price below cost is pointed out", () => {
+  const { details, costs } = sample();
+  costs.options.o1 = { ...costs.options.o1, lump: 30000, final: 29000 };
+  const one = priceOption(details, costs, details.options[0]);
+  assert.deepEqual([one.supplier, one.price, one.profit, one.belowCost], [30000, 29000, -1000, true]);
+  assert.ok(tourProblems(details, costs, "2027-01-01").some((p) => p.serious && /below what it costs/.test(p.text)));
+});
+
+test("payments always add up to the price", () => {
+  for (const [advance, second] of [[{ kind: "%", value: 33 }, 1000], [{ kind: "₹", value: 999999 }, 5000], [{ kind: "%", value: null }, null], [{ kind: "₹", value: 20000 }, 9999999]]) {
+    const { details, costs } = sample();
+    details.payment = { ...details.payment, advance, second };
+    const p = priceOption(details, costs, details.options[0]);
+    assert.equal(p.advance + p.second + p.balance, p.price);
+    assert.ok(p.advance >= 0 && p.second >= 0 && p.balance >= 0);
+  }
+});
+
+test("hotel dates, nights and meals follow the days", () => {
+  const { details } = sample();
+  const [option] = details.options;
+  assert.deepEqual(T.stayDates(details, option, option.stays[0]), { days: "Day 1", checkIn: "2027-01-12", checkOut: "2027-01-13", nights: 1, fromDays: true });
+  assert.deepEqual(T.stayDates(details, details.options[1], details.options[1].stays[0]), { days: "Days 1 and 2", checkIn: "2027-01-12", checkOut: "2027-01-14", nights: 2, fromDays: true });
+  assert.deepEqual(T.mealsFromHotels(details, option).map((d) => d.meals), [["Dinner"], ["Breakfast"], []]);
+  assert.equal(T.nextOptionName([{ name: "Hotel option 01" }, { name: "Hotel option 03" }]), "Hotel option 02");
+});
+
+test("nothing internal ever reaches the customer's document", async () => {
+  const { details, costs } = sample();
+  let n = 7000000;
+  const planted = [];
+  const mark = () => { n += 13; planted.push(n); return n; };
+  for (const key of Object.keys(costs.shared)) costs.shared[key] = mark();
+  for (const option of Object.values(costs.options)) {
+    option.service = mark(); option.lump = mark(); option.markup = { kind: "₹", value: mark() }; option.discount = { kind: "₹", value: mark() }; option.final = 50000;
+    for (const stay of Object.values(option.stays)) for (const key of Object.keys(stay)) stay[key] = mark();
+  }
+  costs.note = "SECRET-NOTE";
+  details.activities = [{ ...T.blankActivity(), name: "Boat ride", provider: "SECRET-PROVIDER" }];
+  await post("tours", { id: "a", savedAt: null, details, costs });
+  const { savedAt } = await get("tours", "?id=a");
+  await post("sent", { id: "a", savedAt, how: "WhatsApp" });
+  const outputs = [JSON.stringify(customerContents(details, costs, T.DEFAULT_SETTINGS, { thvId: "THV1", number: "1" })), JSON.stringify(await get("tours", "?id=a&version=1")), sqlite.prepare("SELECT details || price || title AS all_text FROM travel_documents").get().all_text.replace("SECRET-PROVIDER", "")];
+  for (const text of outputs) {
+    assert.match(text, /Boat ride|50,000/);
+    assert.doesNotMatch(text, /SECRET/);
+    for (const value of planted) assert.ok(!text.includes(String(value)), `${value} leaked`);
+  }
+});
+
+test("the customer's document leaves out whatever was not filled in", () => {
+  const { details, costs } = sample();
+  const doc = JSON.parse(JSON.stringify(customerContents(details, costs, T.DEFAULT_SETTINGS, { thvId: "THV1", number: "1" })));
+  assert.equal(doc.options[0].stays[0].mapUrl, "https://maps.app.goo.gl/x");
+  assert.ok(!("mapUrl" in doc.options[0].stays[1]));
+  assert.deepEqual([doc.bank, doc.transport, doc.activities, doc.signature], [undefined, undefined, undefined, undefined]);
+  assert.deepEqual(doc.plan[0].activities, ["Arrive", "Rest"]);
+  assert.deepEqual(doc.route, [{ place: "Kochi" }, { place: "Munnar", nights: 1 }, { place: "Thekkady", nights: 1 }, { place: "Kochi" }]);
+  assert.deepEqual([doc.nights, doc.days, doc.endDate], [2, 3, "2027-01-14"]);
+});
+
+test("a quotation keeps everything, and its numbers count up and are never reused", async () => {
+  const first = await save("a");
+  assert.equal(first.http, 200, first.error);
+  assert.deepEqual([first.thvId, first.number, first.status, first.version], ["THV000001", "TV-QTN-0001", "draft", 1]);
+  const { details, costs } = sample();
+  assert.deepEqual({ ...first.details, clientId: "" }, { ...details, days: details.days.map((d) => ({ ...d, activities: d.activities.trim() })) });
+  assert.deepEqual(first.costs, costs);
+  await Promise.all([save("b"), save("c")]);
+  assert.deepEqual((await get("tours")).documents.map((d) => d.thvId).sort(), ["THV000001", "THV000002", "THV000003"]);
+  assert.equal((await remove("tours", "c")).http, 200);
+  assert.equal((await remove("tours", "c")).http, 404);
+  assert.equal((await save("d")).thvId, "THV000004");
+  assert.doesNotMatch(JSON.stringify(sqlite.prepare("SELECT * FROM travel_documents WHERE id = 'c'").get()), /Asha|98765/);
+});
+
+test("two people editing can't overwrite each other, and a repeated first save makes one quotation", async () => {
+  const first = await save("a");
+  assert.equal((await save("a")).number, first.number);
+  await pause();
+  const second = await save("a", { destination: "Goa" }, first.savedAt);
+  assert.equal(second.details.destination, "Goa");
+  const late = await save("a", { destination: "Ooty" }, first.savedAt, { note: "late" });
+  assert.equal(late.http, 409);
+  const now = await get("tours", "?id=a");
+  assert.deepEqual([now.details.destination, now.costs.note, now.thvId], ["Goa", "", first.thvId]);
+  assert.equal(sqlite.prepare("SELECT next FROM travel_number_series WHERE name = 'thv'").get().next, 2);
+});
+
+test("what was sent is kept, and changing it afterwards makes version 2", async () => {
+  const first = await save("a");
+  const sent = await post("sent", { id: "a", savedAt: first.savedAt, how: "WhatsApp" });
+  assert.deepEqual([sent.status, sent.versions.length, sent.events[0].what], ["sent", 1, "Sent on WhatsApp"]);
+  await pause();
+  const internal = await save("a", {}, sent.savedAt, { note: "team only" });
+  assert.deepEqual([internal.status, internal.version], ["sent", 1], "a private note is not a new version");
+  await pause();
+  const changed = await save("a", { destination: "Goa" }, internal.savedAt, { note: "team only" });
+  assert.deepEqual([changed.status, changed.version, changed.thvId], ["amended", 2, first.thvId]);
+  assert.equal((await get("tours", "?id=a&version=1")).destination, "Kerala");
+  await post("sent", { id: "a", savedAt: changed.savedAt, how: "download" });
+  assert.equal((await get("tours", "?id=a&version=2")).destination, "Goa");
+  assert.equal((await post("sent", { id: "a", savedAt: first.savedAt, how: "WhatsApp" })).http, 409);
+});
+
+test("emailing sends the PDF, records it, and refuses anything that is not a PDF", async () => {
+  const { savedAt } = await save("a");
+  const pdf = Buffer.from("%PDF-1.7 test").toString("base64");
+  const body = { id: "a", savedAt, to: "asha@example.test", message: "<b>Hi</b>", pdf };
+  const done = await post("email", body);
+  assert.deepEqual([done.http, done.status, done.events[0].what], [200, "sent", "Emailed to asha@example.test"]);
+  assert.deepEqual([mail[0].to, mail[0].attachments[0].content, mail[0].attachments[0].filename], [["asha@example.test"], pdf, "Through Vacations THV000001.pdf"]);
+  assert.match(mail[0].html, /&lt;b&gt;Hi/);
+  assert.equal((await post("email", { ...body, pdf: Buffer.from("<html>").toString("base64") })).http, 400);
+  assert.equal((await post("email", { ...body, to: "nope" })).http, 400);
+  assert.equal(mail.length, 1);
+  globalThis.fetch = async () => new Response("no", { status: 500 });
+  await save("b");
+  const b = await get("tours", "?id=b");
+  assert.equal((await post("email", { ...body, id: "b", savedAt: b.savedAt })).http, 502);
+  assert.equal((await get("tours", "?id=b")).status, "draft", "a failed email is not recorded as sent");
+});
+
+test("the same customer is found by phone or email, however it is typed", async () => {
+  const a = await save("a");
+  const b = await save("b", { guest: "Asha K", phone: "09876543210", email: "asha@example.test" });
+  assert.equal(b.details.clientId, a.details.clientId);
+  const c = await save("c", { guest: "Bala", phone: "+44 7700 900123" });
+  assert.notEqual(c.details.clientId, a.details.clientId);
+  assert.equal((await save("d", { phone: "", email: "" })).details.clientId, "");
+  sqlite.prepare("INSERT INTO user (id, name, email, email_verified, created_at, updated_at) VALUES ('w', 'Asha Website', 'web@example.test', 1, 0, 0)").run();
+  assert.deepEqual((await get("clients", "?q=asha")).clients.map((x) => x.name), ["Mrs. Asha", "Asha Website"]);
+  assert.equal((await get("clients", "?q=98765")).clients.length, 1);
+  assert.equal((await get("clients", "?q=a")).clients.length, 0);
+});
+
+test("hotels are remembered, a blank never wipes them, and their photos can't be deleted", async () => {
+  const photo = `/api/media/m_${"a".repeat(32)}`;
+  sqlite.prepare("INSERT INTO travel_media (id, content_type, filename, data_base64, byte_size, uploaded_by) VALUES (?, 'image/png', 'x', '', 1, 'x')").run(photo.slice(11));
+  const { details, costs } = sample();
+  details.options[0].stays[0] = { ...details.options[0].stays[0], photos: [photo] };
+  details.options[1].stays.push({ ...T.blankStay(), hotel: "Hill House", location: "Munnar" });
+  assert.equal((await post("tours", { id: "a", savedAt: null, details, costs })).http, 200);
+  await save("b", { options: [{ id: "o", name: "One", nights: {}, stays: [{ ...T.blankStay(), hotel: "HILL HOUSE", location: "munnar" }] }] });
+  const [hotel] = (await get("hotels", "?q=hill")).hotels;
+  assert.deepEqual([hotel.mapUrl, hotel.photos], ["https://maps.app.goo.gl/x", [photo]]);
+  assert.equal(await deleteMedia({ prepare }, photo.slice(11)), "in-use");
+  assert.equal((await remove("hotels", hotel.id)).http, 200);
+});
+
+test("search, status, month and expiry in the list", async () => {
+  await save("a", { validUntil: "2020-01-01" });
+  await save("b", { guest: "Bala 50% off", startDate: "2027-03-01" });
+  const ids = async (search) => (await get("tours", search)).documents.map((d) => d.id);
+  assert.deepEqual(await ids("?q=THV000002"), ["b"]);
+  assert.deepEqual(await ids("?q=%25"), ["b"]);
+  assert.deepEqual(await ids("?month=2027-01"), ["a"]);
+  assert.equal((await post("status", { id: "a", status: "pending" })).http, 200);
+  assert.deepEqual(await ids("?status=expired"), ["a"]);
+  assert.equal((await post("status", { id: "a", status: "flying" })).http, 400);
+});
+
+test("unsafe or oversized details are refused in plain words", async () => {
+  const stays = (more) => ({ options: [{ id: "o", name: "One", nights: {}, stays: [{ ...T.blankStay(), hotel: "H", ...more }] }] });
+  assert.equal((await save("a", stays({ mapUrl: "javascript:alert(1)" }))).error, "Hotel option 1, hotel 1, map link: Paste the full map link, starting with https://.");
+  assert.match((await save("a", stays({ photos: ["https://evil.test/x.png"] }))).error, /photos/);
+  assert.match((await save("a", { guest: "x".repeat(161) })).error, /Customer name: this is too long/);
+  assert.match((await save("a", { guest: "", destination: "" })).error, /customer's name or a destination/);
+  assert.equal((await get("tours")).documents.length, 0);
+});
+
+test("settings are shared by new quotations, guard against overwriting, and numbers only go up", async () => {
+  const { settings, savedAt, series } = await get("settings");
+  assert.equal(savedAt, null);
+  const next = { ...settings, notes: ["Carry ID"], bank: { ...settings.bank, account: "123", upi: "tv@upi", holder: "TV" } };
+  const saved = await post("settings", { savedAt, settings: next, series: series.map((s) => ({ ...s, next: 500 })) });
+  assert.equal(saved.http, 200, saved.error);
+  assert.equal((await post("settings", { savedAt: null, settings, series: [] })).http, 409);
+  assert.equal((await post("settings", { savedAt: saved.savedAt, settings: next, series: [{ name: "thv", prefix: "THV", next: 3 }] })).series.find((s) => s.name === "thv").next, 500);
+  assert.equal((await save("a")).thvId, "THV000500");
+  const tour = T.blankTour(next);
+  assert.deepEqual([tour.notes, tour.bank.show], [["Carry ID"], true]);
+  tour.notes.push("Only here");
+  assert.deepEqual(next.notes, ["Carry ID"]);
+  assert.match(customerContents(tour, T.blankCosts(), next, { thvId: "", number: "" }).bank.qr, /^upi:\/\/pay\?pa=tv%40upi&pn=TV&cu=INR$/);
+});
+
+test("itineraries from the old quote builder open in the new form, with nothing lost", async () => {
+  sqlite.close();
+  sqlite = new DatabaseSync(":memory:");
+  migrate(files.filter((f) => f < "0017"));
+  const old = { id: "qt-1", title: "Munnar family", destination: "Munnar", travelDates: "15–18 Jan", passengers: "10 Adults + 2 Children", hotelDetails: "Hill House", roomConfig: "3 rooms", transportation: "AC Sedan", mealPlan: "CP (Daily Breakfast)", sightseeing: "Day 1: Arrive\nRest\nDay 2: Tour", inclusions: "One\nTwo", exclusions: "", totalPrice: "₹49,990 total", paymentTerms: "Half now", cancellationPolicy: "Ask us", updatedAt: "2026-12-01T00:00:00.000Z" };
+  sqlite.prepare("INSERT INTO travel_site_store (key, value, updated_at) VALUES ('quote_itineraries', ?, '')").run(JSON.stringify([old]));
+  migrate(["0017_documents.sql"]);
+  assert.equal((await get("tours")).documents[0].title, "Munnar family");
+  const { details, costs, savedAt, thvId } = await get("tours", "?id=qt-1");
+  assert.equal(thvId, "");
+  assert.deepEqual(details.days.map((d) => [d.title, d.activities]), [["Arrive", "Rest"], ["Tour", ""]]);
+  assert.deepEqual([details.adults, details.children, details.options[0].stays[0].hotel, details.options[0].stays[0].mealPlan], [10, 2, "Hill House", "CP"]);
+  assert.equal(costs.options[details.options[0].id].final, 49990);
+  assert.match(costs.note, /15–18 Jan/);
+  assert.deepEqual(details.terms.map((t) => t.heading), ["Payment", "Cancellation"]);
+  const saved = await post("tours", { id: "qt-1", savedAt, details, costs });
+  assert.equal(saved.thvId, "THV000001", saved.error);
+  assert.ok(sqlite.prepare("SELECT value FROM travel_site_store WHERE key = 'quote_itineraries'").get());
+});
+
+test("only the team can use any of it", async () => {
+  await save("a");
+  for (const [who, status] of [[null, 401], [{ user: { id: "asha", email: "asha@example.test", emailVerified: true } }, 403]]) {
+    session = who;
+    for (const resource of ["tours", "settings", "clients", "hotels"]) assert.equal((await get(resource, "?q=asha")).http, status);
+    for (const resource of ["tours", "status", "sent", "email", "settings"]) assert.equal((await post(resource, {})).http, status);
+    for (const resource of ["tours", "hotels"]) assert.equal((await remove(resource, "a")).http, status);
+  }
+});

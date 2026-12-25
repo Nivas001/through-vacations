@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  BarChart3, Calendar, Clapperboard, Compass, FileSpreadsheet, Inbox, LayoutDashboard, Megaphone, Package, ReceiptText,
+  BarChart3, Calendar, Clapperboard, Compass, FileCog, FileSpreadsheet, Inbox, LayoutDashboard, Megaphone, Package, ReceiptText,
   Send, Settings2, Snowflake, Star, TicketCheck, Users,
 } from "lucide-react";
 import { adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
@@ -27,7 +27,13 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { id: "events", label: "Group trips", icon: Compass, keywords: "stranger trips departures upcoming events seats" },
       { id: "calendar", label: "Calendar", icon: Calendar, keywords: "schedule dates timeline" },
       { id: "invoices", label: "Invoices", icon: ReceiptText, keywords: "invoice verify receipt paid billing" },
-      { id: "quote-builder", label: "Quote builder", icon: FileSpreadsheet, keywords: "quotation whatsapp itinerary pdf" },
+    ],
+  },
+  {
+    label: "Quotations and vouchers",
+    items: [
+      { id: "quote-builder", label: "Tour quotations", icon: FileSpreadsheet, keywords: "quote builder whatsapp itinerary pdf package thv" },
+      { id: "document-settings", label: "Document settings", icon: FileCog, keywords: "bank details terms notes consultants numbering hotels quotation" },
     ],
   },
   {

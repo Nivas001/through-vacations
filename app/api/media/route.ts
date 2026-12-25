@@ -57,7 +57,7 @@ export async function DELETE(request: Request) {
   if (!MEDIA_ID.test(id)) return json({ error: "Choose a photo to remove." }, 400);
   try {
     const result = await deleteMedia(await travelDb(), id);
-    if (result === "in-use") return json({ error: "This photo is still used on the website. Replace it there first." }, 409);
+    if (result === "in-use") return json({ error: "This photo is still used on the website or in a quotation. Replace it there first." }, 409);
     if (result === "missing") return json({ error: "That photo has already been removed." }, 404);
     return json({ ok: true });
   } catch (cause) {

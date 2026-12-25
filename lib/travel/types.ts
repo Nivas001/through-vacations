@@ -83,26 +83,7 @@ export type UserProfileInfo = {
   city: string;
 };
 
-export type CmsKey = "packages" | "offers" | "announcement" | "floating_banner" | "faqs" | "stories" | "gallery" | "settings" | "theme" | "quote_itineraries";
-
-export type SavedQuoteItinerary = {
-  id: string;
-  title: string;
-  destination: string;
-  travelDates: string;
-  passengers: string;
-  hotelDetails: string;
-  roomConfig: string;
-  transportation: string;
-  mealPlan: string;
-  sightseeing: string;
-  inclusions: string;
-  exclusions: string;
-  totalPrice: string;
-  paymentTerms: string;
-  cancellationPolicy: string;
-  updatedAt: string;
-};
+export type CmsKey = "packages" | "offers" | "announcement" | "floating_banner" | "faqs" | "stories" | "gallery" | "settings" | "theme";
 
 export type PublicThemeConfig = {
   /** Whether public visitors can see and choose the Christmas Winter theme. */
