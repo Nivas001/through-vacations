@@ -59,7 +59,7 @@ export function DepartureCard({ d, className }: { d: LiveDeparture; className?: 
             {hot ? `${d.seatsLeft} of ${d.seatsTotal} left` : d.pkg.region === "India" ? "Domestic" : "International"}
           </span>
           <span className="absolute inset-x-3 bottom-2.5 text-white sm:inset-x-4 sm:bottom-3">
-            <span className="block text-[0.65rem] font-semibold text-white/85 sm:text-[0.72rem]">{d.pkg.durationLabel} · Stranger Trip</span>
+            <span className="block text-[0.65rem] font-semibold text-white/85 sm:text-[0.72rem]">{d.durationLabel} · Stranger Trip</span>
             <span className="mt-0.5 block line-clamp-1 font-display text-base leading-snug font-extrabold sm:line-clamp-none sm:text-xl">{d.title || d.pkg.title}</span>
           </span>
         </div>

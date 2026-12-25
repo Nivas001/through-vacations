@@ -7,6 +7,7 @@ import { stories as defaultStories } from "../mock/stories";
 import { defaultFaqs } from "../mock/faqs";
 import { useDb, useHydrated } from "./store";
 import { travelApi } from "@/lib/travel/client";
+import { nightsBetween, tripLength } from "@/lib/travel/group-trips";
 import type { CmsKey, GalleryPhoto, PublishedDeparture } from "@/lib/travel/types";
 
 const CACHE_TTL_MS = 60_000;
@@ -216,7 +217,7 @@ export function useContactLinks() {
   );
 }
 
-export type LiveDeparture = PublishedDeparture & { pkg: TravelPackage; seatsLeft: number; endDate: string };
+export type LiveDeparture = PublishedDeparture & { pkg: TravelPackage; seatsLeft: number; endDate: string; durationLabel: string };
 
 export function useLiveDepartures(packageSlug?: string, enabled = true) {
   const { data, loaded, error, retry } = useSharedResource<PublishedDeparture[]>(
@@ -230,7 +231,11 @@ export function useLiveDepartures(packageSlug?: string, enabled = true) {
   const departures = useMemo(() => (data ?? []).flatMap((d) => {
     if (packageSlug && d.packageSlug !== packageSlug) return [];
     const pkg = livePackages.find((p) => p.slug === d.packageSlug) ?? catalogue.find((p) => p.slug === d.packageSlug && p.published);
-    return pkg ? [{ ...d, pkg, seatsLeft: Math.max(0, d.seatsTotal - d.seatsBooked - d.websiteSeats), endDate: d.endDate || addDays(d.startDate, pkg.nights) }] : [];
+    if (!pkg) return [];
+    const endDate = d.endDate || addDays(d.startDate, pkg.nights);
+    // A trip can be longer or shorter than its package.
+    const durationLabel = nightsBetween(d.startDate, endDate) === pkg.nights ? pkg.durationLabel : tripLength(d.startDate, endDate);
+    return [{ ...d, pkg, seatsLeft: Math.max(0, d.seatsTotal - d.seatsBooked - d.websiteSeats), endDate, durationLabel }];
   }), [data, packageSlug, livePackages]);
 
   return {

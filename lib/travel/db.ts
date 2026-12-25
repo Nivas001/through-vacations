@@ -3,7 +3,7 @@ import type { Booking, Departure, Enquiry, PaymentMethod, TravelPackage } from "
 import { paymentSummary } from "./booking";
 import { bookingStates, quoteStates } from "./types";
 import type {
-  ChatMessage, ChatThread, CmsKey, ConfirmedTripDetails, CustomerSummary, PublishedDeparture,
+  ChatMessage, ChatThread, CmsKey, ConfirmedTripDetails, CustomerSummary, FloatingBannerConfig, PublishedDeparture,
   RequestPayment, TravelRequest, UserAchievement, UserProfileInfo,
 } from "./types";
 
@@ -77,14 +77,42 @@ function readDeparture(row: DepartureRow): PublishedDeparture {
   return { ...JSON.parse(row.details) as Departure, websiteSeats: row.website_seats };
 }
 
-export async function saveDeparture(db: TravelDb, row: Departure) {
-  await db.prepare(`
-    INSERT INTO travel_departures (id, package_slug, start_date, published, status, seats_total, seats_booked, details)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET package_slug = excluded.package_slug, start_date = excluded.start_date,
-      published = excluded.published, status = excluded.status, seats_total = excluded.seats_total,
-      seats_booked = excluded.seats_booked, details = excluded.details
-  `).bind(row.id, row.packageSlug, row.startDate, Number(row.published), row.status, row.seatsTotal, row.seatsBooked, JSON.stringify(row)).run();
+/**
+ * Saves a trip. A new one is only added, never written over another. A change is saved only if nobody else has
+ * saved the trip since `savedAt`, and never brings back a deleted trip.
+ */
+export async function saveDeparture(db: TravelDb, trip: Departure, create: boolean): Promise<"saved" | "exists" | "missing" | "changed"> {
+  const row = { ...trip, savedAt: new Date().toISOString() };
+  const values = [row.packageSlug, row.startDate, Number(row.published), row.status, row.seatsTotal, row.seatsBooked, JSON.stringify(row)];
+  if (create) {
+    const added = await db.prepare(`
+      INSERT INTO travel_departures (package_slug, start_date, published, status, seats_total, seats_booked, details, id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
+    `).bind(...values, row.id).run();
+    return added.meta.changes > 0 ? "saved" : "exists";
+  }
+  const updated = await db.prepare(`
+    UPDATE travel_departures SET package_slug = ?, start_date = ?, published = ?, status = ?, seats_total = ?, seats_booked = ?, details = ?
+    WHERE id = ? AND json_extract(details, '$.savedAt') IS ?
+  `).bind(...values, row.id, trip.savedAt ?? null).run();
+  if (updated.meta.changes > 0) return "saved";
+  return (await getDeparture(db, row.id)) ? "changed" : "missing";
+}
+
+/** Everyone who booked a group trip, newest first, including cancelled bookings. */
+export async function departureBookings(db: TravelDb, id: string, offset = 0) {
+  await expireStaleHolds(db);
+  const { results } = await db.prepare("SELECT * FROM travel_requests WHERE departure_id = ? ORDER BY created_at DESC, reference DESC LIMIT 51 OFFSET ?").bind(id, offset).all<RequestRow>();
+  const page = results.slice(0, 50).map((row) => ({ ...readRequest(row), hasAccount: Boolean(row.traveler_id) }));
+  return { requests: await enrichRequests(db, page, true), hasMore: results.length > 50 };
+}
+
+/** Switches off the floating banner when it is about this trip. True when it was on. */
+export async function stopTripBanner(db: TravelDb, id: string): Promise<boolean> {
+  const banner = await getCmsCollection<FloatingBannerConfig>(db, "floating_banner");
+  if (!banner?.enabled || banner.departureId !== id) return false;
+  await saveCmsCollection(db, "floating_banner", { ...banner, enabled: false, updatedAt: new Date().toISOString() });
+  return true;
 }
 
 export function readRequest(record: RequestRow): TravelRequest {

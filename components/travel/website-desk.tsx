@@ -7,11 +7,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  AlertTriangle, BellRing, CalendarDays, Download, ExternalLink, Inbox, Megaphone, Menu, MessageCircle, Moon,
-  MoreHorizontal, Palette, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Search, Settings2, ShieldCheck, Sun, Unlock,
+  AlertTriangle, BellRing, Download, ExternalLink, Inbox, Menu, MessageCircle, Moon,
+  MoreHorizontal, Palette, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, Settings2, ShieldCheck, Sun, Unlock,
 } from "lucide-react";
 import { toast } from "sonner";
-import { DepartureEditor } from "@/components/admin/departures-admin";
 import { UserMenu } from "@/components/auth/user-menu";
 import { Logo } from "@/components/brand/logo";
 import { Badge } from "@/components/ui/badge";
@@ -23,17 +22,16 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { addDays } from "@/lib/data/live";
 import { formatIndianPhoneDisplay, toWhatsAppDigits } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
 import { sharedTripDetails } from "@/lib/travel/booking";
-import { postTravel, travelApi } from "@/lib/travel/client";
+import { postTravel } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
-import { formatDay, formatDays } from "@/lib/travel/dates";
+import { formatDay } from "@/lib/travel/dates";
 import {
-  indiaDate, requestStatusLabels, type FloatingBannerConfig, type PublishedDeparture, type TravelRequest,
+  indiaDate, requestStatusLabels, type TravelRequest,
 } from "@/lib/travel/types";
-import type { Departure, TravelPackage } from "@/lib/types";
+import type { TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { adminSectionFromPathname, adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
 import { AnalyticsDesk } from "./analytics-desk";
@@ -43,6 +41,7 @@ import { CreatorsDesk } from "./creators-desk";
 import { CustomersDesk } from "./customers-desk";
 import { ALL_NAV_ITEMS, DeskNav } from "./desk-nav";
 import { FloatingBannerCms } from "./floating-banner-cms";
+import { GroupTripsDesk } from "./group-trips-desk";
 import { InvoicesDesk } from "./invoices-desk";
 import { OverviewDesk } from "./overview-desk";
 import { PackagesDesk } from "./packages-desk";
@@ -54,14 +53,9 @@ import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
 import { CorbelThemeProvider, useCorbelTheme } from "./corbel/theme-context";
 import { CORBEL_EASE, Land, PalettePicker, RiseTitle, StatusDot } from "./corbel/primitives";
-import { MiniRing } from "./corbel/charts";
 
 // The quote number is random, so this form is only drawn in the browser.
 const QuoteBuilder = dynamic(() => import("./quote-builder").then((m) => m.QuoteBuilder), { ssr: false, loading: () => <ListSkeleton label="Loading the quote builder…" /> });
-
-function makeDepartureBannerId(depId: string) {
-  return `banner-${depId}-${Date.now().toString(36)}`;
-}
 
 const MOBILE_DOCK_IDS: AdminSectionId[] = ["overview", "bookings", "events", "packages"];
 const COMPACT_KEY = "tv-admin-menu-compact";
@@ -312,7 +306,7 @@ function WebsiteDeskShell({
                 {section === "analytics" && <AnalyticsDesk />}
                 {section === "bookings" && <RequestQueue packages={packages} />}
                 {section === "invoices" && <InvoicesDesk />}
-                {section === "events" && <Schedule packages={packages} onOpenBanner={() => setSection("banner")} />}
+                {section === "events" && <GroupTripsDesk packages={packages} onOpenBanner={() => setSection("banner")} />}
                 {section === "calendar" && <CalendarDesk />}
                 {section === "users" && <CustomersDesk packages={packages} />}
                 {section === "creators" && <CreatorsDesk />}
@@ -407,241 +401,6 @@ function WebsiteDeskShell({
         </Dialog>
       </div>
     </TooltipProvider>
-  );
-}
-
-const DEFAULT_STRANGER_RULES = [
-  "Carry a valid government photo ID (Aadhaar / Passport) matching your booking name.",
-  "Arrive at the reporting point 20 minutes before scheduled departure; coach leaves on time.",
-  "50% advance payment confirms your blocked seats within 48 hours; balance is due 7 days before departure.",
-  "Respect fellow solo travellers, couples, and families — zero tolerance for misconduct or nuisance.",
-  "Itinerary timings may adjust slightly for mountain weather or local road conditions with coordinator guidance.",
-];
-
-function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpenBanner: () => void }) {
-  const { data, setData, error, refresh } = useTravelFeed<PublishedDeparture[]>("schedule");
-  const { data: bannerData, refresh: refreshBanner } = useTravelFeed<{ key: string; data: FloatingBannerConfig | null }>("cms?key=floating_banner");
-  const [editing, setEditing] = useState<Departure | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [pushingId, setPushingId] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState("");
-  const [showPast, setShowPast] = useState(false);
-  const today = indiaDate();
-  const dates = data?.filter((date) => showPast || date.startDate >= today);
-  const activeBanner = bannerData?.data?.enabled ? bannerData.data : null;
-
-  function edit(date: Departure) {
-    setSaveError("");
-    setEditing(date);
-  }
-
-  function create() {
-    const pkg = packages[0];
-    if (!pkg) return;
-    const start = addDays(today, 21);
-    edit({
-      id: crypto.randomUUID(),
-      packageSlug: pkg.slug,
-      title: "",
-      startDate: start,
-      endDate: pkg.days > 1 ? addDays(start, pkg.days - 1) : "",
-      from: "Chennai",
-      seatsTotal: 30,
-      seatsBooked: 0,
-      price: pkg.price,
-      status: "open",
-      note: "",
-      published: true,
-      travellerTypes: ["Solo", "Couples", "Family", "Group"],
-      holdHours: 48,
-      meetingPoint: "",
-      cancellationNote: "50% advance confirms blocked seats. Free date shift up to 14 days before departure; standard supplier cancellation applies thereafter.",
-      rules: [...DEFAULT_STRANGER_RULES],
-    });
-  }
-
-  async function save(date: Departure) {
-    if (busy) return;
-    setBusy(true);
-    setSaveError("");
-    try {
-      const saved = await postTravel<PublishedDeparture>("schedule", date);
-      setData((rows) => [...(rows ?? []).filter((row) => row.id !== saved.id), saved].sort((a, b) => a.startDate.localeCompare(b.startDate)));
-      setEditing(null);
-      toast.success("Upcoming trip saved");
-    } catch (cause) {
-      setSaveError(errorMessage(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function remove() {
-    if (busy || !editing) return;
-    setBusy(true);
-    setSaveError("");
-    try {
-      await travelApi(`schedule?id=${encodeURIComponent(editing.id)}`, { method: "DELETE" });
-      setData((rows) => rows?.filter((row) => row.id !== editing.id) ?? []);
-      setEditing(null);
-      toast.success("Upcoming event deleted");
-    } catch (cause) {
-      setSaveError(errorMessage(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function pushToBanner(date: PublishedDeparture) {
-    const pkg = packages.find((p) => p.slug === date.packageSlug);
-    const title = date.title || pkg?.title || date.packageSlug;
-    const left = date.status === "closed" || date.status === "full"
-      ? 0
-      : Math.max(0, date.seatsTotal - date.seatsBooked - date.websiteSeats);
-    setPushingId(date.id);
-    try {
-      const payload: FloatingBannerConfig = {
-        id: makeDepartureBannerId(date.id),
-        enabled: true,
-        departureId: date.id,
-        badge: left > 0 ? `${left}/${date.seatsTotal} seats left` : "Stranger Trip",
-        title: left > 0 ? `${title} — ${left} seats left!` : title,
-        description: `Starts ${formatDay(date.startDate)} from ${date.from}. Limited seats — read trip rules & apply before it fills up.`,
-        image: pkg?.image || "/media/manali.webp",
-        ctaLabel: "View rules & join",
-        href: `/upcoming/${date.id}`,
-        updatedAt: new Date().toISOString(),
-      };
-      await postTravel("cms", { key: "floating_banner", data: payload });
-      refreshBanner();
-      toast.success(`"${title}" is now in the floating banner`);
-    } catch {
-      toast.error("Could not push banner right now.");
-    } finally {
-      setPushingId(null);
-    }
-  }
-
-  return (
-    <section className="space-y-6">
-      <RiseTitle
-        title="Group trips"
-        subtitle="Fixed-date stranger and group trips. Visitors block seats online."
-        actions={
-          <>
-            <button type="button" onClick={create} disabled={!data || !packages.length} className="cb-btn cb-btn-ink cb-btn-sm disabled:opacity-50">
-              <Plus className="size-4" /> Add group trip
-            </button>
-            <button type="button" onClick={onOpenBanner} className="cb-btn cb-btn-sm">
-              <Megaphone className="size-3.5" /> Banner settings
-            </button>
-          </>
-        }
-      />
-
-      <div className="flex items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-[13px] font-semibold text-[var(--cb-muted)]">
-          <input type="checkbox" checked={showPast} onChange={(event) => setShowPast(event.target.checked)} />
-          Show past dates
-        </label>
-        <button type="button" onClick={refresh} className="cb-btn cb-btn-sm">
-          <RefreshCw className="size-3.5" /> Refresh
-        </button>
-      </div>
-
-      <FeedStatus ready={Boolean(data)} error={error} refresh={refresh} />
-      {dates?.length === 0 && (
-        <p className="cb-pane p-8 text-center text-sm text-[var(--cb-muted)]">
-          No trips yet. Add one, and switch it on when it is ready for visitors.
-        </p>
-      )}
-
-      <div className="grid gap-4 md:grid-cols-2">
-        {dates?.map((date, idx) => {
-          const pkg = packages.find((p) => p.slug === date.packageSlug);
-          const title = date.title || pkg?.title || date.packageSlug;
-          const filled = Math.min(date.seatsTotal, date.seatsBooked + date.websiteSeats);
-          const left = date.status === "closed" || date.status === "full" ? 0 : Math.max(0, date.seatsTotal - filled);
-          const fillPct = date.seatsTotal > 0 ? Math.round((filled / date.seatsTotal) * 100) : 0;
-          const isLiveBanner = activeBanner?.departureId === date.id;
-          return (
-            <Land key={date.id} delay={Math.min(idx * 0.05, 0.3)}>
-              <div className="cb-pane flex h-full flex-col justify-between gap-4 p-5 sm:p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-primary-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--cb-primary-ink)]">
-                        <CalendarDays className="size-3" /> {formatDays(date.startDate, date.endDate)}
-                      </span>
-                      {isLiveBanner && <StatusDot status="success" label="In banner" />}
-                      <StatusDot
-                        status={date.published && date.status !== "closed" ? "info" : "neutral"}
-                        label={date.published && date.status !== "closed" ? "Published" : "Hidden"}
-                      />
-                    </div>
-                    <h2 className="mt-2.5 font-display text-xl font-bold text-[var(--cb-text)]">{title}</h2>
-                    <p className="mt-1 text-[13px] text-[var(--cb-muted)]">
-                      <strong className="text-[var(--cb-text)]">{left} of {date.seatsTotal} seats left</strong> · {date.websiteSeats} booked online · {date.seatsBooked} booked offline · From {date.from}
-                    </p>
-                    {date.rules && date.rules.length > 0 && (
-                      <p className="mt-1.5 text-xs text-[var(--cb-faint)]">
-                        {date.price ? `${formatINR(date.price)} per person` : "Price on request"}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <MiniRing percent={fillPct} size={48} stroke={5} />
-                    <span className="text-xs font-bold text-[var(--cb-muted)] tabular-nums">{fillPct}%</span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--cb-line)] pt-3.5">
-                  <button
-                    type="button"
-                    disabled={pushingId === date.id}
-                    onClick={() => pushToBanner(date)}
-                    className={cn("cb-btn cb-btn-sm disabled:opacity-50", !isLiveBanner && "cb-btn-ink")}
-                  >
-                    <Megaphone className="size-3.5" />
-                    {pushingId === date.id ? "Updating…" : isLiveBanner ? "Update banner" : "Show in floating banner"}
-                  </button>
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={`/upcoming/${date.id}`}
-                      target="_blank"
-                      className="cb-btn cb-btn-sm"
-                    >
-                      Preview
-                    </Link>
-                    <button type="button" onClick={() => edit(date)} aria-label={`Edit ${title}`} className="cb-btn cb-btn-sm">
-                      Edit
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </Land>
-          );
-        })}
-      </div>
-
-      <Sheet open={Boolean(editing)} onOpenChange={(open) => { if (!open && !busy) setEditing(null); }}>
-        <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
-          {editing && (
-            <DepartureEditor
-              key={editing.id}
-              d={editing}
-              pkgs={packages}
-              isNew={!data?.some((row) => row.id === editing.id)}
-              onSave={save}
-              onDelete={remove}
-              shared
-              busy={busy}
-              error={saveError}
-            />
-          )}
-        </SheetContent>
-      </Sheet>
-    </section>
   );
 }
 

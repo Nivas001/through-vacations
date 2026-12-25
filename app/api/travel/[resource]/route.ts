@@ -8,13 +8,14 @@ import { ACHIEVEMENT_SLUGS, evaluateAchievementsForUser, evaluateSeasonalCheckIn
 import { cmsWriteInput, packagesWriteInput } from "@/lib/travel/admin-schemas";
 import { chosenPlan, describeTripIssue, holdEnded, invoiceNumberOf, paymentSummary, referenceFromInvoice, renumberDays, sharedTripDetails } from "@/lib/travel/booking";
 import {
-  chatMessages, chatThreads, createCustomerReview, departures, getActiveDepartureHold, getCmsCollection,
+  chatMessages, chatThreads, createCustomerReview, departureBookings, departures, getActiveDepartureHold, getCmsCollection,
   getCustomersDirectory, getDeparture, getRequestByReference, getRequestTravelerId, getStoredPackages,
   getUserAchievements, getUserProfile, getUserSaved, getUserSubmittedReviews, grantAchievement, insertRequest, markAchievementSeen, matchStatusToPayments,
   mergeUserSaved, messageInsert, normalizeContact, previousSubmission, readRequest, recordPayment,
   removePayment, requests, revokeAchievement, saveCmsCollection, saveDeparture, saveStoredPackages,
-  saveTripMeta, saveUserProfile, toggleUserSaved, travelDb, updateRequestStatus,
+  saveTripMeta, saveUserProfile, stopTripBanner, toggleUserSaved, travelDb, updateRequestStatus,
 } from "@/lib/travel/db";
+import { bannerForVisitors, describeGroupTripIssue, isLive, MAX_ONLINE_SEATS, seatShortage } from "@/lib/travel/group-trips";
 import { runExpiredHoldCheck, type HoldMonitorEnv } from "@/lib/travel/hold-monitor";
 import { signInvoiceCode, verifyInvoiceSig } from "@/lib/travel/invoice-sig";
 import { dispatchLeadNotifications, dispatchPaidInvoiceEmail, dispatchReviewSubmittedEmail, dispatchTripUpdateEmail } from "@/lib/travel/notify";
@@ -22,7 +23,7 @@ import {
   bookingInput, chatInput, customerReviewInput, departureInput, paymentCreateInput, profileUpdateInput,
   quoteInput, referenceInput, sendInvoiceInput, statusInput, teamChatInput, tripMetaUpdateInput,
 } from "@/lib/travel/schemas";
-import { indiaDate, requestStatusLabels, type CmsKey, type TravelRequest } from "@/lib/travel/types";
+import { indiaDate, requestStatusLabels, type CmsKey, type FloatingBannerConfig, type TravelRequest } from "@/lib/travel/types";
 import { getCreatorApplicationsForUser } from "@/lib/creators/db";
 import { formatINR, siteUrl } from "@/lib/site";
 
@@ -31,7 +32,7 @@ const output = (data: unknown, status = 200) => Response.json(data, { status, he
 const error = (message: string, status = 400) => output({ error: message }, status);
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
-const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "send-invoice", "customers", "customer-trips", "inbox", "reply", "hold-check"];
+const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "send-invoice", "customers", "customer-trips", "departure-bookings", "inbox", "reply", "hold-check"];
 const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings", "theme", "quote_itineraries"];
 
 function isCmsKey(v: string | null): v is CmsKey {
@@ -60,8 +61,8 @@ function failed(cause: unknown, team = false) {
   if (message.includes("travel_capacity")) return error("There aren't enough available seats left for this request. Refresh to see the latest availability.", 409);
   if (message.includes("travel_requests_one_active_per_departure")) return error("You already have seats blocked on this upcoming trip. Check your Profile or message us on WhatsApp to adjust your seats.", 409);
   if (message.includes("travel_testimonials_booking_ref_uidx")) return error("You have already submitted a review for this trip.", 409);
-  if (message.includes("travel_departure_in_use")) return error("This trip has requests. Add a new date or close this departure to changes.", 409);
-  if (message.includes("FOREIGN KEY constraint failed")) return error("This departure has requests. Hide it to remove it from the website.", 409);
+  if (message.includes("travel_departure_in_use")) return error("People have booked this trip, so its package and leaving day can't change. Copy the trip for the new date instead.", 409);
+  if (message.includes("FOREIGN KEY constraint failed")) return error("This trip has bookings, so it can't be deleted. Hide it to take it off the website.", 409);
   console.error("Travel API request failed", cause);
   return unavailable();
 }
@@ -162,10 +163,16 @@ export async function GET(request: Request, { params }: Context) {
       if (key === "quote_itineraries" && !team) {
         return error("This page is for the Through Vacations team.", 403);
       }
-      const data = await getCmsCollection(await travelDb(), key);
+      const db = await travelDb();
+      const data = await getCmsCollection(db, key);
+      let visitorData = team ? null : filterPublicCms(key, data);
+      if (key === "floating_banner" && visitorData) {
+        const banner = visitorData as FloatingBannerConfig;
+        if (banner.departureId) visitorData = bannerForVisitors(banner, await getDeparture(db, banner.departureId), indiaDate());
+      }
       return output({
         key,
-        data: team ? data : filterPublicCms(key, data),
+        data: team ? data : visitorData,
         ...(key === "theme" ? { isAdmin: team } : {}),
       });
     }
@@ -237,6 +244,10 @@ export async function GET(request: Request, { params }: Context) {
       case "customer-trips": {
         const id = url.searchParams.get("id");
         return id ? output(await requests(db, id, 0, true)) : notFound();
+      }
+      case "departure-bookings": {
+        const id = url.searchParams.get("id");
+        return id ? output(await departureBookings(db, id, offset(url))) : notFound();
       }
       case "inbox": return output(await chatThreads(db, offset(url)));
       case "reply": {
@@ -476,14 +487,24 @@ export async function POST(request: Request, { params }: Context) {
       }
       case "schedule": {
         const input = departureInput.safeParse(body);
-        if (!input.success) return error(input.error.issues[0]?.message ?? "Check the departure dates, capacity and price.");
+        if (!input.success) return error(describeGroupTripIssue(input.error.issues[0]));
+        const { create, ...trip } = input.data;
+        const existing = create ? null : await getDeparture(db, trip.id);
+        if (!create && !existing) return error("This trip was deleted, so it can't be saved. Close it and refresh the page.", 404);
+        if (trip.startDate < indiaDate() && trip.startDate !== existing?.startDate) return error("The day the trip leaves has already passed. Choose a later day.");
+        const short = seatShortage(trip.seatsTotal, trip.seatsBooked, existing?.websiteSeats ?? 0);
+        if (short) return error(short, 409);
         const storedPkgs = await getStoredPackages(db);
         const foundPkg = storedPkgs
           ? mergeWithStaticPackages(storedPkgs).find((p) => p.slug === input.data.packageSlug)
           : await getPackage(input.data.packageSlug);
         if (!foundPkg) return error("Choose a valid holiday package.");
-        await saveDeparture(db, input.data);
-        return output(await getDeparture(db, input.data.id));
+        const result = await saveDeparture(db, trip, create);
+        if (result === "exists") return error("This trip was already saved. Close it and open it from the list.", 409);
+        if (result === "missing") return error("This trip was deleted, so it can't be saved. Close it and refresh the page.", 404);
+        if (result === "changed") return error("Someone else saved this trip while you were editing. Check their changes, then save again.", 409);
+        const bannerStopped = isLive(trip, indiaDate()) ? false : await stopTripBanner(db, trip.id);
+        return output({ trip: await getDeparture(db, trip.id), bannerStopped });
       }
       case "requests": {
         const input = statusInput.safeParse(body);
@@ -687,8 +708,9 @@ export async function DELETE(request: Request, { params }: Context) {
       const ref = await removePayment(db, id);
       return ref ? output({ ok: true, request: await matchStatusToPayments(db, ref) }) : error("This payment was already deleted.", 404);
     }
-    await db.prepare("DELETE FROM travel_departures WHERE id = ?").bind(id).run();
-    return output({ ok: true });
+    const deleted = await db.prepare("DELETE FROM travel_departures WHERE id = ?").bind(id).run();
+    if (!deleted.meta.changes) return error("This trip was already deleted.", 404);
+    return output({ ok: true, bannerStopped: await stopTripBanner(db, id) });
   } catch (cause) {
     return failed(cause, staffResources.includes(resource));
   }
@@ -709,7 +731,7 @@ async function makeBooking(input: z.infer<typeof bookingInput>, db: Awaited<Retu
     return error("This departure has changed. Check the latest dates before booking.", 409);
   }
   const pax = details.adults + details.children;
-  if (departureId && pax > 10) {
+  if (departureId && pax > MAX_ONLINE_SEATS) {
     return error("Online seat holds are capped at 10 seats per booking. Please send a custom quote for larger groups.");
   }
   if (departureId && group?.travellerTypes?.length && (!details.travellerType || !group.travellerTypes.includes(details.travellerType))) {

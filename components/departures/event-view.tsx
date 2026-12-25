@@ -30,6 +30,7 @@ import {
   type TravelRequest, type UserProfileInfo,
 } from "@/lib/travel/types";
 import type { Booking, SharingPreference, TravellerType } from "@/lib/types";
+import { MAX_ONLINE_SEATS } from "@/lib/travel/group-trips";
 import { packageTripPlan } from "@/lib/travel/trip-plan";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +53,7 @@ export function EventView({ id }: { id: string }) {
   const initialSharing = (SHARING_OPTIONS.includes(params.get("sharing") as SharingPreference) ? params.get("sharing") : "Group Shared") as SharingPreference;
 
   const [seats, setSeats] = useState(initialSeats);
-  const [travellerType, setTravellerType] = useState<TravellerType>(initialType);
+  const [pickedType, setTravellerType] = useState<TravellerType>(initialType);
   const [sharing, setSharing] = useState<SharingPreference>(initialSharing);
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
@@ -108,7 +109,7 @@ export function EventView({ id }: { id: string }) {
   }
 
   const full = event.status === "full" || event.seatsLeft === 0;
-  const maxSeats = Math.max(1, event.seatsLeft);
+  const maxSeats = Math.min(MAX_ONLINE_SEATS, Math.max(1, event.seatsLeft));
   const safeSeats = Math.min(seats, maxSeats);
   const pct = event.seatsTotal ? Math.min(100, ((event.seatsBooked + event.websiteSeats) / event.seatsTotal) * 100) : 0;
   const more = departures.filter((d) => d.id !== event.id).slice(0, 3);
@@ -119,6 +120,8 @@ export function EventView({ id }: { id: string }) {
   const exclusions = event.exclusions?.length ? event.exclusions : packagePlan.exclusions;
   const rules = event.rules?.length ? event.rules : DEFAULT_STRANGER_TRIP_RULES;
   const allowedTypes = event.travellerTypes?.length ? event.travellerTypes : TRAVELLER_TYPES;
+  // Not every trip takes solo travellers, so start from a type this one accepts.
+  const travellerType = allowedTypes.includes(pickedType) ? pickedType : allowedTypes[0];
   const holdHours = event.holdHours ?? 48;
   const indicativeTotal = event.price ? event.price * safeSeats : null;
   const eventPhotos = dedupePhotoUrls([event.pkg.image, ...(event.pkg.gallery ?? [])]);
@@ -238,7 +241,7 @@ export function EventView({ id }: { id: string }) {
             <CalendarRange aria-hidden className="pointer-events-none absolute -top-5 -right-4 size-36 rotate-12 text-white/10" />
             <h2 className="text-sm font-bold text-white/80">Departure dates</h2>
             <p className="relative mt-2 font-display text-2xl font-extrabold sm:text-3xl">{long(event.startDate)}</p>
-            <p className="mt-1 text-sm">Through {long(event.endDate)} · {event.pkg.durationLabel}</p>
+            <p className="mt-1 text-sm">Through {long(event.endDate)} · {event.durationLabel}</p>
             {event.from && <p className="mt-5 flex items-start gap-2 border-t border-white/25 pt-3 text-sm"><Plane className="size-4 shrink-0 text-sun" />From {event.from}{event.meetingPoint && ` · ${event.meetingPoint}`}</p>}
           </section>
         </MagicBentoCard>
@@ -478,7 +481,7 @@ export function EventView({ id }: { id: string }) {
               <div className="mt-5 flex items-center justify-between rounded-2xl border p-3">
                 <div>
                   <p className="text-sm font-bold">How many seats?</p>
-                  <p className="text-xs text-muted-foreground">Up to {event.seatsLeft} available right now</p>
+                  <p className="text-xs text-muted-foreground">{event.seatsLeft > MAX_ONLINE_SEATS ? `Up to ${MAX_ONLINE_SEATS} per booking` : `Up to ${event.seatsLeft} available right now`}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Button type="button" variant="outline" size="icon-sm" className="rounded-full" disabled={safeSeats <= 1} onClick={() => setSeats(Math.max(1, safeSeats - 1))} aria-label="Fewer seats">
@@ -648,7 +651,7 @@ export function EventView({ id }: { id: string }) {
           src,
           alt: (i === 0 && event.pkg.imageAlt) || `${title} photo ${i + 1}`,
           caption: title,
-          subcaption: `${event.pkg.destination} · ${event.pkg.durationLabel}`,
+          subcaption: `${event.pkg.destination} · ${event.durationLabel}`,
         }))}
       />
     </div>

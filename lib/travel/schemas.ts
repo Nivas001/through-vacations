@@ -100,7 +100,12 @@ export const departureInput = z.object({
   // Same room as a package: a trip's own plan starts as a copy of it.
   inclusions: z.array(text.min(1).max(1000)).max(60).optional(),
   exclusions: z.array(text.min(1).max(1000)).max(60).optional(),
-}).refine((row) => row.seatsBooked <= row.seatsTotal && (!row.endDate || row.endDate >= row.startDate));
+  /** True for a new trip; otherwise `savedAt` names the version that was edited. */
+  create: z.boolean().default(false),
+  savedAt: z.string().max(40).optional(),
+})
+  .refine((row) => row.seatsBooked <= row.seatsTotal, { path: ["seatsTotal"] })
+  .refine((row) => !row.endDate || row.endDate >= row.startDate, { path: ["endDate"] });
 
 export const tripDetailsSchema = z.object({
   welcomeNote: text.max(2000).default(""),

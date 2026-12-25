@@ -21,6 +21,7 @@ import type { AddOn, Booking, TravelPackage, TravellerType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const TRAVELLER_TYPES: TravellerType[] = ["Solo", "Couples", "Family", "Group"];
+const typesFor = (departure?: LiveDeparture) => (departure?.travellerTypes?.length ? departure.travellerTypes : TRAVELLER_TYPES);
 
 type Draft = {
   date: string;
@@ -56,7 +57,7 @@ export function BookingFlow({ pkg, initial, departure }: {
 
   const [d, setD] = useState<Draft>({
     date: departure?.startDate ?? initial.date ?? "",
-    travellerType: initial.travellerType ?? (pkg.styles.includes("Couples") ? "Couples" : "Family"),
+    travellerType: [initial.travellerType, pkg.styles.includes("Couples") ? "Couples" as const : "Family" as const].find((t) => t && typesFor(departure).includes(t)) ?? typesFor(departure)[0],
     adults: departure ? Math.min(initial.adults ?? 2, Math.max(1, departure.seatsLeft)) : (initial.adults ?? 2),
     children: initial.children ?? 0,
     rooms: Math.max(1, Math.ceil((initial.adults ?? 2) / 2)),
@@ -231,7 +232,7 @@ export function BookingFlow({ pkg, initial, departure }: {
             <div>
               <p className="mb-2.5 text-sm font-bold">Who is travelling?</p>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {TRAVELLER_TYPES.map((t) => (
+                {typesFor(departure).map((t) => (
                   <button
                     key={t}
                     type="button"

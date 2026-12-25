@@ -432,6 +432,8 @@ export type Departure = {
   inclusions?: string[];
   /** Optional trip-specific exclusions overriding the base package. */
   exclusions?: string[];
+  /** When the team last saved it, so two people editing at once can't undo each other. */
+  savedAt?: string;
 };
 
 /** A question on the FAQ page. */
