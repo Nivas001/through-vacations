@@ -46,7 +46,8 @@ import { FloatingBannerCms } from "./floating-banner-cms";
 import { InvoicesDesk } from "./invoices-desk";
 import { OverviewDesk } from "./overview-desk";
 import { PackagesDesk } from "./packages-desk";
-import { ReviewsAndSubscribersPanel, ServiceEnquiriesPanel } from "./service-desk-panels";
+import { EnquiriesDesk } from "./enquiries-desk";
+import { ReviewsAndSubscribersPanel } from "./service-desk-panels";
 import { SiteCmsDesk } from "./site-cms-desk";
 import { ThemeControlDesk } from "./theme-control-desk";
 import { TripManagerSheet } from "./trip-manager-sheet";
@@ -322,7 +323,7 @@ function WebsiteDeskShell({
                 {section === "cms" && <SiteCmsDesk packages={packages} />}
                 {section === "quote-builder" && <QuoteBuilder />}
                 {section === "reviews" && <ReviewsAndSubscribersPanel />}
-                {section === "enquiries" && <ServiceEnquiriesPanel />}
+                {section === "enquiries" && <EnquiriesDesk />}
               </motion.div>
             </AnimatePresence>
           </main>

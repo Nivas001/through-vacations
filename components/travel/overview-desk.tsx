@@ -15,6 +15,7 @@ import type { TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { addDays } from "@/lib/data/live";
 import { formatDay } from "@/lib/travel/dates";
+import { isFollowUpDue, type ServiceEnquiry } from "@/lib/travel/enquiries";
 import { CorbelRevenueChart, KpiTile, MiniBars, MiniRing, Spark, type RevenuePoint } from "./corbel/charts";
 import { Delta, Land, RiseTitle, StatusDot } from "./corbel/primitives";
 import { TripManagerSheet } from "./trip-manager-sheet";
@@ -58,14 +59,14 @@ export function OverviewDesk({
   );
 
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "6m">("6m");
-  const [enquiries, setEnquiries] = useState<{ name: string }[]>([]);
+  const [enquiries, setEnquiries] = useState<Pick<ServiceEnquiry, "name" | "status" | "follow_up">[]>([]);
   const [reviewsWaiting, setReviewsWaiting] = useState(0);
 
   // These only add to the to-do list, so the dashboard still works if they cannot be read.
   useEffect(() => {
     const controller = new AbortController();
     const read = <T,>(kind: string) => fetch(`/api/services?kind=${kind}`, { cache: "no-store", signal: controller.signal }).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
-    void read<{ enquiries?: { name: string; status: string }[] }>("all").then((d) => { if (!controller.signal.aborted) setEnquiries((d?.enquiries ?? []).filter((e) => e.status === "new")); });
+    void read<{ enquiries?: ServiceEnquiry[] }>("all").then((d) => { if (!controller.signal.aborted) setEnquiries(d?.enquiries ?? []); });
     void read<{ testimonials?: { published: boolean; travelerId?: string | null; createdAt?: string }[] }>("all_testimonials").then((d) => {
       // A review the team chose to hide looks the same as one waiting, so only recent customer reviews count.
       const month = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -209,13 +210,16 @@ export function OverviewDesk({
     const bookings = fresh.filter((r) => r.kind === "booking");
     const quotes = fresh.filter((r) => r.kind === "quote");
     const due = requests.filter((r) => r.followUp && r.followUp <= today && !["cancelled", "closed", "completed"].includes(r.row.status));
+    const newEnquiries = enquiries.filter((e) => e.status === "new");
+    const enquiriesDue = enquiries.filter((e) => isFollowUpDue(e, today));
     const soon = stats.liveDepartures.filter((d) => d.startDate <= addDays(today, 7));
     const rows: { id: string; count: number; label: string; detail: string; go: AdminSectionId; urgent?: boolean }[] = [
       { id: "holds", count: stats.overdueHolds, label: "Blocked seats have expired", detail: "Confirm them or free the seats", go: "bookings", urgent: true },
-      { id: "follow", count: due.length, label: "Follow-ups due", detail: names(due), go: "bookings", urgent: true },
+      { id: "follow", count: due.length, label: "Follow-ups due on bookings", detail: names(due), go: "bookings", urgent: true },
+      { id: "follow-enquiries", count: enquiriesDue.length, label: "Follow-ups due on enquiries", detail: enquiriesDue.slice(0, 3).map((e) => e.name).join(", "), go: "enquiries", urgent: true },
       { id: "bookings", count: bookings.length, label: "New bookings to answer", detail: names(bookings), go: "bookings" },
       { id: "quotes", count: quotes.length, label: "New quote requests", detail: names(quotes), go: "bookings" },
-      { id: "enquiries", count: enquiries.length, label: "New enquiries", detail: enquiries.slice(0, 3).map((e) => e.name).join(", "), go: "enquiries" },
+      { id: "enquiries", count: newEnquiries.length, label: "New enquiries", detail: newEnquiries.slice(0, 3).map((e) => e.name).join(", "), go: "enquiries" },
       { id: "reviews", count: reviewsWaiting, label: "Reviews to approve", detail: "Sent in by customers", go: "reviews" },
       { id: "soon", count: soon.length, label: "Trips leaving within a week", detail: soon.map((d) => formatDay(d.startDate)).join(", "), go: "events" },
     ];

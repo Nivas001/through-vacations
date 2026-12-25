@@ -401,7 +401,9 @@ function BookingDetails({ ref, request, packages, onUpdated, onClose }: {
                 </div>
                 <div className="space-y-4">
                   <NoteCard
-                    trip={request}
+                    saved={request.followUp ?? ""}
+                    hasNote={Boolean(request.internalNotes)}
+                    active={!["cancelled", "closed", "completed"].includes(request.row.status)}
                     note={edits.note ?? request.internalNotes ?? ""}
                     followUp={edits.followUp ?? request.followUp ?? ""}
                     changed={changed.note}

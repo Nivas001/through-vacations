@@ -30,6 +30,8 @@ export type LeadNotice = {
   customerPhone?: string;
   summary: string;
   detailsLines?: string[];
+  /** Added to the team's email only. The customer's copy goes to an unchecked address, so it must not repeat free text. */
+  deskLines?: string[];
   whatsappMessage?: string;
 };
 
@@ -115,7 +117,7 @@ export async function dispatchLeadNotifications(notice: LeadNotice) {
         customerEmail: notice.customerEmail,
         customerPhone: notice.customerPhone,
         summary: notice.summary,
-        detailsLines: notice.detailsLines,
+        detailsLines: [...(notice.detailsLines ?? []), ...(notice.deskLines ?? [])],
       });
 
       const jobs: Promise<boolean>[] = [

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getServerSession, isTeamMember } from "@/lib/auth/server";
 import { indiaPhoneSchema, optionalIndiaPhoneSchema } from "@/lib/phone";
 import { branchForCity } from "@/lib/site";
+import { ENQUIRY_STATUSES } from "@/lib/travel/enquiries";
 import { grantAchievement, travelDb } from "@/lib/travel/db";
 import { dispatchLeadNotifications } from "@/lib/travel/notify";
 import { safePhotoDataOrPath } from "@/lib/travel/schemas";
@@ -127,9 +128,10 @@ const updateTestimonialSchema = z.object({
 const updateEnquirySchema = z.object({
   action: z.literal("update_enquiry"),
   id: text(80),
-  status: z.enum(["new", "contacted", "quoted", "confirmed", "closed", "archived"]),
-  internalNotes: optText(2000),
-  followUp: optText(40),
+  // Only what is sent is changed, so two people working on one enquiry do not undo each other.
+  status: z.enum(ENQUIRY_STATUSES).optional(),
+  internalNotes: z.string().trim().max(2000, "Keep the note under 2,000 characters.").optional(),
+  followUp: z.string().date("Choose a valid follow-up date.").or(z.literal("")).optional(),
 });
 
 const deleteTestimonialSchema = z.object({
@@ -147,6 +149,15 @@ const prefixes: Record<string, string> = {
 
 function makeRef(kind: string, id: string) {
   return `${prefixes[kind] ?? "SRV"}-${id.replaceAll("-", "").slice(0, 10).toUpperCase()}`;
+}
+
+/** One damaged record must not hide every other enquiry. */
+function readEnquiry(row: Record<string, unknown>) {
+  let details: unknown = null;
+  try {
+    details = typeof row.details === "string" ? JSON.parse(row.details) : row.details;
+  } catch {}
+  return { ...row, details: details && typeof details === "object" ? details : {} };
 }
 
 function formatTestimonial(r: Record<string, unknown>) {
@@ -220,15 +231,10 @@ export async function GET(request: Request) {
 
     const stmt =
       kind === "all"
-        ? db.prepare("SELECT * FROM travel_service_enquiries ORDER BY created_at DESC LIMIT 200")
-        : db.prepare("SELECT * FROM travel_service_enquiries WHERE kind = ? ORDER BY created_at DESC LIMIT 200").bind(kind);
+        ? db.prepare("SELECT * FROM travel_service_enquiries ORDER BY created_at DESC LIMIT 500")
+        : db.prepare("SELECT * FROM travel_service_enquiries WHERE kind = ? ORDER BY created_at DESC LIMIT 500").bind(kind);
     const { results } = await stmt.all<Record<string, unknown>>();
-    return out({
-      enquiries: results.map((r) => ({
-        ...r,
-        details: typeof r.details === "string" ? JSON.parse(r.details) : r.details,
-      })),
-    });
+    return out({ enquiries: results.map(readEnquiry) });
   } catch (cause) {
     console.error("GET /api/services failed", cause);
     return err("Service data is temporarily unavailable.", 503);
@@ -267,7 +273,7 @@ export async function POST(request: Request) {
         .prepare("INSERT INTO travel_service_enquiries (id, reference, kind, status, branch, name, email, phone, summary, details, created_at) VALUES (?, ?, 'flight', 'new', ?, ?, ?, ?, ?, ?, ?)")
         .bind(id, ref, branchForCity(p.data.fromCity), p.data.name, p.data.email || "", p.data.phone, summary, JSON.stringify(p.data), createdAt)
         .run();
-      await dispatchLeadNotifications({ kind: "flight", reference: ref, customerName: p.data.name, customerEmail: p.data.email || undefined, customerPhone: p.data.phone, summary });
+      await dispatchLeadNotifications({ kind: "flight", reference: ref, customerName: p.data.name, customerEmail: p.data.email || undefined, customerPhone: p.data.phone, summary, deskLines: p.data.notes ? [`Notes: ${p.data.notes}`] : [] });
       return out({ id, reference: ref, summary, createdAt }, 201);
     }
 
@@ -280,7 +286,7 @@ export async function POST(request: Request) {
         .prepare("INSERT INTO travel_service_enquiries (id, reference, kind, status, branch, name, email, phone, summary, details, created_at) VALUES (?, ?, 'passport', 'new', ?, ?, ?, ?, ?, ?, ?)")
         .bind(id, ref, branchForCity(p.data.city), p.data.name, p.data.email || "", p.data.phone, summary, JSON.stringify(p.data), createdAt)
         .run();
-      await dispatchLeadNotifications({ kind: "passport", reference: ref, customerName: p.data.name, customerEmail: p.data.email || undefined, customerPhone: p.data.phone, summary });
+      await dispatchLeadNotifications({ kind: "passport", reference: ref, customerName: p.data.name, customerEmail: p.data.email || undefined, customerPhone: p.data.phone, summary, deskLines: p.data.notes ? [`Notes: ${p.data.notes}`] : [] });
       return out({ id, reference: ref, summary, createdAt }, 201);
     }
 
@@ -306,7 +312,7 @@ export async function POST(request: Request) {
         .prepare("INSERT INTO travel_service_enquiries (id, reference, kind, status, branch, name, email, phone, summary, details, created_at) VALUES (?, ?, 'contact', 'new', ?, ?, ?, ?, ?, ?, ?)")
         .bind(id, ref, p.data.branch ?? "pondicherry", p.data.name, p.data.email.toLowerCase(), p.data.phone, summary, JSON.stringify(p.data), createdAt)
         .run();
-      await dispatchLeadNotifications({ kind: "contact", reference: ref, customerName: p.data.name, customerEmail: p.data.email.toLowerCase(), customerPhone: p.data.phone || undefined, summary });
+      await dispatchLeadNotifications({ kind: "contact", reference: ref, customerName: p.data.name, customerEmail: p.data.email.toLowerCase(), customerPhone: p.data.phone || undefined, summary, deskLines: [`Message: ${p.data.message}`] });
       return out({ id, reference: ref, summary, createdAt }, 201);
     }
 
@@ -345,12 +351,14 @@ export async function PATCH(request: Request) {
 
     if (action === "update_enquiry") {
       const p = updateEnquirySchema.safeParse(body);
-      if (!p.success) return err("Invalid enquiry update.");
-      await db
-        .prepare("UPDATE travel_service_enquiries SET status = ?, internal_notes = ?, follow_up = ? WHERE id = ?")
-        .bind(p.data.status, p.data.internalNotes, p.data.followUp || null, p.data.id)
-        .run();
-      return out({ ok: true });
+      if (!p.success) return err(p.error.issues[0]?.path[0] === "status" ? "Choose a valid status." : p.error.issues[0]?.message ?? "This update could not be saved.");
+      const { id, status, internalNotes, followUp } = p.data;
+      const row = await db
+        .prepare(`UPDATE travel_service_enquiries SET status = COALESCE(?, status), internal_notes = COALESCE(?, internal_notes),
+          follow_up = CASE WHEN ? THEN ? ELSE follow_up END WHERE id = ? RETURNING *`)
+        .bind(status ?? null, internalNotes ?? null, Number(followUp !== undefined), followUp || null, id)
+        .first<Record<string, unknown>>();
+      return row ? out({ ok: true, enquiry: readEnquiry(row) }) : err("This enquiry no longer exists. Refresh the list.", 404);
     }
 
     if (action === "create_testimonial") {
