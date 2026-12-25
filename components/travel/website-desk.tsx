@@ -314,7 +314,7 @@ function WebsiteDeskShell({
                 {section === "invoices" && <InvoicesDesk />}
                 {section === "events" && <Schedule packages={packages} onOpenBanner={() => setSection("banner")} />}
                 {section === "calendar" && <CalendarDesk />}
-                {section === "users" && <CustomersDesk />}
+                {section === "users" && <CustomersDesk packages={packages} />}
                 {section === "creators" && <CreatorsDesk />}
                 {section === "broadcasts" && <BroadcastsDesk />}
                 {section === "banner" && <FloatingBannerCms packages={packages} />}

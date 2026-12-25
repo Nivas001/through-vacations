@@ -31,7 +31,7 @@ const output = (data: unknown, status = 200) => Response.json(data, { status, he
 const error = (message: string, status = 400) => output({ error: message }, status);
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
-const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "send-invoice", "customers", "inbox", "reply", "hold-check"];
+const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "send-invoice", "customers", "customer-trips", "inbox", "reply", "hold-check"];
 const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings", "theme", "quote_itineraries"];
 
 function isCmsKey(v: string | null): v is CmsKey {
@@ -234,6 +234,10 @@ export async function GET(request: Request, { params }: Context) {
         return output({ ...found, invoiceVerifySig });
       }
       case "customers": return output(await getCustomersDirectory(db, offset(url)));
+      case "customer-trips": {
+        const id = url.searchParams.get("id");
+        return id ? output(await requests(db, id, 0, true)) : notFound();
+      }
       case "inbox": return output(await chatThreads(db, offset(url)));
       case "reply": {
         const travelerId = url.searchParams.get("traveler");
@@ -462,6 +466,7 @@ export async function POST(request: Request, { params }: Context) {
         if (!body || typeof body !== "object") return error("Invalid achievement action.");
         const { action, targetUserId, slug } = body as { action?: string; targetUserId?: string; slug?: string };
         if (!targetUserId || !slug || !ACHIEVEMENT_SLUGS.has(slug)) return error("Invalid user or achievement slug.");
+        if (!(await db.prepare("SELECT 1 FROM user WHERE id = ?").bind(targetUserId).first())) return error("This customer no longer has an account. Refresh the list.", 404);
         if (action === "revoke") {
           await revokeAchievement(db, targetUserId, slug);
         } else {

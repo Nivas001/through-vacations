@@ -1,498 +1,161 @@
 "use client";
-import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
-import { useMemo, useState } from "react";
-import {
-  ArrowUpDown, Award, ChevronLeft, ChevronRight, Copy, Download, MessageCircle, MoreHorizontal, RefreshCw, Search,
-  ShieldCheck, User, X,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronRight, Download, MessageCircle, Phone, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
-import { UserAvatar } from "@/components/profile/avatar-picker";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatIndianPhoneDisplay, isAdminEmail, toWhatsAppDigits } from "@/lib/phone";
+import { ListSkeleton } from "@/components/ui/loading-skeletons";
+import { formatIndianPhoneDisplay, isAdminEmail } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
-import { ACHIEVEMENT_CATALOG } from "@/lib/travel/achievements";
-import { postTravel } from "@/lib/travel/client";
+import { travelApi } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
-import { indiaDate, type CustomerSummary } from "@/lib/travel/types";
+import { customerName } from "@/lib/travel/customers";
+import { formatDay } from "@/lib/travel/dates";
+import { indiaDate, type CustomerSummary, type TravelRequest } from "@/lib/travel/types";
+import type { TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { KpiTile, MiniRing } from "./corbel/charts";
-import { Delta, Land, RiseTitle, Segmented } from "./corbel/primitives";
-import { useTravelFeed } from "./use-travel-feed";
+import { FOCUS, Notice } from "./booking/parts";
+import { Land, RiseTitle, StatusDot } from "./corbel/primitives";
+import { CustomerSheet, customerWhatsApp } from "./customer-sheet";
+import { TripManagerSheet } from "./trip-manager-sheet";
 
-type RoleFilter = "all" | "admin" | "traveler";
-type ActivityFilter = "all" | "booked" | "completed" | "badged";
-type SortKey = "createdAt" | "name" | "bookingsCount" | "totalPaid";
+type View = "all" | "booked" | "completed" | "achievements" | "team";
+type Sort = "newest" | "name" | "bookings" | "paid";
+const VIEWS: Record<View, string> = { all: "All", booked: "Have booked", completed: "Have travelled", achievements: "Have achievements", team: "Our team" };
+const SORTS: Record<Sort, string> = { newest: "Newest first", name: "Name, A to Z", bookings: "Most bookings", paid: "Paid the most" };
+const STEP = 50;
 
-/**
- * Users & Travellers Data Table modeled after satnaing/shadcn-admin (/users):
- * toolbar search, faceted role/activity filters, sortable columns, row selection,
- * action menus, pagination, CSV export, and slide-over Badge Manager sheet.
- */
-export function CustomersDesk() {
-  const { data, setData, error, refresh } = useTravelFeed<{ customers: CustomerSummary[] }>("customers");
+const inView = (c: CustomerSummary, view: View) =>
+  view === "all" ? true : view === "booked" ? c.bookingsCount > 0 : view === "completed" ? c.completedCount > 0 : view === "achievements" ? c.achievements.length > 0 : isAdminEmail(c.email);
+
+const joined = (c: CustomerSummary) => formatDay(new Date(c.createdAt).toISOString());
+
+/** Every customer, page by page, so search and the numbers cover all of them. */
+async function loadCustomers(signal: AbortSignal): Promise<CustomerSummary[]> {
+  const all = new Map<string, CustomerSummary>();
+  for (let offset = 0; ; offset += 200) {
+    const page = await travelApi<{ customers: CustomerSummary[]; hasMore: boolean }>(`customers?offset=${offset}`, { signal });
+    for (const customer of page.customers) all.set(customer.id, customer);
+    if (!page.hasMore || !page.customers.length) return [...all.values()];
+  }
+}
+
+export function CustomersDesk({ packages }: { packages: TravelPackage[] }) {
+  const [customers, setCustomers] = useState<CustomerSummary[] | null>(null);
+  const [error, setError] = useState(false);
+  const [version, setVersion] = useState(0);
   const [query, setQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
-  const [activityFilter, setActivityFilter] = useState<ActivityFilter>("all");
-  const [sortKey, setSortKey] = useState<SortKey>("createdAt");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [selected, setSelected] = useState<CustomerSummary | null>(null);
-  const [busySlug, setBusySlug] = useState<string | null>(null);
+  const [view, setView] = useState<View>("all");
+  const [sort, setSort] = useState<Sort>("newest");
+  const [shown, setShown] = useState(STEP);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [trip, setTrip] = useState<TravelRequest | null>(null);
+  const reload = () => setVersion((v) => v + 1);
 
-  const rawCustomers = useMemo(() => data?.customers ?? [], [data?.customers]);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadCustomers(controller.signal)
+      .then((all) => { setCustomers(all); setError(false); })
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [version]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return rawCustomers
-      .filter((c) => {
-        const admin = isAdminEmail(c.email);
-        if (roleFilter === "admin" && !admin) return false;
-        if (roleFilter === "traveler" && admin) return false;
-        if (activityFilter === "booked" && c.bookingsCount === 0) return false;
-        if (activityFilter === "completed" && c.completedCount === 0) return false;
-        if (activityFilter === "badged" && c.achievements.length === 0) return false;
-        if (!q) return true;
-        return `${c.name} ${c.email} ${c.phone} ${c.city}`.toLowerCase().includes(q);
-      })
-      .sort((a, b) => {
-        const dir = sortDir === "asc" ? 1 : -1;
-        if (sortKey === "name") return a.name.localeCompare(b.name) * dir;
-        if (sortKey === "bookingsCount") return (a.bookingsCount - b.bookingsCount) * dir;
-        if (sortKey === "totalPaid") return (a.totalPaid - b.totalPaid) * dir;
-        return (a.createdAt - b.createdAt) * dir;
-      });
-  }, [rawCustomers, query, roleFilter, activityFilter, sortKey, sortDir]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-  const isFiltered = Boolean(query.trim() || roleFilter !== "all" || activityFilter !== "all");
-  const allVisibleSelected = paginated.length > 0 && paginated.every((c) => selectedIds.includes(c.id));
-
-  function toggleSort(key: SortKey) {
-    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    else {
-      setSortKey(key);
-      setSortDir(key === "name" ? "asc" : "desc");
-    }
-  }
-
-  function toggleSelectAll(checked: boolean) {
-    if (checked) {
-      setSelectedIds((prev) => Array.from(new Set([...prev, ...paginated.map((c) => c.id)])));
-    } else {
-      const visibleSet = new Set(paginated.map((c) => c.id));
-      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
-    }
-  }
-
-  function toggleRow(id: string, checked: boolean) {
-    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((x) => x !== id)));
-  }
-
-  async function toggleAward(customer: CustomerSummary, slug: string) {
-    const has = customer.achievements.includes(slug);
-    setBusySlug(slug);
-    try {
-      const res = await postTravel<{ ok: boolean; achievements: { slug: string }[] }>("achievements", {
-        action: has ? "revoke" : "grant",
-        targetUserId: customer.id,
-        slug,
-      });
-      const nextSlugs = res.achievements.map((a) => a.slug);
-      setData((prev) =>
-        prev && {
-          customers: prev.customers.map((c) => (c.id === customer.id ? { ...c, achievements: nextSlugs } : c)),
-        },
-      );
-      setSelected((cur) => (cur && cur.id === customer.id ? { ...cur, achievements: nextSlugs } : cur));
-      toast.success(has ? "Achievement revoked" : "Achievement awarded!");
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Could not update achievement.");
-    } finally {
-      setBusySlug(null);
-    }
-  }
+  const words = query.trim().toLowerCase();
+  const digits = words.replace(/\D/g, "");
+  const found = (customers ?? []).filter((c) => !words || `${c.name} ${c.email} ${c.city}`.toLowerCase().includes(words) || (digits.length >= 4 && c.phone.replace(/\D/g, "").includes(digits)));
+  const list = found.filter((c) => inView(c, view)).sort((a, b) =>
+    sort === "name" ? customerName(a).localeCompare(customerName(b)) : sort === "bookings" ? b.bookingsCount - a.bookingsCount : sort === "paid" ? b.totalPaid - a.totalPaid : b.createdAt - a.createdAt);
+  const narrow = (change: () => void) => { change(); setShown(STEP); };
 
   function exportCsv() {
-    const rows = selectedIds.length ? filtered.filter((c) => selectedIds.includes(c.id)) : filtered;
     downloadCsv(
       `through-vacations-users-${indiaDate()}.csv`,
       ["Name", "Email", "Phone", "City", "Role", "Bookings", "Completed", "Total Paid (INR)", "Badges Unlocked", "Joined"],
-      rows.map((c) => [
-        c.name,
-        c.email,
-        c.phone,
-        c.city,
-        isAdminEmail(c.email) ? "Admin" : "Traveler",
-        c.bookingsCount,
-        c.completedCount,
-        c.totalPaid,
-        c.achievements.length,
-        new Date(c.createdAt).toISOString().slice(0, 10),
-      ]),
+      list.map((c) => [c.name, c.email, c.phone, c.city, isAdminEmail(c.email) ? "Team" : "Customer", c.bookingsCount, c.completedCount, c.totalPaid, c.achievements.length, joined(c)]),
     );
-    toast.success(`Exported ${rows.length} user(s) to CSV`);
+    toast.success(`Downloaded ${list.length} ${list.length === 1 ? "customer" : "customers"}`);
   }
-
-  const bookedUsersCount = useMemo(() => rawCustomers.filter((c) => c.bookingsCount > 0).length, [rawCustomers]);
-  const badgedUsersCount = useMemo(() => rawCustomers.filter((c) => c.achievements.length > 0).length, [rawCustomers]);
-  const bookedPct = rawCustomers.length > 0 ? Math.round((bookedUsersCount / rawCustomers.length) * 100) : 0;
 
   return (
     <section className="space-y-6">
       <RiseTitle
         title="Customers"
-        subtitle="Everyone with an account: contact details, bookings, payments and badges."
+        subtitle="Everyone with an account on the website."
         actions={
           <>
-            <button type="button" disabled={!filtered.length} onClick={exportCsv} className="cb-btn cb-btn-sm disabled:opacity-50">
-              <Download className="size-3.5" />
-              Export CSV {selectedIds.length > 0 ? `(${selectedIds.length})` : `(${filtered.length})`}
-            </button>
-            <button type="button" onClick={refresh} className="cb-btn cb-btn-sm">
-              <RefreshCw className="size-3.5" /> Refresh
-            </button>
+            <button type="button" disabled={!list.length} onClick={exportCsv} className="cb-btn cb-btn-sm disabled:opacity-50"><Download className="size-3.5" /> Download list</button>
+            <button type="button" onClick={reload} className="cb-btn cb-btn-sm"><RefreshCw className="size-3.5" /> Refresh</button>
           </>
         }
       />
+      {error && <div role="alert"><Notice tone="bad">The customers could not be loaded. Check your internet connection and try again. <button type="button" onClick={reload} className="font-semibold underline">Try again</button></Notice></div>}
+      {!customers && !error && <ListSkeleton label="Loading customers…" />}
 
-      {/* Corbel KPI Summary Strip */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Land delay={0.04}>
-          <KpiTile
-            tone="sky"
-            label="Customers"
-            value={rawCustomers.length}
-            sub="With an account"
-          />
-        </Land>
-        <Land delay={0.09}>
-          <KpiTile
-            tone="mint"
-            label="Have booked"
-            value={bookedUsersCount}
-            badge={<Delta tone="up">{bookedPct}%</Delta>}
-            sub="At least one booking"
-            visual={<MiniRing percent={bookedPct} />}
-          />
-        </Land>
-        <Land delay={0.14}>
-          <KpiTile
-            tone="lemon"
-            label="Have badges"
-            value={badgedUsersCount}
-            sub="Earned at least one"
-          />
-        </Land>
-      </div>
-
-      {/* Corbel Toolbar */}
-      <Land delay={0.18} className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-[var(--cb-muted)]" />
-            <input
-              className="h-9 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-3 text-[13px] outline-none focus:border-[var(--cb-text)]"
-              placeholder="Search name, email or phone"
-              value={query}
-              onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-            />
-          </div>
-
-          <Segmented
-            layoutId="cb-users-role"
-            value={roleFilter}
-            onChange={(r) => { setRoleFilter(r); setPage(1); }}
-            items={[
-              { id: "all", label: "All" },
-              { id: "admin", label: "Admin" },
-              { id: "traveler", label: "Traveler" },
-            ]}
-          />
-
-          <Segmented
-            layoutId="cb-users-activity"
-            value={activityFilter}
-            onChange={(a) => { setActivityFilter(a); setPage(1); }}
-            items={[
-              { id: "all", label: "All activity" },
-              { id: "booked", label: "Booked" },
-              { id: "completed", label: "Completed" },
-              { id: "badged", label: "Badged" },
-            ]}
-          />
-
-          {isFiltered && (
-            <button
-              type="button"
-              className="cb-btn cb-btn-sm"
-              onClick={() => {
-                setQuery("");
-                setRoleFilter("all");
-                setActivityFilter("all");
-                setPage(1);
-              }}
-            >
-              Reset <X className="size-3.5" />
-            </button>
-          )}
-        </div>
-      </Land>
-
-      {error && <p role="alert" className="rounded-2xl bg-[var(--cb-down-soft)] px-4 py-3 text-sm text-[var(--cb-down)]">{error}</p>}
-
-      {/* Corbel Glass Data Table */}
-      <Land delay={0.22}>
-      <div className="cb-pane overflow-hidden">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
-                  <Checkbox
-                    checked={allVisibleSelected}
-                    onCheckedChange={(v) => toggleSelectAll(Boolean(v))}
-                    aria-label="Select all visible users"
-                  />
-                </TableHead>
-                <TableHead>
-                  <button type="button" onClick={() => toggleSort("name")} className="inline-flex items-center gap-1 font-semibold hover:text-foreground">
-                    User <ArrowUpDown className="size-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead>Phone (+91)</TableHead>
-                <TableHead>City</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>
-                  <button type="button" onClick={() => toggleSort("bookingsCount")} className="inline-flex items-center gap-1 font-semibold hover:text-foreground">
-                    Bookings <ArrowUpDown className="size-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead>
-                  <button type="button" onClick={() => toggleSort("totalPaid")} className="inline-flex items-center gap-1 font-semibold hover:text-foreground">
-                    Paid <ArrowUpDown className="size-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead>Badges</TableHead>
-                <TableHead>
-                  <button type="button" onClick={() => toggleSort("createdAt")} className="inline-flex items-center gap-1 font-semibold hover:text-foreground">
-                    Joined <ArrowUpDown className="size-3.5" />
-                  </button>
-                </TableHead>
-                <TableHead className="w-12 text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {!data && !error && (
-                <TableRow>
-                  <TableCell colSpan={10} className="h-24 text-center text-sm text-muted-foreground">
-                    <ListSkeleton label="Loading registered users…" />
-                  </TableCell>
-                </TableRow>
-              )}
-              {data && paginated.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={10} className="h-24 text-center text-sm text-muted-foreground">
-                    No matching users found.
-                  </TableCell>
-                </TableRow>
-              )}
-              {paginated.map((c) => {
-                const admin = isAdminEmail(c.email);
-                const waDigits = c.phone ? toWhatsAppDigits(c.phone) : "";
-                const waHref = waDigits
-                  ? `https://wa.me/${waDigits}?text=${encodeURIComponent(`Hi ${c.name}, greetings from Through Vacations!`)}`
-                  : null;
-                const isSelected = selectedIds.includes(c.id);
-
-                return (
-                  <TableRow key={c.id} data-state={isSelected ? "selected" : undefined}>
-                    <TableCell>
-                      <Checkbox
-                        checked={isSelected}
-                        onCheckedChange={(v) => toggleRow(c.id, Boolean(v))}
-                        aria-label={`Select ${c.name}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2.5">
-                        <UserAvatar name={c.name || c.email} className="size-8 rounded-full bg-secondary text-secondary-foreground" textClassName="text-[13px]" />
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-foreground">{c.name}</p>
-                          <p className="truncate text-[13px] text-muted-foreground">{c.email}</p>
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-[13px] whitespace-nowrap tabular-nums">
-                      {c.phone ? formatIndianPhoneDisplay(c.phone) : <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="text-[13px] text-muted-foreground">
-                      {c.city || "—"}
-                    </TableCell>
-                    <TableCell>
-                      {admin ? (
-                        <Badge className="gap-1 bg-primary/15 text-brand hover:bg-primary/20">
-                          <ShieldCheck className="size-3" /> Admin
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="gap-1 font-medium text-muted-foreground">
-                          <User className="size-3" /> Traveler
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-[13px] tabular-nums">
-                      <span className="font-semibold text-foreground">{c.bookingsCount}</span>
-                      {c.completedCount > 0 && (
-                        <span className="ml-1 text-emerald-600 dark:text-emerald-400">({c.completedCount} done)</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-[13px] font-semibold tabular-nums">
-                      {c.totalPaid > 0 ? formatINR(c.totalPaid) : <span className="font-normal text-muted-foreground">₹0</span>}
-                    </TableCell>
-                    <TableCell>
-                      <button
-                        type="button"
-                        onClick={() => setSelected(c)}
-                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-[13px] font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300"
-                      >
-                        <Award className="size-3" /> {c.achievements.length}/{ACHIEVEMENT_CATALOG.length}
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
-                      {new Date(c.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          aria-label={`Actions for ${c.name}`}
-                          className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
-                        >
-                          <MoreHorizontal className="size-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuItem onClick={() => setSelected(c)}>
-                            <Award className="size-4" /> Manage Badges
-                          </DropdownMenuItem>
-                          {waHref && (
-                            <DropdownMenuItem onClick={() => window.open(waHref, "_blank", "noopener,noreferrer")}>
-                              <MessageCircle className="size-4 text-emerald-600" /> WhatsApp Chat
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => { navigator.clipboard?.writeText(c.email); toast.success("Email copied"); }}>
-                            <Copy className="size-4" /> Copy Email
-                          </DropdownMenuItem>
-                          {c.phone && (
-                            <DropdownMenuItem onClick={() => { navigator.clipboard?.writeText(formatIndianPhoneDisplay(c.phone)); toast.success("Phone copied"); }}>
-                              <Copy className="size-4" /> Copy Phone
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-
-        {/* shadcn-admin Table Pagination Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-[13px] text-muted-foreground">
-          <span>
-            {selectedIds.length} of {filtered.length} row(s) selected.
-          </span>
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2">
-              <span>Rows per page</span>
-              <select
-                value={pageSize}
-                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                className="h-8 rounded-md border bg-background px-2 text-[13px] font-medium text-foreground"
-              >
-                {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+      {customers && (
+        <>
+          <Land delay={0.05} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <label className="relative min-w-0 flex-1 basis-full sm:max-w-md sm:basis-64">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[var(--cb-muted)]" />
+                <input value={query} onChange={(e) => narrow(() => setQuery(e.target.value))} placeholder="Search name, email, phone or city" aria-label="Search customers" className="h-10 w-full border pr-3 pl-10 text-sm" />
+              </label>
+              <select aria-label="Order" value={sort} onChange={(e) => narrow(() => setSort(e.target.value as Sort))} className="h-10 rounded-xl border px-2.5 text-sm max-sm:flex-1">
+                {Object.entries(SORTS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
               </select>
-            </label>
-            <span className="font-medium text-foreground tabular-nums">
-              Page {safePage} of {totalPages}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon-sm" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} aria-label="Previous page">
-                <ChevronLeft className="size-4" />
-              </Button>
-              <Button variant="outline" size="icon-sm" disabled={safePage >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} aria-label="Next page">
-                <ChevronRight className="size-4" />
-              </Button>
             </div>
-          </div>
-        </div>
-      </div>
-      </Land>
-
-      {/* Badge Manager Slide-Over Sheet */}
-      <Sheet open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-          {selected && (
-            <div className="space-y-5 p-2">
-              <SheetHeader>
-                <SheetTitle className="font-display text-2xl font-extrabold">{selected.name}</SheetTitle>
-                <SheetDescription>
-                  {selected.email} {selected.phone ? `· ${formatIndianPhoneDisplay(selected.phone)}` : ""} · {selected.bookingsCount} booking{selected.bookingsCount === 1 ? "" : "s"}
-                </SheetDescription>
-              </SheetHeader>
-
-              <p className="text-[13px] text-muted-foreground">
-                Grant or revoke holographic milestone badges — changes appear immediately in the traveller&apos;s Profile &amp; Account Drawer.
-              </p>
-
-              <ul className="space-y-2.5">
-                {ACHIEVEMENT_CATALOG.map((ach) => {
-                  const unlocked = selected.achievements.includes(ach.slug);
-                  const busy = busySlug === ach.slug;
-                  return (
-                    <li
-                      key={ach.slug}
-                      className={cn(
-                        "flex items-center justify-between gap-3 rounded-xl border p-3.5 transition",
-                        unlocked ? "border-primary/40 bg-primary/5" : "bg-card",
-                      )}
-                    >
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 text-sm font-bold">
-                          <Award className={cn("size-3.5", unlocked ? "text-amber-500" : "text-muted-foreground")} />
-                          {ach.title}
-                        </p>
-                        <p className="mt-0.5 text-[13px] text-muted-foreground">{ach.unlock}</p>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant={unlocked ? "outline" : "default"}
-                        disabled={busy}
-                        onClick={() => toggleAward(selected, ach.slug)}
-                        className="shrink-0"
-                      >
-                        {busy ? "…" : unlocked ? "Revoke" : "Award"}
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
+            <div role="group" aria-label="Show" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+              {(Object.keys(VIEWS) as View[]).map((v) => (
+                <button key={v} type="button" aria-pressed={view === v} onClick={() => narrow(() => setView(v))} className={cn("h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition", FOCUS, view === v ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "bg-[var(--cb-well)] text-[var(--cb-muted)] hover:text-[var(--cb-text)]")}>{VIEWS[v]} ({found.filter((c) => inView(c, v)).length})</button>
+              ))}
             </div>
+          </Land>
+
+          {list.length === 0 ? (
+            <div className="cb-pane p-8 text-center text-sm text-[var(--cb-muted)]">
+              {!customers.length ? "Nobody has an account yet." : <>Nobody matches. <button type="button" onClick={() => narrow(() => { setQuery(""); setView("all"); })} className="font-semibold text-[var(--cb-text)] underline">Show everyone</button></>}
+            </div>
+          ) : (
+            <ul className="cb-pane divide-y divide-[var(--cb-line)] overflow-hidden">
+              {list.slice(0, shown).map((c) => (
+                <li key={c.id} className="cb-row relative flex items-center gap-4 px-4 py-3.5 sm:px-5">
+                  <div className="grid min-w-0 flex-1 gap-x-6 gap-y-0.5 text-sm md:grid-cols-[1.4fr_1fr_1fr]">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2">
+                        <button type="button" onClick={() => setOpenId(c.id)} className={cn("min-w-0 truncate rounded text-left text-base font-semibold after:absolute after:inset-0", FOCUS)}><span className="sr-only">Open </span>{customerName(c)}</button>
+                        {isAdminEmail(c.email) && <StatusDot status="info" label="Team" />}
+                      </p>
+                      <p className="truncate text-[var(--cb-muted)]">{c.email}</p>
+                    </div>
+                    <div className="min-w-0"><p className="truncate font-medium">{c.phone ? formatIndianPhoneDisplay(c.phone) : "No phone number"}</p><p className="truncate text-[var(--cb-muted)]">{[c.city, `Joined ${joined(c)}`].filter(Boolean).join(" · ")}</p></div>
+                    <div className="min-w-0"><p className="truncate font-medium">{c.bookingsCount ? `${c.bookingsCount} ${c.bookingsCount === 1 ? "booking" : "bookings"}` : "No bookings"}</p>{c.totalPaid > 0 && <p className="truncate text-[var(--cb-muted)]">{formatINR(c.totalPaid)} paid</p>}</div>
+                  </div>
+                  <span className="relative z-10 hidden w-[200px] shrink-0 justify-end gap-2 lg:flex">
+                    {c.phone && (
+                      <>
+                        <a href={`tel:${c.phone}`} aria-label={`Call ${customerName(c)}`} className="cb-btn cb-btn-sm"><Phone className="size-3.5" /> Call</a>
+                        <a href={customerWhatsApp(c)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${customerName(c)}`} className="cb-btn cb-btn-sm"><MessageCircle className="size-3.5" /> WhatsApp</a>
+                      </>
+                    )}
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-[var(--cb-faint)]" />
+                </li>
+              ))}
+            </ul>
           )}
-        </SheetContent>
-      </Sheet>
+          {list.length > shown && (
+            <div className="text-center"><button type="button" onClick={() => setShown((n) => n + STEP)} className="cb-btn">Show more</button><p className="mt-2 text-[13px] text-[var(--cb-muted)]">Showing {shown} of {list.length}</p></div>
+          )}
+        </>
+      )}
+
+      <CustomerSheet
+        customer={customers?.find((c) => c.id === openId) ?? null}
+        hidden={Boolean(trip)}
+        onAchievements={(id, achievements) => setCustomers((now) => now?.map((c) => (c.id === id ? { ...c, achievements } : c)) ?? null)}
+        onOpenTrip={setTrip}
+        onClose={() => setOpenId(null)}
+      />
+      {/* Closing a booking goes back to the customer, with the numbers read again. */}
+      <TripManagerSheet request={trip} packages={packages} onUpdated={setTrip} onClose={() => { setTrip(null); reload(); }} />
     </section>
   );
 }

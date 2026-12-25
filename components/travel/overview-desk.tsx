@@ -48,7 +48,7 @@ export function OverviewDesk({
     data: custData,
     error: custDataError,
     refresh: refreshCustData,
-  } = useTravelFeed<{ customers: CustomerSummary[] }>("customers");
+  } = useTravelFeed<{ customers: CustomerSummary[]; total: number }>("customers");
   const {
     data: depData,
     error: depDataError,
@@ -77,7 +77,6 @@ export function OverviewDesk({
   const [managing, setManaging] = useState<TravelRequest | null>(null);
 
   const requests = useMemo(() => reqData?.requests ?? [], [reqData?.requests]);
-  const customers = useMemo(() => custData?.customers ?? [], [custData?.customers]);
   const departures = useMemo(() => depData ?? [], [depData]);
   const today = indiaDate();
 
@@ -358,7 +357,7 @@ export function OverviewDesk({
           <KpiTile
             tone="coral"
             label="Customers"
-            value={customers.length}
+            value={custData.total}
                         sub="With an account on the website"
             onClick={() => onNavigate("users")}
           />

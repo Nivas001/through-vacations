@@ -190,7 +190,7 @@ test("customer directory pages are bounded and keep per-customer totals and prof
   assert.deepEqual(page.customers[0], {
     id: firstId, name: firstId, email: `${firstId}@example.test`, role: "traveler",
     createdAt: 1, phone: "9876543210", city: "Puducherry",
-    bookingsCount: 2, completedCount: 1, totalPaid: 30, achievements: ["journey-complete"],
+    bookingsCount: 1, completedCount: 1, totalPaid: 30, achievements: ["journey-complete"],
   });
   assert.ok(page.customers.every((customer) => customer.id !== lastId));
   assert.equal(next.hasMore, false);

@@ -425,7 +425,7 @@ export async function mergeUserSaved(db: TravelDb, userId: string, slugs: string
 export async function getUserAchievements(db: TravelDb, userId: string): Promise<UserAchievement[]> {
   try {
     const { results } = await db
-      .prepare("SELECT slug, awarded_at AS awardedAt, source_ref AS sourceRef, awarded_by AS awardedBy, revealed_at AS revealedAt, notified_at AS notifiedAt FROM travel_user_achievements WHERE user_id = ? ORDER BY awarded_at DESC")
+      .prepare("SELECT slug, awarded_at AS awardedAt, source_ref AS sourceRef, awarded_by AS awardedBy, revealed_at AS revealedAt, notified_at AS notifiedAt FROM travel_user_achievements WHERE user_id = ? AND awarded_by <> 'revoked' ORDER BY awarded_at DESC")
       .bind(userId)
       .all<UserAchievement>();
     return results;
@@ -436,20 +436,23 @@ export async function getUserAchievements(db: TravelDb, userId: string): Promise
 
 export async function markAchievementSeen(db: TravelDb, userId: string, slug: string, action: "notify" | "reveal") {
   const column = action === "notify" ? "notified_at" : "revealed_at";
-  const result = await db.prepare(`UPDATE travel_user_achievements SET ${column} = COALESCE(${column}, ?) WHERE user_id = ? AND slug = ?`)
+  const result = await db.prepare(`UPDATE travel_user_achievements SET ${column} = COALESCE(${column}, ?) WHERE user_id = ? AND slug = ? AND awarded_by <> 'revoked'`)
     .bind(new Date().toISOString(), userId, slug).run();
   return result.meta.changes > 0;
 }
 
 export async function grantAchievement(db: TravelDb, userId: string, slug: string, sourceRef: string | null, awardedBy = "system") {
   await db
-    .prepare("INSERT OR IGNORE INTO travel_user_achievements (user_id, slug, awarded_at, source_ref, awarded_by) VALUES (?, ?, ?, ?, ?)")
+    .prepare(`INSERT INTO travel_user_achievements (user_id, slug, awarded_at, source_ref, awarded_by) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, slug) DO UPDATE SET awarded_at = excluded.awarded_at, source_ref = excluded.source_ref, awarded_by = excluded.awarded_by, revealed_at = NULL, notified_at = NULL
+      WHERE travel_user_achievements.awarded_by = 'revoked' AND excluded.awarded_by <> 'system'`)
     .bind(userId, slug, new Date().toISOString(), sourceRef, awardedBy)
     .run();
 }
 
+/** Kept as a "revoked" row, because a deleted one was given again automatically at the customer's next visit. Only the team can give it back. */
 export async function revokeAchievement(db: TravelDb, userId: string, slug: string) {
-  await db.prepare("DELETE FROM travel_user_achievements WHERE user_id = ? AND slug = ?").bind(userId, slug).run();
+  await db.prepare("UPDATE travel_user_achievements SET awarded_by = 'revoked' WHERE user_id = ? AND slug = ?").bind(userId, slug).run();
 }
 
 export async function getRequestTravelerId(db: TravelDb, reference: string): Promise<string | null> {
@@ -537,8 +540,9 @@ export async function createCustomerReview(
   return { id, createdAt: now };
 }
 
-export async function getCustomersDirectory(db: TravelDb, offset = 0): Promise<{ customers: CustomerSummary[]; hasMore: boolean }> {
+export async function getCustomersDirectory(db: TravelDb, offset = 0): Promise<{ customers: CustomerSummary[]; hasMore: boolean; total: number }> {
   const pageSize = 200;
+  const count = await db.prepare("SELECT COUNT(*) AS n FROM user").bind().first<{ n: number }>();
   const { results } = await db.prepare(`
     WITH customer_page AS (
       SELECT id, name, email, role, created_at FROM user
@@ -546,7 +550,7 @@ export async function getCustomersDirectory(db: TravelDb, offset = 0): Promise<{
     )
     SELECT u.id, u.name, u.email, u.role, u.created_at AS createdAt,
       COALESCE(p.phone, '') AS phone, COALESCE(p.city, '') AS city,
-      (SELECT COUNT(*) FROM travel_requests r WHERE r.traveler_id = u.id) AS bookingsCount,
+      (SELECT COUNT(*) FROM travel_requests r WHERE r.traveler_id = u.id AND r.kind = 'booking' AND r.status <> 'cancelled') AS bookingsCount,
       (SELECT COUNT(*) FROM travel_requests r WHERE r.traveler_id = u.id AND r.status = 'completed') AS completedCount,
       COALESCE((
         SELECT SUM(payment.amount)
@@ -554,7 +558,7 @@ export async function getCustomersDirectory(db: TravelDb, offset = 0): Promise<{
         JOIN travel_payments payment ON payment.request_reference = r.reference
         WHERE r.traveler_id = u.id
       ), 0) AS totalPaid,
-      (SELECT json_group_array(a.slug ORDER BY a.slug) FROM travel_user_achievements a WHERE a.user_id = u.id) AS achievements
+      (SELECT json_group_array(a.slug ORDER BY a.slug) FROM travel_user_achievements a WHERE a.user_id = u.id AND a.awarded_by <> 'revoked') AS achievements
     FROM customer_page u
     LEFT JOIN travel_user_profiles p ON p.user_id = u.id
     ORDER BY u.created_at DESC, u.id DESC
@@ -563,6 +567,7 @@ export async function getCustomersDirectory(db: TravelDb, offset = 0): Promise<{
   return {
     customers: results.slice(0, pageSize).map((row) => ({ ...row, achievements: JSON.parse(row.achievements) as string[] })),
     hasMore: results.length > pageSize,
+    total: count?.n ?? results.length,
   };
 }
 
