@@ -3,6 +3,7 @@ import { describeTripIssue, renumberDays } from "@/lib/travel/booking";
 import { tripDetailsSchema } from "@/lib/travel/schemas";
 import type { ConfirmedHotel, ConfirmedItineraryDay, ConfirmedTransport, ConfirmedTripDetails, ConfirmedVoucher } from "@/lib/travel/types";
 import type { PaymentMethod } from "@/lib/types";
+import { keepUnsavedWork, readUnsavedWork } from "../unsaved";
 
 /** Trip details as they are edited: lists of rules and packing are plain text, one per line. */
 export type TripDraft = Omit<ConfirmedTripDetails, "rulesAndNotes" | "packingChecklist" | "updatedAt"> & { rules: string; packing: string };
@@ -104,25 +105,8 @@ export function tripProblems(draft: TripDraft): Record<string, string> {
 }
 
 const storageKey = (reference: string) => `tv-booking-unsaved:${reference}`;
-
-/** Kept for this browser tab only, because it can hold customers' details. */
-export function keepUnsaved(reference: string, value: Unsaved | null) {
-  try {
-    if (value) sessionStorage.setItem(storageKey(reference), JSON.stringify(value));
-    else sessionStorage.removeItem(storageKey(reference));
-  } catch {
-    // Storage can be full or refused; the question asked before leaving still protects the changes.
-  }
-}
-
-export function readUnsaved(reference: string): Unsaved {
-  try {
-    const value = JSON.parse(sessionStorage.getItem(storageKey(reference)) ?? "null") as Unsaved | null;
-    return value && typeof value === "object" ? value : {};
-  } catch {
-    return {};
-  }
-}
+export const keepUnsaved = (reference: string, value: Unsaved | null) => keepUnsavedWork(storageKey(reference), value);
+export const readUnsaved = (reference: string): Unsaved => readUnsavedWork<Unsaved>(storageKey(reference));
 
 /** The note the customer reads beside a payment, until the team writes its own. */
 export function suggestedNote(amount: number | null, paid: number, balance: number | null): string {

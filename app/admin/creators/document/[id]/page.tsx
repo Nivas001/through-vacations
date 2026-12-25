@@ -4,6 +4,7 @@ import { getServerSession, isTeamMember } from "@/lib/auth/server";
 import { getCreatorApplicationDetail } from "@/lib/creators/db";
 import { COMPANY, formatINR, siteDefaults } from "@/lib/site";
 import { travelDb } from "@/lib/travel/db";
+import { formatDay } from "@/lib/travel/dates";
 import { signInvoiceCode } from "@/lib/travel/invoice-sig";
 
 export const dynamic = "force-dynamic";
@@ -29,10 +30,9 @@ export default async function CreatorDocumentPage({
   if (!detail) notFound();
 
   const { application, registration, deliverables } = detail;
-  const docCode =
-    docType === "certificate"
-      ? deliverables?.certificateCode || `TV-CRC-${application.token.replace(/^TV-CR-/, "")}`
-      : registration?.voucherCode || `TV-CRV-${application.token.replace(/^TV-CR-/, "")}`;
+  // Only documents that were issued can be printed.
+  const docCode = docType === "certificate" ? deliverables?.certificateCode : registration?.voucherCode;
+  if (!docCode) notFound();
 
   let verifySig = "";
   try {
@@ -41,10 +41,12 @@ export default async function CreatorDocumentPage({
     verifySig = "VERIFY-OFFICE";
   }
 
-  const issuedDate = new Date().toLocaleDateString("en-IN", {
+  const issuedAt = docType === "certificate" ? deliverables?.certificateIssuedAt : registration?.confirmedAt ?? registration?.updatedAt;
+  const issuedDate = new Date(issuedAt || application.updatedAt).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Kolkata",
   });
 
   if (docType === "certificate") {
@@ -201,7 +203,7 @@ export default async function CreatorDocumentPage({
               </p>
               {deliverables.submissionDeadline && (
                 <p className="mt-1 text-xs font-semibold text-slate-500">
-                  Submission Deadline: {deliverables.submissionDeadline}
+                  Submission Deadline: {formatDay(deliverables.submissionDeadline)}
                 </p>
               )}
             </div>

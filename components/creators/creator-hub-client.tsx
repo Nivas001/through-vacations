@@ -11,7 +11,6 @@ import { COMPANY, IG, siteDefaults, whatsappLink } from "@/lib/site";
 import {
   CREATOR_PROGRAMME_FAQS,
   CREATOR_PROGRAMME_RULES,
-  DEFAULT_PONDICHERRY_BATCH,
   type CreatorBatch,
 } from "@/lib/creators/types";
 import { StudioAccordionItem, StudioInput } from "./creator-studio-controls";
@@ -94,8 +93,9 @@ const EXPECTATIONS = [
 ];
 
 export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
-  const activeBatches = batches.length ? batches : [DEFAULT_PONDICHERRY_BATCH];
-  const featuredBatch = activeBatches.find((b) => b.featured) ?? activeBatches[0];
+  const activeBatches = batches;
+  /** Undefined while every trip is closed; people can still apply for a future one. */
+  const featuredBatch: CreatorBatch | undefined = activeBatches.find((b) => b.featured) ?? activeBatches[0];
 
   const [faqQuery, setFaqQuery] = useState("");
 
@@ -167,7 +167,7 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
                   href="#opportunities"
                   className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border border-slate-300 bg-white px-6 text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
                 >
-                  Explore Featured Trip
+                  {featuredBatch ? "Explore Featured Trip" : "Upcoming Trips"}
                 </a>
                 <Link
                   href="/creator-opportunities/track"
@@ -191,7 +191,7 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
                 <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-[11px] font-extrabold text-emerald-700 shadow-sm backdrop-blur-sm">
-                  <span className="size-2 rounded-full bg-emerald-500" /> Applications Open
+                  <span className="size-2 rounded-full bg-emerald-500" /> {featuredBatch ? "Applications Open" : "Apply for Future Trips"}
                 </div>
                 <div className="absolute right-5 bottom-5 left-5 text-white">
                   <div className="font-mono text-[10px] font-bold tracking-[0.18em] text-[#ffd23f] uppercase">
@@ -210,9 +210,9 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
                     Featured Batch
                   </div>
                   <div className="mt-1 font-display text-sm font-extrabold text-slate-900">
-                    {featuredBatch.destination}
+                    {featuredBatch?.destination ?? "Coming soon"}
                   </div>
-                  <div className="text-[11px] text-slate-500">{featuredBatch.durationLabel}</div>
+                  <div className="text-[11px] text-slate-500">{featuredBatch?.durationLabel ?? "Next trip to be announced"}</div>
                 </div>
                 <div className="rounded-xl bg-slate-50 p-3">
                   <div className="font-mono text-[10px] font-bold tracking-wider text-slate-500 uppercase">
@@ -330,7 +330,18 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
       </section>
 
       {/* 3. FEATURED CREATOR EXPERIENCE — PONDICHERRY 1N/2D (FIXED: ZERO PHOTO STRETCH) */}
-      <section id="opportunities" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-24 sm:px-6 lg:px-8">
+      {!featuredBatch && (
+        <section id="opportunities" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-24 sm:px-6 lg:px-8">
+          <div className="rounded-[2rem] border border-slate-200/90 bg-white p-8 shadow-md sm:p-12">
+            <h2 className="font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">No creator trip is open right now</h2>
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">You can still apply. We will match you with the next trip and message you when its dates are set.</p>
+            <Link href={applyHref()} className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-[#1e4be6] px-7 text-sm font-bold text-white transition hover:bg-[#1a3fc4]">
+              Apply for a future trip <ArrowRight className="size-4" />
+            </Link>
+          </div>
+        </section>
+      )}
+      {featuredBatch && <section id="opportunities" className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-24 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-mono text-xs font-bold tracking-[0.18em] text-[#1e4be6] uppercase">
@@ -498,7 +509,7 @@ export function CreatorHubClient({ batches }: { batches: CreatorBatch[] }) {
               ))}
           </div>
         )}
-      </section>
+      </section>}
 
       {/* 4. HOW IT WORKS & DELIVERABLES (WITH PRODUCTION PHOTO) */}
       <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:px-8">

@@ -140,7 +140,7 @@ export function CreatorApplicationForm({
   const [customDestination, setCustomDestination] = useState<string | null>(null);
   const batchId = customBatchId ?? selectedBatchId ?? batches[0]?.id ?? "";
   const preferredDestination =
-    customDestination ?? selectedDestination ?? batches[0]?.destination ?? "Pondicherry";
+    customDestination ?? selectedDestination ?? batches[0]?.destination ?? "Open to Upcoming Destinations";
   const [preferredMonth, setPreferredMonth] = useState("Flexible / Next Available Batch");
   const [comfortableGroup, setComfortableGroup] = useState(true);
   const [hasTwoWheelerLicence, setHasTwoWheelerLicence] = useState<TwoWheelerLicenceStatus>("yes");

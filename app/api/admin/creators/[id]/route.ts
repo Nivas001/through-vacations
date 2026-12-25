@@ -1,7 +1,7 @@
 import { getServerSession, isTeamMember } from "@/lib/auth/server";
 import { getCreatorApplicationDetail, updateCreatorApplicationAdmin } from "@/lib/creators/db";
 import {
-  buildCreatorWhatsAppMessage,
+  creatorWhatsAppLinks,
   sendCreatorEmailNow,
   type CreatorEmailTemplateKey,
 } from "@/lib/creators/notify";
@@ -32,21 +32,7 @@ export async function GET(
     const detail = await getCreatorApplicationDetail(db, id);
     if (!detail) return json({ error: "Applicant not found." }, 404);
 
-    const waLinks = {
-      application_received: buildCreatorWhatsAppMessage("application_received", detail.application).href,
-      selected: buildCreatorWhatsAppMessage("selected", detail.application, {
-        travelDates: detail.registration?.confirmedTravelDates,
-        customMessage: detail.application.publicMessage || undefined,
-      }).href,
-      registration_reminder: buildCreatorWhatsAppMessage("registration_reminder", detail.application, {
-        customMessage: detail.application.publicMessage || undefined,
-      }).href,
-      status_update: buildCreatorWhatsAppMessage("status_update", detail.application, {
-        customMessage: detail.application.publicMessage || undefined,
-      }).href,
-    };
-
-    return json({ ...detail, waLinks }, 200);
+    return json({ ...detail, waLinks: creatorWhatsAppLinks(detail) }, 200);
   } catch (cause) {
     console.error("Admin creator detail failed", cause);
     return json({ error: "Could not load applicant details." }, 500);
@@ -107,7 +93,7 @@ export async function PATCH(
     }
 
     const refreshed = (await getCreatorApplicationDetail(db, id)) ?? updated;
-    return json({ ok: true, ...refreshed, notificationResult }, 200);
+    return json({ ok: true, ...refreshed, waLinks: creatorWhatsAppLinks(refreshed), notificationResult }, 200);
   } catch (cause) {
     console.error("Admin creator update failed", cause);
     return json({ error: "Could not update applicant record." }, 500);

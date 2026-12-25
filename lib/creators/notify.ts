@@ -307,6 +307,13 @@ export function buildCreatorWhatsAppMessage(
   return { text, href };
 }
 
+/** Ready WhatsApp links for each message, with the current dates and message in them. */
+export function creatorWhatsAppLinks(detail: { application: CreatorApplicationRecord; registration: { confirmedTravelDates: string } | null }): Record<CreatorWhatsAppTemplateKey, string> {
+  const extra = { travelDates: detail.registration?.confirmedTravelDates, customMessage: detail.application.publicMessage || undefined };
+  const link = (key: CreatorWhatsAppTemplateKey) => buildCreatorWhatsAppMessage(key, detail.application, extra).href;
+  return { application_received: link("application_received"), selected: link("selected"), registration_reminder: link("registration_reminder"), status_update: link("status_update") };
+}
+
 async function getNotifyRuntime() {
   const { env, ctx } = await getCloudflareContext({ async: true });
   const cfg = env as CreatorNotifyEnv;

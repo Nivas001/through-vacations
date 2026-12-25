@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowLeft, ArrowRight, AtSign, BadgeCheck, Camera, CheckCircle2, Clock, MapPin, Play, Radio, ShieldCheck, Ticket,
 } from "lucide-react";
-import { DEFAULT_PONDICHERRY_BATCH, type CreatorBatch } from "@/lib/creators/types";
+import { type CreatorBatch } from "@/lib/creators/types";
 import { CreatorApplicationForm } from "./creator-application-form";
 
 const PERKS = [
@@ -34,12 +34,9 @@ export function CreatorApplyPageClient({
   initialDestination?: string;
 }) {
   const reducedMotion = useReducedMotion();
-  const activeBatches = useMemo(
-    () => (batches.length ? batches : [DEFAULT_PONDICHERRY_BATCH]),
-    [batches],
-  );
+  const activeBatches = batches;
 
-  const defaultBatch = useMemo(() => {
+  const defaultBatch = useMemo((): CreatorBatch | undefined => {
     if (initialBatchId) {
       const match = activeBatches.find((b) => b.id === initialBatchId);
       if (match) return match;
@@ -52,7 +49,7 @@ export function CreatorApplyPageClient({
     return activeBatches.find((b) => b.featured) ?? activeBatches[0];
   }, [activeBatches, initialBatchId, initialDestination]);
 
-  const [selectedBatch, setSelectedBatch] = useState<CreatorBatch>(defaultBatch);
+  const [selectedBatch, setSelectedBatch] = useState<CreatorBatch | undefined>(defaultBatch);
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#f6f8fc] pb-24 text-slate-900 selection:bg-[#ffd23f] selection:text-slate-950">
@@ -166,7 +163,7 @@ export function CreatorApplyPageClient({
         </div>
 
         {/* Interactive Spring Batch Switcher (when 1+ batches exist) */}
-        {activeBatches.length > 0 && (
+        {selectedBatch && (
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -223,8 +220,8 @@ export function CreatorApplyPageClient({
           >
             <CreatorApplicationForm
               batches={activeBatches}
-              selectedBatchId={selectedBatch.id}
-              selectedDestination={selectedBatch.destination}
+              selectedBatchId={selectedBatch?.id}
+              selectedDestination={selectedBatch?.destination}
             />
           </motion.div>
 
@@ -264,7 +261,7 @@ export function CreatorApplyPageClient({
                 <div className="relative aspect-[16/9] w-full">
                   <Image
                     src="/media/creators/hero-creator.webp"
-                    alt={`${selectedBatch.destination} Creator Batch`}
+                    alt={`${selectedBatch?.destination ?? "Upcoming"} Creator Batch`}
                     fill
                     sizes="(max-width: 1024px) 100vw, 420px"
                     className="object-cover"
@@ -276,11 +273,11 @@ export function CreatorApplyPageClient({
                         Active Batch
                       </p>
                       <p className="font-display text-lg leading-tight font-extrabold text-white">
-                        {selectedBatch.title}
+                        {selectedBatch?.title ?? "Next creator trip"}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
-                      {selectedBatch.durationLabel}
+                      {selectedBatch?.durationLabel ?? "Coming soon"}
                     </span>
                   </div>
                 </div>
@@ -289,11 +286,11 @@ export function CreatorApplyPageClient({
               <dl className="relative mt-5 grid grid-cols-2 gap-3 text-xs">
                 <div className="rounded-xl bg-white/10 p-3 backdrop-blur-xs">
                   <dt className="font-mono text-[10px] tracking-wider text-blue-100/75 uppercase">Destination</dt>
-                  <dd className="mt-1 font-bold text-white">{selectedBatch.destination}</dd>
+                  <dd className="mt-1 font-bold text-white">{selectedBatch?.destination ?? "To be announced"}</dd>
                 </div>
                 <div className="rounded-xl bg-white/10 p-3 backdrop-blur-xs">
                   <dt className="font-mono text-[10px] tracking-wider text-blue-100/75 uppercase">Fee / Terms</dt>
-                  <dd className="mt-1 font-bold text-white">{selectedBatch.feeDisplayText}</dd>
+                  <dd className="mt-1 font-bold text-white">{selectedBatch?.feeDisplayText ?? "To be announced"}</dd>
                 </div>
               </dl>
 

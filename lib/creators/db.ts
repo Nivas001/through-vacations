@@ -1,4 +1,5 @@
 import type { TravelDb } from "@/lib/travel/db";
+import { creatorPaymentStatus, tripSlug } from "./admin";
 import {
   calculateAgeFromDob,
   normalizeCreatorEmail,
@@ -345,7 +346,11 @@ export async function listCreatorBatches(db: TravelDb, onlyActive = false): Prom
       ? "SELECT * FROM creator_batches WHERE status IN ('open', 'upcoming') ORDER BY featured DESC, created_at ASC"
       : "SELECT * FROM creator_batches ORDER BY featured DESC, created_at ASC";
     const { results } = await db.prepare(sql).bind().all<BatchRow>();
-    if (!results.length) return [DEFAULT_PONDICHERRY_BATCH];
+    if (!results.length) {
+      // Trips that exist but are all closed must read as closed, not as the built-in open one.
+      const any = onlyActive ? await db.prepare("SELECT id FROM creator_batches LIMIT 1").bind().first<{ id: string }>() : null;
+      return any ? [] : [DEFAULT_PONDICHERRY_BATCH];
+    }
     return results.map(mapBatch);
   } catch {
     return [DEFAULT_PONDICHERRY_BATCH];
@@ -354,7 +359,18 @@ export async function listCreatorBatches(db: TravelDb, onlyActive = false): Prom
 
 export async function saveCreatorBatch(db: TravelDb, input: CreatorBatchInput): Promise<CreatorBatch> {
   const now = new Date().toISOString();
-  const id = input.id?.trim() || `batch-${input.slug}`;
+  let id = input.id?.trim() ?? "";
+  let slug = input.slug;
+  if (!id) {
+    // A new trip gets a name of its own, so it can never replace a trip that is already there.
+    const base = tripSlug(slug || `${input.destination} ${input.durationLabel}`);
+    for (let n = 1; ; n++) {
+      slug = n === 1 ? base : `${base}-${n}`;
+      id = `batch-${slug}`;
+      if (!(await db.prepare("SELECT id FROM creator_batches WHERE id = ? OR slug = ? LIMIT 1").bind(id, slug).first())) break;
+    }
+  }
+  slug ||= id.replace(/^batch-/, "");
   await db
     .prepare(
       `INSERT INTO creator_batches (
@@ -383,7 +399,7 @@ export async function saveCreatorBatch(db: TravelDb, input: CreatorBatchInput): 
     )
     .bind(
       id,
-      input.slug,
+      slug,
       input.title,
       input.destination,
       input.durationLabel,
@@ -402,6 +418,9 @@ export async function saveCreatorBatch(db: TravelDb, input: CreatorBatchInput): 
       now,
     )
     .run();
+
+  // The website shows one main trip.
+  if (input.featured) await db.prepare("UPDATE creator_batches SET featured = 0 WHERE id <> ? AND featured = 1").bind(id).run();
 
   const row = await db.prepare("SELECT * FROM creator_batches WHERE id = ?").bind(id).first<BatchRow>();
   if (!row) throw new Error("Failed to save creator batch");
@@ -428,7 +447,7 @@ export async function createCreatorApplication(
   let resolvedBatchId: string | null = null;
   if (input.batchId) {
     const existingBatch = await db
-      .prepare("SELECT id FROM creator_batches WHERE id = ? OR slug = ? LIMIT 1")
+      .prepare("SELECT id FROM creator_batches WHERE (id = ? OR slug = ?) AND status <> 'closed' LIMIT 1")
       .bind(input.batchId, input.batchId)
       .first<{ id: string }>();
     resolvedBatchId = existingBatch?.id ?? null;
@@ -582,6 +601,12 @@ export async function trackCreatorApplication(
   };
 }
 
+/** A message that failed and was not sent successfully later. */
+const STILL_FAILED = `n.status = 'failed' AND NOT EXISTS (
+  SELECT 1 FROM creator_notification_logs later
+  WHERE later.application_id = n.application_id AND later.channel = n.channel AND later.template_key = n.template_key
+    AND later.status = 'sent' AND later.last_attempt_at >= n.last_attempt_at)`;
+
 export async function getCreatorDashboardStats(db: TravelDb): Promise<CreatorDashboardStats> {
   const counts = await db
     .prepare("SELECT status, COUNT(*) as count FROM creator_applications GROUP BY status")
@@ -589,7 +614,7 @@ export async function getCreatorDashboardStats(db: TravelDb): Promise<CreatorDas
     .all<{ status: CreatorApplicationStatus; count: number }>();
 
   const failedRow = await db
-    .prepare("SELECT COUNT(*) as count FROM creator_notification_logs WHERE status = 'failed'")
+    .prepare(`SELECT COUNT(*) as count FROM creator_notification_logs n WHERE ${STILL_FAILED}`)
     .bind()
     .first<{ count: number }>();
 
@@ -679,7 +704,7 @@ export async function listCreatorApplicationsAdmin(
     }
   }
 
-  const limit = Math.min(Math.max(filters.limit ?? 200, 1), 500);
+  const limit = Math.min(Math.max(filters.limit ?? 500, 1), 500);
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const sql = `SELECT * FROM creator_applications ${whereSql} ORDER BY created_at DESC LIMIT ?`;
 
@@ -691,7 +716,7 @@ export async function listCreatorApplicationsAdmin(
         `SELECT n.*, a.full_name as applicant_name, a.token as token
          FROM creator_notification_logs n
          JOIN creator_applications a ON a.id = n.application_id
-         WHERE n.status = 'failed'
+         WHERE ${STILL_FAILED}
          ORDER BY n.last_attempt_at DESC
          LIMIT 25`,
       )
@@ -787,6 +812,8 @@ export async function updateCreatorApplicationAdmin(
   const nextPublicMessage = patch.publicMessage !== undefined ? patch.publicMessage : existing.public_message;
   const nextInternalNotes = patch.internalNotes !== undefined ? patch.internalNotes : existing.internal_notes;
   const statusChanged = nextStatus !== existing.status;
+  // Applicants see this date as "Updated", so private notes and payments must not move it.
+  const updatedAt = statusChanged || nextPublicMessage !== existing.public_message ? now : existing.updated_at;
 
   await db
     .prepare(
@@ -794,7 +821,7 @@ export async function updateCreatorApplicationAdmin(
        SET status = ?, public_message = ?, internal_notes = ?, updated_at = ?
        WHERE id = ?`,
     )
-    .bind(nextStatus, nextPublicMessage, nextInternalNotes, now, id)
+    .bind(nextStatus, nextPublicMessage, nextInternalNotes, updatedAt, id)
     .run();
 
   if (statusChanged || (patch.publicMessage !== undefined && patch.publicMessage !== existing.public_message)) {
@@ -825,14 +852,14 @@ export async function updateCreatorApplicationAdmin(
     const fee = patch.registration.participationFeeInr ?? curReg?.participation_fee_inr ?? 0;
     const received = patch.registration.amountReceivedInr ?? curReg?.amount_received_inr ?? 0;
     const balance = Math.max(fee - received, 0);
-    const paymentStatus = patch.registration.paymentStatus ?? curReg?.payment_status ?? "not_applicable";
+    const paymentStatus = creatorPaymentStatus(fee, received, (patch.registration.paymentStatus ?? curReg?.payment_status) === "refunded");
     const confirmedAt =
       patch.registration.confirmedAt !== undefined
         ? patch.registration.confirmedAt
-        : curReg?.confirmed_at ?? (nextStatus === "registration_confirmed" ? now : null);
+        : curReg?.confirmed_at ?? (nextStatus === "registration_confirmed" || patch.registration.generateVoucher ? now : null);
 
     let voucherCode = curReg?.voucher_code ?? "";
-    if (!voucherCode && (patch.registration.generateVoucher || nextStatus === "registration_confirmed")) {
+    if (!voucherCode && patch.registration.generateVoucher) {
       voucherCode = `TV-CRV-${existing.token.replace(/^TV-CR-/, "")}`;
     }
 
@@ -880,11 +907,10 @@ export async function updateCreatorApplicationAdmin(
       .bind(id)
       .first<DeliverablesRow>();
 
-    const completed =
-      patch.deliverables.participationCompleted ?? Boolean(curDeliv?.participation_completed) ?? nextStatus === "completed";
+    const completed = Boolean(patch.deliverables.issueCertificate || (patch.deliverables.participationCompleted ?? curDeliv?.participation_completed));
     let certCode = curDeliv?.certificate_code ?? "";
     let certIssuedAt = curDeliv?.certificate_issued_at ?? null;
-    if (!certCode && (patch.deliverables.issueCertificate || completed)) {
+    if (!certCode && patch.deliverables.issueCertificate) {
       certCode = `TV-CRC-${existing.token.replace(/^TV-CR-/, "")}`;
       certIssuedAt = now;
     }

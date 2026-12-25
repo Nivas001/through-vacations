@@ -281,8 +281,8 @@ export type CreatorTrackInput = z.infer<typeof creatorTrackInput>;
 
 export const creatorAdminUpdateInput = z.object({
   status: z.enum(CREATOR_STATUSES).optional(),
-  publicMessage: z.string().trim().max(1000).optional(),
-  internalNotes: z.string().trim().max(4000).optional(),
+  publicMessage: z.string().trim().max(1000, "Keep the message under 1,000 characters.").optional(),
+  internalNotes: z.string().trim().max(4000, "Keep the team note under 4,000 characters.").optional(),
   notifyApplicant: z.boolean().optional().default(false),
 
   registration: z
@@ -308,7 +308,7 @@ export const creatorAdminUpdateInput = z.object({
             .string()
             .trim()
             .max(500)
-            .refine((val) => isSafeExternalHttpUrl(val), { message: "Invalid deliverable URL." }),
+            .refine((val) => isSafeExternalHttpUrl(val), { message: "One of the content links does not work. Copy the full web address and paste it again." }),
         )
         .max(20)
         .optional(),
@@ -327,15 +327,11 @@ export type CreatorAdminUpdateInput = z.infer<typeof creatorAdminUpdateInput>;
 
 export const creatorBatchInput = z.object({
   id: z.string().trim().max(80).optional(),
-  slug: z
-    .string()
-    .trim()
-    .min(2)
-    .max(80)
-    .regex(/^[a-z0-9-]+$/, "Slug must contain only lowercase letters, numbers, and hyphens."),
-  title: z.string().trim().min(3).max(160),
-  destination: z.string().trim().min(2).max(100),
-  durationLabel: z.string().trim().min(2).max(60),
+  /** Made from the destination and length when a trip is added. */
+  slug: z.string().trim().max(80).regex(/^[a-z0-9-]*$/, "Use small letters, numbers and hyphens in the web name.").default(""),
+  title: z.string().trim().min(3, "Add a title for the trip.").max(160, "Keep the title under 160 characters."),
+  destination: z.string().trim().min(2, "Add the destination.").max(100, "Keep the destination under 100 characters."),
+  durationLabel: z.string().trim().min(2, "Add how long the trip is.").max(60, "Keep the length under 60 characters."),
   status: z.enum(BATCH_STATUSES),
   travelDatesLabel: z.string().trim().max(140).default("To be announced for each batch"),
   participationFeeInr: z.number().int().min(0).max(5_000_000).nullable().optional(),
