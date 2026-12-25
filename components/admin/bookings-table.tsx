@@ -80,10 +80,10 @@ export function BookingsTable() {
               <TableBody>
                 {rows.map((b) => (
                   <TableRow key={b.id} className="cursor-pointer" onClick={() => setOpenId(b.id)}>
-                    <TableCell><span className="block font-medium">{b.lead.name}</span><span className="font-mono text-xs text-muted-foreground">{b.reference} · {ago(b.createdAt)}</span></TableCell>
-                    <TableCell>{b.packageTitle}<span className="block text-xs text-muted-foreground">{b.adults + b.children} travellers</span></TableCell>
+                    <TableCell><span className="block font-medium">{b.lead.name}</span><span className="font-mono text-[13px] text-muted-foreground">{b.reference} · {ago(b.createdAt)}</span></TableCell>
+                    <TableCell>{b.packageTitle}<span className="block text-[13px] text-muted-foreground">{b.adults + b.children} travellers</span></TableCell>
                     <TableCell>{when(b.startDate)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{b.estimate ? formatINR(b.estimate) : "—"}{b.estimate && b.status !== "cancelled" ? <span className={"block text-xs " + (balanceOf(b) ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300")}>{balanceOf(b) ? `${formatINR(balanceOf(b))} due` : "Paid in full"}</span> : null}</TableCell>
+                    <TableCell className="text-right tabular-nums">{b.estimate ? formatINR(b.estimate) : "—"}{b.estimate && b.status !== "cancelled" ? <span className={"block text-[13px] " + (balanceOf(b) ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300")}>{balanceOf(b) ? `${formatINR(balanceOf(b))} due` : "Paid in full"}</span> : null}</TableCell>
                     <TableCell><BranchBadge branch={b.branch} /></TableCell>
                     <TableCell><span className="flex flex-col items-start gap-1"><StatusBadge status={b.status} /><FollowUpBadge date={b.followUp} /></span></TableCell>
                   </TableRow>
@@ -96,7 +96,7 @@ export function BookingsTable() {
               <li key={b.id}>
                 <button type="button" onClick={() => setOpenId(b.id)} className="w-full rounded-2xl border bg-card p-4 text-left transition active:scale-[0.99]">
                   <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block truncate font-semibold">{b.lead.name}</span><span className="block truncate text-sm text-muted-foreground">{b.packageTitle}</span></span><StatusBadge status={b.status} /></span>
-                  <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>Departs {when(b.startDate)}</span><span>{b.adults + b.children} pax</span>{b.estimate ? <span className="font-semibold text-foreground">{formatINR(b.estimate)}</span> : null}<BranchBadge branch={b.branch} /><FollowUpBadge date={b.followUp} /></span>
+                  <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground"><span>Departs {when(b.startDate)}</span><span>{b.adults + b.children} pax</span>{b.estimate ? <span className="font-semibold text-foreground">{formatINR(b.estimate)}</span> : null}<BranchBadge branch={b.branch} /><FollowUpBadge date={b.followUp} /></span>
                 </button>
               </li>
             ))}
@@ -195,7 +195,7 @@ export function EnquiriesTable() {
               <TableBody>
                 {rows.map((e) => (
                   <TableRow key={e.id} className="cursor-pointer" onClick={() => setOpenId(e.id)}>
-                    <TableCell><span className="block font-medium">{e.name}</span><span className="font-mono text-xs text-muted-foreground">{e.reference} · {ago(e.createdAt)}</span></TableCell>
+                    <TableCell><span className="block font-medium">{e.name}</span><span className="font-mono text-[13px] text-muted-foreground">{e.reference} · {ago(e.createdAt)}</span></TableCell>
                     <TableCell className="max-w-[16rem] truncate">{e.destinations}</TableCell>
                     <TableCell className="max-w-[10rem] truncate">{e.dates || "—"}</TableCell>
                     <TableCell>{e.travellers}</TableCell>
@@ -211,7 +211,7 @@ export function EnquiriesTable() {
               <li key={e.id}>
                 <button type="button" onClick={() => setOpenId(e.id)} className="w-full rounded-2xl border bg-card p-4 text-left transition active:scale-[0.99]">
                   <span className="flex items-start justify-between gap-3"><span className="min-w-0"><span className="block truncate font-semibold">{e.name}</span><span className="block truncate text-sm text-muted-foreground">{e.destinations}</span></span><StatusBadge status={e.status} /></span>
-                  <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>{ago(e.createdAt)}</span><span>{e.travellers} pax</span>{e.dates && <span className="truncate">{e.dates}</span>}<BranchBadge branch={e.branch} /><FollowUpBadge date={e.followUp} /></span>
+                  <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground"><span>{ago(e.createdAt)}</span><span>{e.travellers} pax</span>{e.dates && <span className="truncate">{e.dates}</span>}<BranchBadge branch={e.branch} /><FollowUpBadge date={e.followUp} /></span>
                 </button>
               </li>
             ))}

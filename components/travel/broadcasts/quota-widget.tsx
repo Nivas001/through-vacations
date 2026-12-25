@@ -34,10 +34,10 @@ export function QuotaWidget({ quota, resendConfigured, onRefresh, refreshing }: 
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+          className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground"
         >
           <Gauge className="size-3.5 text-primary" />
-          Resend Quota
+          Emails left
           {expanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
         </button>
         <div className="flex items-center gap-1.5">
@@ -52,7 +52,7 @@ export function QuotaWidget({ quota, resendConfigured, onRefresh, refreshing }: 
                     ? "bg-amber-500"
                     : "bg-emerald-500",
             )}
-            title={resendConfigured ? "Resend connected" : "RESEND_API_KEY missing"}
+            title={resendConfigured ? "Email sending works" : "Email sending is not set up"}
           />
           <button
             type="button"
@@ -67,15 +67,15 @@ export function QuotaWidget({ quota, resendConfigured, onRefresh, refreshing }: 
       </div>
 
       {!resendConfigured && (
-        <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2 py-1 text-[0.66rem] font-semibold text-amber-700 dark:text-amber-300">
+        <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
           <ShieldAlert className="size-3 shrink-0" />
-          <span>RESEND_API_KEY not set</span>
+          <span>Email sending is not set up</span>
         </div>
       )}
 
       {/* Daily Progress */}
       <div className="mt-2.5 space-y-1">
-        <div className="flex items-baseline justify-between text-[0.7rem]">
+        <div className="flex items-baseline justify-between text-xs">
           <span className="font-medium text-muted-foreground">Today</span>
           <span className={cn("font-mono font-bold", dailyText)}>
             {quota ? `${quota.dailyRemaining}/${quota.dailyLimit} left` : "—"}
@@ -93,7 +93,7 @@ export function QuotaWidget({ quota, resendConfigured, onRefresh, refreshing }: 
 
       {/* Monthly Progress */}
       <div className="mt-2 space-y-1">
-        <div className="flex items-baseline justify-between text-[0.68rem]">
+        <div className="flex items-baseline justify-between text-xs">
           <span className="font-medium text-muted-foreground">Month</span>
           <span className="font-mono font-semibold text-foreground/80">
             {quota ? `${quota.monthlyRemaining.toLocaleString("en-IN")}/${quota.monthlyLimit.toLocaleString("en-IN")}` : "—"}
@@ -118,7 +118,7 @@ export function QuotaWidget({ quota, resendConfigured, onRefresh, refreshing }: 
             transition={{ duration: 0.18 }}
             className="overflow-hidden"
           >
-            <div className="mt-2.5 space-y-1 border-t pt-2 text-[0.66rem] text-muted-foreground">
+            <div className="mt-2.5 space-y-1 border-t pt-2 text-xs text-muted-foreground">
               <div className="flex justify-between">
                 <span>Tier</span>
                 <span className="font-semibold text-foreground">{quota.tierName}</span>

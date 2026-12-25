@@ -114,15 +114,15 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
   const publicStatus = !v.christmasEnabledForPublic
     ? { status: "neutral" as const, text: "Hidden from public users (Default theme only)" }
     : v.christmasDefaultForPublic
-      ? { status: "success" as const, text: "Live & set as Default for public users" }
-      : { status: "warn" as const, text: "Visible in theme switcher (Default theme first)" };
+      ? { status: "success" as const, text: "On for all visitors" }
+      : { status: "warn" as const, text: "Visitors can choose it" };
 
   return (
     <section className="space-y-6">
       {!embedded && (
         <RiseTitle
-          title="Public Website Themes"
-          subtitle="Control whether the Christmas Winter Snow theme is visible to public visitors, whether it loads as their default, and toggle your own admin preview."
+          title="Theme"
+          subtitle="Turn the Christmas look on or off for visitors."
         />
       )}
 
@@ -136,7 +136,7 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
               </div>
               <div>
                 <h3 className="font-display text-xl font-extrabold tracking-tight">
-                  Christmas &amp; Winter Snow Theme
+                  Christmas theme
                 </h3>
                 <div className="mt-1">
                   <StatusDot status={publicStatus.status} label={publicStatus.text} />
@@ -148,9 +148,9 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
               href="/"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--cb-line)] bg-[var(--cb-glass-2)] px-3.5 text-xs font-semibold transition hover:bg-[var(--cb-glass-3)]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--cb-line)] bg-[var(--cb-glass-2)] px-3.5 text-[13px] font-semibold transition hover:bg-[var(--cb-glass-3)]"
             >
-              Open public site
+              Open website
               <ArrowUpRight className="size-3.5" />
             </Link>
           </div>
@@ -171,10 +171,10 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
                   ) : (
                     <EyeOff className="size-4 text-muted-foreground" />
                   )}
-                  <span>Show Christmas Theme to Public Users</span>
+                  <span>Let visitors choose Christmas</span>
                 </div>
-                <p className="text-xs leading-relaxed text-[var(--cb-ink-2)]">
-                  When ON, public visitors can switch between <strong>Default</strong> and <strong>Christmas Snow</strong> in the website theme menu. When OFF, the Christmas theme is completely hidden for public users.
+                <p className="text-[13px] leading-relaxed text-[var(--cb-ink-2)]">
+                  Adds Christmas to the theme menu on the website. Switch off to hide it completely.
                 </p>
               </div>
               <Switch
@@ -198,10 +198,10 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-sm font-bold">
                   <TreePine className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Set Christmas Theme as Default for Public Users</span>
+                  <span>Start visitors on Christmas</span>
                 </div>
-                <p className="text-xs leading-relaxed text-[var(--cb-ink-2)]">
-                  When ON, visitors automatically land on the Christmas Snow theme by default (they can still switch back to Default anytime). When OFF, visitors land on the classic Royal Default theme first.
+                <p className="text-[13px] leading-relaxed text-[var(--cb-ink-2)]">
+                  New visitors see the Christmas look first. They can still switch back.
                 </p>
               </div>
               <Switch
@@ -217,10 +217,10 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
             <div className="flex items-start justify-between gap-4 rounded-2xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-sm font-bold">
-                  <span>Allow Admin Preview (Visible to Admins)</span>
+                  <span>Let the team preview it</span>
                 </div>
-                <p className="text-xs leading-relaxed text-[var(--cb-ink-2)]">
-                  When ON, signed-in admins can still see and toggle the Christmas Snow theme on the public website for themselves even while it is hidden from public visitors.
+                <p className="text-[13px] leading-relaxed text-[var(--cb-ink-2)]">
+                  Signed-in team members can try the Christmas look while it is hidden from visitors.
                 </p>
               </div>
               <Switch
@@ -233,8 +233,8 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
 
             {/* 4. Festive Event Label */}
             <div className="space-y-1.5 rounded-2xl border border-[var(--cb-line)] bg-[var(--cb-glass-2)] p-4">
-              <label htmlFor="xmas-event-label" className="text-xs font-bold">
-                Christmas Event Badge Label
+              <label htmlFor="xmas-event-label" className="text-[13px] font-bold">
+                Badge text
               </label>
               <Input
                 id="xmas-event-label"
@@ -243,8 +243,8 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
                 value={v.eventLabel}
                 onChange={(e) => setDraft({ ...v, eventLabel: e.target.value })}
               />
-              <p className="text-[0.7rem] text-[var(--cb-ink-2)]">
-                Shown subtly in the bottom-left festive pill when the Christmas theme is active.
+              <p className="text-xs text-[var(--cb-ink-2)]">
+                Shown at the bottom left of the website during Christmas.
               </p>
             </div>
 
@@ -262,9 +262,9 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
           <Land delay={0.08} className="cb-pane space-y-4 p-6">
             <div className="flex items-center gap-2 text-sm font-bold">
               <Palette className="size-4 text-primary" />
-              <span>Your Browser Preview Mode</span>
+              <span>Preview in this browser</span>
             </div>
-            <p className="text-xs leading-relaxed text-[var(--cb-ink-2)]">
+            <p className="text-[13px] leading-relaxed text-[var(--cb-ink-2)]">
               Toggle how the public website appears in <strong>your own browser</strong> right now without changing what other visitors see.
             </p>
             <div className="grid grid-cols-3 gap-2">
@@ -279,7 +279,7 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
                   key={opt.id}
                   type="button"
                   onClick={() => setBrowserPreview(opt.id)}
-                  className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
+                  className={`rounded-xl border px-2.5 py-2 text-[13px] font-bold transition ${
                     localBrowserChoice === opt.id
                       ? "border-primary bg-primary text-primary-foreground shadow-sm"
                       : "border-[var(--cb-line)] bg-[var(--cb-glass-2)] hover:bg-[var(--cb-glass-3)]"
@@ -294,22 +294,21 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
           {/* Festive preview card */}
           <Land delay={0.12} className="relative overflow-hidden rounded-[22px] border border-emerald-400/25 bg-gradient-to-br from-[#061829] via-[#0b2a34] to-[#04101f] p-6 text-white shadow-xl">
             <div className="mb-3 flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[0.68rem] font-bold text-emerald-200 ring-1 ring-emerald-300/30">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-200 ring-1 ring-emerald-300/30">
                 <Snowflake className="size-3" />
                 Christmas Snow Theme
               </span>
-              <span className="font-mono text-[0.65rem] text-sky-200/70">DEC 2026</span>
+              <span className="font-mono text-xs text-sky-200/70">DEC 2026</span>
             </div>
 
             <h4 className="font-display text-lg font-extrabold tracking-tight">
-              Snow, Stars, Trees &amp; Antigravity Footer
+              What visitors see
             </h4>
-            <ul className="mt-3 list-disc space-y-1.5 pl-4 text-xs text-sky-100/80">
-              <li>Evergreen &amp; starlight-gold palette (Light &amp; Dark)</li>
-              <li>Subtle top fairy lights &amp; drifting snowfall across pages</li>
-              <li>Christmas trees, stars &amp; lights inside illustrations</li>
-              <li>Interactive antigravity pouring snow in the footer</li>
-              <li>Compact Winter &apos;26 holiday &amp; trending acknowledgment</li>
+            <ul className="mt-3 list-disc space-y-1.5 pl-4 text-[13px] text-sky-100/80">
+              <li>Green and gold colours</li>
+              <li>Fairy lights and gentle snow on every page</li>
+              <li>Trees and lights in the drawings</li>
+              <li>Falling snow in the footer</li>
             </ul>
 
             <div className="mt-4 flex items-center gap-2 pt-3 border-t border-white/10">
@@ -317,7 +316,7 @@ export function ThemeControlDesk({ embedded = false }: { embedded?: boolean }) {
               <span className="size-5 rounded-full bg-[#f5b82e] ring-2 ring-white/40" title="Starlight Gold" />
               <span className="size-5 rounded-full bg-[#d62839] ring-2 ring-white/40" title="Berry Red" />
               <span className="size-5 rounded-full bg-[#8bd3ff] ring-2 ring-white/40" title="Frost Ice" />
-              <span className="ml-auto text-[0.68rem] text-sky-100/65">
+              <span className="ml-auto text-xs text-sky-100/65">
                 {v.eventLabel || "Winter & Christmas Edition"}
               </span>
             </div>

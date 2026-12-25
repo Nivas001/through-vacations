@@ -135,19 +135,19 @@ export function TestimonialsAdminManager() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-5">
         <div>
           <h2 className="font-display text-xl font-extrabold">
-            Customer Testimonials ({reviews.length})
+            Customer reviews ({reviews.length})
             {pendingCount > 0 && (
-              <span className="ml-2 rounded-full bg-amber-500/20 px-2.5 py-0.5 align-middle text-xs font-extrabold text-amber-800 dark:text-amber-300">
+              <span className="ml-2 rounded-full bg-amber-500/20 px-2.5 py-0.5 align-middle text-[13px] font-extrabold text-amber-800 dark:text-amber-300">
                 {pendingCount} pending approval
               </span>
             )}
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
             Feature verified reviews in the homepage carousel ({featuredCount} featured now). Approving a customer-submitted review automatically unlocks their <strong>Trip Stories</strong> badge.
           </p>
         </div>
         <Button onClick={() => { setError(""); setDraft({ ...emptyDraft }); }}>
-          <Plus className="size-4" /> Add testimonial
+          <Plus className="size-4" /> Add review
         </Button>
       </div>
 
@@ -178,7 +178,7 @@ export function TestimonialsAdminManager() {
                   </option>
                 ))}
               </select>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 Pick a specific package to show this review only on that package page, or leave on auto-match to match by destination name.
               </p>
             </div>
@@ -231,23 +231,23 @@ export function TestimonialsAdminManager() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-display text-lg font-extrabold">{r.customerName}</p>
-                  <span className="text-xs font-semibold text-brand">{r.destination}{r.tripDuration ? ` · ${r.tripDuration}` : ""}</span>
+                  <span className="text-[13px] font-semibold text-brand">{r.destination}{r.tripDuration ? ` · ${r.tripDuration}` : ""}</span>
                   {isPendingCustomer && (
-                    <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800 uppercase dark:text-amber-300">
+                    <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-extrabold text-amber-800 dark:text-amber-300">
                       Pending Customer Review · {r.bookingReference}
                     </span>
                   )}
                   {r.packageSlug && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-[10px] font-bold text-brand">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-bold text-brand">
                       <Package className="size-3" /> {packageTitleBySlug.get(r.packageSlug) ?? r.packageSlug}
                     </span>
                   )}
-                  {r.featured && r.published && <span className="rounded-full bg-sun px-2.5 py-0.5 text-[10px] font-extrabold text-sun-foreground uppercase">Homepage</span>}
-                  {!r.published && !isPendingCustomer && <span className="rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-bold uppercase">Hidden</span>}
+                  {r.featured && r.published && <span className="rounded-full bg-sun px-2.5 py-0.5 text-xs font-extrabold text-sun-foreground">Homepage</span>}
+                  {!r.published && !isPendingCustomer && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold">Hidden</span>}
                 </div>
                 <p className="mt-1 flex items-center gap-0.5 text-amber-500">
                   {Array.from({ length: r.rating }).map((_, i) => <Star key={i} className="size-3.5 fill-amber-400" />)}
-                  <span className="ml-2 text-xs text-muted-foreground">{r.photos.length} photo{r.photos.length === 1 ? "" : "s"} · {r.source} · order #{r.sortOrder}</span>
+                  <span className="ml-2 text-[13px] text-muted-foreground">{r.photos.length} photo{r.photos.length === 1 ? "" : "s"} · {r.source} · order #{r.sortOrder}</span>
                 </p>
                 <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{r.quote}</p>
               </div>

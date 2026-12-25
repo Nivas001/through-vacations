@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { TestimonialsHero } from "@/components/services/testimonials-hero";
 import { DEFAULT_TESTIMONIALS, type TestimonialItem } from "@/lib/data/testimonials";
 import { GOOGLE_REVIEW_URL } from "@/lib/site";
+import { ReviewsRibbon } from "./reviews-ribbon";
 
 const initialReviews = DEFAULT_TESTIMONIALS.filter((t) => t.published);
 
@@ -29,7 +29,7 @@ export function HomeTestimonials() {
 
   return (
     <section id="traveller-reviews" className="scroll-mt-24 pt-9 pb-8 sm:pt-14 sm:pb-12 lg:scroll-mt-32 lg:pt-24 lg:pb-16" aria-label="Customer testimonials">
-      <TestimonialsHero reviews={items} />
+      <ReviewsRibbon reviews={items} />
 
       <div className="mx-auto mt-4 flex w-[calc(100%-1.5rem)] max-w-7xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border bg-card/70 px-3.5 py-3 text-xs sm:mt-6 sm:w-[calc(100%-3rem)] sm:px-5 sm:py-4 sm:text-sm lg:mt-8 lg:gap-4">
         <p className="max-lg:hidden text-muted-foreground">

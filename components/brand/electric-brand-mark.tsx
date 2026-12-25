@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { webGL2Available } from "@/lib/webgl";
 
 const ElectricLogo = dynamic(() => import("./electric-logo"), { ssr: false });
 
@@ -13,7 +14,7 @@ export function ElectricBrandMark({ className }: { className?: string }) {
 
   useEffect(() => {
     const node = container.current;
-    if (!node) return;
+    if (!node || !webGL2Available()) return;
 
     const desktop = window.matchMedia("(min-width: 1024px)");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");

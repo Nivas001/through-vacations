@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 export const F = ({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) => (
   <label className={cn("block min-w-0 space-y-1.5", className)}>
-    <span className="flex items-baseline justify-between gap-2 text-sm leading-none font-medium">{label}{hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}</span>
+    <span className="flex items-baseline justify-between gap-2 text-sm leading-none font-medium">{label}{hint && <span className="text-[13px] font-normal text-muted-foreground">{hint}</span>}</span>
     {children}
   </label>
 );
@@ -23,7 +23,7 @@ export const F = ({ label, hint, children, className }: { label: string; hint?: 
 /** For groups of buttons, which must not sit inside a <label>. */
 export const G = ({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) => (
   <div role="group" aria-label={label} className={cn("min-w-0 space-y-1.5", className)}>
-    <p className="flex items-baseline justify-between gap-2 text-sm leading-none font-medium">{label}{hint && <span className="text-xs font-normal text-muted-foreground">{hint}</span>}</p>
+    <p className="flex items-baseline justify-between gap-2 text-sm leading-none font-medium">{label}{hint && <span className="text-[13px] font-normal text-muted-foreground">{hint}</span>}</p>
     {children}
   </div>
 );
@@ -31,7 +31,7 @@ export const G = ({ label, hint, children, className }: { label: string; hint?: 
 /** A titled block inside an editor sheet. */
 export const Block = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section className="grid gap-4 rounded-2xl border p-4">
-    <h3 className="text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase">{title}</h3>
+    <h3 className="text-[13px] font-bold tracking-[0.16em] text-muted-foreground uppercase">{title}</h3>
     {children}
   </section>
 );
@@ -124,13 +124,13 @@ export function ImagePicker({ value, onChange, multiple, label, hint, required }
       </div>
       {panel === "library" && (
         <div className="max-h-72 space-y-3 overflow-y-auto rounded-xl border p-3">
-          {uploads === null ? <p className="text-xs text-muted-foreground">Loading your uploads…</p> : uploads.length > 0 && (
+          {uploads === null ? <p className="text-[13px] text-muted-foreground">Loading your uploads…</p> : uploads.length > 0 && (
             <>
-              <p className="text-xs font-semibold">Your uploads</p>
+              <p className="text-[13px] font-semibold">Your uploads</p>
               <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{uploads.map((photo) => choice(photo.url, photo))}</div>
             </>
           )}
-          <p className="text-xs font-semibold">Website photos</p>
+          <p className="text-[13px] font-semibold">Website photos</p>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{mediaLibrary.map((src) => choice(src))}</div>
         </div>
       )}
@@ -173,7 +173,7 @@ export function MonthPicker({ value, onChange, label = "Best months" }: { value:
           const on = value.includes(m);
           return (
             <button key={m} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== m) : [...value, m].sort((a, b) => a - b))}
-              className={cn("h-8 rounded-lg border text-xs font-semibold transition", on ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary/50")}>
+              className={cn("h-8 rounded-lg border text-[13px] font-semibold transition", on ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary/50")}>
               {monthName(m).slice(0, 3)}
             </button>
           );
@@ -191,7 +191,7 @@ export function Chips<T extends string>({ options, value, onChange, label }: { o
           const on = value.includes(s);
           return (
             <button key={s} type="button" aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== s) : [...value, s])}
-              className={cn("rounded-full border px-3 py-1 text-xs font-semibold transition", on ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary/50")}>
+              className={cn("rounded-full border px-3 py-1 text-[13px] font-semibold transition", on ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary/50")}>
               {s}
             </button>
           );

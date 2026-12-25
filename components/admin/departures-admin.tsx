@@ -89,20 +89,20 @@ export function DeparturesAdmin() {
               <li key={d.id} className={cn("flex min-w-0 gap-3 rounded-2xl border bg-card p-3", (!d.published || past) && "border-dashed opacity-80")}>
                 <div className="relative w-20 shrink-0 overflow-hidden rounded-xl bg-muted sm:w-24">
                   {p && <Image src={p.image} alt="" fill sizes="96px" className={cn("object-cover", (!d.published || past) && "grayscale")} />}
-                  <span className="absolute inset-x-1 bottom-1 rounded-md bg-black/60 py-0.5 text-center text-[0.65rem] font-bold text-white uppercase">{new Date(`${d.startDate}T00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
+                  <span className="absolute inset-x-1 bottom-1 rounded-md bg-black/60 py-0.5 text-center text-xs font-bold text-white uppercase">{new Date(`${d.startDate}T00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span>
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{d.title || p?.title || "Holiday removed"}</p>
-                      <p className="truncate text-xs text-muted-foreground">{when(d.startDate)} → {when(d.endDate || addDays(d.startDate, p?.nights ?? 1))} · from {d.from || "anywhere"}</p>
+                      <p className="truncate text-[13px] text-muted-foreground">{when(d.startDate)} → {when(d.endDate || addDays(d.startDate, p?.nights ?? 1))} · from {d.from || "anywhere"}</p>
                     </div>
                     <span className="flex shrink-0">
                       <Button variant="ghost" size="icon-sm" aria-label="Duplicate trip date" onClick={() => setEdit({ ...d, id: `dep-${Date.now()}`, startDate: addDays(d.startDate, 7), endDate: "", seatsBooked: 0, status: "open" })}><Copy /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={`Edit ${d.title || p?.title}`} onClick={() => setEdit(d)}><Pencil /></Button>
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex items-center gap-2 text-[13px]">
                     <Users className="size-3.5 text-muted-foreground" />
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", left === 0 ? "bg-rose-500" : pct > 70 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${pct}%` }} /></span>
                     <span className="tabular-nums">{d.seatsBooked}/{d.seatsTotal}</span>
@@ -111,7 +111,7 @@ export function DeparturesAdmin() {
                       <Button variant="ghost" size="icon-xs" aria-label="One more seat booked" disabled={d.seatsBooked >= d.seatsTotal} onClick={() => patch(d.id, { seatsBooked: d.seatsBooked + 1, ...(d.seatsBooked + 1 >= d.seatsTotal && { status: "full" as const }) })}>+</Button>
                     </span>
                   </div>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-[13px]">
                     <span className="font-semibold">{d.price ? <>{formatINR(d.price)} <span className="font-normal text-muted-foreground">pp</span></> : <span className="text-muted-foreground">Quote on request</span>}</span>
                     <span className="flex items-center gap-3">
                       <span className={cn("rounded-full px-2 py-0.5 font-bold", past ? "bg-muted text-muted-foreground" : departureTone[d.status])}>{past ? "Departed" : statusLabel[d.status]}</span>
@@ -184,24 +184,29 @@ export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false
   return (
     <>
       <SheetHeader>
-        <SheetTitle className="font-display text-3xl font-extrabold">{isNew ? "New upcoming event" : "Edit upcoming event"}</SheetTitle>
-        <SheetDescription>A fixed-date stranger or group trip. Itinerary, rules, and live seats appear publicly; login is requested when blocking seats.</SheetDescription>
+        <SheetTitle className="font-display text-3xl font-extrabold">{isNew ? "New group trip" : "Edit group trip"}</SheetTitle>
+        <SheetDescription>A trip on a fixed date. Visitors see the plan, rules and seats left, and sign in to block a seat.</SheetDescription>
       </SheetHeader>
       <form className="grid gap-4 px-4 pb-8" onSubmit={handleSubmit}>
         <label className="flex items-center justify-between gap-3 rounded-xl bg-muted px-3 py-2.5 text-sm font-medium">Show on the website <Switch checked={v.published} onCheckedChange={(x) => set("published", x)} /></label>
-        <F label="Base tour package">
-          <select className={nativeSelect} value={v.packageSlug} onChange={(e) => { const np = pkgs.find((x) => x.slug === e.target.value); setV((x) => ({ ...x, packageSlug: e.target.value, price: x.price ?? np?.price ?? null })); }}>
+        <F label="Package">
+          <select className={nativeSelect} value={v.packageSlug} onChange={(e) => { const np = pkgs.find((x) => x.slug === e.target.value); setV((x) => ({
+              ...x,
+              packageSlug: e.target.value,
+              // A new trip follows the chosen package; a saved trip keeps the price and dates people booked with.
+              ...(isNew && np ? { price: np.price, endDate: np.days > 1 ? addDays(x.startDate, np.days - 1) : "" } : { price: x.price ?? np?.price ?? null }),
+            })); }}>
             {pkgs.map((x) => <option key={x.slug} value={x.slug}>{x.title} · {x.durationLabel}{x.published ? "" : " (draft)"}</option>)}
           </select>
         </F>
-        <F label="Event title" hint="optional"><Input value={v.title} onChange={(e) => set("title", e.target.value)} placeholder={p ? `${p.title} Stranger Trip` : "Christmas Stranger Trip to Kashmir"} /></F>
+        <F label="Trip name" hint="optional"><Input value={v.title} onChange={(e) => set("title", e.target.value)} placeholder={p ? `${p.title} Stranger Trip` : "Christmas Stranger Trip to Kashmir"} /></F>
         <div className="grid grid-cols-2 gap-4">
           <F label="Leaves on"><Input type="date" required value={v.startDate} onChange={(e) => set("startDate", e.target.value)} /></F>
           <F label="Returns on" hint={v.endDate ? undefined : "auto"}><Input type="date" value={v.endDate} min={v.startDate} placeholder={autoEnd} onChange={(e) => set("endDate", e.target.value)} /></F>
           <F label="Leaving from"><Input value={v.from} onChange={(e) => set("from", e.target.value)} placeholder="Chennai / Puducherry" /></F>
           <F label="Price per person (₹)"><Input inputMode="numeric" value={v.price ?? ""} onChange={(e) => set("price", toNumber(e.target.value))} placeholder="Blank = on request" /></F>
           <F label="Seats in total"><Input type="number" min={1} max={500} value={v.seatsTotal} onChange={(e) => set("seatsTotal", Math.max(1, Number(e.target.value) || 1))} /></F>
-          <F label={shared ? "Offline booked seats" : "Seats booked"}><Input type="number" min={0} max={v.seatsTotal} value={v.seatsBooked} onChange={(e) => set("seatsBooked", Math.max(0, Number(e.target.value) || 0))} /></F>
+          <F label={shared ? "Seats booked offline" : "Seats booked"}><Input type="number" min={0} max={v.seatsTotal} value={v.seatsBooked} onChange={(e) => set("seatsBooked", Math.max(0, Number(e.target.value) || 0))} /></F>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -210,7 +215,7 @@ export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false
               {departureStatuses.map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
             </select>
           </F>
-          <F label="Hold window (hours)" hint="display">
+          <F label="Hours to keep blocked seats" hint="display">
             <Input type="number" min={1} max={168} value={v.holdHours ?? 48} onChange={(e) => set("holdHours", Math.max(1, Number(e.target.value) || 48))} />
           </F>
         </div>
@@ -220,12 +225,12 @@ export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false
         </F>
 
         <div>
-          <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Open to traveller types</span>
+          <span className="mb-1.5 block text-[13px] font-semibold text-muted-foreground">Open to traveller types</span>
           <div className="flex flex-wrap gap-2">
             {(["Solo", "Couples", "Family", "Group"] as TravellerType[]).map((t) => {
               const on = (v.travellerTypes ?? []).includes(t);
               return (
-                <button key={t} type="button" onClick={() => toggleType(t)} className={cn("h-8 rounded-full border px-3 text-xs font-bold transition", on ? "border-primary bg-primary text-primary-foreground" : "bg-background")}>
+                <button key={t} type="button" onClick={() => toggleType(t)} className={cn("h-8 rounded-full border px-3 text-[13px] font-bold transition", on ? "border-primary bg-primary text-primary-foreground" : "bg-background")}>
                   {t}
                 </button>
               );
@@ -237,8 +242,8 @@ export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false
 
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="text-xs font-semibold text-muted-foreground">Trip rules &amp; conditions (one per line)</span>
-            <button type="button" className="text-xs font-bold text-brand hover:underline" onClick={() => setRulesText(DEFAULT_STRANGER_TRIP_RULES.join("\n"))}>
+            <span className="text-[13px] font-semibold text-muted-foreground">Trip rules &amp; conditions (one per line)</span>
+            <button type="button" className="text-[13px] font-bold text-brand hover:underline" onClick={() => setRulesText(DEFAULT_STRANGER_TRIP_RULES.join("\n"))}>
               Load default rules
             </button>
           </div>
@@ -272,14 +277,14 @@ export function DepartureEditor({ d, pkgs, isNew, onSave, onDelete, busy = false
               <Lines label="Included" value={v.inclusions ?? []} onChange={(x) => set("inclusions", x)} />
               <Lines label="Not included" value={v.exclusions ?? []} onChange={(x) => set("exclusions", x)} />
             </>
-          ) : <p className="text-xs text-muted-foreground">Uses the day plan and inclusions of the package. Switch on to change them for this date only.</p>}
+          ) : <p className="text-[13px] text-muted-foreground">Uses the day plan and inclusions of the package. Switch on to change them for this date only.</p>}
         </div>
 
-        {!v.endDate && autoEnd && <p className="text-xs text-muted-foreground">Returns {when(autoEnd)}, from the package&apos;s {p?.nights} nights.</p>}
+        {!v.endDate && autoEnd && <p className="text-[13px] text-muted-foreground">Returns {when(autoEnd)}, from the package&apos;s {p?.nights} nights.</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" disabled={!valid || busy}>{busy ? "Saving…" : "Save upcoming event"}</Button>
+        <Button type="submit" disabled={!valid || busy}>{busy ? "Saving…" : "Save trip"}</Button>
         {!isNew && <Link href={`/upcoming/${v.id}`} target="_blank" className="inline-flex items-center gap-1 text-sm text-brand hover:underline">Preview live event page <ExternalLink className="size-3" /></Link>}
-        {!isNew && !busy && <DeleteButton noun="upcoming event" onConfirm={onDelete} />}
+        {!isNew && !busy && <DeleteButton noun="trip" onConfirm={onDelete} />}
       </form>
     </>
   );

@@ -833,7 +833,7 @@ export function BroadcastsDesk() {
               type="button"
               onClick={() => setMobilePane(tab.id)}
               className={cn(
-                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition",
+                "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-semibold transition",
                 active ? "bg-primary text-primary-foreground shadow-xs" : "text-muted-foreground",
               )}
             >
@@ -1110,7 +1110,7 @@ export function BroadcastsDesk() {
               </div>
               <div className="max-h-72 divide-y overflow-y-auto">
                 {cmdItems.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground">No matching commands.</p>
+                  <p className="py-6 text-center text-[13px] text-muted-foreground">No matching commands.</p>
                 ) : (
                   cmdItems.map((item) => (
                     <button
@@ -1120,7 +1120,7 @@ export function BroadcastsDesk() {
                         item.run();
                         setCmdOpen(false);
                       }}
-                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs transition hover:bg-muted/50"
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] transition hover:bg-muted/50"
                     >
                       <span className="flex items-center gap-2 font-medium">
                         {item.group === "Action" ? (
@@ -1132,7 +1132,7 @@ export function BroadcastsDesk() {
                         )}
                         {item.label}
                       </span>
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[0.62rem] font-semibold text-muted-foreground">
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
                         {item.group}
                       </span>
                     </button>

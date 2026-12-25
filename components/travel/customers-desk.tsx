@@ -23,7 +23,7 @@ import { postTravel } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
 import { indiaDate, type CustomerSummary } from "@/lib/travel/types";
 import { cn } from "@/lib/utils";
-import { Equaliser, KpiTile, MiniRing } from "./corbel/charts";
+import { KpiTile, MiniRing } from "./corbel/charts";
 import { Delta, Land, RiseTitle, Segmented } from "./corbel/primitives";
 import { useTravelFeed } from "./use-travel-feed";
 
@@ -153,8 +153,8 @@ export function CustomersDesk() {
   return (
     <section className="space-y-6">
       <RiseTitle
-        title="Users & Travellers"
-        subtitle="Manage registered travellers, admin accounts, bookings, and milestone badges."
+        title="Customers"
+        subtitle="Everyone with an account: contact details, bookings, payments and badges."
         actions={
           <>
             <button type="button" disabled={!filtered.length} onClick={exportCsv} className="cb-btn cb-btn-sm disabled:opacity-50">
@@ -173,30 +173,27 @@ export function CustomersDesk() {
         <Land delay={0.04}>
           <KpiTile
             tone="sky"
-            label="Total Registered"
+            label="Customers"
             value={rawCustomers.length}
-            badge={<Delta tone="up">Synced</Delta>}
-            sub="Google & Email accounts"
-            visual={<Equaliser />}
+            sub="With an account"
           />
         </Land>
         <Land delay={0.09}>
           <KpiTile
             tone="mint"
-            label="Booked Travellers"
+            label="Have booked"
             value={bookedUsersCount}
             badge={<Delta tone="up">{bookedPct}%</Delta>}
-            sub="Users with 1+ bookings"
+            sub="At least one booking"
             visual={<MiniRing percent={bookedPct} />}
           />
         </Land>
         <Land delay={0.14}>
           <KpiTile
             tone="lemon"
-            label="Milestone Badged"
+            label="Have badges"
             value={badgedUsersCount}
-            badge={<Delta tone="neutral">Rewards</Delta>}
-            sub="Earned Through Vacations badges"
+            sub="Earned at least one"
           />
         </Land>
       </div>
@@ -207,8 +204,8 @@ export function CustomersDesk() {
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-[var(--cb-muted)]" />
             <input
-              className="h-9 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-3 text-xs outline-none focus:border-[var(--cb-text)]"
-              placeholder="Filter users by name, email, phone…"
+              className="h-9 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-3 text-[13px] outline-none focus:border-[var(--cb-text)]"
+              placeholder="Search name, email or phone"
               value={query}
               onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             />
@@ -331,17 +328,17 @@ export function CustomersDesk() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2.5">
-                        <UserAvatar name={c.name || c.email} className="size-8 rounded-full bg-secondary text-secondary-foreground" textClassName="text-xs" />
+                        <UserAvatar name={c.name || c.email} className="size-8 rounded-full bg-secondary text-secondary-foreground" textClassName="text-[13px]" />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-foreground">{c.name}</p>
-                          <p className="truncate text-xs text-muted-foreground">{c.email}</p>
+                          <p className="truncate text-[13px] text-muted-foreground">{c.email}</p>
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs whitespace-nowrap tabular-nums">
+                    <TableCell className="font-mono text-[13px] whitespace-nowrap tabular-nums">
                       {c.phone ? formatIndianPhoneDisplay(c.phone) : <span className="text-muted-foreground">—</span>}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="text-[13px] text-muted-foreground">
                       {c.city || "—"}
                     </TableCell>
                     <TableCell>
@@ -355,25 +352,25 @@ export function CustomersDesk() {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-xs tabular-nums">
+                    <TableCell className="text-[13px] tabular-nums">
                       <span className="font-semibold text-foreground">{c.bookingsCount}</span>
                       {c.completedCount > 0 && (
                         <span className="ml-1 text-emerald-600 dark:text-emerald-400">({c.completedCount} done)</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-xs font-semibold tabular-nums">
+                    <TableCell className="text-[13px] font-semibold tabular-nums">
                       {c.totalPaid > 0 ? formatINR(c.totalPaid) : <span className="font-normal text-muted-foreground">₹0</span>}
                     </TableCell>
                     <TableCell>
                       <button
                         type="button"
                         onClick={() => setSelected(c)}
-                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300"
+                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-[13px] font-semibold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300"
                       >
                         <Award className="size-3" /> {c.achievements.length}/{ACHIEVEMENT_CATALOG.length}
                       </button>
                     </TableCell>
-                    <TableCell className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                    <TableCell className="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
                       {new Date(c.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                     </TableCell>
                     <TableCell className="text-right">
@@ -413,7 +410,7 @@ export function CustomersDesk() {
         </div>
 
         {/* shadcn-admin Table Pagination Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-[13px] text-muted-foreground">
           <span>
             {selectedIds.length} of {filtered.length} row(s) selected.
           </span>
@@ -423,7 +420,7 @@ export function CustomersDesk() {
               <select
                 value={pageSize}
                 onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                className="h-8 rounded-md border bg-background px-2 text-xs font-medium text-foreground"
+                className="h-8 rounded-md border bg-background px-2 text-[13px] font-medium text-foreground"
               >
                 {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
@@ -456,7 +453,7 @@ export function CustomersDesk() {
                 </SheetDescription>
               </SheetHeader>
 
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 Grant or revoke holographic milestone badges — changes appear immediately in the traveller&apos;s Profile &amp; Account Drawer.
               </p>
 
@@ -477,7 +474,7 @@ export function CustomersDesk() {
                           <Award className={cn("size-3.5", unlocked ? "text-amber-500" : "text-muted-foreground")} />
                           {ach.title}
                         </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{ach.unlock}</p>
+                        <p className="mt-0.5 text-[13px] text-muted-foreground">{ach.unlock}</p>
                       </div>
                       <Button
                         size="sm"

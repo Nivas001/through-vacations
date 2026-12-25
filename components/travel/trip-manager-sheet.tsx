@@ -116,7 +116,7 @@ function Field({
 }) {
   return (
     <label className={cn("block space-y-1.5", className)}>
-      <span className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+      <span className="flex items-center justify-between gap-2 text-[13px] font-semibold text-slate-700 dark:text-slate-300">
         <span>{label}</span>
         {hint && <span className="font-normal text-slate-400 dark:text-slate-500">{hint}</span>}
       </span>
@@ -463,14 +463,14 @@ export function TripManagerSheet({
         />
         <div className="relative mx-auto flex w-full max-w-[1380px] flex-wrap items-start justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/15 px-2.5 py-0.5 font-semibold tracking-wide text-sky-200 uppercase">
+            <div className="flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-400/15 px-2.5 py-0.5 font-semibold text-sky-200">
                 {request.departureId ? "Stranger Trip" : isBooking ? "Package Booking" : "Custom Enquiry"}
               </span>
               <button
                 type="button"
                 onClick={copyReference}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-white/90 transition hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 font-mono text-xs font-medium text-white/90 transition hover:bg-white/20"
               >
                 {copiedRef ? <Check className="size-3 text-emerald-300" /> : <Copy className="size-3 text-white/70" />}
                 {request.row.reference}
@@ -490,7 +490,7 @@ export function TripManagerSheet({
               </SheetDescription>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays className="size-3.5 text-sky-300" />
                 {isBooking
@@ -522,7 +522,7 @@ export function TripManagerSheet({
               href={`/admin/invoice/${encodeURIComponent(request.row.reference)}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[13px] font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
             >
               <Printer className="size-3.5" /> Print / PDF
             </a>
@@ -551,12 +551,12 @@ export function TripManagerSheet({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-display text-base font-bold text-slate-900 dark:text-white">{contact.name}</p>
-                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">{contact.phone || "No phone"}</p>
+                  <p className="truncate text-[13px] text-slate-500 dark:text-slate-400">{contact.phone || "No phone"}</p>
                   {contact.email && (
-                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">{contact.email}</p>
+                    <p className="truncate text-[13px] text-slate-500 dark:text-slate-400">{contact.email}</p>
                   )}
                   {customerCity && (
-                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                       <MapPin className="size-3 text-slate-400" /> {customerCity}
                     </p>
                   )}
@@ -564,8 +564,8 @@ export function TripManagerSheet({
               </div>
 
               {customerNotes && (
-                <div className="mt-3.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-                  <p className="mb-0.5 text-[10px] font-bold tracking-wide text-slate-400 uppercase">Customer note</p>
+                <div className="mt-3.5 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5 text-[13px] text-slate-700 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+                  <p className="mb-0.5 text-xs font-bold text-slate-400">Customer note</p>
                   <p className="leading-relaxed">{customerNotes}</p>
                 </div>
               )}
@@ -577,43 +577,43 @@ export function TripManagerSheet({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-[13px] font-semibold text-white shadow-xs transition hover:bg-emerald-700"
                   >
                     <MessageCircle className="size-3.5" /> WhatsApp
                   </a>
                 ) : (
-                  <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-400">
+                  <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] font-medium text-slate-400">
                     <MessageCircle className="size-3.5" /> No WhatsApp
                   </span>
                 )}
                 {contact.phone ? (
                   <a
                     href={`tel:${contact.phone}`}
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
                     <Phone className="size-3.5 text-blue-600" /> Call
                   </a>
                 ) : (
-                  <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-400">
+                  <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] font-medium text-slate-400">
                     <Phone className="size-3.5" /> No phone
                   </span>
                 )}
                 {contact.email ? (
                   <a
                     href={`mailto:${contact.email}?subject=${encodeURIComponent(`Through Vacations · ${tripTitle} (${request.row.reference})`)}`}
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   >
                     <Mail className="size-3.5 text-indigo-600" /> Email
                   </a>
                 ) : (
-                  <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-400">
+                  <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-[13px] font-medium text-slate-400">
                     <Mail className="size-3.5" /> No email
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={copyReference}
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   {copiedRef ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5 text-slate-500" />}
                   {copiedRef ? "Copied" : "Copy Ref"}
@@ -624,12 +624,12 @@ export function TripManagerSheet({
             {/* Payment Progress Summary Card */}
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-slate-500 dark:text-slate-400">
                   <Wallet className="size-3.5 text-blue-600" /> Payment Summary
                 </span>
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums",
+                    "rounded-full px-2 py-0.5 text-xs font-bold tabular-nums",
                     paidPct >= 100
                       ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                       : paidPct > 0
@@ -653,7 +653,7 @@ export function TripManagerSheet({
 
               <dl className="mt-4 space-y-2.5 text-sm">
                 <div className="flex items-center justify-between">
-                  <dt className="text-xs text-slate-500 dark:text-slate-400">
+                  <dt className="text-[13px] text-slate-500 dark:text-slate-400">
                     {numericTotal === null && estimate !== null ? "Estimated total" : "Confirmed total"}
                   </dt>
                   <dd className="font-bold tabular-nums text-slate-900 dark:text-white">
@@ -661,11 +661,11 @@ export function TripManagerSheet({
                   </dd>
                 </div>
                 <div className="flex items-center justify-between">
-                  <dt className="text-xs text-slate-500 dark:text-slate-400">Received ({payments.length})</dt>
+                  <dt className="text-[13px] text-slate-500 dark:text-slate-400">Received ({payments.length})</dt>
                   <dd className="font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{formatINR(totalPaid)}</dd>
                 </div>
                 <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800">
-                  <dt className="text-xs font-semibold text-slate-700 dark:text-slate-300">Balance due</dt>
+                  <dt className="text-[13px] font-semibold text-slate-700 dark:text-slate-300">Balance due</dt>
                   <dd
                     className={cn(
                       "text-base font-extrabold tabular-nums",
@@ -684,8 +684,8 @@ export function TripManagerSheet({
             <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">Customer Profile</p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-[13px] font-bold text-slate-500 dark:text-slate-400">Customer Profile</p>
+                  <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                     {details.publishedToProfile ? "Visible in traveller's My Trip" : "Hidden from traveller"}
                   </p>
                 </div>
@@ -696,7 +696,7 @@ export function TripManagerSheet({
               </div>
 
               <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-slate-800">
-                <div className="mb-2.5 flex items-center justify-between text-xs">
+                <div className="mb-2.5 flex items-center justify-between text-[13px]">
                   <span className="font-semibold text-slate-700 dark:text-slate-300">Profile readiness</span>
                   <span className="font-bold text-blue-600 tabular-nums dark:text-sky-400">
                     {readinessScore}/{readinessItems.length}
@@ -708,7 +708,7 @@ export function TripManagerSheet({
                       <button
                         type="button"
                         onClick={() => setActiveTab(item.tab)}
-                        className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                        className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-[13px] transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
                       >
                         <span className="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
                           {item.done ? (
@@ -718,7 +718,7 @@ export function TripManagerSheet({
                           )}
                           {item.label}
                         </span>
-                        <span className={cn("text-[11px]", item.done ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-slate-400")}>
+                        <span className={cn("text-xs", item.done ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-slate-400")}>
                           {item.meta}
                         </span>
                       </button>
@@ -735,10 +735,10 @@ export function TripManagerSheet({
             <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                  <h2 className="text-[13px] font-bold text-slate-500 dark:text-slate-400">
                     {isBooking ? "Booking Status Pipeline" : "Enquiry Status Pipeline"}
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                     Click a stage to update status immediately or save together with trip details below.
                   </p>
                 </div>
@@ -758,7 +758,7 @@ export function TripManagerSheet({
                       type="button"
                       onClick={() => setStatus(s)}
                       className={cn(
-                        "inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                        "inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px] font-semibold transition",
                         active ? style.active : style.idle
                       )}
                     >
@@ -783,7 +783,7 @@ export function TripManagerSheet({
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
-                      "inline-flex shrink-0 flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition sm:text-sm",
+                      "inline-flex shrink-0 flex-1 items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition sm:text-sm",
                       active
                         ? "bg-slate-900 text-white shadow-xs dark:bg-blue-600"
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
@@ -794,7 +794,7 @@ export function TripManagerSheet({
                     {tab.count !== undefined && (
                       <span
                         className={cn(
-                          "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                          "rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums",
                           active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                         )}
                       >
@@ -816,7 +816,7 @@ export function TripManagerSheet({
                       <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
                         <Wallet className="size-4.5 text-blue-600" /> Payments &amp; Confirmed Total
                       </h3>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                         Set the final agreed price and log UPI, bank, cash, or card receipts as they arrive.
                       </p>
                     </div>
@@ -841,7 +841,7 @@ export function TripManagerSheet({
                     </Field>
 
                     <div className="flex items-end">
-                      <div className="w-full rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+                      <div className="w-full rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-[13px] text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
                         {validTotal ? (
                           <span>
                             {numericTotal !== null
@@ -869,7 +869,7 @@ export function TripManagerSheet({
                             <p className="font-display text-base font-extrabold text-emerald-950 dark:text-emerald-200">
                               Paid in Full · Ready for the trip
                             </p>
-                            <p className="mt-0.5 text-xs text-emerald-800/85 dark:text-emerald-300/85">
+                            <p className="mt-0.5 text-[13px] text-emerald-800/85 dark:text-emerald-300/85">
                               {formatINR(totalPaid)} received across {payments.length} receipt{payments.length === 1 ? "" : "s"}.
                               {overpaidAmount > 0 && (
                                 <span className="ml-1.5 font-bold text-amber-800 dark:text-amber-300">
@@ -877,7 +877,7 @@ export function TripManagerSheet({
                                 </span>
                               )}
                             </p>
-                            <p className="mt-1 text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
+                            <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-400/80">
                               The paid invoice is now unlocked in the customer&apos;s Profile. Raise Final Trip Total or remove a receipt below to record another payment.
                             </p>
                           </div>
@@ -887,7 +887,7 @@ export function TripManagerSheet({
                             href={`/admin/invoice/${encodeURIComponent(request.row.reference)}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 text-xs font-bold text-emerald-900 transition hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 text-[13px] font-bold text-emerald-900 transition hover:bg-emerald-100/70 dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-200"
                           >
                             <Printer className="size-3.5" /> View Paid Invoice
                           </a>
@@ -896,7 +896,7 @@ export function TripManagerSheet({
                             size="sm"
                             disabled={busy || !contact.email}
                             onClick={handleSendPaidInvoice}
-                            className="h-9 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white hover:bg-emerald-700 hover:text-white"
+                            className="h-9 rounded-xl bg-emerald-600 px-3.5 text-[13px] font-bold text-white hover:bg-emerald-700 hover:text-white"
                           >
                             <Send className="size-3.5" /> {sendingInvoice ? "Sending…" : "Email Paid Invoice"}
                           </Button>
@@ -909,29 +909,29 @@ export function TripManagerSheet({
                       className="mt-5 space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/50"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-bold tracking-wide text-slate-700 uppercase dark:text-slate-300">
+                        <p className="text-[13px] font-bold text-slate-700 dark:text-slate-300">
                           Record a payment
                         </p>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] text-slate-400">Quick fill:</span>
+                          <span className="text-xs text-slate-400">Quick fill:</span>
                           <button
                             type="button"
                             onClick={() => applyPaymentPreset("full")}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                           >
                             Full balance
                           </button>
                           <button
                             type="button"
                             onClick={() => applyPaymentPreset("half")}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                           >
                             50% advance
                           </button>
                           <button
                             type="button"
                             onClick={() => applyPaymentPreset("quarter")}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                           >
                             25% deposit
                           </button>
@@ -961,7 +961,7 @@ export function TripManagerSheet({
                                 type="button"
                                 onClick={() => setPayMethod(m.value)}
                                 className={cn(
-                                  "rounded-lg text-xs font-semibold transition",
+                                  "rounded-lg text-[13px] font-semibold transition",
                                   payMethod === m.value
                                     ? "bg-blue-600 text-white shadow-xs"
                                     : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
@@ -985,7 +985,7 @@ export function TripManagerSheet({
                       </div>
 
                       {canConfirm && (
-                        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-xs font-semibold text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-200">
+                        <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-[13px] font-semibold text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-200">
                           <input
                             type="checkbox"
                             checked={confirmWithPayment}
@@ -1002,7 +1002,7 @@ export function TripManagerSheet({
                         <Button
                           type="submit"
                           disabled={busy}
-                          className="h-10 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white shadow-xs hover:bg-blue-700 hover:text-white"
+                          className="h-10 rounded-xl bg-blue-600 px-5 text-[13px] font-bold text-white shadow-xs hover:bg-blue-700 hover:text-white"
                         >
                           <Plus className="size-4" />
                           {paying
@@ -1017,17 +1017,17 @@ export function TripManagerSheet({
 
                   {/* Payment Receipt Timeline */}
                   <div className="mt-5">
-                    <p className="mb-2.5 text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                    <p className="mb-2.5 text-[13px] font-bold text-slate-500 dark:text-slate-400">
                       Receipt history ({payments.length})
                     </p>
                     {payments.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400 dark:border-slate-800">
+                      <div className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-[13px] text-slate-400 dark:border-slate-800">
                         No payments recorded yet. Use the form above to log an advance or full settlement.
                       </div>
                     ) : (
                       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950/40">
                         {payments.map((p) => (
-                          <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
+                          <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[13px]">
                             <div className="flex min-w-0 items-center gap-3">
                               <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
                                 ₹
@@ -1037,12 +1037,12 @@ export function TripManagerSheet({
                                   <strong className="text-sm font-bold text-slate-900 tabular-nums dark:text-white">
                                     {formatINR(p.amount)}
                                   </strong>
-                                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                     {p.method}
                                   </span>
                                   {p.note && <span className="truncate text-slate-600 dark:text-slate-300">{p.note}</span>}
                                 </p>
-                                <p className="mt-0.5 text-[11px] text-slate-400">
+                                <p className="mt-0.5 text-xs text-slate-400">
                                   Recorded {new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                                 </p>
                               </div>
@@ -1073,7 +1073,7 @@ export function TripManagerSheet({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">Message for the customer</h3>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                         Displayed prominently on the customer&apos;s My Trip card when profile details are visible.
                       </p>
                     </div>
@@ -1081,7 +1081,7 @@ export function TripManagerSheet({
 
                   {/* Quick Message Templates */}
                   <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-semibold text-slate-400">Templates:</span>
+                    <span className="text-xs font-semibold text-slate-400">Templates:</span>
                     {messageTemplates.map((tpl) => (
                       <button
                         key={tpl.label}
@@ -1090,7 +1090,7 @@ export function TripManagerSheet({
                           setDetails((c) => ({ ...c, welcomeNote: tpl.text }));
                           toast.success(`Inserted "${tpl.label}" template`);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                       >
                         {tpl.label}
                       </button>
@@ -1119,7 +1119,7 @@ export function TripManagerSheet({
                         <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
                           <Building2 className="size-4.5 text-blue-600" /> Confirmed Hotels ({details.hotels.length})
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                           Add stay details, check-in/out timings, room category, and Google Maps pin.
                         </p>
                       </div>
@@ -1143,7 +1143,7 @@ export function TripManagerSheet({
                       <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 py-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
                         <Building2 className="size-7 text-slate-300 dark:text-slate-700" />
                         <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-300">No hotels added yet</p>
-                        <p className="mt-0.5 text-xs text-slate-400">Add hotel vouchers as soon as rooms are confirmed.</p>
+                        <p className="mt-0.5 text-[13px] text-slate-400">Add hotel vouchers as soon as rooms are confirmed.</p>
                         <Button
                           type="button"
                           size="sm"
@@ -1164,13 +1164,13 @@ export function TripManagerSheet({
                         {details.hotels.map((h, i) => (
                           <div key={i} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/50">
                             <div className="mb-3 flex items-center justify-between">
-                              <span className="rounded-lg bg-blue-600/10 px-2.5 py-1 text-xs font-bold text-blue-700 dark:text-sky-300">
+                              <span className="rounded-lg bg-blue-600/10 px-2.5 py-1 text-[13px] font-bold text-blue-700 dark:text-sky-300">
                                 Hotel #{i + 1}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setDetails((c) => ({ ...c, hotels: c.hotels.filter((_, idx) => idx !== i) }))}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/40"
                               >
                                 <Trash2 className="size-3.5" /> Remove
                               </button>
@@ -1246,7 +1246,7 @@ export function TripManagerSheet({
                         <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
                           <Plane className="size-4.5 text-blue-600" /> Transport, Flights &amp; Pickup ({details.transport.length})
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                           Flights, Volvo buses, Tempo Travellers, airport transfers, and reporting points.
                         </p>
                       </div>
@@ -1270,7 +1270,7 @@ export function TripManagerSheet({
                       <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 py-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
                         <Plane className="size-7 text-slate-300 dark:text-slate-700" />
                         <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-300">No transport added yet</p>
-                        <p className="mt-0.5 text-xs text-slate-400">Add flight numbers, cab pickup points, or boarding times.</p>
+                        <p className="mt-0.5 text-[13px] text-slate-400">Add flight numbers, cab pickup points, or boarding times.</p>
                         <Button
                           type="button"
                           size="sm"
@@ -1291,13 +1291,13 @@ export function TripManagerSheet({
                         {details.transport.map((t, i) => (
                           <div key={i} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/50">
                             <div className="mb-3 flex items-center justify-between">
-                              <span className="rounded-lg bg-indigo-600/10 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300">
+                              <span className="rounded-lg bg-indigo-600/10 px-2.5 py-1 text-[13px] font-bold text-indigo-700 dark:text-indigo-300">
                                 Transfer #{i + 1}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setDetails((c) => ({ ...c, transport: c.transport.filter((_, idx) => idx !== i) }))}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/40"
                               >
                                 <Trash2 className="size-3.5" /> Remove
                               </button>
@@ -1362,7 +1362,7 @@ export function TripManagerSheet({
                       <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
                         <UserCheck className="size-4.5 text-blue-600" /> Trip Coordinator / Captain
                       </h3>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                         On-ground point of contact shown to the traveller for calls and WhatsApp support.
                       </p>
                     </div>
@@ -1409,7 +1409,7 @@ export function TripManagerSheet({
                         <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
                           <Compass className="size-4.5 text-blue-600" /> Confirmed Day-by-Day Itinerary ({details.finalItinerary.length} days)
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                           Customised schedule for this booking. Auto-fill from the base package to save time.
                         </p>
                       </div>
@@ -1440,7 +1440,7 @@ export function TripManagerSheet({
                       <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 py-8 text-center dark:border-slate-800 dark:bg-slate-950/40">
                         <Compass className="size-7 text-slate-300 dark:text-slate-700" />
                         <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-300">No custom itinerary days yet</p>
-                        <p className="mt-0.5 text-xs text-slate-400">
+                        <p className="mt-0.5 text-[13px] text-slate-400">
                           {pkg ? "Click Auto-fill to import days from the package, or add a day manually." : "Add day-by-day plans for this trip."}
                         </p>
                       </div>
@@ -1449,13 +1449,13 @@ export function TripManagerSheet({
                         {details.finalItinerary.map((d, i) => (
                           <div key={i} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/50">
                             <div className="mb-3 flex items-center justify-between">
-                              <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white dark:bg-blue-600">
+                              <span className="rounded-lg bg-slate-900 px-2.5 py-1 text-[13px] font-bold text-white dark:bg-blue-600">
                                 Day {i + 1}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setDetails((c) => ({ ...c, finalItinerary: c.finalItinerary.filter((_, idx) => idx !== i) }))}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/40"
                               >
                                 <Trash2 className="size-3.5" /> Remove
                               </button>
@@ -1508,7 +1508,7 @@ export function TripManagerSheet({
                         <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
                           <Link2 className="size-4.5 text-blue-600" /> Vouchers &amp; Document Links ({details.vouchers.length})
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                           Share flight tickets, hotel vouchers, or Google Drive PDF links directly in the traveller&apos;s profile.
                         </p>
                       </div>
@@ -1524,7 +1524,7 @@ export function TripManagerSheet({
                     </div>
 
                     {details.vouchers.length === 0 ? (
-                      <div className="mt-4 rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400 dark:border-slate-800">
+                      <div className="mt-4 rounded-xl border border-dashed border-slate-200 py-6 text-center text-[13px] text-slate-400 dark:border-slate-800">
                         No voucher links added yet.
                       </div>
                     ) : (
@@ -1532,11 +1532,11 @@ export function TripManagerSheet({
                         {details.vouchers.map((v, i) => (
                           <div key={i} className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/50">
                             <div className="mb-3 flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Document #{i + 1}</span>
+                              <span className="text-[13px] font-bold text-slate-600 dark:text-slate-300">Document #{i + 1}</span>
                               <button
                                 type="button"
                                 onClick={() => setDetails((c) => ({ ...c, vouchers: c.vouchers.filter((_, idx) => idx !== i) }))}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 dark:hover:bg-rose-950/40"
                               >
                                 <Trash2 className="size-3.5" /> Remove
                               </button>
@@ -1558,7 +1558,7 @@ export function TripManagerSheet({
                                       type="button"
                                       onClick={() => setDetails((c) => ({ ...c, vouchers: c.vouchers.map((x, idx) => (idx === i ? { ...x, category: cat.value } : x)) }))}
                                       className={cn(
-                                        "rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition",
+                                        "rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition",
                                         v.category === cat.value
                                           ? "border-blue-600 bg-blue-600 text-white"
                                           : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
@@ -1595,7 +1595,7 @@ export function TripManagerSheet({
                         <h3 className="flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
                           <ShieldCheck className="size-4.5 text-blue-600" /> Traveller Guidelines &amp; Packing List
                         </h3>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                           Shown to the customer in their trip profile. Write one bullet item per line.
                         </p>
                       </div>
@@ -1631,11 +1631,11 @@ export function TripManagerSheet({
                       <h3 className="flex items-center gap-2 font-display text-base font-bold text-amber-950 dark:text-amber-200">
                         <Lock className="size-4 text-amber-600" /> Internal Staff Notes
                       </h3>
-                      <span className="rounded-full bg-amber-200/70 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-900 uppercase dark:bg-amber-900/60 dark:text-amber-200">
+                      <span className="rounded-full bg-amber-200/70 px-2.5 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
                         Private · Never shown to customer
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-amber-900/75 dark:text-amber-300/80">
+                    <p className="mt-1 text-[13px] text-amber-900/75 dark:text-amber-300/80">
                       Use for supplier quotes, room-block holds, margin notes, or follow-up reminders.
                     </p>
                     <Textarea
@@ -1659,7 +1659,7 @@ export function TripManagerSheet({
           <div className="flex flex-wrap items-center gap-3">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-semibold",
                 isDirty
                   ? "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
                   : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
@@ -1671,7 +1671,7 @@ export function TripManagerSheet({
 
             <label
               className={cn(
-                "inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition",
+                "inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-[13px] font-semibold transition",
                 contact.email
                   ? "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                   : "cursor-not-allowed border-slate-200/60 bg-slate-50/50 text-slate-400"
@@ -1689,7 +1689,7 @@ export function TripManagerSheet({
             </label>
 
             {notifyCustomer && isPaidInFull && contact.email && (
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100/70 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[13px] font-semibold text-emerald-900 transition hover:bg-emerald-100/70 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
                 <input
                   type="checkbox"
                   checked={includeInvoice}
@@ -1703,14 +1703,14 @@ export function TripManagerSheet({
           </div>
 
           <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" onClick={onClose} className="h-10 rounded-xl px-4 text-xs font-semibold">
+            <Button type="button" variant="outline" onClick={onClose} className="h-10 rounded-xl px-4 text-[13px] font-semibold">
               Cancel
             </Button>
             <Button
               type="submit"
               form="trip-manager-form"
               disabled={busy}
-              className="h-10 rounded-xl bg-blue-600 px-5 text-xs font-bold text-white shadow-xs hover:bg-blue-700 hover:text-white"
+              className="h-10 rounded-xl bg-blue-600 px-5 text-[13px] font-bold text-white shadow-xs hover:bg-blue-700 hover:text-white"
             >
               {saving ? "Saving changes…" : "Save changes"}
             </Button>

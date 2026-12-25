@@ -48,13 +48,13 @@ export function KpiTile({
       transition={{ duration: 0.22, ease: CORBEL_EASE }}
       className={cn(
         toneClass,
-        "flex w-full flex-col justify-between gap-3 p-5 text-left",
+        "flex h-full w-full flex-col justify-between gap-3 p-5 text-left",
         onClick && "cursor-pointer",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-semibold tracking-wide text-[var(--cb-muted)]">
+        <span className="text-[13px] font-semibold tracking-wide text-[var(--cb-muted)]">
           {label}
         </span>
         {badge}
@@ -66,7 +66,7 @@ export function KpiTile({
             <Count value={value} format={formatValue} />
           </div>
           {sub && (
-            <div className="mt-1.5 text-xs font-medium text-[var(--cb-muted)]">
+            <div className="mt-1.5 text-[13px] font-medium text-[var(--cb-muted)]">
               {sub}
             </div>
           )}
@@ -215,172 +215,7 @@ export function MiniRing({
   );
 }
 
-/** Animated equalizer bars */
-export function Equaliser({ className }: { className?: string }) {
-  const heights = [
-    [10, 26, 14],
-    [22, 10, 30],
-    [14, 28, 12],
-    [26, 14, 24],
-    [12, 22, 16],
-  ];
-
-  return (
-    <div className={cn("flex h-8 items-end gap-[3.5px]", className)} aria-hidden="true">
-      {heights.map((seq, i) => (
-        <motion.span
-          key={i}
-          className="w-[4px] rounded-full bg-[var(--cb-c1)]"
-          animate={{ height: seq }}
-          transition={{
-            duration: 1.8 + i * 0.2,
-            repeat: Infinity,
-            repeatType: "mirror",
-            ease: "easeInOut",
-          }}
-          style={{ opacity: i % 2 === 0 ? 0.9 : 0.48 }}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** Animated Semi-Circular Gauge */
-export function Gauge({
-  percent,
-  label,
-  valueLabel,
-  sublabel,
-  className,
-}: {
-  percent: number;
-  label: string;
-  valueLabel: string;
-  sublabel?: string;
-  className?: string;
-}) {
-  const clamped = Math.max(0, Math.min(100, percent));
-  const r = 74;
-  const cx = 96;
-  const cy = 92;
-  const arcLen = Math.PI * r;
-  const dashOffset = arcLen - (clamped / 100) * arcLen;
-
-  return (
-    <div className={cn("flex flex-col items-center", className)}>
-      <div className="relative w-full max-w-[220px]">
-        <svg viewBox="0 0 192 108" className="w-full overflow-visible">
-          <path
-            d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
-            fill="none"
-            stroke="var(--cb-well)"
-            strokeWidth={14}
-            strokeLinecap="round"
-          />
-          <motion.path
-            d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
-            fill="none"
-            stroke="var(--cb-c1)"
-            strokeWidth={14}
-            strokeLinecap="round"
-            strokeDasharray={arcLen}
-            initial={{ strokeDashoffset: arcLen }}
-            animate={{ strokeDashoffset: dashOffset }}
-            transition={{ duration: 1.05, ease: CORBEL_EASE }}
-          />
-        </svg>
-        <div className="absolute inset-x-0 bottom-1 flex flex-col items-center text-center">
-          <span className="font-display text-3xl font-bold tracking-tight text-[var(--cb-text)] tabular-nums">
-            {valueLabel}
-          </span>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--cb-muted)]">
-            {label}
-          </span>
-        </div>
-      </div>
-      {sublabel && (
-        <p className="mt-2 text-center text-xs text-[var(--cb-muted)]">{sublabel}</p>
-      )}
-    </div>
-  );
-}
-
 /** Animated Daily Demand Heatmap */
-export type HeatmapCell = {
-  date: string;
-  label: string;
-  count: number;
-};
-
-export function Heatmap({
-  cells,
-  className,
-}: {
-  cells: HeatmapCell[];
-  className?: string;
-}) {
-  const [hovered, setHovered] = useState<HeatmapCell | null>(null);
-  const max = Math.max(...cells.map((c) => c.count), 1);
-
-  const levelFor = (count: number) => {
-    if (count <= 0) return 0;
-    const ratio = count / max;
-    if (ratio <= 0.25) return 1;
-    if (ratio <= 0.5) return 2;
-    if (ratio <= 0.78) return 3;
-    return 4;
-  };
-
-  return (
-    <div className={cn("space-y-3", className)}>
-      <div className="flex items-center justify-between text-xs text-[var(--cb-muted)]">
-        <span className="font-medium">
-          {hovered ? (
-            <>
-              <strong className="text-[var(--cb-text)]">{hovered.label}</strong> · {hovered.count}{" "}
-              {hovered.count === 1 ? "request" : "requests"}
-            </>
-          ) : (
-            "Hover any day to inspect booking & enquiry volume"
-          )}
-        </span>
-        <span className="inline-flex items-center gap-1 text-[10px]">
-          Less
-          {[0, 1, 2, 3, 4].map((lvl) => (
-            <span
-              key={lvl}
-              className="size-2.5 rounded-[3px]"
-              style={{ backgroundColor: `var(--cb-heat-${lvl})` }}
-            />
-          ))}
-          More
-        </span>
-      </div>
-
-      <div className="grid grid-cols-14 gap-1.5 sm:gap-2">
-        {cells.map((cell, idx) => {
-          const lvl = levelFor(cell.count);
-          return (
-            <motion.button
-              key={cell.date}
-              type="button"
-              initial={{ scale: 0.7, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.35, delay: Math.min(idx * 0.006, 0.35), ease: CORBEL_EASE }}
-              onMouseEnter={() => setHovered(cell)}
-              onFocus={() => setHovered(cell)}
-              onMouseLeave={() => setHovered(null)}
-              title={`${cell.label}: ${cell.count} request${cell.count === 1 ? "" : "s"}`}
-              className="aspect-square w-full rounded-[6px] transition-transform hover:scale-110 focus:scale-110"
-              style={{ backgroundColor: `var(--cb-heat-${lvl})` }}
-            />
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 /** Animated Donut Breakdown Chart */
 export type DonutSlice = {
   id: string;
@@ -457,7 +292,7 @@ export function Donut({
           <span className="font-display text-xl font-bold text-[var(--cb-text)] tabular-nums">
             {activeSlice ? `${activeSlice.pct}%` : centerValue}
           </span>
-          <span className="max-w-[82px] truncate text-[10px] font-semibold uppercase tracking-wider text-[var(--cb-muted)]">
+          <span className="max-w-[82px] truncate text-xs font-semibold text-[var(--cb-muted)]">
             {activeSlice ? activeSlice.label : centerLabel}
           </span>
         </div>
@@ -471,7 +306,7 @@ export function Donut({
             onMouseEnter={() => setActiveId(seg.id)}
             onMouseLeave={() => setActiveId(null)}
             className={cn(
-              "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition",
+              "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-[13px] transition",
               activeId === seg.id ? "bg-[var(--cb-well)]" : "hover:bg-[var(--cb-well)]/60",
             )}
           >
@@ -514,12 +349,12 @@ export function CorbelRevenueChart({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
-            {metric === "collected" ? "Collections Trend" : "Booking & Quote Volume"}
+            {metric === "collected" ? "Money received" : "Bookings and quotes"}
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
+          <p className="mt-0.5 text-[13px] text-[var(--cb-muted)]">
             {metric === "collected"
-              ? "Payments recorded in rupees."
-              : "Website bookings & custom quote requests over time."}
+              ? "By the month or day the booking was made."
+              : "Requests from the website."}
           </p>
         </div>
 
@@ -529,7 +364,7 @@ export function CorbelRevenueChart({
             value={metric}
             onChange={setMetric}
             items={[
-              { id: "collected", label: "Revenue ₹" },
+              { id: "collected", label: "Money" },
               { id: "bookings", label: "Bookings" },
             ]}
           />
@@ -538,9 +373,9 @@ export function CorbelRevenueChart({
             value={range}
             onChange={onRangeChange}
             items={[
-              { id: "7d", label: "7D" },
-              { id: "30d", label: "30D" },
-              { id: "6m", label: "6M" },
+              { id: "7d", label: "7 days" },
+              { id: "30d", label: "30 days" },
+              { id: "6m", label: "6 months" },
             ]}
           />
         </div>
@@ -560,13 +395,13 @@ export function CorbelRevenueChart({
               <XAxis
                 dataKey="label"
                 stroke="var(--cb-faint)"
-                fontSize={11}
+                fontSize={12}
                 tickLine={false}
                 axisLine={false}
               />
               <YAxis
                 stroke="var(--cb-faint)"
-                fontSize={11}
+                fontSize={12}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(v: number) =>
@@ -599,13 +434,13 @@ export function CorbelRevenueChart({
               <XAxis
                 dataKey="label"
                 stroke="var(--cb-faint)"
-                fontSize={11}
+                fontSize={12}
                 tickLine={false}
                 axisLine={false}
               />
               <YAxis
                 stroke="var(--cb-faint)"
-                fontSize={11}
+                fontSize={12}
                 tickLine={false}
                 axisLine={false}
                 allowDecimals={false}

@@ -70,7 +70,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
       return;
     }
     if (!current.href.trim().startsWith("/")) {
-      toast.error("Banner link must be an internal path starting with / (e.g. /upcoming/...)");
+      toast.error("The page must start with /, for example /upcoming");
       return;
     }
     if (!current.image) {
@@ -81,6 +81,8 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
     try {
       const payload: FloatingBannerConfig = {
         ...current,
+        // Publishing with the switch off used to save a banner nobody could see.
+        enabled: rebroadcast || current.enabled,
         id: rebroadcast || !current.id ? `banner-${Date.now()}` : current.id,
         title: current.title.trim(),
         description: current.description.trim(),
@@ -110,18 +112,18 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Megaphone className="size-5 text-brand" /> Floating Bottom-Right Notification Card
+            <Megaphone className="size-5 text-brand" /> Floating banner
           </CardTitle>
           <CardDescription>
-            Appears cleanly above the WhatsApp button across the website. When a visitor clicks Dismiss, their browser remembers it and won&apos;t show that banner again until you push a new one.
+            A small card at the bottom right of every page. Once a visitor closes it, it stays closed until you publish a new one.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           {/* Enable switch */}
           <div className="flex items-center justify-between rounded-xl border bg-muted/30 px-4 py-3">
             <div>
-              <p className="text-sm font-semibold">Show floating banner on website</p>
-              <p className="text-xs text-muted-foreground">Toggle off anytime to hide it globally for all visitors.</p>
+              <p className="text-sm font-semibold">Show on the website</p>
+              <p className="text-[13px] text-muted-foreground">Switch off and save to hide it.</p>
             </div>
             <Switch
               checked={current.enabled}
@@ -132,8 +134,8 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
           {/* 1-click populate from Upcoming Departures */}
           {departures && departures.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                Quick-fill from Upcoming Stranger Trips
+              <p className="text-[13px] font-bold text-muted-foreground">
+                Fill in from a group trip
               </p>
               <div className="flex flex-wrap gap-2">
                 {departures.map((d) => {
@@ -145,6 +147,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
                       size="sm"
                       variant={current.departureId === d.id ? "default" : "outline"}
                       onClick={() => fillFromDeparture(d)}
+                      className="h-auto min-h-8 max-w-full py-1.5 text-left whitespace-normal"
                     >
                       {d.title || d.packageSlug} ({left}/{d.seatsTotal} left)
                     </Button>
@@ -156,7 +159,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="space-y-1.5 sm:col-span-2">
-              <span className="text-xs font-bold">Headline *</span>
+              <span className="text-[13px] font-bold">Headline *</span>
               <Input
                 value={current.title}
                 onChange={(e) => setDraft({ ...current, title: e.target.value })}
@@ -164,7 +167,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
               />
             </label>
             <label className="space-y-1.5 sm:col-span-2">
-              <span className="text-xs font-bold">Short description *</span>
+              <span className="text-[13px] font-bold">Short description *</span>
               <Textarea
                 rows={2}
                 value={current.description}
@@ -173,7 +176,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
               />
             </label>
             <label className="space-y-1.5">
-              <span className="text-xs font-bold">Badge pill (optional)</span>
+              <span className="text-[13px] font-bold">Badge (optional)</span>
               <Input
                 value={current.badge ?? ""}
                 onChange={(e) => setDraft({ ...current, badge: e.target.value })}
@@ -181,7 +184,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
               />
             </label>
             <label className="space-y-1.5">
-              <span className="text-xs font-bold">CTA button text</span>
+              <span className="text-[13px] font-bold">Button text</span>
               <Input
                 value={current.ctaLabel}
                 onChange={(e) => setDraft({ ...current, ctaLabel: e.target.value })}
@@ -189,7 +192,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
               />
             </label>
             <label className="space-y-1.5">
-              <span className="text-xs font-bold">Destination link (path)</span>
+              <span className="text-[13px] font-bold">Page it opens</span>
               <Input
                 value={current.href}
                 onChange={(e) => setDraft({ ...current, href: e.target.value })}
@@ -202,10 +205,10 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             <Button type="button" disabled={saving} onClick={() => save(true)}>
               <Send className="size-4" />
-              {saving ? "Pushing…" : "Push Live to All Visitors"}
+              {saving ? "Publishing…" : "Publish to everyone"}
             </Button>
             <Button type="button" variant="outline" disabled={saving} onClick={() => save(false)}>
-              Save Edits Only
+              Save changes
             </Button>
           </div>
         </CardContent>
@@ -213,7 +216,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
 
       {/* Live Preview matching Screenshot 1 */}
       <div className="space-y-3">
-        <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Live Bottom-Right Preview</p>
+        <p className="text-[13px] font-bold text-muted-foreground">Preview</p>
         <div className="relative overflow-hidden rounded-2xl border bg-muted/40 p-5">
           <div className="relative flex overflow-hidden rounded-2xl border border-border/80 bg-card text-card-foreground shadow-lg">
             <div className="relative w-[124px] shrink-0 bg-secondary">
@@ -225,7 +228,7 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
                 className="object-cover"
               />
               {current.badge && (
-                <span className="absolute top-2 left-2 inline-flex items-center rounded-full bg-ink/85 px-2 py-0.5 font-mono text-[0.55rem] font-extrabold text-sun uppercase">
+                <span className="absolute top-2 left-2 inline-flex items-center rounded-full bg-ink/85 px-2 py-0.5 font-mono text-xs font-extrabold text-sun uppercase">
                   {current.badge}
                 </span>
               )}
@@ -233,20 +236,19 @@ export function FloatingBannerCms({ packages }: { packages: TravelPackage[] }) {
             <div className="flex min-w-0 flex-1 flex-col justify-between p-3.5">
               <div className="pr-5">
                 <p className="text-sm leading-snug font-bold text-foreground">{current.title || "Banner title"}</p>
-                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{current.description || "Short description"}</p>
+                <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{current.description || "Short description"}</p>
               </div>
               <span className="absolute top-2.5 right-2.5 text-muted-foreground"><X className="size-3.5" /></span>
               <div className="mt-3 flex items-center gap-2">
-                <span className="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-xs font-semibold">Dismiss</span>
-                <span className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground">
+                <span className="inline-flex h-8 items-center rounded-lg border bg-background px-3 text-[13px] font-semibold">Dismiss</span>
+                <span className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-bold text-primary-foreground">
                   {current.ctaLabel || "View trip"}
                 </span>
               </div>
             </div>
           </div>
-          <p className="mt-3 text-[0.72rem] text-muted-foreground">
-            Banner ID: <code className="font-mono">{current.id || "(generated on push)"}</code> · Status:{" "}
-            <strong>{current.enabled ? "Active" : "Paused"}</strong>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {current.enabled ? "Showing on the website once saved." : "Hidden from visitors."}
           </p>
         </div>
       </div>

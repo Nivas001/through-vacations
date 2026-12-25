@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+import {
+  BarChart3, Calendar, Clapperboard, Compass, FileSpreadsheet, Inbox, LayoutDashboard, Megaphone, Package, ReceiptText,
+  Send, Settings2, Snowflake, Star, TicketCheck, Users,
+} from "lucide-react";
+import { adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
+import { cn } from "@/lib/utils";
+
+type NavItem = {
+  id: AdminSectionId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  /** Other words the team may search for. */
+  keywords: string;
+};
+
+/** Every admin page, grouped by the job it is for. Page titles use the same names. */
+export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Every day",
+    items: [
+      { id: "overview", label: "Dashboard", icon: LayoutDashboard, keywords: "home kpi revenue overview chart" },
+      { id: "bookings", label: "Bookings", icon: TicketCheck, keywords: "requests reservations payments seats holds quotes" },
+      { id: "enquiries", label: "Enquiries", icon: Inbox, keywords: "service contact callback b2b flights passport" },
+      { id: "events", label: "Group trips", icon: Compass, keywords: "stranger trips departures upcoming events seats" },
+      { id: "calendar", label: "Calendar", icon: Calendar, keywords: "schedule dates timeline" },
+      { id: "invoices", label: "Invoices", icon: ReceiptText, keywords: "invoice verify receipt paid billing" },
+      { id: "quote-builder", label: "Quote builder", icon: FileSpreadsheet, keywords: "quotation whatsapp itinerary pdf" },
+    ],
+  },
+  {
+    label: "Website",
+    items: [
+      { id: "packages", label: "Tour packages", icon: Package, keywords: "domestic international itineraries prices photos" },
+      { id: "cms", label: "Website content", icon: Settings2, keywords: "cms settings ticker offers journal faqs gallery contact" },
+      { id: "banner", label: "Floating banner", icon: Megaphone, keywords: "notification popup bottom right" },
+      { id: "reviews", label: "Reviews", icon: Star, keywords: "testimonials newsletter subscribers ratings" },
+      { id: "themes", label: "Theme", icon: Snowflake, keywords: "christmas snow default colours holiday" },
+    ],
+  },
+  {
+    label: "People and marketing",
+    items: [
+      { id: "users", label: "Customers", icon: Users, keywords: "users travellers badges roles accounts" },
+      { id: "creators", label: "Creators", icon: Clapperboard, keywords: "influencers programme token reels applications" },
+      { id: "broadcasts", label: "Email campaigns", icon: Send, keywords: "broadcasts newsletter resend announcement" },
+      { id: "analytics", label: "Analytics", icon: BarChart3, keywords: "posthog traffic visitors funnel heatmaps" },
+    ],
+  },
+];
+
+export const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
+
+/** The one admin menu: the side menu on computers and the menu panel on phones. */
+export function DeskNav({ section, counts = {}, compact = false, onPick }: {
+  section: AdminSectionId;
+  /** Items waiting for the team, shown beside the page name. */
+  counts?: Partial<Record<AdminSectionId, number>>;
+  /** Icons only; names move to tooltips. */
+  compact?: boolean;
+  onPick?: () => void;
+}) {
+  return (
+    <nav aria-label="Admin pages" className={cn("grid", compact ? "gap-3" : "gap-5")}>
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          {compact ? <span className="sr-only">{group.label}</span> : <p className="mb-1.5 px-[11px] text-[13px] font-semibold text-[var(--cb-faint)]">{group.label}</p>}
+          <ul className={cn("grid gap-0.5", compact && "border-t border-[var(--cb-line)] pt-3")}>
+            {group.items.map(({ id, label, icon: Icon }) => {
+              const waiting = counts[id] ?? 0;
+              return (
+                <li key={id}>
+                  <Link
+                    href={adminSectionHref(id)}
+                    onClick={onPick}
+                    aria-current={section === id ? "page" : undefined}
+                    aria-label={waiting ? `${label}, ${waiting} waiting` : compact ? label : undefined}
+                    title={compact ? label : undefined}
+                    className={cn("cb-nav-link relative", compact && "justify-center px-0")}
+                  >
+                    <Icon className="size-[18px] shrink-0" />
+                    {!compact && <span className="min-w-0 flex-1 truncate">{label}</span>}
+                    {waiting > 0 && (
+                      <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-[var(--cb-down)] px-1.5 text-xs font-bold text-white tabular-nums dark:text-[#1a1a1a]", compact && "absolute -top-1 -right-0.5")}>
+                        {waiting > 99 ? "99+" : waiting}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}

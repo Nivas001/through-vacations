@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { useTheme } from "next-themes";
 
@@ -81,6 +81,19 @@ export function CorbelThemeProvider({ children }: { children: ReactNode }) {
   const toggleDark = useCallback(() => {
     setTheme(isDark ? "light" : "dark");
   }, [isDark, setTheme]);
+
+  // Panels, dialogs and menus render at the end of <body>, so it carries the desk's colours too.
+  useLayoutEffect(() => {
+    const { body } = document;
+    body.classList.add("cb");
+    body.dataset.palette = palette;
+    body.dataset.theme = isDark ? "dark" : "light";
+    return () => {
+      body.classList.remove("cb");
+      delete body.dataset.palette;
+      delete body.dataset.theme;
+    };
+  }, [palette, isDark]);
 
   return (
     <CorbelThemeContext.Provider value={{ palette, setPalette, isDark, toggleDark }}>

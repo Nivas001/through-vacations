@@ -57,7 +57,7 @@ export function JournalCms({ packages }: { packages: TravelPackage[] }) {
             <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted"><Image src={s.image} alt="" fill sizes="56px" className="object-cover" /></span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{s.title}</span>
-              <span className="block truncate text-xs text-muted-foreground">{[s.kicker, s.category, s.read].filter(Boolean).join(" · ")}</span>
+              <span className="block truncate text-[13px] text-muted-foreground">{[s.kicker, s.category, s.read].filter(Boolean).join(" · ")}</span>
             </span>
             <span className="flex shrink-0 items-center">
               <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${s.title} up`} disabled={!i || cms.saving} onClick={() => void cms.save("Order saved", move(list, i, i - 1))}><ArrowUp /></Button>

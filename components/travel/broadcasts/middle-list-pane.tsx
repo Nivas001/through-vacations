@@ -238,7 +238,7 @@ export function MiddleListPane({
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold">{folderTitle}</h2>
-            <p className="text-[0.68rem] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {folder.kind === "campaigns"
                 ? `${visibleCampaigns.length} campaign${visibleCampaigns.length === 1 ? "" : "s"}`
                 : `${visibleContacts.length} contact${visibleContacts.length === 1 ? "" : "s"}`}
@@ -248,7 +248,7 @@ export function MiddleListPane({
             <Button
               type="button"
               size="sm"
-              className="h-7 gap-1 px-2.5 text-[0.7rem]"
+              className="h-7 gap-1 px-2.5 text-xs"
               disabled={visibleContacts.length === 0}
               onClick={() => onEmailFolder(folder)}
             >
@@ -264,7 +264,7 @@ export function MiddleListPane({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={folder.kind === "campaigns" ? "Filter campaigns…" : "Search name or email…"}
-            className="h-8 pl-8 text-xs"
+            className="h-8 pl-8 text-[13px]"
           />
           {search && (
             <button
@@ -287,7 +287,7 @@ export function MiddleListPane({
                 onDirDepartureIdChange(e.target.value);
                 setSelectedEmails([]);
               }}
-              className="flex h-8 w-full rounded-lg border bg-background px-2.5 text-xs font-medium"
+              className="flex h-8 w-full rounded-lg border bg-background px-2.5 text-[13px] font-medium"
             >
               {departures.length === 0 ? (
                 <option value="">No departures found</option>
@@ -300,7 +300,7 @@ export function MiddleListPane({
                 ))
               )}
             </select>
-            <label className="flex cursor-pointer items-center gap-1.5 text-[0.7rem] font-medium text-muted-foreground">
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <input
                 type="checkbox"
                 checked={dirIncludeHeld}
@@ -321,7 +321,7 @@ export function MiddleListPane({
                   type="button"
                   size="sm"
                   variant={showQuickAdd ? "default" : "outline"}
-                  className="h-7 gap-1 px-2 text-[0.68rem]"
+                  className="h-7 gap-1 px-2 text-xs"
                   onClick={() => setShowQuickAdd((v) => !v)}
                 >
                   <UserPlus className="size-3" /> Add Person
@@ -330,7 +330,7 @@ export function MiddleListPane({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7 gap-1 px-2 text-[0.68rem]"
+                  className="h-7 gap-1 px-2 text-xs"
                   onClick={() => onOpenBulkImport(folder.kind === "category" ? folder.name : "")}
                 >
                   <Upload className="size-3" /> Bulk CSV
@@ -341,7 +341,7 @@ export function MiddleListPane({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 gap-1 px-2 text-[0.68rem]"
+              className="h-7 gap-1 px-2 text-xs"
               disabled={visibleContacts.length === 0}
               onClick={() => {
                 void navigator.clipboard.writeText(visibleContacts.map((r) => r.email).join(", "));
@@ -354,7 +354,7 @@ export function MiddleListPane({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 gap-1 px-2 text-[0.68rem]"
+              className="h-7 gap-1 px-2 text-xs"
               disabled={visibleContacts.length === 0}
               onClick={() =>
                 downloadCsv(
@@ -393,20 +393,20 @@ export function MiddleListPane({
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="person@company.com"
-                  className="h-8 bg-background text-xs"
+                  className="h-8 bg-background text-[13px]"
                 />
                 <div className="grid grid-cols-2 gap-1.5">
                   <Input
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="Name (optional)"
-                    className="h-8 bg-background text-xs"
+                    className="h-8 bg-background text-[13px]"
                   />
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
                     aria-label="Category"
-                    className="h-8 rounded-lg border bg-background px-2 text-xs"
+                    className="h-8 rounded-lg border bg-background px-2 text-[13px]"
                   >
                     <option value="">
                       {folder.kind === "category" ? folder.name : "Category (opt)"}
@@ -418,7 +418,7 @@ export function MiddleListPane({
                     ))}
                   </select>
                 </div>
-                <Button type="submit" size="sm" className="h-7 w-full text-xs" disabled={addingSingle}>
+                <Button type="submit" size="sm" className="h-7 w-full text-[13px]" disabled={addingSingle}>
                   <Plus className="mr-1 size-3" /> {addingSingle ? "Adding…" : "Add Contact"}
                 </Button>
               </div>
@@ -433,7 +433,7 @@ export function MiddleListPane({
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              className="space-y-1.5 rounded-xl border border-primary/30 bg-primary/5 p-2 text-xs"
+              className="space-y-1.5 rounded-xl border border-primary/30 bg-primary/5 p-2 text-[13px]"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-primary">{selectedContactObjs.length} selected</span>
@@ -441,7 +441,7 @@ export function MiddleListPane({
                   <Button
                     type="button"
                     size="sm"
-                    className="h-6 px-2 text-[0.66rem]"
+                    className="h-6 px-2 text-xs"
                     onClick={() => {
                       onEmailRecipients(selectedContactObjs);
                       setSelectedEmails([]);
@@ -465,7 +465,7 @@ export function MiddleListPane({
                     value={bulkGroupTarget}
                     onChange={(e) => setBulkGroupTarget(e.target.value)}
                     aria-label="Move selected to category"
-                    className="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-[0.68rem]"
+                    className="h-7 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs"
                   >
                     <option value="">Clear category tag</option>
                     {BULK_EMAIL_CATEGORIES.map((c) => (
@@ -483,7 +483,7 @@ export function MiddleListPane({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="h-7 px-2 text-[0.66rem]"
+                    className="h-7 px-2 text-xs"
                     disabled={bulkBusy}
                     onClick={() => void runBulkAssign()}
                   >
@@ -513,7 +513,7 @@ export function MiddleListPane({
           visibleCampaigns.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
               <CalendarClock className="size-8 text-muted-foreground/40" />
-              <p className="mt-2 text-xs font-semibold text-muted-foreground">No campaigns in this folder</p>
+              <p className="mt-2 text-[13px] font-semibold text-muted-foreground">No campaigns in this folder</p>
             </div>
           ) : (
             visibleCampaigns.map((c) => {
@@ -529,15 +529,15 @@ export function MiddleListPane({
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="line-clamp-1 text-xs font-bold text-foreground">{c.subject || "(Untitled)"}</p>
-                    <Badge variant="outline" className={cn("shrink-0 text-[0.6rem] capitalize", statusBadgeStyle(c.status))}>
+                    <p className="line-clamp-1 text-[13px] font-bold text-foreground">{c.subject || "(Untitled)"}</p>
+                    <Badge variant="outline" className={cn("shrink-0 text-xs capitalize", statusBadgeStyle(c.status))}>
                       {c.status}
                     </Badge>
                   </div>
-                  <p className="mt-1 line-clamp-1 text-[0.7rem] text-muted-foreground">
+                  <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
                     To: {c.audienceLabel} ({c.recipientCount})
                   </p>
-                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[0.66rem] text-muted-foreground">
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <span>
                       {c.status === "scheduled" && c.scheduledFor
                         ? `⏱ ${formatIstDateTime(c.scheduledFor)}`
@@ -556,7 +556,7 @@ export function MiddleListPane({
                           type="button"
                           size="sm"
                           variant="outline"
-                          className="h-6 px-2 text-[0.65rem]"
+                          className="h-6 px-2 text-xs"
                           disabled={isBusy}
                           onClick={() => onLoadCampaign(c, false)}
                         >
@@ -566,7 +566,7 @@ export function MiddleListPane({
                           type="button"
                           size="sm"
                           variant="secondary"
-                          className="h-6 px-2 text-[0.65rem]"
+                          className="h-6 px-2 text-xs"
                           disabled={isBusy}
                           onClick={() => onCampaignAction("send_now", c)}
                         >
@@ -579,7 +579,7 @@ export function MiddleListPane({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="h-6 px-1.5 text-[0.65rem] text-amber-700 dark:text-amber-300"
+                        className="h-6 px-1.5 text-xs text-amber-700 dark:text-amber-300"
                         disabled={isBusy}
                         onClick={() => onCampaignAction("cancel", c)}
                       >
@@ -590,7 +590,7 @@ export function MiddleListPane({
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="h-6 px-1.5 text-[0.65rem]"
+                      className="h-6 px-1.5 text-xs"
                       disabled={isBusy}
                       onClick={() => onLoadCampaign(c, true)}
                       title="Duplicate into composer"
@@ -602,7 +602,7 @@ export function MiddleListPane({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        className="h-6 px-1.5 text-[0.65rem] text-destructive hover:text-destructive"
+                        className="h-6 px-1.5 text-xs text-destructive hover:text-destructive"
                         disabled={isBusy}
                         onClick={() => onCampaignAction("delete", c)}
                         title="Delete campaign"
@@ -616,17 +616,17 @@ export function MiddleListPane({
             })
           )
         ) : loadingDirRoster && folder.kind === "departure" ? (
-          <div className="py-12 text-center text-xs text-muted-foreground">Loading trip roster…</div>
+          <div className="py-12 text-center text-[13px] text-muted-foreground">Loading trip roster…</div>
         ) : visibleContacts.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
             <CheckCircle2 className="size-8 text-muted-foreground/30" />
-            <p className="mt-2 text-xs font-semibold text-muted-foreground">No contacts found</p>
+            <p className="mt-2 text-[13px] font-semibold text-muted-foreground">No contacts found</p>
             {isSubscriberFolder && (
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                className="mt-3 h-7 text-xs"
+                className="mt-3 h-7 text-[13px]"
                 onClick={() => onOpenBulkImport(folder.kind === "category" ? folder.name : "")}
               >
                 <Upload className="mr-1.5 size-3" /> Import CSV here
@@ -636,7 +636,7 @@ export function MiddleListPane({
         ) : (
           <>
             {/* Select All Strip */}
-            <div className="flex items-center justify-between bg-muted/20 px-3 py-1.5 text-[0.68rem] text-muted-foreground">
+            <div className="flex items-center justify-between bg-muted/20 px-3 py-1.5 text-xs text-muted-foreground">
               <label className="flex cursor-pointer items-center gap-2 font-medium">
                 <input
                   type="checkbox"
@@ -664,7 +664,7 @@ export function MiddleListPane({
                 <div
                   key={person.email}
                   className={cn(
-                    "group flex items-center justify-between gap-2 px-3 py-2 text-xs transition hover:bg-muted/35",
+                    "group flex items-center justify-between gap-2 px-3 py-2 text-[13px] transition hover:bg-muted/35",
                     checked && "bg-primary/5",
                   )}
                 >
@@ -681,13 +681,13 @@ export function MiddleListPane({
                           {person.name || person.email}
                         </span>
                         {person.groupName && folder.kind !== "category" && (
-                          <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[0.58rem]">
+                          <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-xs">
                             {person.groupName}
                           </Badge>
                         )}
                       </div>
                       {person.name && (
-                        <p className="truncate font-mono text-[0.66rem] text-muted-foreground">{person.email}</p>
+                        <p className="truncate font-mono text-xs text-muted-foreground">{person.email}</p>
                       )}
                     </div>
                   </label>
@@ -715,7 +715,7 @@ export function MiddleListPane({
               );
             })}
             {visibleContacts.length > 300 && (
-              <div className="px-3 py-2 text-center text-[0.68rem] text-muted-foreground">
+              <div className="px-3 py-2 text-center text-xs text-muted-foreground">
                 Showing first 300 of {visibleContacts.length} — use search to filter
               </div>
             )}

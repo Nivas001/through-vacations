@@ -35,7 +35,7 @@ function Fold({ title, note, open, children }: { title: string; note?: string; o
   return (
     <details open={open} className="group rounded-2xl border">
       <summary className="cursor-pointer rounded-2xl p-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-        {title}{note && <span className="mt-0.5 block pl-4 text-xs font-normal text-muted-foreground">{note}</span>}
+        {title}{note && <span className="mt-0.5 block pl-4 text-[13px] font-normal text-muted-foreground">{note}</span>}
       </summary>
       <div className="grid gap-4 border-t p-4">{children}</div>
     </details>
@@ -148,7 +148,7 @@ export function PackageEditor({ pkg, all, isNew, shipped, saving, onSave, onDupl
         <Lines label="Included" value={v.inclusions} onChange={(x) => set("inclusions", x)} />
         <div className="-mt-2 flex flex-wrap gap-1.5">
           {INCLUSIONS.filter((x) => !v.inclusions.includes(x)).map((x) => (
-            <button key={x} type="button" onClick={() => set("inclusions", [...v.inclusions.filter((line) => line.trim()), x])} className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition hover:border-primary/50"><Plus className="size-3" />{x}</button>
+            <button key={x} type="button" onClick={() => set("inclusions", [...v.inclusions.filter((line) => line.trim()), x])} className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] font-medium transition hover:border-primary/50"><Plus className="size-3" />{x}</button>
           ))}
         </div>
         <Lines rows={3} label="Not included" value={v.exclusions} onChange={(x) => set("exclusions", x)} />
@@ -214,7 +214,7 @@ export function PackageEditor({ pkg, all, isNew, shipped, saving, onSave, onDupl
         </div>
       </div>
       {!isNew && (shipped
-        ? <p className="text-xs text-muted-foreground">This package is part of the original catalogue, so it can be hidden but not deleted.</p>
+        ? <p className="text-[13px] text-muted-foreground">This package is part of the original catalogue, so it can be hidden but not deleted.</p>
         : <DeleteButton noun="package" onConfirm={onDelete} />)}
     </form>
   );

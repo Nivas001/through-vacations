@@ -85,7 +85,7 @@ export function InvoiceVerifier() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:py-16">
       <div className="text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-bold tracking-wide text-brand uppercase dark:border-slate-800 dark:bg-slate-900">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[13px] font-bold text-brand dark:border-slate-800 dark:bg-slate-900">
           <ShieldCheck className="size-3.5" /> Invoice Verification
         </span>
         <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
@@ -100,7 +100,7 @@ export function InvoiceVerifier() {
       <form onSubmit={runManualVerify} className="mt-8 rounded-2xl border bg-card p-5 shadow-xs">
         <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">Invoice No. or Booking Ref</span>
+            <span className="text-[13px] font-semibold text-muted-foreground">Invoice No. or Booking Ref</span>
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -113,7 +113,7 @@ export function InvoiceVerifier() {
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-muted-foreground">Phone last 4 digits</span>
+            <span className="text-[13px] font-semibold text-muted-foreground">Phone last 4 digits</span>
             <div className="relative">
               <Phone className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -129,13 +129,13 @@ export function InvoiceVerifier() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Lock className="size-3.5 text-brand" /> Protected against unauthorized lookup — both fields must match.
           </p>
           <Button
             type="submit"
             disabled={loading || !code.trim() || cleanDigits.length !== 4}
-            className="h-10 rounded-xl bg-slate-900 px-6 text-xs font-bold text-white hover:bg-slate-800 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
+            className="h-10 rounded-xl bg-slate-900 px-6 text-[13px] font-bold text-white hover:bg-slate-800 hover:text-white dark:bg-blue-600 dark:hover:bg-blue-700"
           >
             {loading ? "Verifying…" : "Verify invoice"}
           </Button>
@@ -151,42 +151,42 @@ export function InvoiceVerifier() {
                 <p className="font-display text-base font-extrabold text-emerald-950 dark:text-emerald-200">
                   Authentic Through Vacations Invoice
                 </p>
-                <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                <p className="text-[13px] text-emerald-800/80 dark:text-emerald-300/80">
                   Verified live against {COMPANY.legalName} records
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-extrabold text-white uppercase">
+            <span className="rounded-full bg-emerald-600 px-3 py-1 text-[13px] font-extrabold text-white">
               {result.paidInFull ? "Paid in Full" : result.statusLabel}
             </span>
           </div>
 
           <dl className="grid gap-4 p-6 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground uppercase">Invoice Number</dt>
+              <dt className="text-[13px] font-semibold text-muted-foreground">Invoice Number</dt>
               <dd className="mt-0.5 font-mono text-base font-bold">{result.invoiceNumber}</dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground uppercase">Booking Reference</dt>
+              <dt className="text-[13px] font-semibold text-muted-foreground">Booking Reference</dt>
               <dd className="mt-0.5 font-mono text-base font-bold">{result.reference}</dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground uppercase">Traveller (Masked)</dt>
+              <dt className="text-[13px] font-semibold text-muted-foreground">Traveller (Masked)</dt>
               <dd className="mt-0.5 font-semibold">{result.travellerMasked}</dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground uppercase">Trip</dt>
+              <dt className="text-[13px] font-semibold text-muted-foreground">Trip</dt>
               <dd className="mt-0.5 font-semibold">{result.tripTitle}</dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground uppercase">Total / Paid</dt>
+              <dt className="text-[13px] font-semibold text-muted-foreground">Total / Paid</dt>
               <dd className="mt-0.5 font-bold tabular-nums">
                 {result.total !== null ? formatINR(result.total) : "TBA"} ·{" "}
                 <span className="text-emerald-700 dark:text-emerald-400">Paid {formatINR(result.paid)}</span>
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-semibold text-muted-foreground uppercase">Balance &amp; Receipts</dt>
+              <dt className="text-[13px] font-semibold text-muted-foreground">Balance &amp; Receipts</dt>
               <dd className="mt-0.5 font-semibold tabular-nums">
                 {result.balance === 0 ? "₹0 (Settled)" : result.balance !== null ? formatINR(result.balance) : "TBA"} ·{" "}
                 {result.receiptCount} receipt{result.receiptCount === 1 ? "" : "s"}
@@ -194,7 +194,7 @@ export function InvoiceVerifier() {
             </div>
           </dl>
 
-          <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-3.5 text-xs text-muted-foreground dark:border-slate-800 dark:bg-slate-950/40">
+          <div className="border-t border-slate-100 bg-slate-50/70 px-6 py-3.5 text-[13px] text-muted-foreground dark:border-slate-800 dark:bg-slate-950/40">
             Personal contact details are masked for privacy. Travellers can sign in to their{" "}
             <Link href="/profile" className="font-bold text-brand underline">
               Profile
@@ -210,7 +210,7 @@ export function InvoiceVerifier() {
           <h2 className="mt-3 font-display text-lg font-extrabold text-rose-950 dark:text-rose-200">
             Could not verify {checkedCode ? `"${checkedCode}"` : "this invoice"}
           </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-rose-900/80 dark:text-rose-300/80">
+          <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-rose-900/80 dark:text-rose-300/80">
             Check that both the Invoice Number and the last 4 digits of the traveller&apos;s phone match (or re-scan the official QR code). For help, contact{" "}
             <strong>{siteDefaults.phone}</strong> or <strong>{COMPANY.emails.general}</strong>.
           </p>

@@ -294,7 +294,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
     <div className="space-y-4">
       {/* 1. Email Aesthetic Theme */}
       <div className="space-y-2">
-        <label className="flex items-center gap-1.5 text-xs font-bold">
+        <label className="flex items-center gap-1.5 text-[13px] font-bold">
           <Palette className="size-3.5 text-primary" /> Email Look &amp; Theme
         </label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -317,10 +317,10 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                   <span className="h-full w-1/4" style={{ backgroundColor: opt.swatchAccent }} />
                 </div>
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-bold">{opt.name}</span>
+                  <span className="text-[13px] font-bold">{opt.name}</span>
                   {active && <Check className="size-3.5 text-primary" />}
                 </div>
-                <p className="mt-0.5 text-[0.65rem] leading-tight text-muted-foreground">{opt.tagline}</p>
+                <p className="mt-0.5 text-xs leading-tight text-muted-foreground">{opt.tagline}</p>
               </button>
             );
           })}
@@ -330,9 +330,9 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
       {/* 2. Hero Cover Photo */}
       <div className="space-y-2.5 rounded-xl border bg-muted/20 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-xs font-bold">
+          <span className="flex items-center gap-2 text-[13px] font-bold">
             <ImageIcon className="size-3.5 text-primary" /> Hero Banner Photo
-            <Badge variant="secondary" className="text-[0.62rem] font-normal">
+            <Badge variant="secondary" className="text-xs font-normal">
               Full-bleed header
             </Badge>
           </span>
@@ -352,7 +352,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 px-2.5 text-[0.7rem]"
+              className="h-7 px-2.5 text-xs"
               disabled={uploadingTarget === "hero"}
               onClick={() => heroFileRef.current?.click()}
             >
@@ -367,7 +367,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
               type="button"
               size="sm"
               variant="secondary"
-              className="h-7 px-2.5 text-[0.7rem]"
+              className="h-7 px-2.5 text-xs"
               onClick={() => {
                 setPickerTarget("hero");
                 setPickerTab("destinations");
@@ -381,7 +381,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-7 px-2 text-[0.7rem] text-destructive hover:text-destructive"
+                className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                 onClick={() => update({ heroImageUrl: "", heroCaption: "", heroLinkUrl: "" })}
               >
                 <X className="size-3.5" />
@@ -405,18 +405,18 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 value={design.heroCaption || ""}
                 onChange={(e) => update({ heroCaption: e.target.value })}
                 placeholder="Optional photo caption (e.g., Sunrise over Pangong Lake, Ladakh)"
-                className="h-8 text-xs"
+                className="h-8 text-[13px]"
               />
               <Input
                 value={design.heroLinkUrl || ""}
                 onChange={(e) => update({ heroLinkUrl: e.target.value })}
                 placeholder="Optional click URL (https://throughvacations.com/...)"
-                className="h-8 text-xs"
+                className="h-8 text-[13px]"
               />
             </div>
           </div>
         ) : (
-          <p className="text-[0.7rem] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Add a crisp widescreen destination photo at the top of your email. Uploaded photos are auto-compressed and
             hosted publicly so they load reliably in Gmail, Apple Mail &amp; Outlook.
           </p>
@@ -428,11 +428,11 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
         <button
           type="button"
           onClick={() => setOpenGalleryState(!openGallery)}
-          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-bold hover:bg-muted/30"
+          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
             <Images className="size-3.5 text-primary" /> Photo Gallery Grid
-            <Badge variant="outline" className="font-mono text-[0.62rem]">
+            <Badge variant="outline" className="font-mono text-xs">
               {gallery.length}/4
             </Badge>
           </span>
@@ -457,7 +457,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 px-2.5 text-[0.7rem]"
+                className="h-7 px-2.5 text-xs"
                 disabled={gallery.length >= 4 || uploadingTarget === "gallery"}
                 onClick={() => galleryFileRef.current?.click()}
               >
@@ -472,7 +472,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="h-7 px-2.5 text-[0.7rem]"
+                className="h-7 px-2.5 text-xs"
                 disabled={gallery.length >= 4}
                 onClick={() => {
                   setPickerTarget("gallery");
@@ -510,7 +510,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                         update({ galleryImages: next });
                       }}
                       placeholder="Short caption (optional)"
-                      className="mt-2 h-7 text-[0.72rem]"
+                      className="mt-2 h-7 text-xs"
                     />
                   </div>
                 ))}
@@ -525,11 +525,11 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
         <button
           type="button"
           onClick={() => setOpenFactsState(!openFacts)}
-          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-bold hover:bg-muted/30"
+          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
             <Tag className="size-3.5 text-primary" /> Trip Quick-Facts Strip
-            <Badge variant="outline" className="font-mono text-[0.62rem]">
+            <Badge variant="outline" className="font-mono text-xs">
               {factPills.length}/4
             </Badge>
           </span>
@@ -538,7 +538,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
 
         {openFacts && (
           <div className="space-y-2.5 border-t p-3.5">
-            <p className="text-[0.68rem] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Boarding-pass style summary bar right under the headline (e.g., Dates · Duration · Group Size · Starting Price).
             </p>
             {factPills.map((pill, idx) => (
@@ -551,7 +551,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     update({ factPills: next });
                   }}
                   placeholder="Label (e.g., DATES)"
-                  className="h-8 w-1/3 text-xs"
+                  className="h-8 w-1/3 text-[13px]"
                 />
                 <Input
                   value={pill.value}
@@ -561,7 +561,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     update({ factPills: next });
                   }}
                   placeholder="Value (e.g., 18–22 May)"
-                  className="h-8 flex-1 text-xs"
+                  className="h-8 flex-1 text-[13px]"
                 />
                 <Button
                   type="button"
@@ -580,7 +580,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7 text-[0.7rem]"
+                  className="h-7 text-xs"
                   onClick={() => update({ factPills: [...factPills, { label: "", value: "" }] })}
                 >
                   <Plus className="mr-1 size-3" /> Add Fact
@@ -591,7 +591,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                   type="button"
                   size="sm"
                   variant="secondary"
-                  className="h-7 text-[0.7rem]"
+                  className="h-7 text-xs"
                   onClick={() =>
                     update({
                       factPills: [
@@ -615,11 +615,11 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
         <button
           type="button"
           onClick={() => setOpenTripsState(!openTrips)}
-          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-bold hover:bg-muted/30"
+          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
             <Compass className="size-3.5 text-primary" /> Featured Trip Cards
-            <Badge variant="outline" className="font-mono text-[0.62rem]">
+            <Badge variant="outline" className="font-mono text-xs">
               {featuredTrips.length}/3
             </Badge>
           </span>
@@ -633,7 +633,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="h-7 text-[0.7rem]"
+                className="h-7 text-xs"
                 disabled={featuredTrips.length >= 3}
                 onClick={() => setTripPickerOpen((v) => !v)}
               >
@@ -643,7 +643,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 text-[0.7rem]"
+                className="h-7 text-xs"
                 disabled={featuredTrips.length >= 3}
                 onClick={() =>
                   update({
@@ -673,7 +673,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     value={tripSearch}
                     onChange={(e) => setTripSearch(e.target.value)}
                     placeholder="Search Maldives, Dubai, Kashmir, Coorg…"
-                    className="h-7 pl-8 text-xs"
+                    className="h-7 pl-8 text-[13px]"
                   />
                 </div>
                 <div className="grid max-h-48 gap-1.5 overflow-y-auto sm:grid-cols-2">
@@ -687,8 +687,8 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={pkg.image} alt={pkg.title} className="size-10 shrink-0 rounded object-cover" />
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-bold">{pkg.title}</p>
-                        <p className="truncate text-[0.65rem] text-muted-foreground">
+                        <p className="truncate text-[13px] font-bold">{pkg.title}</p>
+                        <p className="truncate text-xs text-muted-foreground">
                           {pkg.durationLabel} · {pkg.region}
                         </p>
                       </div>
@@ -727,7 +727,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                         update({ featuredTrips: next });
                       }}
                       placeholder="Trip title"
-                      className="h-7 text-xs"
+                      className="h-7 text-[13px]"
                     />
                     <Input
                       value={trip.price || ""}
@@ -737,7 +737,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                         update({ featuredTrips: next });
                       }}
                       placeholder="Price (e.g., From ₹24,999)"
-                      className="h-7 text-xs"
+                      className="h-7 text-[13px]"
                     />
                     <Input
                       value={trip.subtitle || ""}
@@ -747,7 +747,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                         update({ featuredTrips: next });
                       }}
                       placeholder="4N / 5D · International"
-                      className="h-7 text-xs"
+                      className="h-7 text-[13px]"
                     />
                     <Input
                       value={trip.tag || ""}
@@ -757,7 +757,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                         update({ featuredTrips: next });
                       }}
                       placeholder="Tag (e.g., BESTSELLER)"
-                      className="h-7 text-xs"
+                      className="h-7 text-[13px]"
                     />
                   </div>
                   <Button
@@ -778,7 +778,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     update({ featuredTrips: next });
                   }}
                   placeholder="Link URL (https://throughvacations.com/packages/...)"
-                  className="h-7 text-[0.7rem]"
+                  className="h-7 text-xs"
                 />
               </div>
             ))}
@@ -791,11 +791,11 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
         <button
           type="button"
           onClick={() => setOpenChecklistState(!openChecklist)}
-          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-bold hover:bg-muted/30"
+          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
             <ListChecks className="size-3.5 text-primary" /> Perks &amp; Inclusions Checklist
-            <Badge variant="outline" className="font-mono text-[0.62rem]">
+            <Badge variant="outline" className="font-mono text-xs">
               {checklistItems.length}/8
             </Badge>
           </span>
@@ -808,7 +808,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
               value={design.checklistTitle || ""}
               onChange={(e) => update({ checklistTitle: e.target.value })}
               placeholder="Section Heading (e.g., WHAT'S INCLUDED)"
-              className="h-8 text-xs font-semibold"
+              className="h-8 text-[13px] font-semibold"
             />
             {checklistItems.map((item, idx) => (
               <div key={idx} className="flex items-center gap-2">
@@ -820,7 +820,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     update({ checklistItems: next });
                   }}
                   placeholder="e.g., Handpicked 4-star boutique stays with breakfast"
-                  className="h-8 flex-1 text-xs"
+                  className="h-8 flex-1 text-[13px]"
                 />
                 <Button
                   type="button"
@@ -838,7 +838,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-7 text-[0.7rem]"
+                className="h-7 text-xs"
                 onClick={() => update({ checklistItems: [...checklistItems, ""] })}
               >
                 <Plus className="mr-1 size-3" /> Add Checklist Item
@@ -853,7 +853,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
         <button
           type="button"
           onClick={() => setOpenExtrasState(!openExtras)}
-          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-bold hover:bg-muted/30"
+          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
             <MessageCircle className="size-3.5 text-emerald-600" /> WhatsApp Button, Preheader &amp; Signature
@@ -865,20 +865,20 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
           <div className="space-y-3.5 border-t p-3.5">
             {/* Preheader */}
             <div className="space-y-1">
-              <label className="text-[0.7rem] font-semibold text-muted-foreground">
+              <label className="text-xs font-semibold text-muted-foreground">
                 Inbox Preview Text (Preheader — shown beside subject in Gmail &amp; Apple Mail)
               </label>
               <Input
                 value={design.preheader || ""}
                 onChange={(e) => update({ preheader: e.target.value })}
                 placeholder="e.g., 48-hour early access + ₹1,500 off inside for {{name}}…"
-                className="h-8 text-xs"
+                className="h-8 text-[13px]"
               />
             </div>
 
             {/* WhatsApp CTA */}
             <div className="space-y-2 rounded-lg border bg-emerald-500/5 p-2.5">
-              <label className="flex cursor-pointer items-center justify-between text-xs font-semibold">
+              <label className="flex cursor-pointer items-center justify-between text-[13px] font-semibold">
                 <span className="flex items-center gap-2">
                   <MessageCircle className="size-3.5 text-emerald-600" /> Add 1-Click &ldquo;Chat on WhatsApp&rdquo; Button
                 </span>
@@ -894,7 +894,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                   value={design.whatsappMessage || ""}
                   onChange={(e) => update({ whatsappMessage: e.target.value })}
                   placeholder="Custom pre-filled WhatsApp message (optional)"
-                  className="h-8 text-xs"
+                  className="h-8 text-[13px]"
                 />
               )}
             </div>
@@ -905,19 +905,19 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 value={design.secondaryCtaLabel || ""}
                 onChange={(e) => update({ secondaryCtaLabel: e.target.value })}
                 placeholder="Secondary Button Label (optional)"
-                className="h-8 text-xs"
+                className="h-8 text-[13px]"
               />
               <Input
                 value={design.secondaryCtaUrl || ""}
                 onChange={(e) => update({ secondaryCtaUrl: e.target.value })}
                 placeholder="Secondary Button URL (https://...)"
-                className="h-8 text-xs"
+                className="h-8 text-[13px]"
               />
             </div>
 
             {/* Signature & Trust Bar */}
             <div className="space-y-2 border-t pt-2.5">
-              <label className="flex cursor-pointer items-center justify-between text-xs font-semibold">
+              <label className="flex cursor-pointer items-center justify-between text-[13px] font-semibold">
                 <span className="flex items-center gap-2">
                   <PenTool className="size-3.5 text-primary" /> Personal Concierge Sign-off
                 </span>
@@ -940,18 +940,18 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     value={design.signatureName || ""}
                     onChange={(e) => update({ signatureName: e.target.value })}
                     placeholder="Sender name (e.g., Team Through Vacations)"
-                    className="h-8 text-xs"
+                    className="h-8 text-[13px]"
                   />
                   <Input
                     value={design.signatureRole || ""}
                     onChange={(e) => update({ signatureRole: e.target.value })}
                     placeholder="Role (e.g., Curated Journeys Desk · Puducherry)"
-                    className="h-8 text-xs"
+                    className="h-8 text-[13px]"
                   />
                 </div>
               )}
 
-              <label className="flex cursor-pointer items-center justify-between pt-1 text-xs font-medium">
+              <label className="flex cursor-pointer items-center justify-between pt-1 text-[13px] font-medium">
                 <span>Show Trust Strip (Verified Stays · Transparent Pricing · Dedicated Support)</span>
                 <input
                   type="checkbox"
@@ -972,7 +972,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
             <div className="flex items-center justify-between border-b px-5 py-3.5">
               <div>
                 <h3 className="text-sm font-bold">Choose Email Photo</h3>
-                <p className="text-[0.72rem] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Pick from Through Vacations destinations, your uploads, or paste any HTTPS photo link.
                 </p>
               </div>
@@ -982,7 +982,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-5 py-2.5">
-              <div className="inline-flex rounded-lg border bg-background p-0.5 text-xs">
+              <div className="inline-flex rounded-lg border bg-background p-0.5 text-[13px]">
                 <button
                   type="button"
                   onClick={() => setPickerTab("destinations")}
@@ -1022,7 +1022,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     value={pickerSearch}
                     onChange={(e) => setPickerSearch(e.target.value)}
                     placeholder="Filter maldives, dubai, goa…"
-                    className="h-7 pl-8 text-xs"
+                    className="h-7 pl-8 text-[13px]"
                   />
                 </div>
               )}
@@ -1047,7 +1047,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                           className="size-full object-cover transition duration-300 group-hover:scale-105"
                         />
                       </div>
-                      <p className="truncate px-2 py-1.5 text-[0.68rem] font-semibold">{labelFromMediaPath(src)}</p>
+                      <p className="truncate px-2 py-1.5 text-xs font-semibold">{labelFromMediaPath(src)}</p>
                     </button>
                   ))}
                 </div>
@@ -1056,7 +1056,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
               {pickerTab === "uploads" && (
                 <div className="space-y-3">
                   {uploadedMedia.length === 0 ? (
-                    <div className="rounded-xl border border-dashed py-10 text-center text-xs text-muted-foreground">
+                    <div className="rounded-xl border border-dashed py-10 text-center text-[13px] text-muted-foreground">
                       No uploaded email photos yet. Click &ldquo;Upload Photo&rdquo; in the composer to upload from your device.
                     </div>
                   ) : (
@@ -1075,7 +1075,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={item.url} alt={item.filename} className="size-full object-cover" />
                             </div>
-                            <p className="truncate px-2 py-1.5 text-[0.68rem] font-semibold">{item.filename}</p>
+                            <p className="truncate px-2 py-1.5 text-xs font-semibold">{item.filename}</p>
                           </button>
                         </div>
                       ))}
@@ -1086,7 +1086,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
 
               {pickerTab === "url" && (
                 <div className="mx-auto max-w-md space-y-3 py-6">
-                  <label className="flex items-center gap-1.5 text-xs font-bold">
+                  <label className="flex items-center gap-1.5 text-[13px] font-bold">
                     <Link2 className="size-3.5 text-primary" /> Public Image URL
                   </label>
                   <Input

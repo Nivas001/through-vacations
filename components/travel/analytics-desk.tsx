@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/loading-skeletons";
 import { formatINR } from "@/lib/site";
 import { cn } from "@/lib/utils";
-import { Donut, Equaliser, KpiTile, MiniBars, MiniRing, Spark } from "./corbel/charts";
+import { Donut, KpiTile, MiniBars, MiniRing, Spark } from "./corbel/charts";
 import { CORBEL_EASE, Delta, Land, RiseTitle, Segmented } from "./corbel/primitives";
 
 type AnalyticsOverview = {
@@ -134,8 +134,8 @@ export function AnalyticsDesk() {
     <div className="space-y-6">
       {/* Kinetic Header & Segmented Range */}
       <RiseTitle
-        title="Web Traffic & Behavior Analytics"
-        subtitle={`Live PostHog visitor intelligence (Project #${data.projectId}) combined with Cloudflare D1 booking & revenue funnel.`}
+        title="Analytics"
+        subtitle="Who visits the website, what they look at, and how many book."
         actions={
           <>
             <Segmented<RangeId>
@@ -143,9 +143,9 @@ export function AnalyticsDesk() {
               value={String(days) as RangeId}
               onChange={(next) => load(Number(next))}
               items={[
-                { id: "7", label: "7D" },
-                { id: "30", label: "30D" },
-                { id: "90", label: "90D" },
+                { id: "7", label: "7 days" },
+                { id: "30", label: "30 days" },
+                { id: "90", label: "90 days" },
               ]}
             />
             <button
@@ -169,7 +169,7 @@ export function AnalyticsDesk() {
           rel="noopener noreferrer"
           className="cb-btn cb-btn-sm"
         >
-          <Video className="size-3.5" /> Session Replays <ExternalLink className="size-3 opacity-60" />
+          <Video className="size-3.5" /> Watch visits <ExternalLink className="size-3 opacity-60" />
         </a>
         <a
           href={`${projectBase}/heatmaps`}
@@ -177,7 +177,7 @@ export function AnalyticsDesk() {
           rel="noopener noreferrer"
           className="cb-btn cb-btn-sm"
         >
-          <MousePointerClick className="size-3.5" /> Click Heatmaps <ExternalLink className="size-3 opacity-60" />
+          <MousePointerClick className="size-3.5" /> Click maps <ExternalLink className="size-3 opacity-60" />
         </a>
         <a
           href={`${projectBase}/web`}
@@ -185,7 +185,7 @@ export function AnalyticsDesk() {
           rel="noopener noreferrer"
           className="cb-btn cb-btn-sm"
         >
-          <BarChart3 className="size-3.5" /> Full PostHog Web Analytics{" "}
+          <BarChart3 className="size-3.5" /> Open PostHog{" "}
           <ExternalLink className="size-3 opacity-60" />
         </a>
       </Land>
@@ -196,10 +196,10 @@ export function AnalyticsDesk() {
           <div className="cb-pane border-l-4 border-l-[var(--cb-warn)] p-4 text-sm text-[var(--cb-text)]">
             <p className="font-semibold">
               {data.posthogError
-                ? "PostHog Query API returned an error"
-                : "PostHog Query API is not connected in this environment"}
+                ? "Visitor numbers could not be loaded"
+                : "Visitor numbers are not connected here"}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--cb-muted)]">
+            <p className="mt-1 text-[13px] leading-relaxed text-[var(--cb-muted)]">
               {data.posthogError
                 ? `${data.posthogError} — ensure POSTHOG_PERSONAL_API_KEY has the "Query: Read" scope on project ${data.projectId}.`
                 : "Set POSTHOG_PERSONAL_API_KEY and NEXT_PUBLIC_POSTHOG_KEY in web/.env.local (or Cloudflare production secrets) to load live traffic charts. Your D1 booking & revenue stats below are already live."}
@@ -213,10 +213,10 @@ export function AnalyticsDesk() {
         <Land delay={0.08}>
           <KpiTile
             tone="sky"
-            label="Unique Visitors"
+            label="Visitors"
             value={data.summary.visitors}
-            badge={<Delta tone="neutral">{days}D</Delta>}
-            sub="Public site · /admin excluded"
+            badge={<Delta tone="neutral">{days} days</Delta>}
+            sub="Admin visits not counted"
             visual={<Spark values={dailyVisitors} />}
           />
         </Land>
@@ -224,10 +224,9 @@ export function AnalyticsDesk() {
         <Land delay={0.12}>
           <KpiTile
             tone="mint"
-            label="Pageviews"
+            label="Pages viewed"
             value={data.summary.pageviews}
-            badge={<Delta tone="up">{data.summary.packageViews} pkg</Delta>}
-            sub={`${data.summary.packageViews.toLocaleString("en-IN")} package detail views`}
+            sub={`${data.summary.packageViews.toLocaleString("en-IN")} were packages`}
             visual={<MiniBars values={dailyPageviews} />}
           />
         </Land>
@@ -235,9 +234,8 @@ export function AnalyticsDesk() {
         <Land delay={0.16}>
           <KpiTile
             tone="lemon"
-            label="WhatsApp & Call CTAs"
+            label="WhatsApp and call taps"
             value={totalContactClicks}
-            badge={<Delta tone="neutral">Direct</Delta>}
             sub={
               <span className="inline-flex items-center gap-1.5">
                 <span>{data.summary.whatsappClicks} WhatsApp</span>
@@ -247,24 +245,23 @@ export function AnalyticsDesk() {
                 </span>
               </span>
             }
-            visual={<Equaliser />}
           />
         </Land>
 
         <Land delay={0.2}>
           <KpiTile
             tone="coral"
-            label="Revenue & Conversion"
+            label="Money received"
             value={data.d1Stats.revenueCollected}
             formatValue={(n) => formatINR(Math.round(n))}
-            badge={<Delta tone="up">{conversionRate}%</Delta>}
-            sub={`${data.d1Stats.totalRequests} leads · ${data.d1Stats.newSubscribers} new subscribers`}
+            badge={<Delta tone="up">{conversionRate}% booked</Delta>}
+            sub={`${data.d1Stats.totalRequests} requests · ${data.d1Stats.newSubscribers} new subscribers`}
             visual={<MiniRing percent={Math.min(100, Math.round(conversionNum * 10))} />}
           />
         </Land>
       </div>
 
-      {/* Traffic Trend + Travel Conversion Funnel */}
+      {/* Traffic Trend + From visit to paid trip */}
       <div className="grid gap-4 lg:grid-cols-12">
         <Land delay={0.24} className="lg:col-span-8">
           <div className="cb-pane h-full p-5 sm:p-6">
@@ -272,17 +269,17 @@ export function AnalyticsDesk() {
               <div>
                 <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--cb-text)]">
                   <TrendingUp className="size-4 text-[var(--cb-primary)]" />
-                  Daily Traffic Trend ({days} Days)
+                  Visits per day
                 </h2>
-                <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
-                  Pageviews and unique visitors routed through your first-party /ingest proxy.
+                <p className="mt-0.5 text-[13px] text-[var(--cb-muted)]">
+                  Pages viewed and visitors over the last {days} days.
                 </p>
               </div>
             </div>
 
             {data.daily.length === 0 ? (
-              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-[var(--cb-line-2)] text-xs text-[var(--cb-muted)]">
-                No pageviews recorded in this window yet. Visit the public site to see live events appear.
+              <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-[var(--cb-line-2)] text-[13px] text-[var(--cb-muted)]">
+                No visits recorded for these dates.
               </div>
             ) : (
               <div className="h-64 w-full">
@@ -302,14 +299,14 @@ export function AnalyticsDesk() {
                     <XAxis
                       dataKey="day"
                       stroke="var(--cb-faint)"
-                      tick={{ fontSize: 11 }}
+                      tick={{ fontSize: 12 }}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(v: string) => v.slice(5)}
                     />
                     <YAxis
                       stroke="var(--cb-faint)"
-                      tick={{ fontSize: 11 }}
+                      tick={{ fontSize: 12 }}
                       tickLine={false}
                       axisLine={false}
                       allowDecimals={false}
@@ -351,10 +348,10 @@ export function AnalyticsDesk() {
           <div className="cb-pane h-full p-5 sm:p-6">
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--cb-text)]">
               <Activity className="size-4 text-[var(--cb-primary)]" />
-              Travel Conversion Funnel
+              From visit to paid trip
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
-              End-to-end journey from site visit to paid trip.
+            <p className="mt-0.5 text-[13px] text-[var(--cb-muted)]">
+              How many people reach each step.
             </p>
 
             <div className="mt-5 space-y-4">
@@ -362,7 +359,7 @@ export function AnalyticsDesk() {
                 const pct = step.value === 0 ? 0 : Math.max(6, Math.round((step.value / funnelMax) * 100));
                 return (
                   <div key={step.label} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-[13px]">
                       <span className="font-semibold text-[var(--cb-text)]">{step.label}</span>
                       <span className="font-mono font-bold text-[var(--cb-text)] tabular-nums">
                         {step.value.toLocaleString("en-IN")}
@@ -390,14 +387,14 @@ export function AnalyticsDesk() {
         <Land delay={0.32}>
           <div className="cb-pane h-full p-5 sm:p-6">
             <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
-              Top Viewed Pages &amp; Packages
+              Most viewed pages
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
+            <p className="mt-0.5 text-[13px] text-[var(--cb-muted)]">
               Most visited routes on throughvacations.com
             </p>
             <div className="mt-4">
               {data.topPages.length === 0 ? (
-                <p className="py-6 text-center text-xs text-[var(--cb-muted)]">No pageview data yet.</p>
+                <p className="py-6 text-center text-[13px] text-[var(--cb-muted)]">No pageview data yet.</p>
               ) : (
                 <div className="divide-y divide-[var(--cb-line)]">
                   {data.topPages.map((row) => (
@@ -405,8 +402,8 @@ export function AnalyticsDesk() {
                       key={row.path}
                       className="cb-row flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-sm"
                     >
-                      <span className="truncate font-mono text-xs text-[var(--cb-text)]">{row.path}</span>
-                      <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
+                      <span className="truncate font-mono text-[13px] text-[var(--cb-text)]">{row.path}</span>
+                      <div className="flex shrink-0 items-center gap-3 text-[13px] tabular-nums">
                         <span className="font-bold text-[var(--cb-text)]">
                           {row.views.toLocaleString("en-IN")} views
                         </span>
@@ -425,14 +422,14 @@ export function AnalyticsDesk() {
         <Land delay={0.36}>
           <div className="cb-pane h-full p-5 sm:p-6">
             <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
-              Traffic Sources &amp; Referrers
+              Where visitors come from
             </h2>
-            <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
+            <p className="mt-0.5 text-[13px] text-[var(--cb-muted)]">
               Where visitors are discovering Through Vacations
             </p>
             <div className="mt-4">
               {data.referrers.length === 0 ? (
-                <p className="py-6 text-center text-xs text-[var(--cb-muted)]">No referrer data yet.</p>
+                <p className="py-6 text-center text-[13px] text-[var(--cb-muted)]">No referrer data yet.</p>
               ) : (
                 <div className="divide-y divide-[var(--cb-line)]">
                   {data.referrers.map((row) => (
@@ -441,7 +438,7 @@ export function AnalyticsDesk() {
                       className="cb-row flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-sm"
                     >
                       <span className="truncate font-semibold text-[var(--cb-text)]">{row.source}</span>
-                      <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
+                      <div className="flex shrink-0 items-center gap-3 text-[13px] tabular-nums">
                         <span className="font-bold text-[var(--cb-text)]">
                           {row.visitors.toLocaleString("en-IN")} visitors
                         </span>
@@ -466,7 +463,7 @@ export function AnalyticsDesk() {
               <Monitor className="size-4 text-[var(--cb-primary)]" /> Devices
             </h2>
             {deviceSlices.length === 0 ? (
-              <p className="py-4 text-center text-xs text-[var(--cb-muted)]">No device breakdown yet.</p>
+              <p className="py-4 text-center text-[13px] text-[var(--cb-muted)]">No device breakdown yet.</p>
             ) : (
               <Donut
                 slices={deviceSlices}
@@ -483,13 +480,13 @@ export function AnalyticsDesk() {
               <Globe className="size-4 text-[var(--cb-primary)]" /> Top Countries
             </h2>
             {data.countries.length === 0 ? (
-              <p className="py-4 text-center text-xs text-[var(--cb-muted)]">No location breakdown yet.</p>
+              <p className="py-4 text-center text-[13px] text-[var(--cb-muted)]">No location breakdown yet.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {data.countries.map((c) => (
                   <div
                     key={c.country}
-                    className="flex items-center gap-2 rounded-full bg-[var(--cb-well)] px-3.5 py-1.5 text-xs"
+                    className="flex items-center gap-2 rounded-full bg-[var(--cb-well)] px-3.5 py-1.5 text-[13px]"
                   >
                     <span className="font-semibold text-[var(--cb-text)]">{c.country}</span>
                     <span className="font-mono font-bold text-[var(--cb-muted)] tabular-nums">

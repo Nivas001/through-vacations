@@ -113,7 +113,7 @@ function SidebarNavRow({
           : undefined
       }
       className={cn(
-        "group relative flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition",
+        "group relative flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] font-medium transition",
         active ? "font-semibold text-primary" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
         isDropTarget && "bg-emerald-500/15 text-emerald-700 ring-2 ring-emerald-500/60 dark:text-emerald-300",
       )}
@@ -127,12 +127,12 @@ function SidebarNavRow({
       )}
       <span className="relative z-10 flex min-w-0 items-center gap-2">
         <Icon className={cn("size-3.5 shrink-0", active ? "text-primary" : accent || "text-muted-foreground")} />
-        <span className="truncate">{isDropTarget ? `Drop CSV → ${label}` : label}</span>
+        <span className="truncate">{isDropTarget ? `Add a list → ${label}` : label}</span>
       </span>
       {typeof count === "number" && (
         <span
           className={cn(
-            "relative z-10 shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[0.65rem]",
+            "relative z-10 shrink-0 rounded-full px-1.5 py-0.5 font-mono text-xs",
             active
               ? "bg-primary font-bold text-primary-foreground"
               : count > 0
@@ -177,7 +177,7 @@ export function WorkspaceSidebar({
       <div className="space-y-2">
         <Button type="button" onClick={onNewCompose} className="w-full justify-center gap-2 font-semibold shadow-sm">
           <Edit3 className="size-3.5" />
-          Compose Broadcast
+          Write an email
         </Button>
         <div className="grid grid-cols-2 gap-1.5">
           <Button
@@ -185,7 +185,7 @@ export function WorkspaceSidebar({
             variant="outline"
             size="sm"
             onClick={() => onOpenBulkImport("")}
-            className="h-8 gap-1.5 bg-background text-[0.72rem] font-semibold"
+            className="h-8 gap-1.5 bg-background text-xs font-semibold"
           >
             <Upload className="size-3 text-primary" /> Bulk CSV
           </Button>
@@ -194,13 +194,13 @@ export function WorkspaceSidebar({
             variant="outline"
             size="sm"
             onClick={onOpenCommandPalette}
-            className="h-8 justify-between bg-background px-2.5 text-[0.72rem] text-muted-foreground"
+            className="h-8 justify-between bg-background px-2.5 text-xs text-muted-foreground"
             title="Quick Jump (Ctrl+K / ⌘K)"
           >
             <span className="flex items-center gap-1">
               <Search className="size-3" /> Jump
             </span>
-            <kbd className="rounded border bg-muted px-1 font-mono text-[0.6rem]">⌘K</kbd>
+            <kbd className="rounded border bg-muted px-1 font-mono text-xs">⌘K</kbd>
           </Button>
         </div>
       </div>
@@ -208,7 +208,7 @@ export function WorkspaceSidebar({
       {/* Scrollable Folder Rail */}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-0.5">
         <div className="space-y-0.5">
-          <p className="px-2 pb-1 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="px-2 pb-1 text-xs font-bold text-muted-foreground">
             Campaigns
           </p>
           <SidebarNavRow
@@ -244,7 +244,7 @@ export function WorkspaceSidebar({
         </div>
 
         <div className="space-y-0.5">
-          <p className="px-2 pb-1 text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
+          <p className="px-2 pb-1 text-xs font-bold text-muted-foreground">
             Audiences
           </p>
           <SidebarNavRow
@@ -280,10 +280,10 @@ export function WorkspaceSidebar({
 
         <div className="space-y-0.5">
           <div className="flex items-center justify-between px-2 pb-1">
-            <p className="text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-bold text-muted-foreground">
               Categories
             </p>
-            <span className="text-[0.6rem] font-medium text-primary/80">Drop CSV</span>
+            <span className="text-xs font-medium text-primary/80">Add a list</span>
           </div>
           {categories.map((cat) => (
             <SidebarNavRow

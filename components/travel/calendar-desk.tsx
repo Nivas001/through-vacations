@@ -42,7 +42,7 @@ export function CalendarDesk() {
         id: `dep-${d.id}`,
         date: d.startDate,
         title: d.title || d.packageSlug,
-        sub: `Event · ${left}/${d.seatsTotal} open`,
+        sub: `${left} of ${d.seatsTotal} seats left`,
         kind: "event",
       });
     }
@@ -53,7 +53,7 @@ export function CalendarDesk() {
         id: `req-${r.row.reference}`,
         date: r.row.startDate,
         title: `${r.row.packageTitle} (${r.row.lead.name.split(" ")[0]})`,
-        sub: `${requestStatusLabels[r.row.status]} · ${r.row.adults + r.row.children} pax`,
+        sub: `${requestStatusLabels[r.row.status]} · ${r.row.adults + r.row.children} people`,
         kind: r.row.status === "held" ? "hold" : "booking",
       });
     }
@@ -68,6 +68,8 @@ export function CalendarDesk() {
     const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     cells.push({ day: d, iso });
   }
+
+  while (cells.length % 7) cells.push({ day: null });
 
   const loadError = scheduleError || requestsError;
   if (loadError && (!schedule || !reqFeed)) {
@@ -84,7 +86,7 @@ export function CalendarDesk() {
     <section className="space-y-6">
       <RiseTitle
         title={monthLabel}
-        subtitle="Unified monthly view of Upcoming Stranger Trips, active seat holds, and confirmed bookings."
+        subtitle="Group trips, blocked seats and bookings by start date."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -120,15 +122,15 @@ export function CalendarDesk() {
       />
 
       <Land delay={0.05} className="flex flex-wrap items-center gap-2">
-        <StatusDot status="info" label="Upcoming Event" />
-        <StatusDot status="warn" label="Seat Hold" />
-        <StatusDot status="success" label="Tour Booking" />
+        <StatusDot status="info" label="Group trip" />
+        <StatusDot status="warn" label="Seats blocked" />
+        <StatusDot status="success" label="Booking" />
       </Land>
 
       <Land delay={0.1}>
         <div className="cb-pane overflow-x-auto">
           <div className="min-w-[680px]">
-            <div className="grid grid-cols-7 border-b border-[var(--cb-line)] bg-[var(--cb-well)] text-center text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
+            <div className="grid grid-cols-7 border-b border-[var(--cb-line)] bg-[var(--cb-well)] text-center text-xs font-bold text-[var(--cb-muted)]">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => (
                 <div key={w} className="py-3">{w}</div>
               ))}
@@ -149,7 +151,7 @@ export function CalendarDesk() {
                     {c.day && (
                       <span
                         className={cn(
-                          "inline-flex size-6 items-center justify-center rounded-full text-xs font-bold",
+                          "inline-flex size-6 items-center justify-center rounded-full text-[13px] font-bold",
                           isToday
                             ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
                             : "text-[var(--cb-muted)]",
@@ -163,7 +165,7 @@ export function CalendarDesk() {
                         <li
                           key={item.id}
                           className={cn(
-                            "rounded-xl px-2 py-1 text-[0.68rem] leading-tight",
+                            "rounded-xl px-2 py-1 text-xs leading-tight",
                             item.kind === "event"
                               ? "bg-[var(--cb-primary-soft)] text-[var(--cb-primary-ink)]"
                               : item.kind === "hold"

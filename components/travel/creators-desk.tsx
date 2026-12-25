@@ -628,7 +628,7 @@ export function CreatorsDesk() {
                 Back to Applications
               </Button>
               {currentIndex >= 0 && (
-                <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
+                <span className="hidden text-[13px] font-medium text-muted-foreground sm:inline">
                   Applicant {currentIndex + 1} of {applications.length}
                 </span>
               )}
@@ -675,14 +675,14 @@ export function CreatorsDesk() {
                         <button
                           type="button"
                           onClick={() => void copyToken(detail.application.token)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-brand/25 bg-brand/8 px-2.5 py-0.5 font-mono text-xs font-bold text-brand transition hover:bg-brand/15"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-brand/25 bg-brand/8 px-2.5 py-0.5 font-mono text-[13px] font-bold text-brand transition hover:bg-brand/15"
                         >
                           <span>{detail.application.token}</span>
                           {copiedToken ? <Check className="size-3" /> : <Copy className="size-3 opacity-70" />}
                         </button>
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold",
+                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-[13px] font-bold",
                             statusBadgeClass(detail.application.status),
                           )}
                         >
@@ -695,7 +695,7 @@ export function CreatorsDesk() {
                         {detail.application.fullName}
                       </h2>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:text-sm">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground sm:text-sm">
                         <span className="inline-flex items-center gap-1.5">
                           <MapPin className="size-3.5 text-brand" />
                           {detail.application.city}, {detail.application.state}, {detail.application.country}
@@ -712,7 +712,7 @@ export function CreatorsDesk() {
                           {detail.application.categories.map((cat) => (
                             <span
                               key={cat}
-                              className="rounded-full border border-border/80 bg-muted/50 px-2.5 py-0.5 text-[11px] font-semibold text-foreground/80"
+                              className="rounded-full border border-border/80 bg-muted/50 px-2.5 py-0.5 text-xs font-semibold text-foreground/80"
                             >
                               {cat}
                             </span>
@@ -761,7 +761,7 @@ export function CreatorsDesk() {
                 {/* 4-Column Quick Snapshot Strip */}
                 <div className="grid grid-cols-1 gap-px border-t border-border/80 bg-border/70 sm:grid-cols-2 xl:grid-cols-4">
                   <div className="bg-muted/20 px-5 py-3.5">
-                    <div className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    <div className="text-xs font-semibold text-muted-foreground">
                       Primary Reach
                     </div>
                     <div className="mt-1 text-sm font-bold text-foreground">
@@ -772,7 +772,7 @@ export function CreatorsDesk() {
                     </div>
                   </div>
                   <div className="bg-muted/20 px-5 py-3.5">
-                    <div className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    <div className="text-xs font-semibold text-muted-foreground">
                       Target Batch &amp; Month
                     </div>
                     <div className="mt-1 text-sm font-bold text-foreground">
@@ -780,7 +780,7 @@ export function CreatorsDesk() {
                     </div>
                   </div>
                   <div className="bg-muted/20 px-5 py-3.5">
-                    <div className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    <div className="text-xs font-semibold text-muted-foreground">
                       Trip Readiness
                     </div>
                     <div className="mt-1 text-sm font-bold text-foreground">
@@ -790,7 +790,7 @@ export function CreatorsDesk() {
                     </div>
                   </div>
                   <div className="bg-muted/20 px-5 py-3.5">
-                    <div className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                    <div className="text-xs font-semibold text-muted-foreground">
                       Consents &amp; Safety
                     </div>
                     <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-emerald-700 dark:text-emerald-400">
@@ -822,7 +822,7 @@ export function CreatorsDesk() {
                       type="button"
                       onClick={() => setActiveTab(t.id)}
                       className={cn(
-                        "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:text-sm",
+                        "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold transition sm:text-sm",
                         active
                           ? "bg-brand text-white shadow-xs"
                           : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
@@ -843,7 +843,7 @@ export function CreatorsDesk() {
                     <div className="rounded-3xl border border-border/85 bg-card p-6">
                       <div className="flex items-center justify-between gap-2">
                         <h3 className="font-display text-lg font-bold text-foreground">Social Media Profiles</h3>
-                        <span className="text-xs font-medium text-muted-foreground">
+                        <span className="text-[13px] font-medium text-muted-foreground">
                           Experience: {detail.application.experienceLevel}
                         </span>
                       </div>
@@ -862,11 +862,11 @@ export function CreatorsDesk() {
                                   <Camera className="size-5" />
                                 </span>
                                 <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-muted-foreground">Instagram</div>
+                                  <div className="text-[13px] font-semibold text-muted-foreground">Instagram</div>
                                   <div className="truncate text-sm font-bold text-foreground">
                                     {detail.application.socials.instagram.username || "Profile"}
                                   </div>
-                                  <div className="font-mono text-xs font-semibold text-brand">
+                                  <div className="font-mono text-[13px] font-semibold text-brand">
                                     {(detail.application.socials.instagram.followers ?? 0).toLocaleString("en-IN")} followers
                                   </div>
                                 </div>
@@ -888,11 +888,11 @@ export function CreatorsDesk() {
                                   <Video className="size-5" />
                                 </span>
                                 <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-muted-foreground">YouTube</div>
+                                  <div className="text-[13px] font-semibold text-muted-foreground">YouTube</div>
                                   <div className="truncate text-sm font-bold text-foreground">
                                     {detail.application.socials.youtube.channelName || "Channel"}
                                   </div>
-                                  <div className="font-mono text-xs font-semibold text-brand">
+                                  <div className="font-mono text-[13px] font-semibold text-brand">
                                     {(detail.application.socials.youtube.subscribers ?? 0).toLocaleString("en-IN")} subscribers
                                   </div>
                                 </div>
@@ -910,7 +910,7 @@ export function CreatorsDesk() {
                               className="group flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/20 p-4 transition hover:border-blue-500/50 hover:bg-blue-500/[0.04]"
                             >
                               <div className="min-w-0">
-                                <div className="text-xs font-semibold text-muted-foreground">Facebook</div>
+                                <div className="text-[13px] font-semibold text-muted-foreground">Facebook</div>
                                 <div className="font-mono text-sm font-bold text-brand">
                                   {(detail.application.socials.facebook.followers ?? 0).toLocaleString("en-IN")} followers
                                 </div>
@@ -928,7 +928,7 @@ export function CreatorsDesk() {
                               className="group flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/20 p-4 transition hover:border-brand"
                             >
                               <div className="min-w-0">
-                                <div className="text-xs font-semibold text-muted-foreground">Portfolio / Other</div>
+                                <div className="text-[13px] font-semibold text-muted-foreground">Portfolio / Other</div>
                                 <div className="truncate text-sm font-bold text-foreground">
                                   {detail.application.socials.other.platformName || "External Link"}
                                 </div>
@@ -984,7 +984,7 @@ export function CreatorsDesk() {
                           <div className="flex min-w-0 items-center gap-3">
                             <Mail className="size-4 shrink-0 text-brand" />
                             <div className="min-w-0">
-                              <div className="text-[11px] text-muted-foreground">Email</div>
+                              <div className="text-xs text-muted-foreground">Email</div>
                               <div className="truncate font-semibold text-foreground">{detail.application.emailRaw}</div>
                             </div>
                           </div>
@@ -998,7 +998,7 @@ export function CreatorsDesk() {
                           >
                             <Phone className="size-4 shrink-0 text-brand" />
                             <div className="min-w-0">
-                              <div className="text-[11px] text-muted-foreground">Mobile</div>
+                              <div className="text-xs text-muted-foreground">Mobile</div>
                               <div className="truncate font-semibold text-foreground">{detail.application.mobileRaw}</div>
                             </div>
                           </a>
@@ -1006,7 +1006,7 @@ export function CreatorsDesk() {
                           <div className="flex items-center gap-3 rounded-xl border border-border/75 bg-muted/20 px-4 py-3">
                             <MessageCircle className="size-4 shrink-0 text-emerald-600" />
                             <div className="min-w-0">
-                              <div className="text-[11px] text-muted-foreground">WhatsApp</div>
+                              <div className="text-xs text-muted-foreground">WhatsApp</div>
                               <div className="truncate font-semibold text-foreground">{detail.application.whatsappRaw}</div>
                             </div>
                           </div>
@@ -1018,14 +1018,14 @@ export function CreatorsDesk() {
                       <h3 className="font-display text-lg font-bold text-foreground">Emergency &amp; Consents</h3>
                       <div className="mt-4 space-y-4 text-sm">
                         <div className="rounded-2xl border border-border/75 bg-muted/20 p-4">
-                          <div className="text-xs font-semibold text-muted-foreground uppercase">Emergency Contact</div>
+                          <div className="text-[13px] font-semibold text-muted-foreground">Emergency Contact</div>
                           <div className="mt-1 font-bold text-foreground">
                             {detail.application.emergencyName}{" "}
                             <span className="font-normal text-muted-foreground">
                               ({detail.application.emergencyRelation})
                             </span>
                           </div>
-                          <div className="mt-0.5 font-mono text-xs text-foreground/80">
+                          <div className="mt-0.5 font-mono text-[13px] text-foreground/80">
                             {detail.application.emergencyPhone}
                           </div>
                         </div>
@@ -1035,7 +1035,7 @@ export function CreatorsDesk() {
                             <ShieldCheck className="size-4 shrink-0" />
                             <span>Declarations accepted on {fmtDate(detail.application.declarationsAcceptedAt)}</span>
                           </div>
-                          <div className="text-xs text-muted-foreground">
+                          <div className="text-[13px] text-muted-foreground">
                             Optional Media Consent:{" "}
                             <strong className="text-foreground">
                               {detail.application.mediaConsentOptIn ? "Opted In" : "Not Opted In"}
@@ -1054,7 +1054,7 @@ export function CreatorsDesk() {
                           {detail.previousApplications.map((prev) => (
                             <div
                               key={prev.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/15 bg-card px-3.5 py-2.5 text-xs"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/15 bg-card px-3.5 py-2.5 text-[13px]"
                             >
                               <span className="font-mono font-bold text-brand">{prev.token}</span>
                               <span className="font-medium">{prev.preferredDestination}</span>
@@ -1074,7 +1074,7 @@ export function CreatorsDesk() {
                   <div className="space-y-5 rounded-3xl border border-border/85 bg-card p-6 lg:col-span-7">
                     <div>
                       <h3 className="font-display text-lg font-bold text-foreground">Application Decision &amp; Notes</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-[13px] text-muted-foreground">
                         Update status, share a public tracker message, or keep private rubric notes.
                       </p>
                     </div>
@@ -1119,7 +1119,7 @@ export function CreatorsDesk() {
 
                     <div className="space-y-4">
                       <div>
-                        <label className="text-xs font-bold text-foreground">Application Status</label>
+                        <label className="text-[13px] font-bold text-foreground">Application Status</label>
                         <select
                           value={editStatus}
                           onChange={(e) => setEditStatus(e.target.value as CreatorApplicationStatus)}
@@ -1134,7 +1134,7 @@ export function CreatorsDesk() {
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-foreground">
+                        <label className="text-[13px] font-bold text-foreground">
                           Message to Applicant (visible on Track Your Application page)
                         </label>
                         <textarea
@@ -1147,7 +1147,7 @@ export function CreatorsDesk() {
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-foreground">Internal Admin Notes (private)</label>
+                        <label className="text-[13px] font-bold text-foreground">Internal Admin Notes (private)</label>
                         <textarea
                           rows={3}
                           value={editInternalNotes}
@@ -1157,7 +1157,7 @@ export function CreatorsDesk() {
                         />
                       </div>
 
-                      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/75 bg-muted/25 px-3.5 py-2.5 text-xs font-medium">
+                      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/75 bg-muted/25 px-3.5 py-2.5 text-[13px] font-medium">
                         <input
                           type="checkbox"
                           checked={notifyApplicantOnSave}
@@ -1204,11 +1204,11 @@ export function CreatorsDesk() {
                               {a.fromStatus ? `${a.fromStatus} → ` : ""}
                               {a.toStatus}
                             </div>
-                            <div className="mt-0.5 text-xs text-muted-foreground">
+                            <div className="mt-0.5 text-[13px] text-muted-foreground">
                               {a.changedByEmail} · {fmtDate(a.createdAt)}
                             </div>
                             {a.publicMessage && (
-                              <div className="mt-1.5 rounded-lg bg-muted/40 px-3 py-2 text-xs italic text-foreground/80">
+                              <div className="mt-1.5 rounded-lg bg-muted/40 px-3 py-2 text-[13px] italic text-foreground/80">
                                 &ldquo;{a.publicMessage}&rdquo;
                               </div>
                             )}
@@ -1226,14 +1226,14 @@ export function CreatorsDesk() {
                   <div className="space-y-4 rounded-3xl border border-border/85 bg-card p-6 lg:col-span-8">
                     <div>
                       <h3 className="font-display text-lg font-bold text-foreground">Registration &amp; Payment Details</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-[13px] text-muted-foreground">
                         Assign batch dates, record participation fee receipts, and issue confirmation vouchers.
                       </p>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="text-xs font-bold text-foreground">Programme / Batch</label>
+                        <label className="text-[13px] font-bold text-foreground">Programme / Batch</label>
                         <input
                           type="text"
                           value={regBatchLabel}
@@ -1242,7 +1242,7 @@ export function CreatorsDesk() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-foreground">Confirmed Travel Dates</label>
+                        <label className="text-[13px] font-bold text-foreground">Confirmed Travel Dates</label>
                         <input
                           type="text"
                           value={regDates}
@@ -1252,7 +1252,7 @@ export function CreatorsDesk() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-foreground">Participation Fee (INR)</label>
+                        <label className="text-[13px] font-bold text-foreground">Participation Fee (INR)</label>
                         <input
                           type="number"
                           min={0}
@@ -1262,7 +1262,7 @@ export function CreatorsDesk() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-foreground">Amount Received (INR)</label>
+                        <label className="text-[13px] font-bold text-foreground">Amount Received (INR)</label>
                         <input
                           type="number"
                           min={0}
@@ -1272,7 +1272,7 @@ export function CreatorsDesk() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-foreground">Payment Status</label>
+                        <label className="text-[13px] font-bold text-foreground">Payment Status</label>
                         <select
                           value={regPaymentStatus}
                           onChange={(e) => setRegPaymentStatus(e.target.value as CreatorPaymentStatus)}
@@ -1286,7 +1286,7 @@ export function CreatorsDesk() {
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-foreground">Payment Reference / UTR</label>
+                        <label className="text-[13px] font-bold text-foreground">Payment Reference / UTR</label>
                         <input
                           type="text"
                           value={regPaymentRef}
@@ -1344,7 +1344,7 @@ export function CreatorsDesk() {
                         <Link
                           href={`/admin/creators/document/${detail.application.id}?type=voucher`}
                           target="_blank"
-                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand/35 bg-brand/10 px-4 py-2.5 text-xs font-bold text-brand transition hover:bg-brand/15"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand/35 bg-brand/10 px-4 py-2.5 text-[13px] font-bold text-brand transition hover:bg-brand/15"
                         >
                           Print Voucher ({detail.registration.voucherCode}) <ExternalLink className="size-3.5" />
                         </Link>
@@ -1360,13 +1360,13 @@ export function CreatorsDesk() {
                   <div className="space-y-4 rounded-3xl border border-border/85 bg-card p-6 lg:col-span-8">
                     <div>
                       <h3 className="font-display text-lg font-bold text-foreground">Content Deliverables Tracking</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-[13px] text-muted-foreground">
                         Track reels, stories, submission deadlines, and content approval before issuing the certificate.
                       </p>
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-foreground">Agreed Deliverables</label>
+                      <label className="text-[13px] font-bold text-foreground">Agreed Deliverables</label>
                       <textarea
                         rows={2}
                         value={delivAgreed}
@@ -1376,7 +1376,7 @@ export function CreatorsDesk() {
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-foreground">
+                      <label className="text-[13px] font-bold text-foreground">
                         Submitted Reel / Video Links (one URL per line)
                       </label>
                       <textarea
@@ -1384,13 +1384,13 @@ export function CreatorsDesk() {
                         value={delivLinksText}
                         onChange={(e) => setDelivLinksText(e.target.value)}
                         placeholder="https://www.instagram.com/reel/..."
-                        className={cn(fieldClass, "font-mono text-xs")}
+                        className={cn(fieldClass, "font-mono text-[13px]")}
                       />
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-3">
                       <div>
-                        <label className="text-xs font-bold text-foreground">Submission Deadline</label>
+                        <label className="text-[13px] font-bold text-foreground">Submission Deadline</label>
                         <input
                           type="date"
                           value={delivDeadline}
@@ -1399,7 +1399,7 @@ export function CreatorsDesk() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-foreground">Content Received</label>
+                        <label className="text-[13px] font-bold text-foreground">Content Received</label>
                         <select
                           value={delivReceivedStatus}
                           onChange={(e) => setDelivReceivedStatus(e.target.value as ContentReceivedStatus)}
@@ -1413,7 +1413,7 @@ export function CreatorsDesk() {
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-foreground">Approval Status</label>
+                        <label className="text-[13px] font-bold text-foreground">Approval Status</label>
                         <select
                           value={delivApprovalStatus}
                           onChange={(e) => setDelivApprovalStatus(e.target.value as ContentApprovalStatus)}
@@ -1429,7 +1429,7 @@ export function CreatorsDesk() {
                     </div>
 
                     <div className="grid gap-2.5 pt-1 sm:grid-cols-3">
-                      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/75 bg-muted/20 px-3.5 py-3 text-xs font-semibold">
+                      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/75 bg-muted/20 px-3.5 py-3 text-[13px] font-semibold">
                         <input
                           type="checkbox"
                           checked={delivStoriesDone}
@@ -1438,7 +1438,7 @@ export function CreatorsDesk() {
                         />
                         3+ Stories Completed
                       </label>
-                      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/75 bg-muted/20 px-3.5 py-3 text-xs font-semibold">
+                      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/75 bg-muted/20 px-3.5 py-3 text-[13px] font-semibold">
                         <input
                           type="checkbox"
                           checked={delivMediaConsent}
@@ -1447,7 +1447,7 @@ export function CreatorsDesk() {
                         />
                         Media Consent Granted
                       </label>
-                      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/75 bg-muted/20 px-3.5 py-3 text-xs font-semibold">
+                      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border/75 bg-muted/20 px-3.5 py-3 text-[13px] font-semibold">
                         <input
                           type="checkbox"
                           checked={delivCompleted}
@@ -1463,12 +1463,12 @@ export function CreatorsDesk() {
                   <div className="flex flex-col justify-between gap-5 rounded-3xl border border-border/85 bg-card p-6 lg:col-span-4">
                     <div className="space-y-3">
                       <h3 className="font-display text-lg font-bold text-foreground">Completion &amp; Certificate</h3>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
+                      <p className="text-[13px] leading-relaxed text-muted-foreground">
                         Once deliverables are received and approved, issue the official Participation Certificate for{" "}
                         <strong className="text-foreground">{detail.application.fullName}</strong>.
                       </p>
                       {detail.deliverables?.certificateCode && (
-                        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs">
+                        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-[13px]">
                           <div className="font-bold text-emerald-700 dark:text-emerald-300">Certificate Issued</div>
                           <div className="mt-0.5 font-mono font-semibold text-foreground">
                             {detail.deliverables.certificateCode}
@@ -1494,7 +1494,7 @@ export function CreatorsDesk() {
                         <Link
                           href={`/admin/creators/document/${detail.application.id}?type=certificate`}
                           target="_blank"
-                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand/35 bg-brand/10 px-4 py-2.5 text-xs font-bold text-brand transition hover:bg-brand/15"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-brand/35 bg-brand/10 px-4 py-2.5 text-[13px] font-bold text-brand transition hover:bg-brand/15"
                         >
                           Print Certificate ({detail.deliverables.certificateCode}) <ExternalLink className="size-3.5" />
                         </Link>
@@ -1510,7 +1510,7 @@ export function CreatorsDesk() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="font-display text-lg font-bold text-foreground">Notifications &amp; Dispatch</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-[13px] text-muted-foreground">
                         Trigger instant Email or WhatsApp messages and inspect delivery status.
                       </p>
                     </div>
@@ -1551,17 +1551,17 @@ export function CreatorsDesk() {
                       detail.notifications.map((n) => (
                         <div
                           key={n.id}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/15 px-4 py-3.5 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-muted/15 px-4 py-3.5 text-[13px]"
                         >
                           <div>
                             <div className="text-sm font-bold text-foreground">
-                              <span className="uppercase">{n.channel}</span> · {n.templateKey}
+                              <span className="">{n.channel}</span> · {n.templateKey}
                             </div>
-                            <div className="mt-0.5 text-xs text-muted-foreground">
+                            <div className="mt-0.5 text-[13px] text-muted-foreground">
                               To: {n.recipient} · Attempts: {n.attempts} · {fmtDate(n.lastAttemptAt)}
                             </div>
                             {n.errorMessage && (
-                              <div className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                              <div className="mt-1 text-[13px] font-medium text-red-600 dark:text-red-400">
                                 {n.errorMessage}
                               </div>
                             )}
@@ -1579,7 +1579,7 @@ export function CreatorsDesk() {
                                 onClick={() =>
                                   void dispatchNotification(detail.application.id, n.channel, n.templateKey, n.id)
                                 }
-                                className="h-8 rounded-lg text-xs"
+                                className="h-8 rounded-lg text-[13px]"
                               >
                                 {retryingLogId === n.id ? <Loader2 className="mr-1 size-3 animate-spin" /> : null}
                                 Retry
@@ -1603,23 +1603,23 @@ export function CreatorsDesk() {
           {/* Header */}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/20 bg-brand/8 px-3 py-1 text-[11px] font-bold tracking-[0.12em] text-brand uppercase">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/20 bg-brand/8 px-3 py-1 text-xs font-bold text-brand">
                 Creator Programme CRM
               </div>
               <h2 className="mt-2 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Creator Applications &amp; Batches
+                Creators
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href="/creator-opportunities"
                 target="_blank"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-xs font-semibold transition hover:bg-muted"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 text-[13px] font-semibold transition hover:bg-muted"
               >
-                Public Page <ExternalLink className="size-3.5" />
+                Creators page <ExternalLink className="size-3.5" />
               </Link>
               <Button variant="outline" size="sm" onClick={() => openBatchEditor(batches[0])} className="h-9 rounded-xl">
-                <Settings2 className="mr-1.5 size-3.5" /> Manage Batches ({batches.length})
+                <Settings2 className="mr-1.5 size-3.5" /> Batches ({batches.length})
               </Button>
               <Button
                 variant="outline"
@@ -1628,7 +1628,7 @@ export function CreatorsDesk() {
                 disabled={!applications.length}
                 className="h-9 rounded-xl"
               >
-                <Download className="mr-1.5 size-3.5" /> Export CSV
+                <Download className="mr-1.5 size-3.5" /> Download list
               </Button>
               <Button variant="outline" size="sm" onClick={() => void loadList()} className="h-9 rounded-xl">
                 <RefreshCw className={cn("mr-1.5 size-3.5", loading && "animate-spin")} /> Refresh
@@ -1654,9 +1654,9 @@ export function CreatorsDesk() {
                 >
                   <div className="flex items-center gap-1.5">
                     {kpi.dot && <span className={cn("size-1.5 shrink-0 rounded-full", kpi.dot)} />}
-                    <span className="truncate text-[11px] font-semibold text-muted-foreground">{kpi.label}</span>
+                    <span className="truncate text-xs font-semibold text-muted-foreground">{kpi.label}</span>
                   </div>
-                  <div className={cn("mt-1.5 font-mono text-2xl font-black tabular-nums", kpi.accent)}>
+                  <div className={cn("mt-1.5 text-2xl font-bold tabular-nums", kpi.accent)}>
                     {kpi.count}
                   </div>
                 </button>
@@ -1669,17 +1669,17 @@ export function CreatorsDesk() {
             <div className="rounded-2xl border border-red-500/35 bg-red-500/[0.08] p-4">
               <div className="flex items-center gap-2 text-sm font-bold text-red-700 dark:text-red-300">
                 <AlertTriangle className="size-4" />
-                {failedNotifications.length} Failed Notification{failedNotifications.length > 1 ? "s" : ""} — Retry Available
+                {failedNotifications.length} message{failedNotifications.length > 1 ? "s" : ""} could not be sent
               </div>
               <div className="mt-3 space-y-2">
                 {failedNotifications.slice(0, 5).map((fn) => (
                   <div
                     key={fn.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/20 bg-card/90 px-3.5 py-2.5 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/20 bg-card/90 px-3.5 py-2.5 text-[13px]"
                   >
                     <div>
                       <span className="font-mono font-bold">{fn.token}</span> · {fn.applicantName} ·{" "}
-                      <span className="uppercase">{fn.channel}</span> ({fn.templateKey}) →{" "}
+                      <span className="">{fn.channel}</span> ({fn.templateKey}) →{" "}
                       <span className="text-red-600 dark:text-red-400">{fn.errorMessage || "Delivery failed"}</span>
                     </div>
                     <Button
@@ -1687,7 +1687,7 @@ export function CreatorsDesk() {
                       variant="outline"
                       disabled={retryingLogId === fn.id}
                       onClick={() => void dispatchNotification(fn.applicationId, fn.channel, fn.templateKey, fn.id)}
-                      className="h-7 rounded-lg text-xs"
+                      className="h-7 rounded-lg text-[13px]"
                     >
                       {retryingLogId === fn.id ? (
                         <Loader2 className="mr-1 size-3 animate-spin" />
@@ -1711,14 +1711,14 @@ export function CreatorsDesk() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search name, TV-CR token, email, or mobile..."
-                className="h-10 w-full rounded-xl border border-border/80 bg-background pr-3 pl-10 text-xs font-medium outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
+                className="h-10 w-full rounded-xl border border-border/80 bg-background pr-3 pl-10 text-[13px] font-medium outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20"
               />
             </div>
 
             <select
               value={destinationFilter}
               onChange={(e) => setDestinationFilter(e.target.value)}
-              className="h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium outline-none focus:border-brand"
+              className="h-10 rounded-xl border border-border/80 bg-background px-3 text-[13px] font-medium outline-none focus:border-brand"
             >
               <option value="all">All Destinations</option>
               {uniqueDestinations.map((d) => (
@@ -1731,7 +1731,7 @@ export function CreatorsDesk() {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium outline-none focus:border-brand"
+              className="h-10 rounded-xl border border-border/80 bg-background px-3 text-[13px] font-medium outline-none focus:border-brand"
             >
               <option value="all">All Categories</option>
               {CREATOR_CATEGORIES.map((c) => (
@@ -1744,7 +1744,7 @@ export function CreatorsDesk() {
             <select
               value={mediaConsentFilter}
               onChange={(e) => setMediaConsentFilter(e.target.value)}
-              className="h-10 rounded-xl border border-border/80 bg-background px-3 text-xs font-medium outline-none focus:border-brand"
+              className="h-10 rounded-xl border border-border/80 bg-background px-3 text-[13px] font-medium outline-none focus:border-brand"
             >
               <option value="all">Media Consent: Any</option>
               <option value="yes">Media Consent: Opted In</option>
@@ -1752,7 +1752,7 @@ export function CreatorsDesk() {
             </select>
 
             {activeFilterCount > 0 && (
-              <Button variant="ghost" size="sm" onClick={resetFilters} className="h-10 rounded-xl text-xs">
+              <Button variant="ghost" size="sm" onClick={resetFilters} className="h-10 rounded-xl text-[13px]">
                 <X className="mr-1 size-3.5" /> Clear ({activeFilterCount})
               </Button>
             )}
@@ -1776,7 +1776,7 @@ export function CreatorsDesk() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="py-12 text-center text-xs text-muted-foreground">
+                    <TableCell colSpan={8} className="py-12 text-center text-[13px] text-muted-foreground">
                       <Loader2 className="mx-auto mb-2 size-5 animate-spin text-brand" />
                       Loading creator applications...
                     </TableCell>
@@ -1784,7 +1784,7 @@ export function CreatorsDesk() {
                 ) : applications.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="py-14 text-center text-sm text-muted-foreground">
-                      No creator applications match your current filters.
+                      No applications match.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -1794,48 +1794,48 @@ export function CreatorsDesk() {
                       onClick={() => void openDossier(app.id)}
                       className="cursor-pointer transition hover:bg-muted/35"
                     >
-                      <TableCell className="pl-5 font-mono text-xs font-bold text-brand">{app.token}</TableCell>
+                      <TableCell className="pl-5 font-mono text-[13px] font-bold text-brand">{app.token}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 font-display text-xs font-extrabold text-brand">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 font-display text-[13px] font-extrabold text-brand">
                             {initials(app.fullName)}
                           </span>
                           <div>
                             <div className="text-sm font-bold text-foreground">{app.fullName}</div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="text-[13px] text-muted-foreground">
                               {app.city}, {app.state} · {app.ageAtApply} yrs
                             </div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="text-xs font-semibold text-foreground">{app.primaryPlatform || "Link provided"}</div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-[13px] font-semibold text-foreground">{app.primaryPlatform || "Link provided"}</div>
+                        <div className="text-[13px] text-muted-foreground">
                           {app.maxFollowers > 0 ? `${app.maxFollowers.toLocaleString("en-IN")} followers` : "Emerging"}
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex max-w-[190px] flex-wrap gap-1">
                           {app.categories.slice(0, 2).map((c) => (
-                            <Badge key={c} variant="outline" className="rounded-full text-[10px]">
+                            <Badge key={c} variant="outline" className="rounded-full text-xs">
                               {c}
                             </Badge>
                           ))}
                           {app.categories.length > 2 && (
-                            <Badge variant="outline" className="rounded-full text-[10px]">
+                            <Badge variant="outline" className="rounded-full text-xs">
                               +{app.categories.length - 2}
                             </Badge>
                           )}
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="text-xs font-semibold text-foreground">{app.preferredDestination}</div>
-                        <div className="text-[11px] text-muted-foreground">{app.preferredMonth}</div>
+                        <div className="text-[13px] font-semibold text-foreground">{app.preferredDestination}</div>
+                        <div className="text-xs text-muted-foreground">{app.preferredMonth}</div>
                       </TableCell>
                       <TableCell>
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold",
                             statusBadgeClass(app.status),
                           )}
                         >
@@ -1843,7 +1843,7 @@ export function CreatorsDesk() {
                           {CREATOR_STATUS_LABELS[app.status]}
                         </span>
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{fmtDate(app.createdAt)}</TableCell>
+                      <TableCell className="text-[13px] text-muted-foreground">{fmtDate(app.createdAt)}</TableCell>
                       <TableCell className="pr-5 text-right">
                         <Button
                           size="sm"
@@ -1870,7 +1870,7 @@ export function CreatorsDesk() {
       <Dialog open={batchDialogOpen} onOpenChange={setBatchDialogOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="font-display text-xl font-extrabold">Manage Creator Batches</DialogTitle>
+            <DialogTitle className="font-display text-xl font-extrabold">Creator batches</DialogTitle>
           </DialogHeader>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {batches.map((b) => (
@@ -1879,7 +1879,7 @@ export function CreatorsDesk() {
                 type="button"
                 onClick={() => openBatchEditor(b)}
                 className={cn(
-                  "cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition",
+                  "cursor-pointer rounded-full border px-3 py-1 text-[13px] font-semibold transition",
                   editingBatch?.id === b.id ? "border-brand bg-brand/10 text-brand" : "border-border hover:bg-muted",
                 )}
               >
@@ -1889,13 +1889,13 @@ export function CreatorsDesk() {
             <button
               type="button"
               onClick={() => openBatchEditor(undefined)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-brand px-3 py-1 text-xs font-semibold text-brand hover:bg-brand/5"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-brand px-3 py-1 text-[13px] font-semibold text-brand hover:bg-brand/5"
             >
               <Plus className="size-3" /> New Batch
             </button>
           </div>
 
-          <form onSubmit={handleSaveBatch} className="space-y-3 text-xs">
+          <form onSubmit={handleSaveBatch} className="space-y-3 text-[13px]">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="font-bold">Destination *</label>

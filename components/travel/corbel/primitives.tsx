@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { ArrowDownRight, ArrowUpRight, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CORBEL_PALETTES, useCorbelTheme, type CorbelPaletteId } from "./theme-context";
@@ -122,30 +122,6 @@ export function Count({
   return <span className={cn("tabular-nums", className)}>{format(display)}</span>;
 }
 
-export function Odometer({ value, className }: { value: number; className?: string }) {
-  const chars = Math.max(0, Math.round(value)).toLocaleString("en-IN").split("");
-  return (
-    <span className={cn("inline-flex items-baseline overflow-hidden tabular-nums leading-none", className)}>
-      {chars.map((ch, idx) => (
-        <span key={`${idx}-${ch === "," ? "sep" : "d"}`} className="relative inline-block">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={ch}
-              initial={{ y: "80%", opacity: 0 }}
-              animate={{ y: "0%", opacity: 1 }}
-              exit={{ y: "-80%", opacity: 0 }}
-              transition={{ duration: 0.35, ease: CORBEL_EASE }}
-              className="inline-block"
-            >
-              {ch}
-            </motion.span>
-          </AnimatePresence>
-        </span>
-      ))}
-    </span>
-  );
-}
-
 export function Delta({
   tone = "up",
   children,
@@ -193,7 +169,7 @@ export function Segmented<T extends string>({
     <div
       role="tablist"
       className={cn(
-        "inline-flex items-center rounded-full bg-[var(--cb-well)] p-1",
+        "inline-flex max-w-full items-center overflow-x-auto rounded-full bg-[var(--cb-well)] p-1 [scrollbar-width:none]",
         className,
       )}
     >
@@ -207,8 +183,8 @@ export function Segmented<T extends string>({
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              "relative z-10 rounded-full font-semibold transition-colors",
-              size === "sm" ? "px-3 py-1 text-xs" : "px-3.5 py-1.5 text-[13px]",
+              "relative z-10 shrink-0 rounded-full font-semibold whitespace-nowrap transition-colors",
+              size === "sm" ? "px-3 py-1 text-[13px]" : "px-3.5 py-1.5 text-[13px]",
               active ? "text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]",
             )}
           >
@@ -250,55 +226,13 @@ export function StatusDot({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-well)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--cb-text)]",
+        "inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-well)] px-2.5 py-0.5 text-xs font-semibold text-[var(--cb-text)]",
         className,
       )}
     >
       <span className={cn("size-1.5 shrink-0 rounded-full", dotColor)} aria-hidden="true" />
       <span>{label}</span>
     </span>
-  );
-}
-
-export function LivePulsePill({
-  value,
-  label,
-  title,
-  onClick,
-  className,
-}: {
-  value: number;
-  label: string;
-  title?: string;
-  onClick?: () => void;
-  className?: string;
-}) {
-  const content = (
-    <>
-      <span className="cb-ping relative size-[7px] shrink-0 rounded-full bg-current" aria-hidden="true" />
-      <Odometer value={value} className="text-[13px] font-bold" />
-      <span className="hidden text-xs font-medium md:inline">{label}</span>
-    </>
-  );
-
-  const sharedClass = cn(
-    "inline-flex h-[34px] items-center gap-2 rounded-full bg-[var(--cb-mint)] pl-3 pr-3.5 text-[#14202a] transition hover:brightness-95",
-    "[.cb[data-palette=mono][data-theme=dark]_&]:bg-[var(--cb-glass-2)] [.cb[data-palette=mono][data-theme=dark]_&]:text-[var(--cb-text)]",
-    "[.cb[data-palette=mono]:not([data-theme=dark])_&]:shadow-[inset_0_0_0_1px_var(--cb-line-2)]",
-    className,
-  );
-
-  if (onClick) {
-    return (
-      <button type="button" onClick={onClick} title={title} className={sharedClass}>
-        {content}
-      </button>
-    );
-  }
-  return (
-    <div title={title} className={sharedClass}>
-      {content}
-    </div>
   );
 }
 
@@ -324,7 +258,7 @@ export function PalettePicker({
               onSelect?.(p.id);
             }}
             className={cn(
-              "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition",
+              "flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold transition",
               active
                 ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm"
                 : "bg-[var(--cb-well)] text-[var(--cb-text)] hover:bg-[var(--cb-line)]",

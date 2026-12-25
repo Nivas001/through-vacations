@@ -1,28 +1,26 @@
 "use client";
 import { ListSkeleton } from "@/components/ui/loading-skeletons";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  AlertTriangle, ArrowLeft, BarChart3, BellRing, Calendar, CalendarDays, Clapperboard, Compass, Download,
-  FileSpreadsheet, Inbox, LayoutDashboard, LayoutGrid, Megaphone, MessageCircle, Moon, MoreHorizontal, Package,
-  Palette, Plus, ReceiptText, RefreshCw, Search, Send, Settings2, ShieldCheck, Snowflake, Star, Sun, TicketCheck,
-  Unlock, Users,
+  AlertTriangle, BellRing, CalendarDays, Download, ExternalLink, Inbox, Megaphone, Menu, MessageCircle, Moon,
+  MoreHorizontal, Palette, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Search, Settings2, ShieldCheck, Sun, Unlock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { DepartureEditor } from "@/components/admin/departures-admin";
 import { UserMenu } from "@/components/auth/user-menu";
 import { Logo } from "@/components/brand/logo";
-import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { addDays } from "@/lib/data/live";
@@ -30,6 +28,7 @@ import { formatIndianPhoneDisplay, toWhatsAppDigits } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
 import { postTravel, travelApi } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
+import { formatDay, formatDays } from "@/lib/travel/dates";
 import {
   indiaDate, requestStatusLabels, type FloatingBannerConfig, type PublishedDeparture, type TravelRequest,
 } from "@/lib/travel/types";
@@ -41,78 +40,57 @@ import { BroadcastsDesk } from "./broadcasts-desk";
 import { CalendarDesk } from "./calendar-desk";
 import { CreatorsDesk } from "./creators-desk";
 import { CustomersDesk } from "./customers-desk";
+import { ALL_NAV_ITEMS, DeskNav } from "./desk-nav";
 import { FloatingBannerCms } from "./floating-banner-cms";
 import { InvoicesDesk } from "./invoices-desk";
 import { OverviewDesk } from "./overview-desk";
 import { PackagesDesk } from "./packages-desk";
-import { QuoteBuilder } from "./quote-builder";
 import { ReviewsAndSubscribersPanel, ServiceEnquiriesPanel } from "./service-desk-panels";
 import { SiteCmsDesk } from "./site-cms-desk";
 import { ThemeControlDesk } from "./theme-control-desk";
 import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
 import { CorbelThemeProvider, useCorbelTheme } from "./corbel/theme-context";
-import { CORBEL_EASE, Land, LivePulsePill, PalettePicker, RiseTitle, StatusDot } from "./corbel/primitives";
+import { CORBEL_EASE, Land, PalettePicker, RiseTitle, StatusDot } from "./corbel/primitives";
 import { MiniRing } from "./corbel/charts";
+
+// The quote number is random, so this form is only drawn in the browser.
+const QuoteBuilder = dynamic(() => import("./quote-builder").then((m) => m.QuoteBuilder), { ssr: false, loading: () => <ListSkeleton label="Loading the quote builder…" /> });
 
 function makeDepartureBannerId(depId: string) {
   return `banner-${depId}-${Date.now().toString(36)}`;
 }
 
-type NavItem = {
-  id: AdminSectionId;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  keywords: string;
-};
+const MOBILE_DOCK_IDS: AdminSectionId[] = ["overview", "bookings", "events", "packages"];
+const COMPACT_KEY = "tv-admin-menu-compact";
 
-const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  {
-    label: "General",
-    items: [
-      { id: "overview", label: "Dashboard", icon: LayoutDashboard, keywords: "kpi revenue overview chart" },
-      { id: "analytics", label: "Analytics", icon: BarChart3, keywords: "posthog traffic visitors funnel heatmaps replays behaviour" },
-      { id: "bookings", label: "Bookings & Holds", icon: TicketCheck, keywords: "requests reservations payments seats" },
-      { id: "invoices", label: "Invoices", icon: ReceiptText, keywords: "invoice verify receipt paid billing anti-fraud" },
-      { id: "events", label: "Upcoming Events", icon: Compass, keywords: "stranger trips departures manali seats" },
-      { id: "calendar", label: "Calendar", icon: Calendar, keywords: "schedule dates timeline" },
-    ],
-  },
-  {
-    label: "Users & CRM",
-    items: [
-      { id: "users", label: "Users", icon: Users, keywords: "customers travellers badges roles" },
-      { id: "creators", label: "Creator Programme", icon: Clapperboard, keywords: "creators influencers pondicherry token reels applications" },
-      { id: "broadcasts", label: "Email Broadcasts", icon: Send, keywords: "campaigns newsletter resend announcement batch email" },
-      { id: "reviews", label: "Reviews & Subscribers", icon: Star, keywords: "testimonials newsletter ratings" },
-      { id: "enquiries", label: "Service Enquiries", icon: Inbox, keywords: "contact callback b2b flights passport" },
-    ],
-  },
-  {
-    label: "Catalogue & Site",
-    items: [
-      { id: "banner", label: "Floating Banner", icon: Megaphone, keywords: "notification popup bottom right stranger trip" },
-      { id: "themes", label: "Website Themes", icon: Snowflake, keywords: "christmas snow theme default public visibility admin preview holiday" },
-      { id: "packages", label: "Tour Packages", icon: Package, keywords: "domestic international itineraries prices" },
-      { id: "cms", label: "Site CMS", icon: Settings2, keywords: "settings ticker offers faqs gallery" },
-      { id: "quote-builder", label: "19-Point Quote Builder", icon: FileSpreadsheet, keywords: "quotation whatsapp builder" },
-    ],
-  },
-];
+function subscribeCompact(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(COMPACT_KEY, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(COMPACT_KEY, callback);
+  };
+}
 
-const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+function readCompact() {
+  try {
+    return localStorage.getItem(COMPACT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
-const DOCK_PRIMARY_IDS: AdminSectionId[] = ["overview", "analytics", "bookings", "invoices", "events", "users"];
-const MOBILE_DOCK_IDS: AdminSectionId[] = ["overview", "analytics", "bookings", "events"];
+function toggleCompact() {
+  try {
+    localStorage.setItem(COMPACT_KEY, readCompact() ? "0" : "1");
+    window.dispatchEvent(new Event(COMPACT_KEY));
+  } catch {
+    // Private windows may refuse storage; the menu simply stays as it is.
+  }
+}
 
-/**
- * Pure Corbel Glass Travel Desk shell (no bulky sidebar):
- * - Floating slim vertical icon dock on desktop with hover tooltips & active dot
- * - Frosted glass top bar with domain group pills, live pulsing holds odometer,
- *   live alerts bell popover, ⌘K command jump, 4-palette switcher & Light/Dark toggle
- * - Contextual animated sub-section pill bar for 1-click access to all 14 desks
- * - Mobile floating bottom dock + frosted More sheet
- */
+/** Travel desk: one side menu with every page, a slim top bar, and the open page. */
 export function WebsiteDesk({
   packages,
   adminEmail,
@@ -151,18 +129,17 @@ function WebsiteDeskShell({
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const compact = useSyncExternalStore(subscribeCompact, readCompact, () => false);
   const { isDark, toggleDark } = useCorbelTheme();
   const { data: liveReqData } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>("requests?offset=0");
   const liveRequests = liveReqData?.requests ?? [];
-  const activeHoldsCount = liveRequests.filter((r) => r.row.status === "held").length;
   const overdueHolds = liveRequests.filter(
     (r) =>
       r.kind === "booking" &&
       r.row.status === "held" &&
       Boolean(r.row.holdExpiresAt && r.row.holdExpiresAt < new Date().toISOString()),
   );
-  const newRequests = liveRequests.filter((r) => r.row.status === "new").slice(0, 4);
+  const newRequests = liveRequests.filter((r) => r.row.status === "new");
   const alertsCount = overdueHolds.length + newRequests.length;
 
   useEffect(() => {
@@ -176,16 +153,9 @@ function WebsiteDeskShell({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const currentGroup = NAV_GROUPS.find((g) => g.items.some((i) => i.id === section)) ?? NAV_GROUPS[0];
-  const dockNavItems = DOCK_PRIMARY_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
-  const mobileDockItems = MOBILE_DOCK_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!).filter(Boolean);
+  const current = ALL_NAV_ITEMS.find((item) => item.id === section) ?? ALL_NAV_ITEMS[0];
+  const mobileDockItems = MOBILE_DOCK_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!);
+  const waiting = { bookings: alertsCount };
   const matchingCmds = ALL_NAV_ITEMS.filter((i) =>
     `${i.label} ${i.keywords}`.toLowerCase().includes(cmdQuery.trim().toLowerCase()),
   );
@@ -193,148 +163,62 @@ function WebsiteDeskShell({
   return (
     <TooltipProvider>
       <div className="relative flex min-h-screen w-full">
-        {/* Desktop Floating Left Liquid Glass Icon Dock */}
         <aside
-          aria-label="Primary desk dock"
-          className="cb-liquid-dock fixed left-3.5 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-full px-2 py-3 lg:flex print:hidden"
+          className={cn(
+            "sticky top-0 z-40 hidden h-dvh shrink-0 flex-col border-r border-[var(--cb-line)] bg-[var(--cb-float)] lg:flex print:hidden",
+            compact ? "w-[72px]" : "w-[232px]",
+          )}
         >
-          <Link
-            href={adminSectionHref("overview")}
-            title="Through Vacations Travel Desk"
-            className="mb-1 grid size-10 place-items-center rounded-full bg-white/15 font-display text-xs font-extrabold tracking-tight text-white transition hover:bg-white/25"
-          >
-            TV
-          </Link>
-
-          <div className="flex flex-col items-center gap-1">
-            {dockNavItems.map((item) => {
-              const Icon = item.icon;
-              const active = section === item.id;
-              return (
-                <Link
-                  key={item.id}
-                  href={adminSectionHref(item.id)}
-                  aria-label={item.label}
-                  aria-current={active ? "page" : undefined}
-                  className="cb-dock-btn"
-                >
-                  <Icon className="size-[18px]" />
-                  <span className="cb-tipr">{item.label}</span>
-                </Link>
-              );
-            })}
-
-            <button
-              type="button"
-              aria-label={`All ${ALL_NAV_ITEMS.length} admin desks`}
-              data-on={moreOpen ? "true" : undefined}
-              onClick={() => setMoreOpen(true)}
-              className="cb-dock-btn"
-            >
-              <LayoutGrid className="size-[18px]" />
-              <span className="cb-tipr">All {ALL_NAV_ITEMS.length} Desks</span>
+          <div className={cn("flex h-[68px] shrink-0 items-center px-4", compact && "justify-center px-0")}>
+            {compact ? (
+              <Link href={adminSectionHref("overview")} aria-label="Admin dashboard" className="grid size-10 place-items-center rounded-xl bg-[var(--cb-pill)] font-display text-sm font-extrabold text-[var(--cb-on-pill)]">TV</Link>
+            ) : (
+              <Logo light={isDark} className="gap-2.5 [&_img]:size-9 [&_span:first-of-type>span:first-child]:text-[1.35rem] [&_span:first-of-type>span:last-child]:text-[0.6rem]" />
+            )}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-4 [scrollbar-width:thin]">
+            <DeskNav section={section} counts={waiting} compact={compact} />
+          </div>
+          <div className={cn("grid shrink-0 gap-0.5 border-t border-[var(--cb-line)] p-3")}>
+            <a href="/" target="_blank" rel="noreferrer" title={compact ? "Open website" : undefined} aria-label="Open website" className={cn("cb-nav-link", compact && "justify-center px-0")}>
+              <ExternalLink className="size-[18px] shrink-0" /> {!compact && "Open website"}
+            </a>
+            <button type="button" onClick={toggleCompact} title={compact ? "Show page names" : undefined} aria-label={compact ? "Show page names" : "Hide page names"} className={cn("cb-nav-link w-full", compact && "justify-center px-0")}>
+              {compact ? <PanelLeftOpen className="size-[18px] shrink-0" /> : <PanelLeftClose className="size-[18px] shrink-0" />} {!compact && "Hide page names"}
             </button>
           </div>
-
-          <div className="my-1 h-px w-6 bg-white/15" />
-
-          <Link
-            href="/"
-            aria-label="Back to Website"
-            className="cb-dock-btn"
-          >
-            <ArrowLeft className="size-[17px]" />
-            <span className="cb-tipr">Back to Website</span>
-          </Link>
         </aside>
 
-        {/* Main Fluid Workspace (No bulky sidebar) */}
-        <div className="flex min-h-screen w-full flex-1 flex-col lg:pl-[82px]">
-          {/* Floating Liquid Glass Pill Navbar + Centered Sub-Section Capsule */}
-          <header className="pointer-events-none sticky top-3 z-30 px-3 sm:px-5 lg:px-8 print:hidden">
-            <div className="mx-auto flex w-full max-w-[1360px] flex-col items-center gap-2">
-              <LiquidGlass
-                radius={999}
-                bezel={14}
-                strength={34}
-                frost={6}
-                data-scrolled={scrolled ? "true" : undefined}
-                className="cb-liquid-pill pointer-events-auto flex h-14 w-full items-center justify-between gap-2 px-2.5 sm:px-3.5"
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 border-b border-[var(--cb-line)] bg-[color-mix(in_srgb,var(--cb-bg)_88%,transparent)] backdrop-blur-xl print:hidden">
+            <div className="mx-auto flex h-[60px] w-full max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:h-[68px] lg:px-8">
+              <span className="shrink-0 lg:hidden"><button type="button" onClick={() => setMoreOpen(true)} aria-label="Open menu" className="cb-glass-icon-btn size-10"><Menu className="size-5" /></button></span>
+              <p className="min-w-0 flex-1 truncate text-base font-semibold lg:hidden">{current.label}</p>
+              <button
+                type="button"
+                onClick={() => setCmdOpen(true)}
+                aria-label="Find a page"
+                className="cb-glass-icon-btn size-10 shrink-0 text-[var(--cb-muted)] lg:h-10 lg:w-72 lg:justify-start lg:gap-2.5 lg:px-3.5"
               >
-                {/* Brand */}
-                <div className="flex min-w-0 shrink-0 items-center gap-2 pl-0.5">
-                  <div className="hidden sm:block">
-                    <Logo
-                      light={isDark}
-                      className="gap-2 [&_img]:size-8 [&_img]:rounded-full [&_span:first-of-type>span:first-child]:text-[1.28rem] [&_span:first-of-type>span:last-child]:text-[0.52rem] [&_span:first-of-type>span:last-child]:tracking-[0.26em]"
-                    />
-                  </div>
-                  <Link
-                    href={adminSectionHref("overview")}
-                    aria-label="Through Vacations Admin"
-                    className="grid size-9 place-items-center rounded-full bg-[var(--cb-pill)] font-display text-xs font-extrabold text-[var(--cb-on-pill)] sm:hidden"
-                  >
-                    TV
-                  </Link>
-                  <span className="hidden rounded-full bg-[var(--cb-well)] px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[var(--cb-muted)] uppercase xl:inline-flex">
-                    Admin
-                  </span>
-                </div>
-
-                {/* Centered Domain Group Pill Switcher */}
-                <nav
-                  aria-label="Admin domains"
-                  className="cb-glass-well hidden items-center gap-0.5 rounded-full p-1 md:inline-flex"
-                >
-                  {NAV_GROUPS.map((group) => {
-                    const active = group.label === currentGroup.label;
-                    return (
-                      <button
-                        key={group.label}
-                        type="button"
-                        onClick={() => setSection(group.items[0].id)}
-                        className={cn(
-                          "relative z-10 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                          active ? "text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:text-[var(--cb-text)]",
-                        )}
-                      >
-                        {active && (
-                          <motion.span
-                            layoutId="cb-domain-pill"
-                            transition={{ type: "spring", stiffness: 460, damping: 36 }}
-                            className="absolute inset-0 -z-10 rounded-full bg-[var(--cb-pill)] shadow-sm"
-                          />
-                        )}
-                        {group.label}
-                      </button>
-                    );
-                  })}
-                </nav>
-
-                {/* Right Glass Utility Cluster */}
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <LivePulsePill
-                    value={activeHoldsCount}
-                    label={activeHoldsCount === 1 ? "hold live" : "holds live"}
-                    title="Active seat holds awaiting confirmation"
-                    onClick={() => setSection("bookings")}
-                    className="h-[34px]"
-                  />
-
-                  {/* Live Alerts Bell Popover */}
+                <Search className="size-[18px] shrink-0" />
+                <span className="hidden flex-1 text-left text-sm lg:block">Find a page</span>
+                <kbd className="hidden font-sans text-xs lg:block">Ctrl K</kbd>
+              </button>
+              <div className="flex shrink-0 items-center gap-2 lg:ml-auto">
+                  {/* What needs attention */}
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={
                         <button
                           type="button"
-                          aria-label="Live alerts"
-                          className="cb-glass-icon-btn relative size-[34px]"
+                          aria-label={alertsCount ? `${alertsCount} things need attention` : "Nothing needs attention"}
+                          className="cb-glass-icon-btn relative size-10"
                         />
                       }
                     >
                       <BellRing className="size-4" />
                       {alertsCount > 0 && (
-                        <span className="absolute -right-0.5 -top-0.5 grid size-4 place-items-center rounded-full bg-[var(--cb-down)] text-[9px] font-bold text-white shadow-sm">
+                        <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center px-1 rounded-full bg-[var(--cb-down)] text-xs font-bold text-white shadow-sm">
                           {alertsCount > 9 ? "9+" : alertsCount}
                         </span>
                       )}
@@ -344,17 +228,12 @@ function WebsiteDeskShell({
                       className="w-80 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)]/95 p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)] backdrop-blur-2xl"
                     >
                       <div className="mb-2 flex items-center justify-between px-1">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
-                          Live Operations Alerts
-                        </p>
-                        <span className="text-[11px] font-semibold text-[var(--cb-faint)]">
-                          {alertsCount} active
-                        </span>
+                        <p className="text-sm font-semibold">Needs attention</p>
                       </div>
 
                       {alertsCount === 0 ? (
-                        <p className="rounded-xl bg-[var(--cb-well)] px-3 py-4 text-center text-xs text-[var(--cb-muted)]">
-                          All clear — no overdue holds or unread leads!
+                        <p className="rounded-xl bg-[var(--cb-well)] px-3 py-4 text-center text-[13px] text-[var(--cb-muted)]">
+                          Nothing is waiting for you.
                         </p>
                       ) : (
                         <div className="space-y-1.5">
@@ -363,32 +242,32 @@ function WebsiteDeskShell({
                               key={r.row.reference}
                               type="button"
                               onClick={() => setSection("bookings")}
-                              className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-down-soft)] px-3 py-2 text-left text-xs transition hover:brightness-95"
+                              className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-down-soft)] px-3 py-2 text-left text-[13px] transition hover:brightness-95"
                             >
                               <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-down)]" />
                               <div className="min-w-0 flex-1">
                                 <p className="truncate font-semibold text-[var(--cb-text)]">
-                                  Overdue Hold · {r.kind === "booking" ? r.row.lead.name : r.row.name}
+                                  Hold expired · {r.kind === "booking" ? r.row.lead.name : r.row.name}
                                 </p>
-                                <p className="truncate text-[11px] text-[var(--cb-muted)]">
+                                <p className="truncate text-xs text-[var(--cb-muted)]">
                                   {r.row.reference} · {r.kind === "booking" ? r.row.packageTitle : r.row.destinations}
                                 </p>
                               </div>
                             </button>
                           ))}
-                          {newRequests.map((r) => (
+                          {newRequests.slice(0, 5).map((r) => (
                             <button
                               key={r.row.reference}
                               type="button"
                               onClick={() => setSection("bookings")}
-                              className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-well)] px-3 py-2 text-left text-xs transition hover:bg-[var(--cb-line)]"
+                              className="flex w-full items-start gap-2.5 rounded-xl bg-[var(--cb-well)] px-3 py-2 text-left text-[13px] transition hover:bg-[var(--cb-line)]"
                             >
                               <Inbox className="mt-0.5 size-3.5 shrink-0 text-[var(--cb-primary)]" />
                               <div className="min-w-0 flex-1">
                                 <p className="truncate font-semibold text-[var(--cb-text)]">
-                                  New {r.kind === "booking" ? "Booking" : "Quote"} · {r.kind === "booking" ? r.row.lead.name : r.row.name}
+                                  New {r.kind === "booking" ? "booking" : "quote request"} · {r.kind === "booking" ? r.row.lead.name : r.row.name}
                                 </p>
-                                <p className="truncate text-[11px] text-[var(--cb-muted)]">
+                                <p className="truncate text-xs text-[var(--cb-muted)]">
                                   {r.kind === "booking" ? r.row.packageTitle : r.row.destinations}
                                 </p>
                               </div>
@@ -399,110 +278,26 @@ function WebsiteDeskShell({
                     </DropdownMenuContent>
                   </DropdownMenu>
 
-                  <button
-                    type="button"
-                    aria-label="Quick command jump (⌘K)"
-                    onClick={() => setCmdOpen(true)}
-                    className="cb-glass-icon-btn h-[34px] w-[34px] gap-2 text-xs text-[var(--cb-muted)] xl:w-auto xl:px-3"
-                  >
-                    <Search className="size-3.5 shrink-0" />
-                    <span className="hidden xl:inline">Search…</span>
-                    <kbd className="hidden rounded-full bg-[var(--cb-well)] px-1.5 py-0.5 font-mono text-[0.6rem] font-semibold text-[var(--cb-text)] xl:inline">
-                      ⌘K
-                    </kbd>
-                  </button>
-
-                  {/* Corbel Palette Picker Dropdown */}
                   <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <button
-                          type="button"
-                          aria-label="Switch dashboard palette"
-                          className="cb-glass-icon-btn size-[34px]"
-                        />
-                      }
-                    >
-                      <Palette className="size-4" />
+                    <DropdownMenuTrigger render={<button type="button" aria-label="Admin colours" className="cb-glass-icon-btn size-10 max-sm:!hidden" />}>
+                      <Palette className="size-[18px]" />
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="end"
-                      className="w-64 rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)]/95 p-3 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)] backdrop-blur-2xl"
-                    >
-                      <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
-                        Dashboard Palette
-                      </p>
+                    <DropdownMenuContent align="end" className="w-64 rounded-2xl p-3">
+                      <p className="mb-2 px-1 text-sm font-semibold">Admin colours</p>
                       <PalettePicker compact />
-                      {adminEmail && (
-                        <p className="mt-3 border-t border-[var(--cb-line)] pt-2 text-center font-mono text-[10px] text-[var(--cb-faint)]">
-                          {adminEmail}
-                        </p>
-                      )}
+                      <button type="button" onClick={toggleDark} className="cb-btn cb-btn-sm mt-3 w-full">
+                        {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />} {isDark ? "Use light mode" : "Use dark mode"}
+                      </button>
+                      {adminEmail && <p className="mt-3 border-t border-[var(--cb-line)] pt-2 text-xs break-all text-[var(--cb-muted)]">Signed in as {adminEmail}</p>}
                     </DropdownMenuContent>
                   </DropdownMenu>
-
-                  <button
-                    type="button"
-                    aria-label="Toggle theme"
-                    onClick={toggleDark}
-                    className="cb-glass-icon-btn size-[34px]"
-                  >
-                    {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-                  </button>
-
-                  <div className="pl-0.5">
-                    <UserMenu />
-                  </div>
-                </div>
-              </LiquidGlass>
-
-              {/* Secondary Centered Floating Liquid Glass Sub-Section Capsule */}
-              <nav
-                aria-label="Section navigation"
-                data-scrolled={scrolled ? "true" : undefined}
-                className="cb-liquid-subpill cb-no-scrollbar pointer-events-auto inline-flex max-w-full items-center gap-1 overflow-x-auto px-1.5 py-1"
-              >
-                {currentGroup.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = section === item.id;
-                  return (
-                    <Link
-                      key={item.id}
-                      href={adminSectionHref(item.id)}
-                      className={cn(
-                        "relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
-                        active ? "text-[var(--cb-on-pill)]" : "text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]",
-                      )}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="cb-subnav-pill"
-                          transition={{ type: "spring", stiffness: 460, damping: 36 }}
-                          className="absolute inset-0 -z-10 rounded-full bg-[var(--cb-pill)] shadow-sm"
-                        />
-                      )}
-                      <Icon className="size-3.5" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-
-                <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-[var(--cb-line-2)]" />
-
-                <button
-                  type="button"
-                  onClick={() => setMoreOpen(true)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--cb-well)] px-3 py-1.5 text-xs font-semibold text-[var(--cb-muted)] transition hover:bg-[var(--cb-line)] hover:text-[var(--cb-text)]"
-                >
-                  <LayoutGrid className="size-3.5" />
-                  <span className="hidden sm:inline">All {ALL_NAV_ITEMS.length} Desks</span>
-                </button>
-              </nav>
+                <UserMenu />
+              </div>
             </div>
           </header>
 
           {/* Active workspace view with kinetic transition */}
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-7">
+          <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={section}
@@ -532,114 +327,50 @@ function WebsiteDeskShell({
           </main>
         </div>
 
-        {/* Mobile Floating Bottom Dock */}
-        <nav
-          aria-label="Mobile quick navigation"
-          className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden print:hidden"
-        >
-          <div className="cb-liquid-dock flex items-center gap-1 rounded-full px-2 py-1.5">
-            {mobileDockItems.map((item) => {
-              const Icon = item.icon;
-              const active = section === item.id;
-              return (
-                <Link
-                  key={item.id}
-                  href={adminSectionHref(item.id)}
-                  aria-label={item.label}
-                  aria-current={active ? "page" : undefined}
-                  className="cb-dock-btn"
-                >
-                  <Icon className="size-4" />
-                </Link>
-              );
-            })}
-            <button
-              type="button"
-              aria-label="All sections"
-              data-on={moreOpen ? "true" : undefined}
-              onClick={() => setMoreOpen(true)}
-              className="cb-dock-btn"
-            >
-              <LayoutGrid className="size-4" />
-            </button>
+        {/* Phones: the four busiest pages, plus the full menu */}
+        <nav aria-label="Main admin pages" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--cb-line)] bg-[var(--cb-float)] pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+          <div className="mx-auto grid max-w-lg grid-cols-5">
+            {mobileDockItems.map(({ id, label, icon: Icon }) => (
+              <Link
+                key={id}
+                href={adminSectionHref(id)}
+                aria-current={section === id ? "page" : undefined}
+                className="relative grid min-h-[58px] place-items-center content-center gap-1 text-xs font-medium text-[var(--cb-muted)] aria-[current=page]:font-bold aria-[current=page]:text-[var(--cb-text)]"
+              >
+                <Icon className="size-5" />
+                {id === "packages" ? "Packages" : label}
+                {id === "bookings" && waiting.bookings > 0 && <span className="absolute top-1.5 left-1/2 ml-2 h-2.5 w-2.5 rounded-full bg-[var(--cb-down)]"><span className="sr-only">{waiting.bookings} waiting</span></span>}
+              </Link>
+            ))}
+            <button type="button" onClick={() => setMoreOpen(true)} className="grid min-h-[58px] place-items-center content-center gap-1 text-xs font-medium text-[var(--cb-muted)]"><Menu className="size-5" /> Menu</button>
           </div>
         </nav>
 
-        {/* All 14 Desks Frosted Sheet (Desktop & Mobile) */}
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-          <SheetContent side="right" className="w-full max-w-md overflow-y-auto border-l border-[var(--cb-line-2)] bg-[var(--cb-float)] p-6 text-[var(--cb-text)]">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-xl font-bold">Through Vacations Desks</h2>
-                <p className="text-xs text-[var(--cb-muted)]">Jump to any of the {ALL_NAV_ITEMS.length} admin workspaces</p>
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-muted)]">
-                Palette
-              </p>
+          <SheetContent side="left" className="overflow-y-auto px-4 pt-5 pb-8 data-[side=left]:w-[86%] data-[side=left]:sm:max-w-xs">
+            <SheetTitle className="px-[11px] font-display text-xl font-bold">Menu</SheetTitle>
+            <DeskNav section={section} counts={waiting} onPick={() => setMoreOpen(false)} />
+            <div className="border-t border-[var(--cb-line)] pt-4">
+              <p className="mb-2 px-[11px] text-[13px] font-semibold text-[var(--cb-faint)]">Admin colours</p>
               <PalettePicker compact />
+              <button type="button" onClick={toggleDark} className="cb-btn cb-btn-sm mt-2 w-full">{isDark ? <Sun className="size-4" /> : <Moon className="size-4" />} {isDark ? "Use light mode" : "Use dark mode"}</button>
             </div>
-
-            <div className="space-y-5">
-              {NAV_GROUPS.map((group) => (
-                <div key={group.label}>
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--cb-faint)]">
-                    {group.label}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const active = section === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            setSection(item.id);
-                            setMoreOpen(false);
-                          }}
-                          className={cn(
-                            "flex items-center gap-2 rounded-2xl px-3 py-2.5 text-left text-xs font-semibold transition",
-                            active
-                              ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
-                              : "bg-[var(--cb-well)] text-[var(--cb-text)] hover:bg-[var(--cb-line)]",
-                          )}
-                        >
-                          <Icon className="size-4 shrink-0" />
-                          <span className="truncate">{item.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 border-t border-[var(--cb-line)] pt-4">
-              <Link
-                href="/"
-                className="cb-btn w-full"
-              >
-                <ArrowLeft className="size-3.5" /> Back to Public Website
-              </Link>
-            </div>
+            <a href="/" target="_blank" rel="noreferrer" className="cb-nav-link"><ExternalLink className="size-[18px]" /> Open website</a>
           </SheetContent>
         </Sheet>
 
-        {/* Quick Command Jump Dialog (⌘K) */}
+        {/* Find a page (Ctrl K) */}
         <Dialog open={cmdOpen} onOpenChange={setCmdOpen}>
           <DialogContent className="rounded-2xl border border-[var(--cb-line-2)] bg-[var(--cb-float)] p-0 text-[var(--cb-text)] shadow-[var(--cb-shadow-pop)] sm:max-w-md">
             <DialogHeader className="border-b border-[var(--cb-line)] px-4 py-3">
-              <DialogTitle className="sr-only">Jump to admin section</DialogTitle>
+              <DialogTitle className="sr-only">Find a page</DialogTitle>
               <div className="flex items-center gap-2">
                 <Search className="size-4 text-[var(--cb-muted)]" />
                 <input
                   autoFocus
                   value={cmdQuery}
                   onChange={(e) => setCmdQuery(e.target.value)}
-                  placeholder="Jump to Users, Bookings, Floating Banner…"
+                  placeholder="Type a page name, such as offers or invoices"
                   className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--cb-faint)]"
                 />
               </div>
@@ -667,7 +398,7 @@ function WebsiteDeskShell({
                 );
               })}
               {matchingCmds.length === 0 && (
-                <p className="px-3 py-6 text-center text-xs text-[var(--cb-muted)]">No matching sections.</p>
+                <p className="px-3 py-6 text-center text-[13px] text-[var(--cb-muted)]">No page matches that.</p>
               )}
             </div>
           </DialogContent>
@@ -689,7 +420,6 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
   const { data, setData, error, refresh } = useTravelFeed<PublishedDeparture[]>("schedule");
   const { data: bannerData, refresh: refreshBanner } = useTravelFeed<{ key: string; data: FloatingBannerConfig | null }>("cms?key=floating_banner");
   const [editing, setEditing] = useState<Departure | null>(null);
-  const [templateSlug, setTemplateSlug] = useState(packages.find((p) => p.slug === "manali")?.slug ?? packages[0]?.slug ?? "");
   const [busy, setBusy] = useState(false);
   const [pushingId, setPushingId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState("");
@@ -703,27 +433,26 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
     setEditing(date);
   }
 
-  function create(slugOverride?: string) {
-    const pkg = packages.find((p) => p.slug === (slugOverride || templateSlug)) ?? packages[0];
+  function create() {
+    const pkg = packages[0];
     if (!pkg) return;
     const start = addDays(today, 21);
-    const end = pkg.days > 1 ? addDays(start, pkg.days - 1) : "";
     edit({
       id: crypto.randomUUID(),
       packageSlug: pkg.slug,
-      title: `${pkg.title} — Stranger Trip`,
+      title: "",
       startDate: start,
-      endDate: end,
-      from: pkg.region === "International" ? "Chennai International Airport" : "Delhi / Chennai",
+      endDate: pkg.days > 1 ? addDays(start, pkg.days - 1) : "",
+      from: "Chennai",
       seatsTotal: 30,
       seatsBooked: 0,
       price: pkg.price,
       status: "open",
-      note: "Open to Solo travellers, Couples, Families & Friends. Read the trip rules before applying.",
+      note: "",
       published: true,
       travellerTypes: ["Solo", "Couples", "Family", "Group"],
       holdHours: 48,
-      meetingPoint: pkg.region === "International" ? "Chennai Airport Departure Gate (3 hrs prior)" : "Majnu Ka Tilla / Boarding Point (30 mins prior)",
+      meetingPoint: "",
       cancellationNote: "50% advance confirms blocked seats. Free date shift up to 14 days before departure; standard supplier cancellation applies thereafter.",
       rules: [...DEFAULT_STRANGER_RULES],
     });
@@ -775,7 +504,7 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
         departureId: date.id,
         badge: left > 0 ? `${left}/${date.seatsTotal} seats left` : "Stranger Trip",
         title: left > 0 ? `${title} — ${left} seats left!` : title,
-        description: `Starts ${date.startDate} from ${date.from}. Limited seats — read trip rules & apply before it fills up.`,
+        description: `Starts ${formatDay(date.startDate)} from ${date.from}. Limited seats — read trip rules & apply before it fills up.`,
         image: pkg?.image || "/media/manali.webp",
         ctaLabel: "View rules & join",
         href: `/upcoming/${date.id}`,
@@ -783,7 +512,7 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
       };
       await postTravel("cms", { key: "floating_banner", data: payload });
       refreshBanner();
-      toast.success(`"${title}" pushed to the website bottom-right notification banner!`);
+      toast.success(`"${title}" is now in the floating banner`);
     } catch {
       toast.error("Could not push banner right now.");
     } finally {
@@ -794,37 +523,22 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
   return (
     <section className="space-y-6">
       <RiseTitle
-        title="Upcoming Stranger Trips"
-        subtitle="Create limited-seat group departures with pre-application rules, and push any event live to the bottom-right notification banner."
+        title="Group trips"
+        subtitle="Fixed-date stranger and group trips. Visitors block seats online."
         actions={
           <>
-            <select
-              aria-label="Choose package template"
-              value={templateSlug}
-              onChange={(e) => setTemplateSlug(e.target.value)}
-              className="h-9 max-w-[220px] rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] px-3.5 text-xs font-semibold text-[var(--cb-text)]"
-            >
-              {packages.map((p) => (
-                <option key={p.slug} value={p.slug}>{p.title} ({p.region})</option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => create(templateSlug)}
-              disabled={!data || !packages.length}
-              className="cb-btn cb-btn-ink cb-btn-sm disabled:opacity-50"
-            >
-              <Plus className="size-3.5" /> Create event
+            <button type="button" onClick={create} disabled={!data || !packages.length} className="cb-btn cb-btn-ink cb-btn-sm disabled:opacity-50">
+              <Plus className="size-4" /> Add group trip
             </button>
             <button type="button" onClick={onOpenBanner} className="cb-btn cb-btn-sm">
-              <Megaphone className="size-3.5" /> Banner Settings
+              <Megaphone className="size-3.5" /> Banner settings
             </button>
           </>
         }
       />
 
       <div className="flex items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-xs font-semibold text-[var(--cb-muted)]">
+        <label className="flex items-center gap-2 text-[13px] font-semibold text-[var(--cb-muted)]">
           <input type="checkbox" checked={showPast} onChange={(event) => setShowPast(event.target.checked)} />
           Show past dates
         </label>
@@ -836,7 +550,7 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
       <FeedStatus ready={Boolean(data)} error={error} refresh={refresh} />
       {dates?.length === 0 && (
         <p className="cb-pane p-8 text-center text-sm text-[var(--cb-muted)]">
-          Add an upcoming stranger / group event and switch on visibility when ready.
+          No trips yet. Add one, and switch it on when it is ready for visitors.
         </p>
       )}
 
@@ -854,28 +568,28 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-primary-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--cb-primary-ink)]">
-                        <CalendarDays className="size-3" /> {date.startDate}{date.endDate ? ` → ${date.endDate}` : ""}
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-primary-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--cb-primary-ink)]">
+                        <CalendarDays className="size-3" /> {formatDays(date.startDate, date.endDate)}
                       </span>
-                      {isLiveBanner && <StatusDot status="success" label="Live on Banner" />}
+                      {isLiveBanner && <StatusDot status="success" label="In banner" />}
                       <StatusDot
                         status={date.published && date.status !== "closed" ? "info" : "neutral"}
                         label={date.published && date.status !== "closed" ? "Published" : "Hidden"}
                       />
                     </div>
                     <h2 className="mt-2.5 font-display text-xl font-bold text-[var(--cb-text)]">{title}</h2>
-                    <p className="mt-1 text-xs text-[var(--cb-muted)]">
-                      <strong className="text-[var(--cb-text)]">{left} of {date.seatsTotal} seats left</strong> · {date.websiteSeats} online · {date.seatsBooked} pre-booked · From {date.from}
+                    <p className="mt-1 text-[13px] text-[var(--cb-muted)]">
+                      <strong className="text-[var(--cb-text)]">{left} of {date.seatsTotal} seats left</strong> · {date.websiteSeats} booked online · {date.seatsBooked} booked offline · From {date.from}
                     </p>
                     {date.rules && date.rules.length > 0 && (
-                      <p className="mt-1.5 text-[0.72rem] text-[var(--cb-faint)]">
-                        {date.rules.length} pre-apply rules configured · {date.price ? formatINR(date.price) : "Quote"}/person
+                      <p className="mt-1.5 text-xs text-[var(--cb-faint)]">
+                        {date.price ? `${formatINR(date.price)} per person` : "Price on request"}
                       </p>
                     )}
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <MiniRing percent={fillPct} size={48} stroke={5} />
-                    <span className="text-[10px] font-bold text-[var(--cb-muted)] tabular-nums">{fillPct}%</span>
+                    <span className="text-xs font-bold text-[var(--cb-muted)] tabular-nums">{fillPct}%</span>
                   </div>
                 </div>
 
@@ -887,7 +601,7 @@ function Schedule({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpe
                     className={cn("cb-btn cb-btn-sm disabled:opacity-50", !isLiveBanner && "cb-btn-ink")}
                   >
                     <Megaphone className="size-3.5" />
-                    {pushingId === date.id ? "Pushing…" : isLiveBanner ? "Re-push to Banner" : "Push to Floating Banner"}
+                    {pushingId === date.id ? "Updating…" : isLiveBanner ? "Update banner" : "Show in floating banner"}
                   </button>
                   <div className="flex items-center gap-2">
                     <Link
@@ -1025,15 +739,15 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
   return (
     <section className="space-y-6">
       <RiseTitle
-        title="Bookings & Seat Holds"
-        subtitle="Manage bookings, 48-hour stranger trip seat holds, payments, and live itineraries."
+        title="Bookings"
+        subtitle="Bookings, quote requests and blocked seats. Open one to record payments and share trip details."
         actions={
           <>
             <button type="button" disabled={!visible.length} onClick={exportRequestsCsv} className="cb-btn cb-btn-sm disabled:opacity-50">
-              <Download className="size-3.5" /> Export CSV ({visible.length})
+              <Download className="size-3.5" /> Download list
             </button>
             <button type="button" disabled={checkingHolds} onClick={runHoldDigest} className="cb-btn cb-btn-sm disabled:opacity-50">
-              <BellRing className="size-3.5" /> {checkingHolds ? "Checking…" : "Check holds"}
+              <BellRing className="size-3.5" /> {checkingHolds ? "Checking…" : "Check expired holds"}
             </button>
             <button type="button" onClick={refresh} className="cb-btn cb-btn-sm">
               <RefreshCw className="size-3.5" /> Refresh
@@ -1047,13 +761,13 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
         <div className="relative w-full max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[var(--cb-muted)]" />
           <input
-            className="h-9 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-4 text-xs outline-none focus:border-[var(--cb-text)]"
-            placeholder="Search ref, customer, phone, or trip…"
+            className="h-9 w-full rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-glass-2)] pl-9 pr-4 text-[13px] outline-none focus:border-[var(--cb-text)]"
+            placeholder="Search name, phone, trip or reference"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
           {filterOptions.map((f) => {
             const count = f === "all" ? all.length : f === "overdue" ? overdueCount : all.filter((r) => r.row.status === f).length;
             const isOverdueAlert = f === "overdue" && count > 0;
@@ -1063,13 +777,13 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                 type="button"
                 onClick={() => setFilter(f)}
                 className={cn(
-                  "h-8 rounded-full px-3 text-xs font-semibold transition",
+                  "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition",
                   filter === f
                     ? isOverdueAlert ? "bg-[var(--cb-down)] text-white" : "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
                     : isOverdueAlert ? "bg-[var(--cb-down-soft)] text-[var(--cb-down)]" : "bg-[var(--cb-well)] text-[var(--cb-muted)] hover:text-[var(--cb-text)]",
                 )}
               >
-                {f === "all" ? "All" : f === "overdue" ? "Overdue" : requestStatusLabels[f]} ({count})
+                {f === "all" ? "All" : f === "overdue" ? "Expired holds" : requestStatusLabels[f]} ({count})
               </button>
             );
           })}
@@ -1078,8 +792,33 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
 
       <FeedStatus ready={Boolean(data)} error={error} refresh={refresh} />
 
-      {/* Corbel Glass Bookings Data Table */}
-      <Land delay={0.1}>
+      {/* Phones: one card per booking, because the table needs more width */}
+      <ul className="grid gap-3 md:hidden">
+        {data && visible.length === 0 && <li className="cb-pane p-6 text-center text-sm text-[var(--cb-muted)]">No bookings match this filter.</li>}
+        {visible.map((req) => {
+          const booking = req.kind === "booking";
+          const contact = booking ? req.row.lead : req.row;
+          const paid = (req.payments ?? []).reduce((n, p) => n + p.amount, 0);
+          const total = req.confirmedTotal ?? (booking ? req.row.estimate : null);
+          return (
+            <li key={req.row.reference}>
+              <button type="button" onClick={() => setManaging(req)} className="cb-pane block w-full p-4 text-left">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 text-base font-semibold break-words">{contact.name}</span>
+                  <span className="shrink-0"><StatusDot status={isHoldExpired(req) || req.row.status === "cancelled" ? "danger" : req.row.status === "held" ? "warn" : req.row.status === "paid" || req.row.status === "confirmed" ? "success" : "info"} label={isHoldExpired(req) ? "Hold expired" : requestStatusLabels[req.row.status]} /></span>
+                </span>
+                <span className="mt-1 block text-sm">{booking ? req.row.packageTitle : req.row.destinations}</span>
+                <span className="mt-1 block text-[13px] text-[var(--cb-muted)]">
+                  {booking ? `${formatDay(req.row.startDate)} · ${req.row.adults + req.row.children} people` : `${req.row.dates || "Flexible dates"} · ${req.row.travellers} people · Quote request`}
+                </span>
+                {total !== null && <span className="mt-2 block text-sm font-medium tabular-nums">{formatINR(paid)} paid of {formatINR(total)}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <Land delay={0.1} className="hidden md:block">
         <div className="cb-pane overflow-hidden">
           <div className="overflow-x-auto">
             <Table>
@@ -1087,10 +826,10 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                 <TableRow>
                 <TableHead>Reference</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Trip / Request</TableHead>
+                <TableHead>Trip</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead>Date &amp; Pax</TableHead>
-                <TableHead>Paid / Total</TableHead>
+                <TableHead>Date and people</TableHead>
+                <TableHead>Paid of total</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -1116,10 +855,10 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
 
                 return (
                   <TableRow key={req.row.reference}>
-                    <TableCell className="font-mono text-xs font-semibold whitespace-nowrap">
+                    <TableCell className="font-mono text-[13px] font-semibold whitespace-nowrap">
                       {req.row.reference}
                       {req.departureId && (
-                        <span className="mt-1 block w-fit rounded bg-sun/25 px-1.5 py-0.5 text-[0.6rem] font-bold text-foreground">
+                        <span className="mt-1 block w-fit rounded bg-sun/25 px-1.5 py-0.5 text-xs font-bold text-foreground">
                           Stranger Hold
                         </span>
                       )}
@@ -1128,7 +867,7 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                       <div className="flex flex-col gap-1">
                         <Badge
                           className={cn(
-                            "w-fit text-[0.65rem] uppercase",
+                            "w-fit text-xs font-semibold",
                             req.row.status === "held" ? "bg-amber-500/20 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
                               : req.row.status === "paid" || req.row.status === "confirmed" ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
                                 : req.row.status === "cancelled" ? "bg-destructive/15 text-destructive hover:bg-destructive/15"
@@ -1138,12 +877,12 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                           {requestStatusLabels[req.row.status]}
                         </Badge>
                         {holdExpired && (
-                          <span className="inline-flex items-center gap-1 text-[0.65rem] font-bold text-rose-600">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-600">
                             <AlertTriangle className="size-3" /> Hold expired
                           </span>
                         )}
                         {req.tripDetails?.publishedToProfile && (
-                          <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-emerald-600">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
                             <ShieldCheck className="size-3" /> On Profile
                           </span>
                         )}
@@ -1152,35 +891,35 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                     <TableCell className="max-w-[260px]">
                       <p className="truncate text-sm font-semibold text-foreground">{title}</p>
                       {req.row.notes && (
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">{req.row.notes}</p>
+                        <p className="mt-0.5 truncate text-[13px] text-muted-foreground">{req.row.notes}</p>
                       )}
                     </TableCell>
                     <TableCell>
                       <p className="text-sm font-semibold text-foreground">{contact.name}</p>
-                      <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                      <p className="text-[13px] text-muted-foreground tabular-nums">
                         {formatIndianPhoneDisplay(contact.phone)}
                       </p>
                     </TableCell>
-                    <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
+                    <TableCell className="text-[13px] whitespace-nowrap text-muted-foreground">
                       {isBooking ? (
                         <>
-                          <span className="block font-medium text-foreground">{req.row.startDate}</span>
-                          <span>{req.row.adults + req.row.children} pax{req.row.travellerType ? ` · ${req.row.travellerType}` : ""}</span>
+                          <span className="block font-medium text-foreground">{formatDay(req.row.startDate)}</span>
+                          <span>{req.row.adults + req.row.children} people{req.row.travellerType ? ` · ${req.row.travellerType}` : ""}</span>
                         </>
                       ) : (
                         <>
                           <span className="block font-medium text-foreground">{req.row.dates || "Flexible"}</span>
-                          <span>{req.row.travellers} pax · Quote</span>
+                          <span>{req.row.travellers} people · Quote request</span>
                         </>
                       )}
                     </TableCell>
-                    <TableCell className="text-xs whitespace-nowrap tabular-nums">
+                    <TableCell className="text-[13px] whitespace-nowrap tabular-nums">
                       <span className="font-semibold text-foreground">{formatINR(paid)}</span>
                       {total !== null && <span className="text-muted-foreground"> / {formatINR(total)}</span>}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center gap-1.5">
-                        <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setManaging(req)}>
+                        <Button size="sm" variant="outline" className="h-8 text-[13px]" onClick={() => setManaging(req)}>
                           Manage
                         </Button>
                         <DropdownMenu>

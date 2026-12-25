@@ -77,7 +77,7 @@ export function QuoteBuilder() {
   const [savedItineraries, setSavedItineraries] = useState<SavedQuoteItinerary[]>([]);
   const [loadingLibrary, setLoadingLibrary] = useState(true);
   const [savingLibrary, setSavingLibrary] = useState(false);
-  const [libraryOpen, setLibraryOpen] = useState(true);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTemplateId, setActiveTemplateId] = useState<string | null>(null);
   const [templateTitle, setTemplateTitle] = useState("");
@@ -194,7 +194,8 @@ export function QuoteBuilder() {
     const fallbackTitle = [q.destination.trim(), q.travelDates.trim()].filter(Boolean).join(" — ");
     const resolvedTitle = (templateTitle.trim() || fallbackTitle).slice(0, 160);
     if (!resolvedTitle) {
-      toast.error("Enter an itinerary name or destination before saving.");
+      setLibraryOpen(true);
+      toast.error("Give this itinerary a name, or fill in the destination, then save.");
       return;
     }
 
@@ -291,8 +292,8 @@ export function QuoteBuilder() {
   return (
     <div className="space-y-6">
       <RiseTitle
-        title="19-Point Quote Builder"
-        subtitle="Build, save & reuse custom itineraries for print-ready & WhatsApp-ready client quotations."
+        title="Quote builder"
+        subtitle="Fill in the trip, then print it or send it on WhatsApp or email."
         className="print:hidden"
         actions={
           <>
@@ -302,36 +303,36 @@ export function QuoteBuilder() {
               className="cb-btn cb-btn-sm"
             >
               <FolderOpen className="size-3.5" />
-              Saved Itineraries ({savedItineraries.length})
+              Saved itineraries ({savedItineraries.length})
             </button>
             <button type="button" onClick={handleNewBlankQuote} className="cb-btn cb-btn-sm">
-              <FilePlus2 className="size-3.5" /> New Blank
+              <FilePlus2 className="size-3.5" /> Start again
             </button>
             <button type="button" onClick={() => window.print()} className="cb-btn cb-btn-sm">
-              <Printer className="size-3.5" /> Print / Save PDF
+              <Printer className="size-3.5" /> Print or save PDF
             </button>
             <a href={whatsappLink(summaryText)} target="_blank" rel="noopener noreferrer" className="cb-btn cb-btn-sm">
-              <MessageCircle className="size-3.5 text-[var(--cb-up)]" /> Share on WhatsApp
+              <MessageCircle className="size-3.5 text-[var(--cb-up)]" /> WhatsApp
             </a>
             <a href={`mailto:?subject=${encodeURIComponent(`Through Vacations Quotation ${q.quoteNo} — ${q.destination}`)}&body=${encodeURIComponent(summaryText)}`} className="cb-btn cb-btn-ink cb-btn-sm">
-              <Mail className="size-3.5" /> Draft Email
+              <Mail className="size-3.5" /> Email
             </a>
           </>
         }
       />
 
-      {/* Saved Custom Itineraries Library & Quick-Save Bar */}
-      <Land delay={0.03} className="print:hidden">
+      {/* Saved itineraries: opened from the button above, so the page starts on the form */}
+      {libraryOpen && <Land delay={0.03} className="print:hidden">
         <div className="cb-pane space-y-4 p-5 sm:p-6">
           {/* Save / Update current itinerary controls */}
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Label htmlFor="qt-template-title" className="text-xs font-extrabold tracking-wider uppercase">
-                  Save Custom Itinerary Template
+                <Label htmlFor="qt-template-title" className="text-[13px] font-extrabold tracking-wider uppercase">
+                  Save this itinerary to use again
                 </Label>
                 {activeTemplate && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-[11px] font-bold text-brand">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-bold text-brand">
                     <BookmarkCheck className="size-3" /> Editing: {activeTemplate.title}
                   </span>
                 )}
@@ -379,18 +380,17 @@ export function QuoteBuilder() {
                   className="h-11"
                 >
                   {savingLibrary ? <Loader2 className="size-4 animate-spin" /> : <BookmarkPlus className="size-4" />}
-                  Save Itinerary for Reuse
+                  Save itinerary
                 </Button>
               )}
             </div>
           </div>
 
           {/* Expandable Saved Itineraries Grid */}
-          {libraryOpen && (
             <div className="border-t pt-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs font-semibold text-muted-foreground">
-                  Click any saved itinerary below to load it into the builder — only edit what changed for your new client.
+                <p className="text-[13px] font-semibold text-muted-foreground">
+                  Choose a saved itinerary to fill in the form, then change what is different.
                 </p>
                 {savedItineraries.length > 0 && (
                   <div className="relative w-full sm:w-64">
@@ -399,20 +399,20 @@ export function QuoteBuilder() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search saved itineraries..."
-                      className="h-9 pl-8 text-xs"
+                      className="h-9 pl-8 text-[13px]"
                     />
                   </div>
                 )}
               </div>
 
               {loadingLibrary ? (
-                <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="mt-3 flex items-center gap-2 text-[13px] text-muted-foreground">
                   <Loader2 className="size-3.5 animate-spin" /> Loading saved itineraries...
                 </div>
               ) : filteredItineraries.length === 0 ? (
-                <div className="mt-3 rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
+                <div className="mt-3 rounded-xl border border-dashed p-4 text-center text-[13px] text-muted-foreground">
                   {savedItineraries.length === 0
-                    ? "No saved itineraries yet. Fill out a quote below and click \"Save Itinerary for Reuse\" so your team never has to re-type it."
+                    ? "No saved itineraries yet. Fill in a quote and save it to use again."
                     : `No saved itineraries match "${searchQuery}".`}
                 </div>
               ) : (
@@ -432,15 +432,15 @@ export function QuoteBuilder() {
                           <div className="flex items-start justify-between gap-2">
                             <p className="line-clamp-1 text-sm font-extrabold text-foreground">{item.title}</p>
                             {isActive && (
-                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">
+                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white">
                                 <Check className="size-2.5" /> Loaded
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                          <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">
                             {[item.destination, item.travelDates].filter(Boolean).join(" · ") || "Custom itinerary"}
                           </p>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                             {item.totalPrice && <span className="font-bold text-foreground">{item.totalPrice}</span>}
                             {item.updatedAt && <span>Saved {formatUpdatedDate(item.updatedAt)}</span>}
                           </div>
@@ -451,7 +451,7 @@ export function QuoteBuilder() {
                             type="button"
                             size="sm"
                             variant={isActive ? "default" : "outline"}
-                            className="h-8 flex-1 text-xs"
+                            className="h-8 flex-1 text-[13px]"
                             onClick={() => handleLoadItinerary(item)}
                           >
                             Load &amp; Edit
@@ -487,9 +487,8 @@ export function QuoteBuilder() {
                 </div>
               )}
             </div>
-          )}
         </div>
-      </Land>
+      </Land>}
 
       <Land delay={0.05} className="print:hidden">
         <Segmented
@@ -553,7 +552,7 @@ export function QuoteBuilder() {
               {step < steps.length - 1 ? (
                 <Button type="button" onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))}>Next step <ArrowRight className="size-4" /></Button>
               ) : (
-                <Button type="button" onClick={() => window.print()}><Printer className="size-4" /> Print / Save PDF</Button>
+                <Button type="button" onClick={() => window.print()}><Printer className="size-4" /> Print or save PDF</Button>
               )}
             </div>
           </div>
@@ -563,18 +562,18 @@ export function QuoteBuilder() {
         <article className="rounded-3xl border bg-white p-7 text-slate-900 shadow-sm sm:p-9 print:border-0 print:shadow-none">
           <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
             <div>
-              <p className="flex items-center gap-1.5 text-[10px] font-extrabold tracking-[0.2em] text-[#1e4be6] uppercase"><FileText className="size-3.5" /> Official Travel Quotation</p>
+              <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-[0.2em] text-[#1e4be6] uppercase"><FileText className="size-3.5" /> Official Travel Quotation</p>
               <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-[#0b1739]">{COMPANY.brand}</h2>
-              <p className="text-xs font-semibold text-slate-500">{COMPANY.tagline} · Est. {COMPANY.established}</p>
+              <p className="text-[13px] font-semibold text-slate-500">{COMPANY.tagline} · Est. {COMPANY.established}</p>
             </div>
-            <div className="text-right font-mono text-xs">
+            <div className="text-right font-mono text-[13px]">
               <p className="font-bold text-slate-900">{q.quoteNo}</p>
               <p className="text-slate-500">Date: {q.quoteDate}</p>
               <p className="text-slate-500">Valid until: {q.validUntil}</p>
             </div>
           </header>
 
-          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
+          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 text-[13px]">
             <div><dt className="font-bold text-slate-400 uppercase">Prepared for</dt><dd className="mt-0.5 text-sm font-bold">{q.customerName || "—"}</dd><dd className="text-slate-600">{q.contactDetails}</dd></div>
             <div><dt className="font-bold text-slate-400 uppercase">Destination &amp; Dates</dt><dd className="mt-0.5 text-sm font-bold">{q.destination || "—"}</dd><dd className="text-slate-600">{q.travelDates || "—"} · {q.passengers}</dd></div>
             <div><dt className="font-bold text-slate-400 uppercase">Hotel &amp; Rooms</dt><dd className="mt-0.5 text-slate-700">{q.hotelDetails || "To be confirmed"} ({q.roomConfig})</dd></div>
@@ -583,38 +582,38 @@ export function QuoteBuilder() {
 
           {q.sightseeing && (
             <div className="mt-5 border-t border-slate-200 pt-4">
-              <h3 className="text-[11px] font-extrabold tracking-wider text-[#1e4be6] uppercase">Sightseeing &amp; Itinerary Highlights</h3>
-              <p className="mt-1.5 text-xs leading-relaxed whitespace-pre-wrap text-slate-700">{q.sightseeing}</p>
+              <h3 className="text-xs font-extrabold tracking-wider text-[#1e4be6] uppercase">Sightseeing &amp; Itinerary Highlights</h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed whitespace-pre-wrap text-slate-700">{q.sightseeing}</p>
             </div>
           )}
 
           <div className="mt-5 grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
             <div>
-              <h3 className="text-[11px] font-extrabold tracking-wider text-emerald-700 uppercase">Inclusions</h3>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-700">
+              <h3 className="text-xs font-extrabold tracking-wider text-emerald-700 uppercase">Inclusions</h3>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[13px] text-slate-700">
                 {q.inclusions.split("\n").filter(Boolean).map((line, i) => <li key={`${i}-${line}`}>{line}</li>)}
               </ul>
             </div>
             <div>
-              <h3 className="text-[11px] font-extrabold tracking-wider text-rose-700 uppercase">Exclusions</h3>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-700">
+              <h3 className="text-xs font-extrabold tracking-wider text-rose-700 uppercase">Exclusions</h3>
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[13px] text-slate-700">
                 {q.exclusions.split("\n").filter(Boolean).map((line, i) => <li key={`${i}-${line}`}>{line}</li>)}
               </ul>
             </div>
           </div>
 
           <div className="mt-5 rounded-2xl bg-[#f3f6ff] p-4">
-            <p className="text-[10px] font-extrabold tracking-wider text-[#1e4be6] uppercase">Total Quoted Price</p>
+            <p className="text-xs font-extrabold tracking-wider text-[#1e4be6] uppercase">Total Quoted Price</p>
             <p className="mt-0.5 font-display text-2xl font-extrabold text-[#0b1739]">{q.totalPrice || "Price on confirmation"}</p>
-            <p className="mt-1 text-[11px] text-slate-500">Subject to availability at the time of booking confirmation. ({COMPANY.gstStatus})</p>
+            <p className="mt-1 text-xs text-slate-500">Subject to availability at the time of booking confirmation. ({COMPANY.gstStatus})</p>
           </div>
 
-          <div className="mt-4 space-y-2 text-[11px] leading-relaxed text-slate-600">
+          <div className="mt-4 space-y-2 text-xs leading-relaxed text-slate-600">
             <p><strong>Payment terms:</strong> {q.paymentTerms}</p>
             <p><strong>Cancellation policy:</strong> {q.cancellationPolicy}</p>
           </div>
 
-          <footer className="mt-6 border-t border-slate-200 pt-4 text-[11px] text-slate-500">
+          <footer className="mt-6 border-t border-slate-200 pt-4 text-xs text-slate-500">
             <p className="font-bold text-slate-800">19. {COMPANY.brand} — {COMPANY.address}</p>
             <p>Phone / WhatsApp: {siteDefaults.phone} · Email: {COMPANY.emails.sales} · Hours: {COMPANY.hours}</p>
           </footer>

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ExternalLink, Pencil, Plus, Search } from "lucide-react";
+import { ChevronRight, ExternalLink, Pencil, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import Image from "@/components/ui/loading-image";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -64,7 +64,7 @@ export function PackagesDesk({ initial }: { initial: TravelPackage[] }) {
   return (
     <section className="space-y-6">
       <RiseTitle
-        title="Tour Packages"
+        title="Tour packages"
         subtitle="Add and edit holidays: photos, prices, day plans and what shows on the homepage."
         actions={
           <>
@@ -88,56 +88,40 @@ export function PackagesDesk({ initial }: { initial: TravelPackage[] }) {
             label: `${r === "India" ? "Domestic" : r} (${list.filter((p) => r === "All" || p.region === r).length})`,
           }))}
         />
-        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-[var(--cb-well)] px-3.5 text-sm text-[var(--cb-text)] sm:max-w-xs">
-          <Search className="size-4 shrink-0 text-[var(--cb-muted)]" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search packages" aria-label="Search packages" className="min-w-0 flex-1 bg-transparent outline-none" />
+        <label className="relative min-w-0 flex-1 basis-56 sm:max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[var(--cb-muted)]" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search packages" aria-label="Search packages" className="h-10 w-full border pr-3 pl-10 text-sm" />
         </label>
       </Land>
 
       {error && <p role="alert" className="rounded-2xl bg-[var(--cb-down-soft)] p-3 text-sm text-[var(--cb-down)]">{error}</p>}
 
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {visible.map((p, idx) => (
-          <Land key={p.id} delay={Math.min(idx * 0.03, 0.25)}>
-            <li className={cn("cb-pane flex h-full flex-col justify-between gap-3 p-5", !p.published && "opacity-75")}>
-              <div>
-                <div className="relative mb-4 aspect-[16/9] overflow-hidden rounded-2xl bg-[var(--cb-well)]">
-                  <Image src={p.image} alt="" fill sizes="(min-width:1024px) 24rem, (min-width:768px) 50vw, 100vw" className={cn("object-cover", !p.published && "grayscale")} />
-                </div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-[0.65rem] font-extrabold tracking-wider text-[var(--cb-primary)] uppercase">
-                      {p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}
-                    </p>
-                    <h3 className="mt-0.5 font-display text-xl font-bold text-[var(--cb-text)]">{p.title}</h3>
-                    <p className="text-xs text-[var(--cb-muted)]">{p.destination} · {p.price ? formatINR(p.price) : "Quote on request"}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(p)}
-                    aria-label={`Edit ${p.title}`}
-                    className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--cb-well)] text-[var(--cb-text)] transition hover:bg-[var(--cb-line)]"
-                  >
-                    <Pencil className="size-3.5" />
-                  </button>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {p.styles.map((s) => (
-                    <span key={s} className="rounded-full bg-[var(--cb-well)] px-2.5 py-0.5 text-[0.65rem] font-semibold text-[var(--cb-text)]">{s}</span>
-                  ))}
-                </div>
-              </div>
-              <div className="flex items-center justify-between border-t border-[var(--cb-line)] pt-3 text-xs">
-                <StatusDot
-                  status={p.published ? "success" : "neutral"}
-                  label={`${p.published ? "On website" : "Hidden"}${p.featured ? " · Homepage" : ""}`}
-                />
-                <a href={`/packages/${p.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-[var(--cb-primary)] hover:underline">
-                  View <ExternalLink className="size-3" />
-                </a>
-              </div>
-            </li>
-          </Land>
+      {visible.length === 0 && <p className="cb-pane p-8 text-center text-sm text-[var(--cb-muted)]">No package matches your search.</p>}
+      <ul className="cb-pane divide-y divide-[var(--cb-line)] overflow-hidden">
+        {visible.map((p) => (
+          <li key={p.id} className="cb-row relative flex items-center gap-4 px-3 py-3 sm:px-4">
+            <span className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-[var(--cb-well)] sm:w-28">
+              <Image src={p.image} alt="" fill sizes="112px" className={cn("object-cover", !p.published && "grayscale")} />
+            </span>
+            <span className="min-w-0 flex-1">
+              {/* The whole row opens the editor; the link on the right stays separate. */}
+              <button type="button" onClick={() => setEditing(p)} className="block max-w-full truncate text-left text-base font-semibold text-[var(--cb-text)] after:absolute after:inset-0">
+                <span className="sr-only">Edit </span>{p.title}
+              </button>
+              <span className="block truncate text-sm text-[var(--cb-muted)]">{p.region === "India" ? "Domestic" : "International"} · {p.durationLabel}</span>
+              <span className="mt-0.5 block text-sm font-medium sm:hidden">{p.price ? `From ${formatINR(p.price)}` : "Price on request"}{!p.published && " · Hidden"}</span>
+            </span>
+            <span className="hidden w-36 shrink-0 text-sm font-medium tabular-nums sm:block">{p.price ? `From ${formatINR(p.price)}` : "Price on request"}</span>
+            <span className="hidden w-44 shrink-0 flex-wrap gap-1.5 md:flex">
+              <StatusDot status={p.published ? "success" : "neutral"} label={p.published ? "On website" : "Hidden"} />
+              {p.featured && <StatusDot status="info" label="Homepage" />}
+            </span>
+            <a href={`/packages/${p.slug}`} target="_blank" rel="noreferrer" aria-label={`View ${p.title} on the website`} className="relative z-10 hidden size-10 shrink-0 place-items-center rounded-full text-[var(--cb-muted)] hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)] sm:grid">
+              <ExternalLink className="size-[18px]" />
+            </a>
+            <span aria-hidden="true" className="hidden shrink-0 sm:block"><span className="cb-btn cb-btn-sm"><Pencil className="size-3.5" /> Edit</span></span>
+            <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-[var(--cb-faint)] sm:hidden" />
+          </li>
         ))}
       </ul>
 

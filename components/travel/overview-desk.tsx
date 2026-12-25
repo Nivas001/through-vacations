@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, CalendarDays, ChevronRight, Megaphone } from "lucide-react";
 import { UserAvatar } from "@/components/profile/avatar-picker";
 import { Button } from "@/components/ui/button";
@@ -13,10 +13,10 @@ import {
   type PublishedDeparture, type TravelRequest,
 } from "@/lib/travel/types";
 import type { TravelPackage } from "@/lib/types";
-import {
-  CorbelRevenueChart, Donut, Equaliser, Gauge, Heatmap, KpiTile, MiniBars, MiniRing, Spark,
-  type DonutSlice, type HeatmapCell, type RevenuePoint,
-} from "./corbel/charts";
+import { cn } from "@/lib/utils";
+import { addDays } from "@/lib/data/live";
+import { formatDay } from "@/lib/travel/dates";
+import { CorbelRevenueChart, KpiTile, MiniBars, MiniRing, Spark, type RevenuePoint } from "./corbel/charts";
 import { Delta, Land, RiseTitle, StatusDot } from "./corbel/primitives";
 import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
@@ -59,6 +59,21 @@ export function OverviewDesk({
   );
 
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "6m">("6m");
+  const [enquiries, setEnquiries] = useState<{ name: string }[]>([]);
+  const [reviewsWaiting, setReviewsWaiting] = useState(0);
+
+  // These only add to the to-do list, so the dashboard still works if they cannot be read.
+  useEffect(() => {
+    const controller = new AbortController();
+    const read = <T,>(kind: string) => fetch(`/api/services?kind=${kind}`, { cache: "no-store", signal: controller.signal }).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
+    void read<{ enquiries?: { name: string; status: string }[] }>("all").then((d) => { if (!controller.signal.aborted) setEnquiries((d?.enquiries ?? []).filter((e) => e.status === "new")); });
+    void read<{ testimonials?: { published: boolean; travelerId?: string | null; createdAt?: string }[] }>("all_testimonials").then((d) => {
+      // A review the team chose to hide looks the same as one waiting, so only recent customer reviews count.
+      const month = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+      if (!controller.signal.aborted) setReviewsWaiting((d?.testimonials ?? []).filter((t) => !t.published && t.travelerId && (t.createdAt ?? "") >= month).length);
+    });
+    return () => controller.abort();
+  }, []);
   const [managing, setManaging] = useState<TravelRequest | null>(null);
 
   const requests = useMemo(() => reqData?.requests ?? [], [reqData?.requests]);
@@ -111,10 +126,8 @@ export function OverviewDesk({
       activeHolds,
       overdueHolds,
       activeBookings,
+      liveDepartures,
       liveDeparturesCount: liveDepartures.length,
-      nextDeparture: liveDepartures[0] ?? null,
-      totalSeatsCapacity,
-      totalSeatsFilled,
       totalOpenSeats,
       seatFillPct,
     };
@@ -190,55 +203,25 @@ export function OverviewDesk({
     return src.map((s) => ({ label: s.label, collected: s.collected, bookings: s.bookings }));
   }, [chartRange, sevenDaySeries, thirtyDaySeries, sixMonthSeries]);
 
-  // 56-day (8-week) demand heatmap
-  const heatmapCells: HeatmapCell[] = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of requests) {
-      const dk = (r.row.createdAt || "").slice(0, 10);
-      if (dk) counts.set(dk, (counts.get(dk) ?? 0) + 1);
-    }
-    const cells: HeatmapCell[] = [];
-    const now = new Date();
-    for (let i = 55; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(now.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      cells.push({
-        date: key,
-        label: d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
-        count: counts.get(key) ?? 0,
-      });
-    }
-    return cells;
-  }, [requests]);
-
-  // Status & Trip Mix Donut
-  const donutSlices: DonutSlice[] = useMemo(() => {
-    let confirmedPaid = 0;
-    let held = 0;
-    let newPending = 0;
-    let quotes = 0;
-    for (const r of requests) {
-      if (r.row.status === "cancelled" || r.row.status === "closed") continue;
-      if (r.kind === "quote") {
-        quotes += 1;
-      } else if (r.row.status === "paid" || r.row.status === "confirmed" || r.row.status === "completed") {
-        confirmedPaid += 1;
-      } else if (r.row.status === "held") {
-        held += 1;
-      } else {
-        newPending += 1;
-      }
-    }
-    return [
-      { id: "confirmed", label: "Paid & Confirmed", value: confirmedPaid, color: "var(--cb-c1)" },
-      { id: "held", label: "Active Seat Holds", value: held, color: "var(--cb-c5)" },
-      { id: "pending", label: "New & In Progress", value: newPending, color: "var(--cb-c3)" },
-      { id: "quotes", label: "Custom Quotes", value: quotes, color: "var(--cb-c4)" },
+  const recentRequests = requests.slice(0, 6);
+  const todos = useMemo(() => {
+    const names = (list: TravelRequest[]) => list.slice(0, 3).map((r) => (r.kind === "booking" ? r.row.lead.name : r.row.name)).join(", ");
+    const fresh = requests.filter((r) => r.row.status === "new");
+    const bookings = fresh.filter((r) => r.kind === "booking");
+    const quotes = fresh.filter((r) => r.kind === "quote");
+    const due = requests.filter((r) => r.followUp && r.followUp <= today && !["cancelled", "closed", "completed"].includes(r.row.status));
+    const soon = stats.liveDepartures.filter((d) => d.startDate <= addDays(today, 7));
+    const rows: { id: string; count: number; label: string; detail: string; go: AdminSectionId; urgent?: boolean }[] = [
+      { id: "holds", count: stats.overdueHolds, label: "Blocked seats have expired", detail: "Confirm them or free the seats", go: "bookings", urgent: true },
+      { id: "follow", count: due.length, label: "Follow-ups due", detail: names(due), go: "bookings", urgent: true },
+      { id: "bookings", count: bookings.length, label: "New bookings to answer", detail: names(bookings), go: "bookings" },
+      { id: "quotes", count: quotes.length, label: "New quote requests", detail: names(quotes), go: "bookings" },
+      { id: "enquiries", count: enquiries.length, label: "New enquiries", detail: enquiries.slice(0, 3).map((e) => e.name).join(", "), go: "enquiries" },
+      { id: "reviews", count: reviewsWaiting, label: "Reviews to approve", detail: "Sent in by customers", go: "reviews" },
+      { id: "soon", count: soon.length, label: "Trips leaving within a week", detail: soon.map((d) => formatDay(d.startDate)).join(", "), go: "events" },
     ];
-  }, [requests]);
-
-  const recentRequests = requests.slice(0, 7);
+    return rows.filter((row) => row.count > 0);
+  }, [requests, stats, today, enquiries, reviewsWaiting]);
   const activeBanner = bannerData?.data?.enabled ? bannerData.data : null;
 
   const updateLocalRequest = (next: TravelRequest) => {
@@ -276,7 +259,7 @@ export function OverviewDesk({
       {/* Kinetic Header */}
       <RiseTitle
         title="Dashboard"
-        subtitle="Today's bookings, enquiries, trips and payments."
+        subtitle={formatDay(today)}
         actions={
           <>
             <button
@@ -285,7 +268,7 @@ export function OverviewDesk({
               className="cb-btn cb-btn-sm"
             >
               <Megaphone className="size-3.5" />
-              {activeBanner ? "Banner Live" : "Push Site Banner"}
+              {activeBanner ? "Banner is on" : "Floating banner"}
             </button>
             <button
               type="button"
@@ -293,22 +276,46 @@ export function OverviewDesk({
               className="cb-btn cb-btn-ink cb-btn-sm"
             >
               <CalendarDays className="size-3.5" />
-              Manage Upcoming Events
+              Group trips
             </button>
           </>
         }
       />
 
-      {/* Row 1: 4 Corbel Signature Animated KPI Tiles */}
+      {/* What needs doing, before any chart */}
+      <Land delay={0.02}>
+        <section aria-labelledby="todo-heading" className="cb-pane p-5 sm:p-6">
+          <h2 id="todo-heading" className="font-display text-lg font-bold">To do now</h2>
+          {todos.length === 0 ? (
+            <p className="mt-2 text-sm text-[var(--cb-muted)]">Nothing is waiting. New bookings and enquiries will show here.</p>
+          ) : (
+            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {todos.map(({ id, count, label, detail, go, urgent }) => (
+                <li key={id}>
+                  <button type="button" onClick={() => onNavigate(go)} className="flex min-h-[64px] w-full items-center gap-3.5 rounded-2xl bg-[var(--cb-well)] px-4 py-3 text-left transition hover:bg-[var(--cb-line)]">
+                    <span className={cn("grid h-9 min-w-9 shrink-0 place-items-center rounded-full px-2 text-base font-bold tabular-nums", urgent ? "bg-[var(--cb-down-soft)] text-[var(--cb-down)]" : "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]")}>{count}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-[var(--cb-text)]">{label}</span>
+                      <span className="block truncate text-[13px] text-[var(--cb-muted)]">{detail}</span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-[var(--cb-faint)]" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </Land>
+
+      {/* Key numbers */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Land delay={0.04}>
           <KpiTile
             tone="sky"
-            label="Total Collected"
+            label="Money received"
             value={stats.revenue}
             formatValue={(n) => formatINR(Math.round(n))}
-            badge={<Delta tone="up">Live</Delta>}
-            sub={`${formatINR(stats.pendingBalance)} balance pending`}
+                        sub={`${formatINR(stats.pendingBalance)} still to collect`}
             visual={<Spark values={sixMonthSeries.map((m) => m.collected)} />}
             onClick={() => onNavigate("invoices")}
           />
@@ -317,16 +324,16 @@ export function OverviewDesk({
         <Land delay={0.09}>
           <KpiTile
             tone="mint"
-            label="Active Bookings & Holds"
+            label="Active bookings"
             value={stats.activeBookings}
             badge={
               stats.overdueHolds > 0 ? (
-                <Delta tone="down">{stats.overdueHolds} overdue</Delta>
+                <Delta tone="down">{stats.overdueHolds} expired</Delta>
               ) : (
-                <Delta tone="neutral">{stats.activeHolds} holds</Delta>
+                undefined
               )
             }
-            sub={`${stats.activeHolds} active seat hold${stats.activeHolds === 1 ? "" : "s"}`}
+            sub={`${stats.activeHolds} with seats blocked`}
             visual={<MiniBars values={sevenDaySeries.map((d) => d.bookings)} />}
             onClick={() => onNavigate("bookings")}
           />
@@ -335,11 +342,10 @@ export function OverviewDesk({
         <Land delay={0.14}>
           <KpiTile
             tone="lemon"
-            label="Stranger Trips Seat Fill"
+            label="Group trip seats sold"
             value={stats.seatFillPct}
             formatValue={(n) => `${Math.round(n)}%`}
-            badge={<Delta tone="up">{stats.liveDeparturesCount} live</Delta>}
-            sub={`${stats.totalOpenSeats} open seat${stats.totalOpenSeats === 1 ? "" : "s"} remaining`}
+                        sub={`${stats.totalOpenSeats} seats left on ${stats.liveDeparturesCount} trip${stats.liveDeparturesCount === 1 ? "" : "s"}`}
             visual={<MiniRing percent={stats.seatFillPct} />}
             onClick={() => onNavigate("events")}
           />
@@ -348,134 +354,26 @@ export function OverviewDesk({
         <Land delay={0.19}>
           <KpiTile
             tone="coral"
-            label="Registered Travellers"
+            label="Customers"
             value={customers.length}
-            badge={<Delta tone="neutral">Synced</Delta>}
-            sub="Google & Email traveller accounts"
-            visual={<Equaliser />}
+                        sub="With an account on the website"
             onClick={() => onNavigate("users")}
           />
         </Land>
       </div>
 
-      {/* Row 2: Main Revenue Chart (8 cols) + Seat-Fill Gauge (4 cols) */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Land delay={0.22} className="lg:col-span-8">
-          <CorbelRevenueChart
-            data={activeChartData}
-            range={chartRange}
-            onRangeChange={setChartRange}
-            formatCurrency={formatINR}
-          />
-        </Land>
-
-        <Land delay={0.26} className="lg:col-span-4">
-          <div className="cb-ocean flex h-full flex-col justify-between p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-lg font-bold">Departure Capacity</h2>
-                <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
-                  Live seat occupancy across upcoming Stranger Trips.
-                </p>
-              </div>
-            </div>
-
-            <div className="my-4">
-              <Gauge
-                percent={stats.seatFillPct}
-                valueLabel={`${stats.seatFillPct}%`}
-                label="Seats Filled"
-                sublabel={`${stats.totalSeatsFilled} of ${stats.totalSeatsCapacity} seats reserved`}
-              />
-            </div>
-
-            <div className="rounded-2xl bg-[var(--cb-well)] px-3.5 py-2.5 text-xs">
-              {stats.nextDeparture ? (
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--cb-faint)]">
-                      Next Departure
-                    </p>
-                    <p className="truncate font-semibold">
-                      {stats.nextDeparture.title ||
-                        packages.find((p) => p.slug === stats.nextDeparture?.packageSlug)?.title ||
-                        stats.nextDeparture.packageSlug}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate("events")}
-                    className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold transition hover:bg-white/25"
-                  >
-                    {stats.nextDeparture.startDate}
-                  </button>
-                </div>
-              ) : (
-                <p className="text-[var(--cb-muted)]">No upcoming published departures yet.</p>
-              )}
-            </div>
-          </div>
-        </Land>
-      </div>
-
-      {/* Row 3: Demand Heatmap (6 cols) + Status/Mix Donut (6 cols) */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Land delay={0.3} className="lg:col-span-6">
-          <div className="cb-pane h-full p-5 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
-                  Booking Demand Heatmap
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
-                  Daily website bookings &amp; custom quote requests over the last 8 weeks.
-                </p>
-              </div>
-            </div>
-            <Heatmap cells={heatmapCells} />
-          </div>
-        </Land>
-
-        <Land delay={0.34} className="lg:col-span-6">
-          <div className="cb-pane h-full p-5 sm:p-6">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
-                  Pipeline Mix
-                </h2>
-                <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
-                  Active requests split by payment confirmation, holds, and quotes.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate("analytics")}
-                className="cb-btn cb-btn-sm"
-              >
-                Analytics <ArrowUpRight className="size-3.5" />
-              </button>
-            </div>
-            <Donut
-              slices={donutSlices}
-              centerValue={String(donutSlices.reduce((s, d) => s + d.value, 0))}
-              centerLabel="Active"
-            />
-          </div>
-        </Land>
-      </div>
-
-      {/* Row 4: Recent Bookings Stream with Direct TripManagerSheet */}
+      {/* Latest bookings */}
       <Land delay={0.38}>
         <div className="cb-pane overflow-hidden p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-lg font-bold text-[var(--cb-text)]">
-                Recent Bookings &amp; Enquiries
+                Latest bookings
               </h2>
-              <p className="mt-0.5 text-xs text-[var(--cb-muted)]">
+              <p className="mt-0.5 text-[13px] text-[var(--cb-muted)]">
                 {requests.length > 0
-                  ? `Showing latest ${recentRequests.length} of ${requests.length}. Click any row to manage payments, itinerary & vouchers.`
-                  : "New website bookings appear here live."}
+                  ? "Open one to record a payment or share trip details."
+                  : "New website bookings appear here."}
               </p>
             </div>
             <button
@@ -488,8 +386,8 @@ export function OverviewDesk({
           </div>
 
           {recentRequests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--cb-line-2)] p-8 text-center text-xs text-[var(--cb-muted)]">
-              No bookings yet — ready for client launch!
+            <div className="rounded-2xl border border-dashed border-[var(--cb-line-2)] p-8 text-center text-[13px] text-[var(--cb-muted)]">
+              No bookings yet.
             </div>
           ) : (
             <div className="divide-y divide-[var(--cb-line)]">
@@ -510,18 +408,18 @@ export function OverviewDesk({
                     <UserAvatar
                       name={contact.name}
                       className="size-10 shrink-0 rounded-full bg-[var(--cb-well)] text-[var(--cb-text)]"
-                      textClassName="text-xs font-bold"
+                      textClassName="text-[13px] font-bold"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="truncate text-sm font-semibold text-[var(--cb-text)]">
                           {contact.name}
                         </p>
-                        <span className="hidden rounded-full bg-[var(--cb-well)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--cb-muted)] sm:inline">
+                        <span className="hidden rounded-full bg-[var(--cb-well)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--cb-muted)] sm:inline">
                           {r.row.reference}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-[var(--cb-muted)]">{title}</p>
+                      <p className="mt-0.5 truncate text-[13px] text-[var(--cb-muted)]">{title}</p>
                     </div>
 
                     <div className="hidden sm:block">
@@ -535,7 +433,7 @@ export function OverviewDesk({
                       <p className="text-sm font-bold text-[var(--cb-text)] tabular-nums">
                         {total ? formatINR(total) : "Quote"}
                       </p>
-                      <p className="text-[11px] text-[var(--cb-muted)] tabular-nums">
+                      <p className="text-xs text-[var(--cb-muted)] tabular-nums">
                         {paid > 0 ? `${formatINR(paid)} paid` : isBooking ? "Unpaid" : "Enquiry"}
                       </p>
                     </div>
@@ -548,6 +446,35 @@ export function OverviewDesk({
           )}
         </div>
       </Land>
+
+      <div className="grid gap-4 lg:grid-cols-12">
+        <Land delay={0.22} className="lg:col-span-8">
+          <CorbelRevenueChart data={activeChartData} range={chartRange} onRangeChange={setChartRange} formatCurrency={formatINR} />
+        </Land>
+        <Land delay={0.26} className="lg:col-span-4">
+          <section aria-labelledby="trips-heading" className="cb-pane h-full p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="trips-heading" className="font-display text-lg font-bold">Next group trips</h2>
+              <button type="button" onClick={() => onNavigate("events")} className="cb-btn cb-btn-sm">See all</button>
+            </div>
+            {stats.liveDepartures.length === 0 && <p className="mt-3 text-sm text-[var(--cb-muted)]">No group trips are open.</p>}
+            <ul className="mt-4 grid gap-5">
+              {stats.liveDepartures.slice(0, 4).map((d) => {
+                const filled = Math.min(d.seatsTotal, d.seatsBooked + d.websiteSeats);
+                return (
+                  <li key={d.id}>
+                    <p className="text-sm font-semibold">{d.title || packages.find((p) => p.slug === d.packageSlug)?.title || d.packageSlug}</p>
+                    <p className="mt-0.5 text-[13px] text-[var(--cb-muted)]">{formatDay(d.startDate)} · {filled} of {d.seatsTotal} seats sold</p>
+                    <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--cb-line)]">
+                      <div className="h-full rounded-full bg-[var(--cb-pill)]" style={{ width: `${d.seatsTotal ? (filled / d.seatsTotal) * 100 : 0}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </Land>
+      </div>
 
       {/* Direct TripManagerSheet drawer right from Overview */}
       <Sheet open={Boolean(managing)} onOpenChange={(o) => !o && setManaging(null)}>
