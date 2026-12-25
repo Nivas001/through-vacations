@@ -2,13 +2,15 @@ import type { TravelDb } from "@/lib/travel/db";
 import { extractIndianMobile } from "@/lib/phone";
 import type { HotelInfo } from "./hotel";
 import { type DocumentKind } from "./kinds";
+import { listAnswers, readLink, type CustomerAnswer, type CustomerLink } from "./links";
+import { isQuotation } from "./offers";
 import { fromOldItinerary, isOldItinerary } from "./legacy";
 import { RULES, type Forms } from "./rules";
 import { DEFAULT_SETTINGS, STATUSES, blankCosts, type DocumentSettings, type DocumentStatus, type TourDetails } from "./tour";
 
 type Row = {
   id: string; kind: DocumentKind; parent_id: string | null; number: string | null; thv_id: string | null; status: DocumentStatus; version: number; title: string; guest: string; destination: string;
-  start_date: string; valid_until: string; price: string; details: string; saved_at: string; saved_by: string; costs?: string | null;
+  start_date: string; valid_until: string; price: string; details: string; saved_at: string; saved_by: string; booking_ref: string; costs?: string | null;
 };
 export type DocumentSummary = { id: string; number: string; thvId: string; status: DocumentStatus; title: string; guest: string; destination: string; startDate: string; validUntil: string; price: string; savedAt: string };
 export type DocumentEvent = { at: string; who: string; what: string };
@@ -18,6 +20,11 @@ export type SavedDocument<K extends DocumentKind = DocumentKind> = Forms[K] & {
   events: DocumentEvent[]; versions: { version: number; sentAt: string }[];
   /** Other documents for the same trip. */
   related: RelatedDocument[];
+  /** The booking this belongs to, or "". */
+  bookingRef: string;
+  /** The customer's private page, and what they answered there. */
+  link: CustomerLink | null;
+  answers: CustomerAnswer[];
 };
 export type NumberSeries = { name: "thv" | DocumentKind; prefix: string; next: number };
 export type ClientMatch = { id: string; name: string; phone: string; whatsapp: string; email: string };
@@ -77,10 +84,13 @@ export async function listDocuments(db: TravelDb, kind: DocumentKind, filter: { 
 export async function getDocument<K extends DocumentKind = DocumentKind>(db: TravelDb, id: string, kind?: K): Promise<SavedDocument<K> | null> {
   const row = await db.prepare("SELECT d.*, c.details AS costs FROM travel_documents d LEFT JOIN travel_document_costs c ON c.document_id = d.id WHERE d.id = ? AND d.deleted_at IS NULL").bind(id).first<Row>();
   if (!row || (kind && row.kind !== kind)) return null;
-  const [events, versions, related] = await Promise.all([
+  const page = isQuotation(row.kind);
+  const [events, versions, related, link, answers] = await Promise.all([
     db.prepare("SELECT at, who, what FROM travel_document_events WHERE document_id = ? ORDER BY sequence DESC LIMIT 100").bind(id).all<DocumentEvent>(),
     db.prepare("SELECT version, sent_at AS sentAt FROM travel_document_versions WHERE document_id = ? ORDER BY version DESC").bind(id).all<{ version: number; sentAt: string }>(),
     row.thv_id ? db.prepare("SELECT id, kind, number, title, status FROM travel_documents WHERE thv_id = ? AND id <> ? AND deleted_at IS NULL ORDER BY created_at LIMIT 50").bind(row.thv_id, id).all<RelatedDocument>() : { results: [] },
+    page ? readLink(db, id) : null,
+    page ? listAnswers(db, id) : [],
   ]);
   const saved = JSON.parse(row.details) as Forms[K]["details"];
   const form = row.kind === "tour" && isOldItinerary(saved)
@@ -88,7 +98,7 @@ export async function getDocument<K extends DocumentKind = DocumentKind>(db: Tra
     : { details: saved, costs: row.costs ? JSON.parse(row.costs) : blankCosts() } as Forms[K];
   return {
     ...form, id: row.id, kind: row.kind as K, parentId: row.parent_id, savedAt: row.saved_at, number: row.number ?? "", thvId: row.thv_id ?? "", status: row.status, version: row.version,
-    events: events.results, versions: versions.results, related: related.results,
+    events: events.results, versions: versions.results, related: related.results, bookingRef: row.booking_ref, link, answers,
   };
 }
 
@@ -137,7 +147,10 @@ export async function saveDocument<K extends DocumentKind>(db: TravelDb, kind: K
   }
 
   let { status, version } = existing ?? { status: "draft" as DocumentStatus, version: 1 };
-  const sent = existing && await getSentVersion(db, id, version);
+  const kept = existing && await getSentVersion(db, id, version);
+  // A copy kept for the customer link, before anyone sent it or opened it, simply follows the changes.
+  const unsent = Boolean(kept && ["draft", "pending"].includes(status));
+  const sent = unsent ? null : kept;
   const amended = Boolean(sent && seenByCustomer(sent) !== seenByCustomer(JSON.parse(JSON.stringify(rules.contents(form, DEFAULT_SETTINGS, { thvId: existing!.thv_id ?? "", number: existing!.number ?? "" })))));
   if (amended) {
     version += 1;
@@ -151,7 +164,7 @@ export async function saveDocument<K extends DocumentKind>(db: TravelDb, kind: K
     ...(client?.add ? [client.add] : []),
     existing
       ? db.prepare(`
-          UPDATE travel_documents SET title = ?3, guest = ?4, contact = ?5, destination = ?6, start_date = ?7, valid_until = ?8, price = ?9, details = ?10, status = ?11, version = ?12, client_id = ?13, saved_at = ?14, saved_by = ?15, booking_ref = ?16
+          UPDATE travel_documents SET title = ?3, guest = ?4, contact = ?5, destination = ?6, start_date = ?7, valid_until = ?8, price = ?9, details = ?10, status = CASE WHEN ?12 > version THEN ?11 ELSE status END, version = ?12, client_id = ?13, saved_at = ?14, saved_by = ?15, booking_ref = CASE WHEN kind = 'hotel-voucher' THEN ?16 ELSE booking_ref END
           WHERE id = ?1 AND saved_at = ?2 AND deleted_at IS NULL
         `).bind(id, savedAt, ...columns)
       : db.prepare(`
@@ -169,6 +182,8 @@ export async function saveDocument<K extends DocumentKind>(db: TravelDb, kind: K
     `).bind(id, now, kind),
     db.prepare(`INSERT INTO travel_document_costs (document_id, details) SELECT ?1, ?3 WHERE ${saved} ON CONFLICT(document_id) DO UPDATE SET details = excluded.details`).bind(id, now, JSON.stringify(costs)),
     event(db, id, now, who, !existing ? "Created" : amended ? `Changed after sending, now version ${version}` : "Saved changes"),
+    ...(unsent ? [db.prepare("UPDATE travel_document_versions SET contents = ?1 WHERE document_id = ?2 AND version = ?3 AND EXISTS (SELECT 1 FROM travel_documents WHERE id = ?2 AND saved_at = ?4 AND status IN ('draft', 'pending'))")
+      .bind(JSON.stringify(rules.contents(form, (await getSettings(db)).settings, { thvId: existing!.thv_id ?? "", number: existing!.number ?? "" })), id, version, now)] : []),
     ...hotelSteps(db, rules.hotels(details), now),
   ];
   const results = await db.batch(steps);
@@ -217,6 +232,16 @@ export async function searchClients(db: TravelDb, search: string): Promise<Clien
   return results.map(({ id, name, phone, whatsapp, email }) => ({ id, name, phone, whatsapp, email }));
 }
 
+/** Everything made for one booking: the quotation it came from, and the vouchers for the same trip. */
+export async function documentsOfBooking(db: TravelDb, reference: string): Promise<RelatedDocument[]> {
+  if (!reference) return [];
+  return (await db.prepare(`
+    SELECT id, kind, number, title, status FROM travel_documents WHERE deleted_at IS NULL AND (booking_ref = ?1
+      OR (kind = 'hotel-voucher' AND booking_ref = '' AND parent_id IN (SELECT id FROM travel_documents WHERE booking_ref = ?1)))
+    ORDER BY created_at LIMIT 50
+  `).bind(reference).all<RelatedDocument>()).results;
+}
+
 /** Bookings and custom trip requests, to link a voucher to. */
 export async function searchBookings(db: TravelDb, search: string): Promise<BookingMatch[]> {
   if (search.trim().length < 2) return [];
@@ -240,13 +265,20 @@ export async function setStatus(db: TravelDb, id: string, status: DocumentStatus
   return changed.meta.changes > 0;
 }
 
-/** Keeps exactly what the customer is being sent. Sending the same version again changes nothing that was kept. */
-export async function recordSent<K extends DocumentKind>(db: TravelDb, doc: SavedDocument<K>, how: string, who: string): Promise<void> {
-  const now = new Date().toISOString();
+/** Keeps exactly what the customer can see. A version that is already kept is left alone. */
+export async function keepVersion<K extends DocumentKind>(db: TravelDb, doc: SavedDocument<K>): Promise<void> {
   const { settings } = await getSettings(db);
   const contents = JSON.stringify(RULES[doc.kind].contents(doc, settings, { thvId: doc.thvId, number: doc.number }));
+  await db.prepare("INSERT INTO travel_document_versions (document_id, version, contents, sent_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(doc.id, doc.version, contents, new Date().toISOString()).run();
+}
+
+/** Keeps the version and marks it as sent. Sending the same version again changes nothing that was kept. */
+export async function recordSent<K extends DocumentKind>(db: TravelDb, doc: SavedDocument<K>, how: string, who: string): Promise<void> {
+  const now = new Date().toISOString();
+  await keepVersion(db, doc);
   await db.batch([
-    db.prepare("INSERT INTO travel_document_versions (document_id, version, contents, sent_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(doc.id, doc.version, contents, now),
+    // It may have been kept earlier, for the customer link. This is the moment it was sent.
+    db.prepare("UPDATE travel_document_versions SET sent_at = ? WHERE document_id = ? AND version = ? AND EXISTS (SELECT 1 FROM travel_documents WHERE id = ? AND status IN ('draft', 'pending'))").bind(now, doc.id, doc.version, doc.id),
     db.prepare("UPDATE travel_documents SET status = 'sent' WHERE id = ? AND status IN ('draft', 'pending', 'amended', 'expired')").bind(doc.id),
     db.prepare("INSERT INTO travel_document_events (document_id, at, who, what) VALUES (?, ?, ?, ?)").bind(doc.id, now, who, how),
   ]);
@@ -261,6 +293,8 @@ export async function deleteDocument(db: TravelDb, id: string): Promise<boolean>
     db.prepare("DELETE FROM travel_document_costs WHERE document_id = ?").bind(id),
     db.prepare("DELETE FROM travel_document_versions WHERE document_id = ?").bind(id),
     db.prepare("DELETE FROM travel_document_events WHERE document_id = ?").bind(id),
+    db.prepare("DELETE FROM travel_document_links WHERE document_id = ?").bind(id),
+    db.prepare("DELETE FROM travel_document_answers WHERE document_id = ?").bind(id),
   ]);
   return gone.meta.changes > 0;
 }

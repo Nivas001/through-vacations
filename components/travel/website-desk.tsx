@@ -25,7 +25,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatIndianPhoneDisplay, toWhatsAppDigits } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
 import { sharedTripDetails } from "@/lib/travel/booking";
-import { postTravel } from "@/lib/travel/client";
+import { travelApi, postTravel } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
 import { formatDay } from "@/lib/travel/dates";
 import {
@@ -428,6 +428,14 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
   const [managing, setManaging] = useState<TravelRequest | null>(null);
   const [releasingRef, setReleasingRef] = useState<string | null>(null);
   const [checkingHolds, setCheckingHolds] = useState(false);
+
+  // A quotation links straight to its booking, which may be too old for this page of the list.
+  useEffect(() => {
+    const reference = new URLSearchParams(window.location.search).get("booking");
+    if (!reference) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    travelApi<TravelRequest>(`request?reference=${encodeURIComponent(reference)}`).then(setManaging, () => toast.error("That booking could not be opened. Search for it below."));
+  }, []);
 
   function update(next: TravelRequest) {
     setData((list) => list && { ...list, requests: list.requests.map((item) => item.row.reference === next.row.reference ? next : item) });

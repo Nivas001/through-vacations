@@ -12,7 +12,7 @@ import { formatDay, formatDayTime } from "@/lib/travel/dates";
 import { AskDialog, FOCUS, Notice, SELECT, type Question } from "../travel/booking/parts";
 import { Land, RiseTitle } from "../travel/corbel/primitives";
 import { documentsApi, reasonOf } from "./api";
-import { DocumentEditor, draftOf, keptDraft, newDraft, type DocumentForm, type Draft } from "./editor";
+import { DocumentEditor, draftOf, hasUnsavedDraft, keptDraft, newDraft, type DocumentForm, type Draft } from "./editor";
 
 type Page = { documents: DocumentSummary[]; hasMore: boolean };
 
@@ -33,6 +33,22 @@ export function DocumentsDesk<K extends DocumentKind>(props: DeskProps<K>) {
       .catch((cause: unknown) => { if (!controller.signal.aborted) setProblem(reasonOf(cause)); });
     return () => controller.abort();
   }, [attempt]);
+
+  // A booking links straight to its quotation or voucher. Unsaved work that is already open here stays open.
+  const { kind } = form;
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("open");
+    if (!id) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (hasUnsavedDraft(kind)) {
+      toast.info("This one is not saved yet. Save or close it, then open the other from the list.");
+      return;
+    }
+    documentsApi<SavedDocument<K>>(`${KIND_INFO[kind].resource}?id=${encodeURIComponent(id)}`).then(
+      (doc) => setDraft((now) => now ?? draftOf(doc)),
+      (cause: unknown) => { toast.error(reasonOf(cause)); },
+    );
+  }, [kind]);
 
   if (problem) {
     return (

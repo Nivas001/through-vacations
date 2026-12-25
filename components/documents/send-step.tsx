@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { AlertTriangle, Check as Tick, Download, FilePlus2, Loader2, Mail, MessageCircle, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { emailIn, whatsappNumberIn } from "@/lib/documents/contact";
 import type { PrivateFile } from "@/lib/documents/files";
 import { KIND_INFO, type DocumentKind } from "@/lib/documents/kinds";
-import { RULES, type Forms } from "@/lib/documents/rules";
+import { isQuotation, offersOf, type Quotation } from "@/lib/documents/offers";
+import { RULES, type Forms, type Rules } from "@/lib/documents/rules";
 import type { SavedDocument } from "@/lib/documents/store";
 import { STATUSES, type DocumentSettings, type DocumentStatus } from "@/lib/documents/tour";
 import { formatDayTime } from "@/lib/travel/dates";
 import { indiaDate } from "@/lib/travel/types";
 import { Notice, Pane } from "../travel/booking/parts";
 import { documentsApi, postDocuments, reasonOf } from "./api";
+import { BookingPane, CustomerLinkPane, linkUrl } from "./customer-link";
 import { AreaField, SelectField, TextField } from "./fields";
 import { downloadBlob, pdfName } from "./pdf/make";
 
@@ -25,16 +27,18 @@ export type Sending<K extends DocumentKind> = {
   problems: (form: Forms[K], today: string) => Problem[];
   /** The customer's PDF, from exactly what is stored when it is sent. */
   makePdf: (contents: never) => Promise<Blob>;
-  whatsapp: (form: Forms[K], ids: Ids) => string;
+  whatsapp: (form: Forms[K], ids: Message) => string;
   contact: (details: Forms[K]["details"]) => { email: string; whatsapp: string };
   /** Copies for the supplier and the team. */
   copies: { label: string; about: string; make: (form: Forms[K], settings: DocumentSettings, ids: Ids) => Promise<Blob> }[];
   /** Anything to do next, such as making a voucher. */
-  next?: (props: { form: Forms[K]; settings: DocumentSettings; save: () => Promise<SavedDocument<K> | null> }) => ReactNode;
+  next?: (props: { form: Forms[K]; settings: DocumentSettings; doc: SavedDocument<K> | null; save: () => Promise<SavedDocument<K> | null> }) => ReactNode;
   /** Whether private files can be kept with it. */
   files?: boolean;
 };
 type Ids = { thvId: string; number: string };
+/** A quotation's message also carries the customer's private page. */
+type Message = Ids & { url: string };
 type Ready<K extends DocumentKind> = { doc: SavedDocument<K>; pdf: Blob; name: string };
 type Way = "whatsapp" | "email";
 
@@ -65,6 +69,18 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
   const { noun, resource } = KIND_INFO[kind];
   const customerPdf = (f: Forms[K], ids: Ids) => how.makePdf(RULES[kind].contents(f, settings, ids) as never);
 
+  const quotation = isQuotation(kind);
+
+  // The customer may have opened or answered it since this was loaded.
+  const shownId = doc?.id;
+  const showNewest = useEffectEvent((next: SavedDocument<K>) => { if (next.savedAt === doc?.savedAt) onDoc(next); });
+  useEffect(() => {
+    if (!shownId || !quotation) return;
+    const controller = new AbortController();
+    documentsApi<SavedDocument<K>>(`${resource}?id=${encodeURIComponent(shownId)}`, { signal: controller.signal }).then(showNewest).catch(() => undefined);
+    return () => controller.abort();
+  }, [shownId, quotation, resource]);
+
   const thvId = doc?.thvId ?? "";
   const number = doc?.number ?? "";
   useEffect(() => {
@@ -87,8 +103,13 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
   async function prepare(label: string, then: (ready: Ready<K>) => void | Promise<void>) {
     setWorking(label);
     try {
-      const saved = await save();
+      let saved = await save();
       if (!saved) return;
+      if (label === "whatsapp" && quotation) {
+        // The message carries the customer's link, so it has to work before the message leaves.
+        saved = await postDocuments<SavedDocument<K>>("link", { id: saved.id, savedAt: saved.savedAt, on: true });
+        onDoc(saved);
+      }
       await then({ doc: saved, pdf: await customerPdf(saved, saved), name: pdfName("Through Vacations", noun === "voucher" ? saved.number : saved.thvId, titleOf(saved)) });
     } catch (cause) {
       toast.error(reasonOf(cause));
@@ -157,6 +178,9 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
           </div>
         </Pane>
 
+        {quotation && <CustomerLinkPane doc={doc} save={save} onDoc={onDoc} />}
+        {quotation && <BookingPane doc={doc} save={save} onDoc={onDoc} offers={offersOf({ kind, contents: (RULES[kind] as Rules<K>).contents(form, settings, { thvId, number }) } as unknown as Quotation)} />}
+
         <Pane title="Other copies">
           <ul className="mt-3 space-y-3">
             {how.copies.map((copy) => (
@@ -173,7 +197,7 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
           </ul>
         </Pane>
 
-        {how.next && <how.next form={form} settings={settings} save={save} />}
+        {how.next && <how.next form={form} settings={settings} save={save} doc={doc} />}
         {how.files && <PrivateFiles documentId={doc?.id ?? null} />}
 
         {doc && (
@@ -225,7 +249,7 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
         </div>
       </Pane>
 
-      {sending && <SendDialog key={sending.way} {...sending} noun={noun} message={how.whatsapp(sending.ready.doc, sending.ready.doc)} contact={how.contact(form.details)} onClose={() => setSending(null)} onDoc={onDoc} />}
+      {sending && <SendDialog key={sending.way} {...sending} noun={noun} message={how.whatsapp(sending.ready.doc, { thvId: sending.ready.doc.thvId, number: sending.ready.doc.number, url: linkUrl(sending.ready.doc) })} contact={how.contact(form.details)} onClose={() => setSending(null)} onDoc={onDoc} />}
     </div>
   );
 }
@@ -278,7 +302,7 @@ function SendDialog<K extends DocumentKind>({ way, ready, noun, message: words, 
         <DialogTitle className="font-display text-xl font-bold">{opened ? "Did you send it?" : way === "email" ? `Email this ${noun}` : "Send on WhatsApp"}</DialogTitle>
         <DialogDescription className="text-sm">
           {opened ? "Marking it as sent keeps an exact copy of what the customer received."
-            : way === "email" ? "The PDF is attached. The customer is emailed as soon as you press Send."
+            : way === "email" ? `The PDF${noun === "quotation" ? " and the customer link are" : " is"} attached. The customer is emailed as soon as you press Send.`
               : canShare ? "Choose WhatsApp, then the customer. The PDF goes with your message."
                 : `The PDF is downloaded and WhatsApp opens${number ? " on the customer's chat" : ", where you choose the contact"}. Attach the PDF there, then send.`}
         </DialogDescription>

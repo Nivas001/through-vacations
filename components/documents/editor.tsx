@@ -51,7 +51,7 @@ export function draftOf<K extends DocumentKind>(doc: SavedDocument<K>): Draft<K>
   return { id: doc.id, parentId: doc.parentId, doc, base: form, form };
 }
 /** Hands a filled-in form to another page, such as a voucher made from a quotation. It waits there as unsaved work. */
-export function handOver<K extends DocumentKind>(form: DocumentForm<K>, settings: DocumentSettings, filled: Forms[K], parentId: string) {
+export function handOver<K extends DocumentKind>(form: DocumentForm<K>, settings: DocumentSettings, filled: Forms[K], parentId: string | null) {
   keepUnsavedWork(draftKey(form.kind), newDraft(form, settings, filled, parentId));
 }
 export const hasUnsavedDraft = (kind: DocumentKind) => Boolean(readUnsavedWork<{ id: string }>(draftKey(kind)).id);

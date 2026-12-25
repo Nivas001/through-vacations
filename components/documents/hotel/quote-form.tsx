@@ -144,9 +144,9 @@ export const hotelQuoteForm: DocumentForm<"hotel"> = {
     problems: ({ details, costs }, today) => hotelQuoteProblems(details, costs, today),
     makePdf: makeHotelQuotationPdf,
     contact: (d) => ({ email: d.email, whatsapp: d.whatsapp || d.phone }),
-    whatsapp: ({ details, costs }, { thvId }) => {
+    whatsapp: ({ details, costs }, { thvId, url }) => {
       const { price } = priceHotel(details, costs);
-      return [`Hello ${details.guest},`, "", `Here is your quotation for ${details.hotel.name} from Through Vacations.`, `THV ID: ${thvId}`, ...(price ? [`Total: ${formatINR(price)}`] : []), "", [details.consultant.name, details.consultant.phone].filter(Boolean).join(", ")].join("\n");
+      return [`Hello ${details.guest},`, "", `Here is your quotation for ${details.hotel.name} from Through Vacations.`, `THV ID: ${thvId}`, ...(price ? [`Total: ${formatINR(price)}`] : []), ...(url ? ["", "See it, ask a question or accept it here:", url] : []), "", [details.consultant.name, details.consultant.phone].filter(Boolean).join(", ")].join("\n");
     },
     copies: [
       { label: "Hotel's copy", about: "Asks the hotel for these rooms. No prices, and no customer phone number.", make: ({ details }, settings, ids) => makeHotelVoucherPdf(supplierContents({ quote: details }, settings, ids)) },
@@ -156,12 +156,12 @@ export const hotelQuoteForm: DocumentForm<"hotel"> = {
       const [busy, setBusy] = useState(false);
       const { open, notice } = useMakeVoucher(settings);
       return (
-        <Pane title="Booked it?">
+        <Pane title="Hotel voucher">
           <p className="mt-1 text-sm text-[var(--cb-muted)]">Make the guest&apos;s voucher from this quotation. You only add the hotel&apos;s confirmation.</p>
           {notice}
           <button
             type="button" disabled={busy} className="cb-btn mt-3"
-            onClick={async () => { setBusy(true); const doc = await save(); if (doc) open(voucherFromHotelQuote(doc.details, doc.costs, doc.number, settings), doc.id); setBusy(false); }}
+            onClick={async () => { setBusy(true); const doc = await save(); if (doc) open(voucherFromHotelQuote(doc.details, doc.costs, doc, settings), doc.id); setBusy(false); }}
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <FileCheck2 className="size-4" />} Make hotel voucher
           </button>

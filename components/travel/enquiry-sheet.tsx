@@ -7,9 +7,10 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { formatIndianPhoneDisplay, toWhatsAppDigits } from "@/lib/phone";
 import { formatDayTime } from "@/lib/travel/dates";
 import {
-  ENQUIRY_KIND_NAMES, ENQUIRY_STATUS_NAMES, ENQUIRY_STATUSES, enquiryAnswers, enquiryHeadline, enquiryMessage, isOpenEnquiry, type EnquiryStatus, type ServiceEnquiry,
+  ENQUIRY_KIND_NAMES, ENQUIRY_STATUS_NAMES, ENQUIRY_STATUSES, enquiryAnswers, enquiryHeadline, enquiryMessage, enquiryTrip, isOpenEnquiry, type EnquiryStatus, type ServiceEnquiry,
 } from "@/lib/travel/enquiries";
 import { cn } from "@/lib/utils";
+import { MakeQuotationButton } from "./booking/documents-card";
 import { NoteCard } from "./booking/note-card";
 import { AskDialog, FOCUS, Notice, Pane, type Question } from "./booking/parts";
 import { keepUnsavedWork, readUnsavedWork } from "./unsaved";
@@ -112,6 +113,7 @@ function EnquiryDetails({ ref, enquiry, onSaved }: { ref: Ref<Handle>; enquiry: 
           {enquiry.phone && <a href={`tel:${enquiry.phone}`} className="cb-btn cb-btn-ink"><Phone className="size-4" /> {formatIndianPhoneDisplay(enquiry.phone)}</a>}
           {enquiry.phone && <a href={whatsAppHref(enquiry)} target="_blank" rel="noreferrer" className="cb-btn"><MessageCircle className="size-4" /> WhatsApp</a>}
           {enquiry.email && <a href={`mailto:${enquiry.email}?subject=${encodeURIComponent(`Through Vacations: your enquiry ${enquiry.reference}`)}`} className="cb-btn"><Mail className="size-4" /> Email</a>}
+          {enquiry.kind !== "passport" && enquiry.kind !== "flight" && <MakeQuotationButton asked={enquiryTrip(enquiry)} />}
         </div>
       </header>
 

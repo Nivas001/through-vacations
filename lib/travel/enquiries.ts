@@ -50,6 +50,11 @@ export function enquiryMessage({ kind, details: d }: ServiceEnquiry): string {
   return kind === "contact" ? text(d.message) : kind === "b2b" ? text(d.sightseeing) : text(d.notes);
 }
 
+/** What an enquiry already says about the trip, to start a quotation with. */
+export const enquiryTrip = ({ name, phone, email, details: d }: Pick<ServiceEnquiry, "name" | "phone" | "email" | "details">) => ({
+  guest: name, phone, email, destination: text(d.destination), startDate: text(d.travelDates), adults: Number.parseInt(text(d.passengers), 10) || undefined,
+});
+
 /** Their other answers, as label and value. */
 export function enquiryAnswers({ kind, details: d, branch, reference }: ServiceEnquiry): [string, string][] {
   const byKind: Record<EnquiryKind, [string, string][]> = {

@@ -13,6 +13,7 @@ import { requestStatusLabels, type PublishedDeparture, type RequestPayment, type
 import type { TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { blankPayment, isFilled, keepUnsaved, readUnsaved, sameTrip, suggestedNote, tripDraft, tripPayload, tripProblems, type TripDraft, type Unsaved } from "./booking/draft";
+import { DocumentsCard, MakeQuotationButton } from "./booking/documents-card";
 import { NoteCard } from "./booking/note-card";
 import { AskDialog, FOCUS, Notice, type Question } from "./booking/parts";
 import { PaymentsCard, PAYMENT_METHODS } from "./booking/payments-card";
@@ -356,6 +357,7 @@ function BookingDetails({ ref, request, packages, onUpdated, onClose }: {
               {contact.phone && <a href={`tel:${contact.phone}`} className="cb-btn cb-btn-ink"><Phone className="size-4" /> {formatIndianPhoneDisplay(contact.phone)}</a>}
               {whatsapp && <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(whatsappText)}`} target="_blank" rel="noreferrer" className="cb-btn"><MessageCircle className="size-4" /> WhatsApp</a>}
               {contact.email && <a href={`mailto:${contact.email}?subject=${encodeURIComponent(`Through Vacations: ${title} (${reference})`)}`} className="cb-btn"><Mail className="size-4" /> Email</a>}
+              {request.kind === "quote" && <MakeQuotationButton asked={{ guest: contact.name, phone: contact.phone, email: contact.email, destination: request.row.destinations, startDate: request.row.dates, adults: request.row.travellers }} />}
             </div>
           </header>
           {request.row.notes?.trim() && <Notice tone="plain" className="mt-4 whitespace-pre-wrap"><span className="font-semibold">They wrote: </span>{request.row.notes.trim()}</Notice>}
@@ -413,6 +415,7 @@ function BookingDetails({ ref, request, packages, onUpdated, onClose }: {
                     onFollowUp={(followUp) => edit({ followUp })}
                     onSave={() => void save(["note"])}
                   />
+                  <DocumentsCard reference={reference} />
                   <RequestCard trip={request} />
                 </div>
               </div>

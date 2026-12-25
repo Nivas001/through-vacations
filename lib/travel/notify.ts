@@ -8,6 +8,7 @@ import {
   buildPaidInvoiceEmail,
   buildPasswordResetEmail,
   buildDocumentEmail,
+  buildQuotationAnswerEmail,
   buildReviewSubmittedEmail,
   buildTripUpdateEmail,
   cleanSubject,
@@ -229,9 +230,23 @@ export async function dispatchPaidInvoiceEmail(input: {
   }
 }
 
+/** Tells the team that a customer accepted a quotation or asked something. The answer is already saved, so a failed email loses nothing. */
+export async function dispatchQuotationAnswer(input: Parameters<typeof buildQuotationAnswerEmail>[0]): Promise<void> {
+  try {
+    const { apiKey, from, deskTo, ctx } = await getResendConfig();
+    if (!apiKey) return;
+    const { subject, html } = buildQuotationAnswerEmail(input);
+    const work = sendResend(apiKey, { from, to: [deskTo], subject, html }, "quotation").catch((cause: unknown) => console.error("Quotation answer email failed", cause));
+    if (ctx?.waitUntil) ctx.waitUntil(work);
+    else await work;
+  } catch (cause) {
+    console.error("Quotation answer email skipped", cause);
+  }
+}
+
 /** Sends a quotation or voucher PDF. `message` is what the team typed, shown as plain text. */
 export async function dispatchDocumentEmail(input: {
-  to: string; message: string; pdf: string; noun: "quotation" | "voucher"; thvId: string; number: string; guest: string; title: string; consultant: { name: string; phone: string }; replyTo: string;
+  url?: string; to: string; message: string; pdf: string; noun: "quotation" | "voucher"; thvId: string; number: string; guest: string; title: string; consultant: { name: string; phone: string }; replyTo: string;
 }): Promise<EmailOutcome> {
   try {
     const { apiKey, from } = await getResendConfig();

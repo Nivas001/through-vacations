@@ -50,30 +50,32 @@ export const tourForm: DocumentForm<"tour"> = {
     problems: ({ details, costs }, today) => tourProblems(details, costs, today),
     makePdf: makeTourPdf,
     contact: (d) => ({ email: d.email, whatsapp: d.whatsapp || d.phone }),
-    whatsapp: ({ details, costs }, { thvId }) => [
+    whatsapp: ({ details, costs }, { thvId, url }) => [
       `Hello ${details.guest},`, "", `Here is your quotation for ${details.title || `${details.destination} tour`} from Through Vacations.`, `THV ID: ${thvId}`,
       ...details.options.flatMap((option) => { const { price } = priceOption(details, costs, option); return price ? [`${option.name}: ${formatINR(price)}`] : []; }),
+      ...(url ? ["", "See the full plan, ask a question or accept it here:", url] : []),
       "", [details.consultant.name, details.consultant.phone].filter(Boolean).join(", "),
     ].join("\n"),
     copies: [{ label: "Internal copy", about: "Costs, profit and providers, for your team only.", make: ({ details, costs }, settings, ids) => makeInternalPdf(tourInternal(details, costs, ids), { ...settings.company, name: COMPANY.brand, legalName: COMPANY.legalName, tagline: COMPANY.tagline }) }],
-    next: function MakeVouchers({ form, settings, save }) {
+    next: function MakeVouchers({ form, settings, save, doc: shown }) {
       const [chosen, setChosen] = useState("");
       const [busy, setBusy] = useState(false);
       const { open, notice } = useMakeVoucher(settings);
       const hotels = form.details.options.flatMap((option) => option.stays.filter((stay) => stay.hotel).map((stay) => ({ option, stay, id: `${option.id}/${stay.id}` })));
       if (!hotels.length) return null;
-      const pick = hotels.some((h) => h.id === chosen) ? chosen : hotels[0].id;
+      const accepted = shown?.answers.find((a) => a.kind === "accept" && a.version === shown.version)?.optionName;
+      const pick = hotels.some((h) => h.id === chosen) ? chosen : (hotels.find((h) => h.option.name === accepted) ?? hotels[0]).id;
       async function make() {
         setBusy(true);
         const doc = await save();
         const [optionId, stayId] = pick.split("/");
         const option = doc?.details.options.find((o) => o.id === optionId);
         const stay = option?.stays.find((s) => s.id === stayId);
-        if (doc && option && stay) open(voucherFromTour(doc.details, option, stay, doc.number, settings), doc.id);
+        if (doc && option && stay) open(voucherFromTour(doc.details, option, stay, doc, settings), doc.id);
         setBusy(false);
       }
       return (
-        <Pane title="Booked it?">
+        <Pane title="Hotel vouchers">
           <p className="mt-1 text-sm text-[var(--cb-muted)]">Make a voucher for each hotel the customer chose. It keeps the same THV ID.</p>
           {notice}
           <div className="mt-3 flex flex-wrap gap-2">

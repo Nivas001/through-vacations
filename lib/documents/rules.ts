@@ -12,7 +12,7 @@ export type Forms = {
 };
 type Ids = { thvId: string; number: string };
 type ListColumns = { title: string; destination: string; startDate: string; validUntil: string; price: string; bookingRef: string };
-type Rules<K extends DocumentKind> = {
+export type Rules<K extends DocumentKind = DocumentKind> = {
   /** What the list shows and searches. `price` is what the customer pays, never a cost. */
   columns: (form: Forms[K]) => ListColumns;
   /** What the customer is sent. */

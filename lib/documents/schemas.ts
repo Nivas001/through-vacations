@@ -103,6 +103,17 @@ export const saveInputs = {
   "hotel-voucher": z.object({ ...base, details: hotelVoucherDetails.refine(named, "Add the guest's name or the hotel first, so you can find this voucher again."), costs: hotelVoucherCosts }),
 };
 export const statusInput = z.object({ id, status: z.enum(Object.keys(STATUSES) as [DocumentStatus, ...DocumentStatus[]]) });
+export const linkInput = z.object({ id, savedAt: z.string().max(40), on: z.boolean() });
+export const bookInput = z.object({ id, savedAt: z.string().max(40), option: z.number().int().min(0).max(100) });
+
+/** What a customer sends from their private page. */
+const customerName = z.string().trim().min(2, "Type your name.").max(120, "Use a shorter name.");
+export const customerInput = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("viewed") }),
+  z.object({ action: z.literal("accept"), version: z.number().int().min(1), option: z.number().int().min(0).max(100), name: customerName, agreed: z.boolean().refine((yes) => yes, "Tick the box to agree to the terms.") }),
+  z.object({ action: z.literal("ask"), name: customerName, message: z.string().trim().min(3, "Type your question.").max(1000, "Keep your question under 1,000 characters.") }),
+]);
+
 export const sentInput = z.object({ id, savedAt: z.string().max(40), how: z.enum(["WhatsApp", "download"]) });
 export const emailInput = z.object({
   id, savedAt: z.string().max(40), to: z.string().trim().email("Check the customer's email address.").max(254), message: text(2000),

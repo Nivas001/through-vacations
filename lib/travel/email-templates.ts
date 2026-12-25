@@ -579,7 +579,30 @@ export function buildPaidInvoiceEmail(input: {
 }
 
 /** A quotation or voucher, with its PDF attached. */
-export function buildDocumentEmail(input: { noun: "quotation" | "voucher"; thvId: string; guest: string; title: string; message: string; consultant: { name: string; phone: string } }): { subject: string; html: string } {
+/** Tells the team what a customer did on their private quotation page. */
+export function buildQuotationAnswerEmail(input: { kind: "accept" | "question"; name: string; guest: string; title: string; number: string; thvId: string; offer?: string; price?: string; message?: string }): { subject: string; html: string } {
+  const yes = input.kind === "accept";
+  const html = renderSwissShell({
+    internal: true,
+    preheader: yes ? `${input.guest} accepted ${input.offer}` : `${input.guest} asked: ${(input.message ?? "").slice(0, 90)}`,
+    badgeText: yes ? "ACCEPTED" : "QUESTION",
+    badgeTone: "brand",
+    headline: yes ? `${input.guest} accepted your quotation` : `${input.guest} has a question`,
+    intro: yes ? "Nothing is booked yet. Check the rooms, collect the advance, then press Make booking in the quotation." : "They asked this on their quotation page. Reply on WhatsApp, by phone or by email.",
+    bodyHtml: [
+      input.message ? renderCallout(`From ${input.name}`, input.message, "#1e4be6") : "",
+      renderKeyValueTable([
+        { label: "Trip", value: input.title },
+        ...(yes ? [{ label: "They chose", value: input.offer ?? "" }, { label: "Price", value: input.price ?? "" }, { label: "Accepted by", value: input.name }] : []),
+        { label: "Quotation", value: `${input.number} (${input.thvId})`, mono: true },
+      ]),
+    ].join(""),
+    buttons: [{ label: "Open the travel desk", href: `${siteUrl}/admin/website/quote-builder`, variant: "primary" }],
+  });
+  return { subject: cleanSubject(yes ? `Accepted: ${input.guest}, ${input.title} (${input.thvId})` : `Question from ${input.guest} (${input.thvId})`), html };
+}
+
+export function buildDocumentEmail(input: { /** The customer's private page, for a quotation. */ url?: string; noun: "quotation" | "voucher"; thvId: string; guest: string; title: string; message: string; consultant: { name: string; phone: string } }): { subject: string; html: string } {
   const voucher = input.noun === "voucher";
   const html = renderSwissShell({
     preheader: `Your ${input.noun} for ${input.title} is attached`,
@@ -588,7 +611,8 @@ export function buildDocumentEmail(input: { noun: "quotation" | "voucher"; thvId
     headline: `Your ${voucher ? "voucher" : "travel quotation"} is ready, ${input.guest}`,
     intro: voucher
       ? "Please keep the attached PDF and show it when you arrive. Reply to this email or message us on WhatsApp if anything looks wrong."
-      : "The full plan is in the attached PDF. Reply to this email or message us on WhatsApp if you would like anything changed.",
+      : input.url ? "Open it online to see the full plan, ask a question or accept it. The same quotation is attached as a PDF."
+        : "The full plan is in the attached PDF. Reply to this email or message us on WhatsApp if you would like anything changed.",
     bodyHtml: [
       input.message ? renderCallout(`From ${input.consultant.name || "Through Vacations"}`, input.message, "#1e4be6") : "",
       renderKeyValueTable([
@@ -597,7 +621,10 @@ export function buildDocumentEmail(input: { noun: "quotation" | "voucher"; thvId
         { label: "Your consultant", value: [input.consultant.name, input.consultant.phone].filter(Boolean).join(", ") },
       ]),
     ].join(""),
-    buttons: [{ label: "Chat on WhatsApp", href: whatsappLink(`Hi Through Vacations! Regarding my ${input.noun} ${input.thvId}.`), variant: "primary" }],
+    buttons: [
+      ...(input.url ? [{ label: "Open your quotation", href: input.url, variant: "primary" as const }] : []),
+      { label: "Chat on WhatsApp", href: whatsappLink(`Hi Through Vacations! Regarding my ${input.noun} ${input.thvId}.`), variant: input.url ? "secondary" as const : "primary" as const },
+    ],
   });
   return { subject: cleanSubject(`Your ${input.noun} from Through Vacations: ${input.title} (${input.thvId})`), html };
 }

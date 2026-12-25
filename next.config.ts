@@ -50,6 +50,15 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
+      {
+        // A customer's private quotation page: never listed, never stored, and its address is never passed on to another site.
+        source: "/q/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
     ];
   },
   async redirects() {

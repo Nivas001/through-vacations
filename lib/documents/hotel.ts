@@ -251,21 +251,24 @@ export function hotelVoucherProblems(v: HotelVoucherDetails, today: string): Pro
   return list;
 }
 
+/** The quotation a voucher is made from, and its booking once there is one. */
+type VoucherSource = { number: string; bookingRef: string };
+
 /** A voucher filled in from an accepted hotel quotation. */
-export function voucherFromHotelQuote(quote: HotelQuoteDetails, costs: HotelQuoteCosts, number: string, settings: DocumentSettings): { details: HotelVoucherDetails; costs: HotelVoucherCosts } {
+export function voucherFromHotelQuote(quote: HotelQuoteDetails, costs: HotelQuoteCosts, from: VoucherSource, settings: DocumentSettings): { details: HotelVoucherDetails; costs: HotelVoucherCosts } {
   const { clientId, guest, phone, whatsapp, email, consultant, adults, children, childAges, infants, checkIn, checkInTime, checkOut, checkOutTime, hotel, rooms, inclusions, mealRequests, policies } = quote;
   const { supplier, price } = priceHotel(quote, costs);
   return {
     details: {
       ...blankHotelVoucher(settings), clientId, guest, phone, whatsapp, email, consultant, adults, children, childAges, infants, checkIn, checkInTime, checkOut, checkOutTime, hotel, rooms, inclusions,
-      quotationRef: number, bookingState: "On request", requests: mealRequests ? [mealRequests] : [], terms: policies.filter((p) => clean(p.lines).length), emergency: { ...consultant },
+      quotationRef: from.number, bookingRef: from.bookingRef, bookingState: "On request", requests: mealRequests ? [mealRequests] : [], terms: policies.filter((p) => clean(p.lines).length), emergency: { ...consultant },
     },
     costs: { ...blankHotelVoucherCosts(), supplier: costs.supplier, supplierContact: costs.supplierContact, cost: supplier || null, price: price || null },
   };
 }
 
 /** A voucher for one hotel of a tour. The tour's price covers the whole trip, so no money is copied. */
-export function voucherFromTour(tour: TourDetails, option: TourOption, stay: TourStay, number: string, settings: DocumentSettings): { details: HotelVoucherDetails; costs: HotelVoucherCosts } {
+export function voucherFromTour(tour: TourDetails, option: TourOption, stay: TourStay, from: VoucherSource, settings: DocumentSettings): { details: HotelVoucherDetails; costs: HotelVoucherCosts } {
   const when = stayDates(tour, option, stay);
   const { clientId, guest, phone, whatsapp, email, consultant, adults, children, childAges, infants } = tour;
   return {
@@ -273,7 +276,7 @@ export function voucherFromTour(tour: TourDetails, option: TourOption, stay: Tou
       ...blankHotelVoucher(settings), clientId, guest, phone, whatsapp, email, consultant, adults, children, childAges, infants, checkIn: when.checkIn, checkOut: when.checkOut,
       hotel: { ...blankHotel(), name: stay.hotel, city: stay.location, category: stay.category, description: stay.description, mapUrl: stay.mapUrl, photos: stay.photos },
       rooms: [{ ...blankRoom(), category: stay.roomCategory, type: stay.roomType, occupancy: stay.sharing, rooms: stay.rooms, extraBeds: stay.extraBeds, childrenWithoutBed: stay.childrenWithoutBed, mealPlan: stay.mealPlan }],
-      quotationRef: number, bookingState: "On request", emergency: { ...consultant },
+      quotationRef: from.number, bookingRef: from.bookingRef, bookingState: "On request", emergency: { ...consultant },
     },
     costs: blankHotelVoucherCosts(),
   };

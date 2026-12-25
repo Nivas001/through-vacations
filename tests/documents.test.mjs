@@ -386,7 +386,7 @@ test("no cost, supplier or note reaches the guest or the hotel, and the right co
   const quote = await saveAs("hotel-quotes", "q", q);
   assert.equal(quote.http, 200, quote.error);
   await post("sent", { id: "q", savedAt: quote.savedAt, how: "WhatsApp" });
-  const v = H.voucherFromHotelQuote(q.details, q.costs, quote.number, T.DEFAULT_SETTINGS);
+  const v = H.voucherFromHotelQuote(q.details, q.costs, quote, T.DEFAULT_SETTINGS);
   v.costs = { ...v.costs, cost: mark(), price: mark(), paid: mark(), supplierPayment: "Part paid", note: "SECRET-N" };
   const voucher = await saveAs("hotel-vouchers", "v", v, null, "q");
   assert.equal(voucher.http, 200, voucher.error);
@@ -410,7 +410,7 @@ test("no cost, supplier or note reaches the guest or the hotel, and the right co
 test("a voucher keeps the quotation's THV ID and gets its own number", async () => {
   const quote = await saveAs("hotel-quotes", "q", hotelQuote());
   assert.deepEqual([quote.thvId, quote.number], ["THV000001", "TV-HOT-0001"]);
-  const v = H.voucherFromHotelQuote(quote.details, quote.costs, quote.number, T.DEFAULT_SETTINGS);
+  const v = H.voucherFromHotelQuote(quote.details, quote.costs, quote, T.DEFAULT_SETTINGS);
   assert.deepEqual([v.details.bookingState, v.details.quotationRef, v.costs.cost, v.costs.price], ["On request", "TV-HOT-0001", 23000, 25300]);
   const voucher = await saveAs("hotel-vouchers", "v", v, null, "q");
   assert.deepEqual([voucher.thvId, voucher.number, voucher.parentId], ["THV000001", "TV-HV-0001", "q"]);
@@ -425,7 +425,7 @@ test("a voucher keeps the quotation's THV ID and gets its own number", async () 
 
 test("a voucher from a tour takes that hotel's nights and no money", () => {
   const { details } = sample();
-  const v = H.voucherFromTour(details, details.options[0], details.options[0].stays[1], "TV-QTN-0001", T.DEFAULT_SETTINGS);
+  const v = H.voucherFromTour(details, details.options[0], details.options[0].stays[1], { number: "TV-QTN-0001", bookingRef: "TV-1" }, T.DEFAULT_SETTINGS);
   assert.deepEqual([v.details.hotel.name, v.details.hotel.city, v.details.checkIn, v.details.checkOut, v.details.guest], ["Lake Inn", "Thekkady", "2027-01-13", "2027-01-14", "Mrs. Asha"]);
   assert.deepEqual(v.costs, H.blankHotelVoucherCosts());
 });
@@ -463,4 +463,253 @@ test("bookings can be found to link a voucher, and the hotel's contacts are reme
   assert.deepEqual((await get("hotel-vouchers", "?q=ABC12")).documents.map((d) => d.id), ["v"]);
   const [hotel] = (await get("hotels", "?q=hill")).hotels;
   assert.deepEqual([hotel.name, hotel.city, hotel.address, hotel.phone], ["Hill House", "Munnar", "12 Road", "0486"]);
+});
+
+// The customer's private page
+
+const { POST: answerPost } = await import("../app/api/quotation/[token]/route.ts");
+const { openLink } = await import("../lib/documents/links.ts");
+const { tripDetailsSchema } = await import("../lib/travel/schemas.ts");
+const { tripFrom } = await import("../lib/documents/booking.ts");
+const customer = async (path, body, type = "application/json") => {
+  const team = session;
+  session = null;
+  try {
+    return await read(await answerPost(new Request(`https://example.test/api/quotation${path.slice(2)}`, { method: "POST", headers: { "Content-Type": type }, body: JSON.stringify(body) }), { params: Promise.resolve({ token: path.slice(3) }) }));
+  } finally {
+    session = team;
+  }
+};
+const db = { prepare, batch };
+const see = (path, today = "2026-12-26") => openLink(db, path.slice(3), today);
+const share = (doc) => post("link", { id: doc.id, savedAt: doc.savedAt, on: true });
+const far = { validUntil: "2099-01-01" };
+const yes = (more) => ({ action: "accept", version: 1, option: 0, name: "Asha", agreed: true, ...more });
+
+test("a customer link opens only its own quotation, and its address is not in the database", async () => {
+  const doc = await share(await save("a", far));
+  assert.equal(doc.http, 200);
+  assert.match(doc.link.path, /^\/q\/[A-Za-z0-9_-]{24}$/);
+  assert.equal((await share(doc)).link.path, doc.link.path, "sharing again keeps the same address");
+  const token = doc.link.path.slice(3);
+  const everything = sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(({ name }) => JSON.stringify(sqlite.prepare(`SELECT * FROM "${name}"`).all())).join("");
+  assert.ok(!everything.includes(token));
+  assert.equal((await see(doc.link.path)).shared.contents.guest, "Mrs. Asha");
+  const other = await share(await save("b", { ...far, guest: "Mr. Ravi" }));
+  assert.notEqual(other.link.path, doc.link.path);
+  for (const wrong of [token.slice(0, -1) + (token.endsWith("A") ? "B" : "A"), "", "a", doc.id, "%", token + "x"]) assert.equal(await see(`/q/${wrong}`), null, wrong);
+  assert.equal((await customer("/q/AAAAAAAAAAAAAAAAAAAAAAAA", yes())).http, 404);
+});
+
+test("only the team can make, switch off or book, and vouchers have no link", async () => {
+  const doc = await save("a", far);
+  session = null;
+  assert.equal((await share(doc)).http, 401);
+  session = { user: { id: "customer", email: "c@example.test" } };
+  assert.equal((await share(doc)).http, 403);
+  assert.equal((await post("book", { id: "a", savedAt: doc.savedAt, option: 0 })).http, 403);
+  assert.equal((await get("booking", "?reference=x")).http, 403);
+  session = { user: { id: "staff", email: "staff@example.test" } };
+  const voucher = { details: { ...H.blankHotelVoucher(T.DEFAULT_SETTINGS), guest: "Asha" }, costs: H.blankHotelVoucherCosts() };
+  const v = await post("hotel-vouchers", { id: "v", savedAt: null, ...voucher });
+  assert.equal((await share(v)).http, 404);
+});
+
+test("switching a link off stops it for good, and deleting the quotation removes everything", async () => {
+  const doc = await share(await save("a", far));
+  const off = await post("link", { id: "a", savedAt: doc.savedAt, on: false });
+  assert.equal(off.link, null);
+  assert.equal(await see(doc.link.path), null);
+  assert.equal((await customer(doc.link.path, yes())).http, 404);
+  const again = await share(off);
+  assert.notEqual(again.link.path, doc.link.path);
+  assert.equal(await see(doc.link.path), null, "the old address stays off");
+  await customer(again.link.path, { action: "ask", name: "Asha", message: "Is breakfast included?" });
+  await remove("tours", "a");
+  assert.equal(await see(again.link.path), null);
+  for (const table of ["travel_document_links", "travel_document_answers", "travel_document_versions"]) assert.equal(sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0, table);
+});
+
+test("costs, notes and suppliers never reach the customer's page", async () => {
+  const s = sample({ ...far, activities: [{ ...T.blankActivity(), name: "Boat", provider: "SECRET provider" }] });
+  s.costs.note = "SECRET note";
+  s.costs.shared.guide = 987654;
+  const doc = await share(await post("tours", { id: "a", savedAt: null, ...s }));
+  const page = JSON.stringify(await see(doc.link.path));
+  assert.ok(!/SECRET|987654|98765 43210|"costs"|supplier|markup/i.test(page.replace(/"documentId.*?"shared"/, "")), page.slice(0, 400));
+});
+
+test("opening is recorded once, by the customer and not by the team", async () => {
+  const doc = await share(await save("a", far));
+  await post("sent", { id: "a", savedAt: doc.savedAt, how: "WhatsApp" });
+  await answerPost(new Request("https://example.test/x", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"action":"viewed"}' }), { params: Promise.resolve({ token: doc.link.path.slice(3) }) });
+  assert.deepEqual([(await get("tours", "?id=a")).status, (await get("tours", "?id=a")).link.openedAt], ["sent", null]);
+  await customer(doc.link.path, { action: "viewed" });
+  await customer(doc.link.path, { action: "viewed" });
+  const seen = await get("tours", "?id=a");
+  assert.equal(seen.status, "viewed");
+  assert.ok(seen.link.openedAt);
+  assert.equal(seen.events.filter((e) => e.what === "Opened the customer link").length, 1);
+});
+
+test("accepting keeps the option, price and name, tells the team, and works once", async () => {
+  const doc = await share(await save("a", far));
+  await post("sent", { id: "a", savedAt: doc.savedAt, how: "WhatsApp" });
+  for (const [bad, why] of [[{ agreed: false }, /Tick the box/], [{ name: " " }, /your name/], [{ option: 7 }, /just changed/], [{ version: 2 }, /just changed/], [{ version: "1" }, /./]]) {
+    const no = await customer(doc.link.path, yes(bad));
+    assert.ok(no.http >= 400, JSON.stringify(bad));
+    assert.match(no.error, why);
+  }
+  assert.equal(mail.length, 0);
+  const done = await customer(doc.link.path, yes({ option: 1 }));
+  assert.deepEqual([done.http, done.state, done.accepted.optionName, done.accepted.price, done.accepted.name], [201, "accepted", "Hotel option 02", 45000, "Asha"]);
+  assert.equal(mail.length, 1);
+  assert.match(mail[0].subject, /^Accepted: Mrs\. Asha/);
+  assert.match(mail[0].html, /45,000/);
+  assert.equal((await customer(doc.link.path, yes({ option: 1 }))).http, 200, "pressing twice is fine");
+  assert.equal((await customer(doc.link.path, yes({ option: 0 }))).http, 409, "but not for another option");
+  assert.equal(mail.length, 1);
+  const saved = await get("tours", "?id=a");
+  assert.deepEqual([saved.status, saved.answers.length, saved.answers[0].option], ["accepted", 1, 1]);
+});
+
+test("a changed quotation can't be accepted until it is sent again", async () => {
+  const doc = await share(await save("a", far));
+  const sent = await post("sent", { id: "a", savedAt: doc.savedAt, how: "WhatsApp" });
+  await pause();
+  const changed = await save("a", { ...far, title: "New plan" }, sent.savedAt);
+  assert.equal(changed.version, 2);
+  const before = await see(doc.link.path);
+  assert.deepEqual([before.shared.state, before.shared.version, before.shared.contents.title], ["changing", 1, "Kerala tour"]);
+  assert.equal((await customer(doc.link.path, yes())).http, 409);
+  assert.equal((await customer(doc.link.path, yes({ version: 2 }))).http, 409);
+  await post("sent", { id: "a", savedAt: changed.savedAt, how: "WhatsApp" });
+  assert.equal((await see(doc.link.path)).shared.contents.title, "New plan");
+  assert.equal((await customer(doc.link.path, yes())).http, 409, "a page left open from before is refused");
+  assert.equal((await customer(doc.link.path, yes({ version: 2 }))).http, 201);
+  // Changed after they accepted: their yes to version 2 is kept, and does not count for version 3.
+  await pause();
+  const third = await save("a", { ...far, title: "Third plan" }, changed.savedAt);
+  await post("sent", { id: "a", savedAt: third.savedAt, how: "WhatsApp" });
+  const now = await see(doc.link.path);
+  assert.deepEqual([now.shared.state, now.shared.accepted], ["open", null]);
+  assert.equal((await get("tours", "?id=a")).answers[0].version, 2);
+});
+
+test("before it is sent, the page follows the changes and no new version is made", async () => {
+  const doc = await share(await save("a", far));
+  await pause();
+  const changed = await save("a", { ...far, title: "Better title" }, doc.savedAt);
+  assert.deepEqual([changed.version, changed.status], [1, "draft"]);
+  assert.equal((await see(doc.link.path)).shared.contents.title, "Better title");
+  await customer(doc.link.path, { action: "viewed" });
+  await pause();
+  const after = await save("a", { ...far, title: "Changed after they read it" }, changed.savedAt);
+  assert.deepEqual([after.version, after.status], [2, "amended"]);
+  assert.equal((await see(doc.link.path)).shared.contents.title, "Better title");
+});
+
+test("expired, closed and price-less quotations can't be accepted", async () => {
+  const old = await share(await save("a", { validUntil: "2026-12-25" }));
+  assert.equal((await see(old.link.path, "2026-12-25")).shared.state, "open", "the last day still counts");
+  assert.equal((await see(old.link.path, "2026-12-26")).shared.state, "expired");
+  const doc = await share(await save("b", far));
+  await post("status", { id: "b", status: "rejected" });
+  assert.equal((await see(doc.link.path)).shared.state, "closed");
+  assert.equal((await customer(doc.link.path, yes())).http, 409);
+  const free = sample(far);
+  free.costs = T.blankCosts();
+  const none = await share(await post("tours", { id: "c", savedAt: null, ...free }));
+  assert.match((await customer(none.link.path, yes())).error, /no price/);
+});
+
+test("questions reach the team, as plain text, and can't be sent without end", async () => {
+  const doc = await share(await save("a", far));
+  assert.equal((await customer(doc.link.path, { action: "ask", name: "Asha", message: "<img src=x> Any lift?" })).http, 201);
+  assert.match(mail[0].html, /&lt;img src=x&gt; Any lift\?/);
+  for (let i = 0; i < 4; i++) await customer(doc.link.path, { action: "ask", name: "Asha", message: `Question ${i}` });
+  assert.equal((await customer(doc.link.path, { action: "ask", name: "Asha", message: "One more" })).http, 429);
+  assert.equal(mail.length, 5);
+  assert.equal((await customer(doc.link.path, { action: "ask", name: "Asha", message: "x".repeat(1001) })).http, 400);
+  assert.equal((await customer(doc.link.path, { action: "ask", name: "Asha", message: "x".repeat(9000) })).http, 413);
+  assert.equal((await customer(doc.link.path, { action: "viewed" }, "text/plain")).http, 415);
+});
+
+test("one booking is made from a quotation, however often it is asked for", async () => {
+  const doc = await share(await save("a", { ...far, email: "Asha@Example.test", children: 1, notes: ["Carry ID"] }));
+  await customer(doc.link.path, yes({ option: 1 }));
+  const book = (more) => post("book", { id: "a", savedAt: doc.savedAt, option: 1, ...more });
+  const [one, two] = await Promise.all([book(), book()]);
+  assert.deepEqual([one.http, two.http].sort(), [200, 201]);
+  assert.equal(one.bookingRef, two.bookingRef);
+  assert.equal((await book({ option: 0 })).bookingRef, one.bookingRef);
+  assert.equal(one.status, "confirmed");
+  const rows = sqlite.prepare("SELECT * FROM travel_requests").all();
+  assert.equal(rows.length, 1);
+  const row = JSON.parse(rows[0].details);
+  assert.deepEqual([rows[0].status, rows[0].party_size, rows[0].email, rows[0].phone, rows[0].traveler_id], ["contacted", 3, "asha@example.test", "919876543210", null]);
+  assert.deepEqual([row.packageTitle, row.startDate, row.estimate, row.selectedOption, row.lead.phone, row.rooms], ["Kerala tour", "2027-01-12", 45000, "Hotel option 02", "+919876543210", 2]);
+  const meta = sqlite.prepare("SELECT * FROM travel_request_meta").get();
+  assert.equal(meta.confirmed_total, 45000);
+  const trip = JSON.parse(meta.trip_details_json);
+  assert.deepEqual([trip.publishedToProfile, trip.hotels.map((h) => [h.name, h.checkIn, h.checkOut]), trip.finalItinerary.length, trip.rulesAndNotes], [false, [["Grand", "2027-01-12", "2027-01-14"]], 3, ["Carry ID"]]);
+  assert.ok(!/12000|supplier/i.test(rows[0].details + meta.trip_details_json));
+  assert.equal((await see(doc.link.path)).shared.state, "booked");
+  assert.deepEqual((await get("booking", `?reference=${one.bookingRef}`)).documents.map((d) => d.number), [one.number]);
+  // Saving the quotation later must not cut it off from its booking.
+  await pause();
+  assert.equal((await save("a", { ...far, title: "Later" }, doc.savedAt)).bookingRef, one.bookingRef);
+});
+
+test("an account is linked only when its email address was proved", async () => {
+  sqlite.exec("INSERT INTO user (id, name, email, email_verified, created_at, updated_at) VALUES ('u1', 'A', 'yes@example.test', 1, 0, 0), ('u2', 'B', 'no@example.test', 0, 0, 0)");
+  for (const [id, email] of [["a", "yes@example.test"], ["b", "no@example.test"], ["c", ""]]) {
+    const doc = await save(id, { ...far, email });
+    assert.equal((await post("book", { id, savedAt: doc.savedAt, option: 0 })).http, 201);
+  }
+  assert.deepEqual(sqlite.prepare("SELECT traveler_id FROM travel_requests ORDER BY rowid").all().map((r) => r.traveler_id), ["u1", null, null]);
+});
+
+test("a booking needs a price, a date and a customer, and an unchanged quotation", async () => {
+  const none = sample();
+  none.costs = T.blankCosts();
+  const free = await post("tours", { id: "a", savedAt: null, ...none });
+  assert.match((await post("book", { id: "a", savedAt: free.savedAt, option: 0 })).error, /price/);
+  const undated = await save("b", { startDate: "" });
+  assert.match((await post("book", { id: "b", savedAt: undated.savedAt, option: 0 })).error, /day the trip starts/);
+  const quiet = await save("c", { phone: "", email: "" });
+  assert.match((await post("book", { id: "c", savedAt: quiet.savedAt, option: 0 })).error, /phone number or email/);
+  assert.equal((await post("book", { id: "c", savedAt: "2020-01-01T00:00:00.000Z", option: 0 })).http, 409);
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM travel_requests").get().n, 0);
+});
+
+test("a very long quotation still makes trip details the booking page can save", () => {
+  const long = "word ".repeat(900);
+  const day = (i) => ({ ...T.blankDay(), id: `d${i}`, title: long.slice(0, 200), from: long.slice(0, 200), activities: long, overnight: "stay", overnightText: long });
+  const { details, costs } = sample({ days: Array.from({ length: 60 }, (_, i) => day(i)), notes: Array.from({ length: 50 }, () => long), transport: { vehicle: long, count: 3, ac: "AC", pickup: long, drop: long, covers: long } });
+  details.options[0].stays = Array.from({ length: 30 }, (_, i) => ({ ...T.blankStay(), id: `s${i}`, hotel: long, location: long, roomType: long, mapUrl: "" }));
+  const contents = customerContents(details, costs, T.DEFAULT_SETTINGS, { thvId: "T", number: "N" });
+  const checked = tripDetailsSchema.safeParse(tripFrom({ kind: "tour", contents }, 0));
+  assert.ok(checked.success, JSON.stringify(checked.error?.issues?.[0]));
+});
+
+test("a hotel quotation can be accepted, booked and made into a voucher that names its booking", async () => {
+  const details = { ...H.blankHotelQuote(T.DEFAULT_SETTINGS), ...far, guest: "Bala", phone: "9876543210", checkIn: "2027-02-10", checkOut: "2027-02-12", hotel: { ...H.blankHotel(), name: "Sea House", city: "Goa", phone: "SECRET" }, rooms: [{ ...H.blankRoom(), id: "r1", type: "Deluxe", rooms: 2 }] };
+  const quote = await share(await post("hotel-quotes", { id: "h", savedAt: null, details, costs: { ...H.blankHotelQuoteCosts(), final: 20000, supplier: "SECRET" } }));
+  assert.ok(!JSON.stringify((await see(quote.link.path)).shared).includes("SECRET"));
+  assert.equal((await customer(quote.link.path, yes())).accepted.optionName, "Sea House");
+  const booked = await post("book", { id: "h", savedAt: quote.savedAt, option: 0 });
+  assert.equal(booked.http, 201);
+  assert.equal(JSON.parse(sqlite.prepare("SELECT details FROM travel_requests").get().details).startDate, "2027-02-10");
+  const v = H.voucherFromHotelQuote(booked.details, booked.costs, booked, T.DEFAULT_SETTINGS);
+  assert.equal(v.details.bookingRef, booked.bookingRef);
+});
+
+test("a quotation email opens the customer's page", async () => {
+  const doc = await save("a", far);
+  const pdf = Buffer.from("%PDF-1.7 test").toString("base64");
+  const done = await post("email", { id: "a", savedAt: doc.savedAt, to: "asha@example.test", message: "", pdf });
+  assert.equal(done.http, 200);
+  assert.ok(mail[0].html.includes(done.link.path));
+  assert.equal((await see(done.link.path)).shared.state, "open");
 });

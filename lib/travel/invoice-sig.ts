@@ -2,7 +2,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 type SigEnv = CloudflareEnv & { BETTER_AUTH_SECRET?: string };
 
-async function getSigningSecret(): Promise<string> {
+/** The server's own secret, for signing codes and private links. */
+export async function getSigningSecret(): Promise<string> {
   try {
     const { env } = await getCloudflareContext({ async: true });
     const secret = (env as SigEnv).BETTER_AUTH_SECRET;
@@ -13,7 +14,7 @@ async function getSigningSecret(): Promise<string> {
   if (process.env.NODE_ENV === "development") {
     return process.env.BETTER_AUTH_SECRET || "dev-only-through-vacations-invoice-signing-key";
   }
-  throw new Error("BETTER_AUTH_SECRET is required to sign invoice verification tokens.");
+  throw new Error("BETTER_AUTH_SECRET is required to sign codes and private links.");
 }
 
 async function computeHmacHex(secret: string, message: string): Promise<string> {
