@@ -304,7 +304,7 @@ export function ProfileCreatorPanel({
             <div>
               <h3 className="font-display text-xl font-extrabold">Your Creator Applications</h3>
               <p className="text-xs text-muted-foreground">
-                Automatically matched with your signed-in account email and phone number.
+                Applications made with your account email. Use the lookup below for one made with a different email.
               </p>
             </div>
             <Link

@@ -185,11 +185,7 @@ export async function GET(request: Request, { params }: Context) {
           getUserAchievements(db, userId),
           getUserSubmittedReviews(db, userId),
         ]);
-        const creatorInfo = await getCreatorApplicationsForUser(
-          db,
-          session?.user?.email ?? null,
-          profile?.phone ?? null,
-        );
+        const creatorInfo = await getCreatorApplicationsForUser(db, session?.user?.emailVerified ? session.user.email : null);
         return output({
           ...feed,
           profile,

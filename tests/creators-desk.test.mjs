@@ -55,6 +55,7 @@ const listing = await import("../app/api/admin/creators/route.ts");
 const notify = await import("../app/api/admin/creators/[id]/notify/route.ts");
 const trips = await import("../app/api/admin/creators/batches/route.ts");
 const apply = await import("../app/api/creators/apply/route.ts");
+const { GET: travelGet } = await import("../app/api/travel/[resource]/route.ts");
 const { getCreatorApplicationDetail, listCreatorBatches } = await import("../lib/creators/db.ts");
 const { travelDb } = await import("../lib/travel/db.ts");
 const { creatorPaymentStatus, mailProblem, tripSlug } = await import("../lib/creators/admin.ts");
@@ -188,6 +189,19 @@ test("customers cannot read or change applications", async () => {
   assert.equal((await list()).status, 403);
   assert.equal((await patch("0001", { status: "selected" })).status, 403);
   assert.equal((await send(trips, "POST", trip())).status, 403);
+});
+
+test("a profile shows creator applications for the verified email only, never for a typed phone number", async () => {
+  add("0001");
+  sqlite.exec("INSERT INTO user (id, name, email, created_at, updated_at) VALUES ('asha', 'Asha', 'asha@example.test', 1, 1), ('eve', 'Eve', 'eve@example.test', 1, 1)");
+  sqlite.exec("INSERT INTO travel_user_profiles (user_id, phone, city, updated_at) VALUES ('eve', '+919876543210', '', '')");
+  const mine = async (user) => {
+    session = { user };
+    return (await read(await travelGet(new Request("https://example.test/api/travel/account"), { params: Promise.resolve({ resource: "account" }) }))).creatorApplications.length;
+  };
+  assert.equal(await mine({ id: "eve", email: "eve@example.test", emailVerified: true }), 0);
+  assert.equal(await mine({ id: "asha", email: "Asha@example.test", emailVerified: true }), 1);
+  assert.equal(await mine({ id: "asha", email: "asha@example.test", emailVerified: false }), 0);
 });
 
 test("the form shows a saved application unchanged and explains problems", async () => {

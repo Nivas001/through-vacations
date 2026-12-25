@@ -1027,30 +1027,15 @@ export async function getCreatorNotificationLog(
 
 
 /**
- * Finds all creator applications matching a signed-in user's email or verified phone.
- * Used by /api/travel/account to power the Partnered Creator badge and inline /profile tracker.
+ * The signed-in user's own creator applications, for /profile. Matched by verified email only: anyone can type
+ * any phone number into their profile, so a phone match would show them someone else's application.
  */
 export async function getCreatorApplicationsForUser(
   db: TravelDb,
-  email?: string | null,
-  phone?: string | null,
+  verifiedEmail: string | null,
 ): Promise<{ applications: UserCreatorSummary[]; isPartneredCreator: boolean }> {
-  const emailNorm = email ? normalizeCreatorEmail(email) : "";
-  const phoneNorm = phone ? normalizeCreatorPhone(phone) : "";
-  if (!emailNorm && !phoneNorm) {
-    return { applications: [], isPartneredCreator: false };
-  }
-
-  const clauses: string[] = [];
-  const binds: string[] = [];
-  if (emailNorm) {
-    clauses.push("a.email_norm = ?");
-    binds.push(emailNorm);
-  }
-  if (phoneNorm) {
-    clauses.push("a.mobile_norm = ? OR a.whatsapp_norm = ?");
-    binds.push(phoneNorm, phoneNorm);
-  }
+  const emailNorm = verifiedEmail ? normalizeCreatorEmail(verifiedEmail) : "";
+  if (!emailNorm) return { applications: [], isPartneredCreator: false };
 
   try {
     const res = await db
@@ -1060,11 +1045,11 @@ export async function getCreatorApplicationsForUser(
                 b.title AS batch_title, b.travel_dates_label AS travel_dates_label
          FROM creator_applications a
          LEFT JOIN creator_batches b ON b.id = a.batch_id
-         WHERE (${clauses.join(" OR ")})
+         WHERE a.email_norm = ?
          ORDER BY a.created_at DESC
          LIMIT 10`,
       )
-      .bind(...binds)
+      .bind(emailNorm)
       .all<{
         full_name: string;
         token: string;
