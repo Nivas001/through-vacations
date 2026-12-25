@@ -306,19 +306,24 @@ export function parseBulkEmails(rawInput: string, defaultGroupName = ""): BulkEm
     };
   }
 
-  // Freeform text mode: split by newlines, commas, semicolons
-  const tokens = trimmed
-    .split(/[\r\n,;]+/)
-    .map((t) => t.trim())
-    .filter(Boolean);
+  // Freeform text: any mix of addresses on lines, or separated by commas and semicolons
+  const lines = trimmed.split(/[\r\n]+/).map((line) => ({ named: !line.includes(";"), tokens: line.split(/[,;]+/).map((t) => t.trim()).filter(Boolean) }));
+  const tokens = lines.flatMap((line) => line.tokens);
 
-  for (const token of tokens) {
-    const extracted = extractFromToken(token);
-    if (!extracted) {
-      invalid.push(token.slice(0, 80));
+  for (const { named, tokens: line } of lines) {
+    const found = line.map((token) => ({ token, contact: extractFromToken(token) }));
+    const emails = found.filter((f) => f.contact);
+    const words = found.filter((f) => !f.contact);
+    // "Asha Raman, asha@example.com": one address and one other piece of text on a line is that person's name.
+    // Semicolons separate addresses, so they never mark a name.
+    if (named && emails.length === 1 && words.length === 1 && !emails[0].contact!.name && /\p{L}/u.test(words[0].token) && !words[0].token.includes("@")) {
+      registerContact(emails[0].contact!.email, words[0].token, "");
       continue;
     }
-    registerContact(extracted.email, extracted.name, "");
+    for (const { token, contact } of found) {
+      if (contact) registerContact(contact.email, contact.name, "");
+      else invalid.push(token.slice(0, 80));
+    }
   }
 
   return {

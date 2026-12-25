@@ -46,6 +46,8 @@ export type BroadcastCampaign = {
   departureId: string | null;
   includeHeld: boolean;
   selectedRecipients: BroadcastRecipient[] | null;
+  /** People the team unticked. null on emails saved before this was recorded. */
+  excludedEmails: string[] | null;
   recipientCount: number;
   sentCount: number;
   failedCount: number;
@@ -333,6 +335,31 @@ export async function resolveAudienceRecipients(
   return { recipients: Array.from(map.values()), label };
 }
 
+/**
+ * The people an email was saved for, less anyone who has unsubscribed since.
+ * null means no list was ever saved (very old rows); an empty list means nobody, never "everyone".
+ */
+export async function savedRecipients(
+  db: BroadcastDb,
+  audienceKind: AudienceKind,
+  json: string | null,
+): Promise<BroadcastRecipient[] | null> {
+  if (!json) return null;
+  let saved: unknown;
+  try {
+    saved = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(saved)) return null;
+  const valid = (saved as BroadcastRecipient[]).filter((r) => EMAIL_RE.test((r.email || "").trim().toLowerCase()));
+  if (audienceKind !== "subscribers" || valid.length === 0) return valid;
+  // Unsubscribing removes the contact, so whoever is no longer on the list must not be emailed.
+  const { results } = await db.prepare("SELECT LOWER(TRIM(email)) AS email FROM travel_subscribers").all<{ email: string }>();
+  const current = new Set(results.map((r) => r.email));
+  return valid.filter((r) => current.has(r.email.trim().toLowerCase()));
+}
+
 export type DispatchBroadcastInput = {
   id: string;
   audienceKind: AudienceKind;
@@ -367,7 +394,8 @@ export async function dispatchBroadcastBatch(
     const prepared = await Promise.all(
       chunk.map(async (recipient) => {
         let unsubUrl: string | undefined;
-        if (input.audienceKind === "subscribers" && config.signingSecret) {
+        // Hand-picked people are marketing too, so they can also opt out. Trip and account emails are not.
+        if (["subscribers", "custom"].includes(input.audienceKind) && config.signingSecret) {
           const sig = await hmacUnsubscribeHex(config.signingSecret, recipient.email);
           unsubUrl = `${siteUrl}/api/broadcasts/unsubscribe?email=${encodeURIComponent(recipient.email)}&sig=${sig}`;
         }
@@ -568,24 +596,20 @@ export async function processScheduledBroadcasts(env: BroadcastWorkerEnv): Promi
         : "subscribers"
     ) as AudienceKind;
 
-    let recipients: BroadcastRecipient[] = [];
-    if (row.selected_recipients_json) {
-      try {
-        const parsed = JSON.parse(row.selected_recipients_json) as BroadcastRecipient[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          recipients = parsed.filter((r) => EMAIL_RE.test((r.email || "").trim().toLowerCase()));
-        }
-      } catch {
-        // fallback to live resolution
-      }
-    }
-
-    if (recipients.length === 0) {
-      const resolved = await resolveAudienceRecipients(db, audienceKind, {
-        departureId: row.departure_id || undefined,
-        includeHeld: Boolean(row.include_held),
-      });
-      recipients = resolved.recipients;
+    let recipients: BroadcastRecipient[];
+    try {
+      recipients =
+        (await savedRecipients(db, audienceKind, row.selected_recipients_json)) ??
+        (
+          await resolveAudienceRecipients(db, audienceKind, {
+            departureId: row.departure_id || undefined,
+            includeHeld: Boolean(row.include_held),
+          })
+        ).recipients;
+    } catch {
+      // The list could not be read, so leave the email scheduled for the next run.
+      await db.prepare("UPDATE travel_broadcasts SET status = 'scheduled' WHERE id = ? AND status = 'sending'").bind(row.id).run().catch(() => {});
+      continue;
     }
 
     if (recipients.length === 0) {
@@ -617,7 +641,7 @@ export async function processScheduledBroadcasts(env: BroadcastWorkerEnv): Promi
         id: row.id,
         audienceKind,
         subject: row.subject,
-        badgeText: row.badge_text || "NEW UPDATE",
+        badgeText: row.badge_text ?? "",
         headline: row.headline,
         message: row.message,
         highlightLabel: row.highlight_label || undefined,

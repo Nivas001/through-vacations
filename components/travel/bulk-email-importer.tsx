@@ -188,7 +188,7 @@ export function BulkEmailImporter({
 
   async function handleSubmit(composeNow = false) {
     if (selectedContacts.length === 0) {
-      toast.error("Paste emails or upload a CSV with at least 1 valid email address.");
+      toast.error("Add at least one email address.");
       return;
     }
     if (selectedContacts.length > 2000) {
@@ -222,7 +222,7 @@ export function BulkEmailImporter({
             `Added ${selectedContacts.length} to recipients & saved to Directory (${result.added} new, ${result.updated} updated)`,
           );
         } else {
-          toast.success(`Added ${selectedContacts.length} recipient${selectedContacts.length === 1 ? "" : "s"} to Custom Pick`);
+          toast.success(`Added ${selectedContacts.length} recipient${selectedContacts.length === 1 ? "" : "s"} `);
         }
         onAddToComposer?.(selectedContacts, saved);
         setRawText("");
@@ -237,13 +237,13 @@ export function BulkEmailImporter({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-primary/25 bg-card p-4 shadow-xs">
+    <div className="space-y-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="size-4 text-primary" />
             <h3 className="text-sm font-bold">
-              {mode === "directory" ? "Bulk Import Emails / Upload CSV" : "Bulk Add or Upload CSV Recipients"}
+              {mode === "directory" ? "Import a list" : "Add people from a file"}
             </h3>
           </div>
           <p className="text-[13px] text-muted-foreground">
@@ -253,7 +253,7 @@ export function BulkEmailImporter({
         </div>
         <div className="flex items-center gap-1.5">
           <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={handleDownloadSample}>
-            <Download className="mr-1 size-3" /> Sample CSV
+            <Download className="mr-1 size-3" /> Example file
           </Button>
           {onClose && (
             <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={onClose} aria-label="Close importer">
@@ -310,11 +310,11 @@ export function BulkEmailImporter({
               Loaded <span className="font-mono text-primary">{uploadedFilename}</span> — click to replace
             </>
           ) : (
-            <>Drop a CSV / TXT file here, or click to browse</>
+            <>Drop a file here, or click to choose one</>
           )}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          In Google Drive / Google Sheets: File → Download → Comma Separated Values (.csv) · Auto-detects Email, Name &amp; Group columns
+          From Google Sheets: File, Download, Comma Separated Values (.csv). Names and lists are picked up by themselves.
         </p>
       </div>
 
@@ -323,7 +323,7 @@ export function BulkEmailImporter({
         <div className="flex items-center justify-between">
           <label className="flex items-center gap-1.5 text-[13px] font-bold">
             <ClipboardPaste className="size-3.5 text-muted-foreground" />
-            Or Paste Emails / Google Sheets Rows Directly
+            Or paste addresses here
           </label>
           {rawText && (
             <button
@@ -361,7 +361,7 @@ export function BulkEmailImporter({
           <div className="space-y-1.5">
             <label className="flex items-center gap-1.5 text-[13px] font-bold">
               <FolderPlus className="size-3.5 text-muted-foreground" />
-              Category / List
+              Put them in this list
             </label>
             <select
               value={customCategoryMode || !isPresetOrExisting ? "__custom__" : groupName}
@@ -377,8 +377,8 @@ export function BulkEmailImporter({
               }}
               className="flex h-9 w-full rounded-lg border bg-background px-3 text-[13px] font-medium"
             >
-              <option value="">General Newsletter (No category)</option>
-              <optgroup label="Business &amp; Institutional Categories">
+              <option value="">No list</option>
+              <optgroup label="Ready-made lists">
                 {BULK_EMAIL_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -386,7 +386,7 @@ export function BulkEmailImporter({
                 ))}
               </optgroup>
               {customExistingGroups.length > 0 && (
-                <optgroup label="Custom Lists">
+                <optgroup label="Your lists">
                   {customExistingGroups.map((g) => (
                     <option key={g} value={g}>
                       {g}
@@ -394,13 +394,13 @@ export function BulkEmailImporter({
                   ))}
                 </optgroup>
               )}
-              <option value="__custom__">+ Custom category name…</option>
+              <option value="__custom__">New list…</option>
             </select>
             {(customCategoryMode || !isPresetOrExisting) && (
               <Input
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
-                placeholder="Enter custom list name…"
+                placeholder="Name of the new list"
                 className="h-9 text-[13px]"
                 maxLength={80}
               />
@@ -416,35 +416,10 @@ export function BulkEmailImporter({
                   onChange={(e) => setAlsoSaveToDirectory(e.target.checked)}
                   className="size-3.5 rounded border-input accent-primary"
                 />
-                Also save these contacts to Audience Directory
+                Also keep them in Contacts
               </label>
             </div>
           )}
-        </div>
-
-        {/* 1-Click Preset Category Pills */}
-        <div className="flex flex-wrap gap-1">
-          {BULK_EMAIL_CATEGORIES.map((cat) => {
-            const active = groupName.toLowerCase() === cat.toLowerCase();
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setCustomCategoryMode(false);
-                  setGroupName(active ? "" : cat);
-                }}
-                className={cn(
-                  "rounded-md border px-2 py-0.5 text-xs font-medium transition",
-                  active
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                )}
-              >
-                {cat}
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -457,7 +432,7 @@ export function BulkEmailImporter({
                 variant="outline"
                 className="gap-1 border-emerald-500/40 bg-emerald-500/10 font-mono text-xs text-emerald-700 dark:text-emerald-300"
               >
-                <CheckCircle2 className="size-3" /> {selectedContacts.length} selected / {parsed.valid.length} valid
+                <CheckCircle2 className="size-3" /> {selectedContacts.length} of {parsed.valid.length} selected
               </Badge>
               {parsed.duplicates.length > 0 && (
                 <Badge variant="secondary" className="font-mono text-xs">
@@ -470,13 +445,10 @@ export function BulkEmailImporter({
                     variant="outline"
                     className="gap-1 border-amber-500/40 bg-amber-500/10 font-mono text-xs text-amber-700 dark:text-amber-300"
                   >
-                    <AlertTriangle className="size-3" /> {parsed.invalid.length} invalid skipped
+                    <AlertTriangle className="size-3" /> {parsed.invalid.length} not readable
                   </Badge>
                 </button>
               )}
-              <Badge variant="outline" className="font-mono text-xs">
-                {parsed.format}
-              </Badge>
             </div>
             {parsed.valid.length > 0 && (
               <div className="flex items-center gap-1.5 text-xs">
@@ -501,7 +473,7 @@ export function BulkEmailImporter({
 
           {showInvalid && parsed.invalid.length > 0 && (
             <div className="rounded-lg border border-amber-400/40 bg-amber-50/70 p-2.5 text-xs text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
-              <p className="font-semibold">Skipped invalid rows (first 15):</p>
+              <p className="font-semibold">These could not be read (first 15):</p>
               <p className="mt-1 font-mono break-all opacity-90">{parsed.invalid.slice(0, 15).join(" · ")}</p>
             </div>
           )}
@@ -560,7 +532,7 @@ export function BulkEmailImporter({
               onClick={() => void handleSubmit(false)}
             >
               <Upload className="mr-1.5 size-3.5" />
-              {submitting ? "Importing…" : `Import ${selectedContacts.length} to Directory`}
+              {submitting ? "Importing…" : `Import ${selectedContacts.length}`}
             </Button>
             <Button
               type="button"
@@ -569,7 +541,7 @@ export function BulkEmailImporter({
               onClick={() => void handleSubmit(true)}
             >
               <Mail className="mr-1.5 size-3.5" />
-              {submitting ? "Importing…" : `Import & Email (${selectedContacts.length})`}
+              {submitting ? "Importing…" : "Import and write to them"}
             </Button>
           </>
         ) : (

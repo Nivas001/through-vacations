@@ -106,3 +106,11 @@ test("BULK_EMAIL_CATEGORIES includes all 14 preset categories and auto-matches C
   assert.equal(matchBulkCategoryFromText("Colleges_Universities.csv"), "Colleges & Universities");
   assert.equal(matchBulkCategoryFromText("unknown-random-file.csv"), "");
 });
+
+test("keeps the name on pasted 'Name, email' lines, even one line or mixed with bare addresses", () => {
+  const read = (text) => parseBulkEmails(text).valid.map((c) => [c.email, c.name]);
+  assert.deepEqual(read("Zara, z@example.test"), [["z@example.test", "Zara"]]);
+  assert.deepEqual(read("Asha Raman, asha@example.test\nkarthik@example.test"), [["asha@example.test", "Asha Raman"], ["karthik@example.test", ""]]);
+  assert.deepEqual(read("a@example.test; b@example.test, c@example.test"), [["a@example.test", ""], ["b@example.test", ""], ["c@example.test", ""]]);
+  assert.deepEqual(parseBulkEmails("Zara, z@example.test\nbroken").invalid, ["broken"]);
+});

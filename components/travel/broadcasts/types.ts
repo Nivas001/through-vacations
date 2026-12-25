@@ -3,14 +3,6 @@ import type { BroadcastDesign } from "@/lib/travel/email-templates";
 export type AudienceKind = "users" | "departure" | "subscribers" | "custom";
 export type BroadcastStatus = "draft" | "scheduled" | "sending" | "sent" | "partial" | "failed" | "cancelled";
 
-export type WorkspaceFolder =
-  | { kind: "campaigns"; filter: "all" | "scheduled" | "draft" | "sent" }
-  | { kind: "all_contacts" }
-  | { kind: "category"; name: string }
-  | { kind: "uncategorized" }
-  | { kind: "users" }
-  | { kind: "departure" };
-
 export type BroadcastRecipient = {
   email: string;
   name: string;
@@ -39,6 +31,8 @@ export type BroadcastCampaign = {
   departureId: string | null;
   includeHeld: boolean;
   selectedRecipients: BroadcastRecipient[] | null;
+  /** People the team unticked. null on emails saved before this was recorded. */
+  excludedEmails: string[] | null;
   recipientCount: number;
   sentCount: number;
   failedCount: number;
@@ -318,51 +312,20 @@ export const STARTER_PRESETS: StarterPreset[] = [
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function formatIstDateTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
+  if (!iso) return "";
+  // The database writes some times as "2026-12-25 10:00:00", which is UTC without saying so.
+  const d = new Date(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(iso) ? `${iso.replace(" ", "T")}Z` : iso);
   if (Number.isNaN(d.getTime())) return iso.slice(0, 16).replace("T", " ");
   return (
     new Intl.DateTimeFormat("en-IN", {
       timeZone: "Asia/Kolkata",
-      day: "2-digit",
+      day: "numeric",
       month: "short",
       year: "numeric",
-      hour: "2-digit",
+      hour: "numeric",
       minute: "2-digit",
       hour12: true,
-    }).format(d) + " IST"
+    }).format(d)
   );
 }
 
-export function toLocalDateTimeInputValue(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-export function tomorrowAtHour(hour: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  d.setHours(hour, 0, 0, 0);
-  return toLocalDateTimeInputValue(d);
-}
-
-export function hoursFromNow(hours: number): string {
-  const d = new Date(Date.now() + hours * 3_600_000);
-  d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
-  return toLocalDateTimeInputValue(d);
-}
-
-export function downloadCsv(filename: string, headers: string[], rows: string[][]) {
-  const esc = (v: string) => {
-    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return `"${safe.replace(/"/g, '""')}"`;
-  };
-  const csv = [headers.map(esc).join(","), ...rows.map((r) => r.map((c) => esc(c ?? "")).join(","))].join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}

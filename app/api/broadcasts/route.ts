@@ -9,6 +9,7 @@ import {
   formatPackageSlug,
   personalizeText,
   resolveAudienceRecipients,
+  savedRecipients,
   type AudienceKind,
   type BroadcastCampaign,
   type BroadcastDb,
@@ -106,7 +107,7 @@ const composerSchema = z.object({
   excludedEmails: z.array(z.string().trim().max(200)).max(2000).optional().default([]),
   customRecipients: z.array(recipientSchema).max(2000).optional().default([]),
   subject: z.string().trim().max(160).optional().default(""),
-  badgeText: z.string().trim().max(32).optional().default("NEW UPDATE"),
+  badgeText: z.string().trim().max(32).optional().default(""),
   headline: z.string().trim().max(180).optional().default(""),
   message: z.string().trim().max(8000).optional().default(""),
   highlightLabel: z.string().trim().max(60).optional().default(""),
@@ -123,14 +124,6 @@ const composerSchema = z.object({
   scheduledFor: z.string().trim().max(64).optional().default(""),
   design: designSchema,
 });
-
-async function ensureDesignColumn(db: BroadcastDb) {
-  await db
-    .prepare("ALTER TABLE travel_broadcasts ADD COLUMN design_json TEXT")
-    .bind()
-    .run()
-    .catch(() => {});
-}
 
 const bulkContactItemSchema = z.object({
   email: z.string().trim().email().max(200),
@@ -202,6 +195,7 @@ type RawCampaignRow = {
   departureId: string | null;
   includeHeld: number | null;
   selectedRecipientsJson: string | null;
+  excludedEmailsJson: string | null;
   recipientCount: number;
   sentCount: number;
   failedCount: number;
@@ -212,6 +206,47 @@ type RawCampaignRow = {
   createdAt: string;
   updatedAt: string | null;
 };
+
+const CAMPAIGN_COLUMNS = `id, subject, headline, badge_text AS badgeText, message, cta_label AS ctaLabel, cta_url AS ctaUrl,
+  highlight_label AS highlightLabel, highlight_value AS highlightValue, highlight_note AS highlightNote, design_json AS designJson,
+  audience_kind AS audienceKind, audience_label AS audienceLabel, departure_id AS departureId, include_held AS includeHeld,
+  selected_recipients_json AS selectedRecipientsJson, excluded_emails_json AS excludedEmailsJson,
+  recipient_count AS recipientCount, sent_count AS sentCount, failed_count AS failedCount,
+  status, scheduled_for AS scheduledFor, sent_at AS sentAt, sent_by AS sentBy, created_at AS createdAt, updated_at AS updatedAt`;
+
+function parseExcluded(json: string | null): string[] | null {
+  try {
+    const list: unknown = json ? JSON.parse(json) : null;
+    return Array.isArray(list) ? list.map(String) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Writes a new or edited email. False means it was already sent, or is being sent right now. */
+async function saveCampaign(db: BroadcastDb, id: string, isNew: boolean, values: Record<string, string | number | null>): Promise<boolean> {
+  const columns = Object.keys(values);
+  const bound = Object.values(values);
+  const { meta } = isNew
+    ? await db
+        .prepare(`INSERT INTO travel_broadcasts (id, ${columns.join(", ")}) VALUES (?${", ?".repeat(columns.length)})`)
+        .bind(id, ...bound)
+        .run()
+    : await db
+        .prepare(`UPDATE travel_broadcasts SET ${columns.map((c) => `${c} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ? AND status IN ('draft', 'scheduled')`)
+        .bind(...bound, id)
+        .run();
+  return Boolean(meta?.changes);
+}
+
+async function finishCampaign(db: BroadcastDb, id: string, count: number, result: { status: BroadcastStatus; sentCount: number; failedCount: number }) {
+  await db
+    .prepare("UPDATE travel_broadcasts SET status = ?, recipient_count = ?, sent_count = ?, failed_count = ?, sent_at = ?, updated_at = datetime('now') WHERE id = ?")
+    .bind(result.status, count, result.sentCount, result.failedCount, new Date().toISOString(), id)
+    .run();
+}
+
+const ALREADY_SENT = "This email has already been sent. Make a copy to send it again.";
 
 function mapCampaignRow(row: RawCampaignRow): BroadcastCampaign {
   let selectedRecipients: BroadcastRecipient[] | null = null;
@@ -247,7 +282,7 @@ function mapCampaignRow(row: RawCampaignRow): BroadcastCampaign {
     id: row.id,
     subject: row.subject,
     headline: row.headline,
-    badgeText: row.badgeText || "NEW UPDATE",
+    badgeText: row.badgeText ?? "",
     message: row.message || "",
     ctaLabel: row.ctaLabel || "",
     ctaUrl: row.ctaUrl || "",
@@ -260,6 +295,7 @@ function mapCampaignRow(row: RawCampaignRow): BroadcastCampaign {
     departureId: row.departureId,
     includeHeld: Boolean(row.includeHeld),
     selectedRecipients,
+    excludedEmails: parseExcluded(row.excludedEmailsJson),
     recipientCount: Number(row.recipientCount) || 0,
     sentCount: Number(row.sentCount) || 0,
     failedCount: Number(row.failedCount) || 0,
@@ -279,7 +315,6 @@ export async function GET(request: Request) {
 
   try {
     const db = (await travelDb()) as unknown as BroadcastDb;
-  await ensureDesignColumn(db);
     const url = new URL(request.url);
     const queryDepartureId = url.searchParams.get("departureId")?.trim();
 
@@ -311,16 +346,7 @@ export async function GET(request: Request) {
         .catch(() => ({ results: [] as { departure_id: string; confirmed_emails: number; held_emails: number }[] })),
       db
         .prepare(
-          `SELECT id, subject, headline, badge_text AS badgeText, message, cta_label AS ctaLabel, cta_url AS ctaUrl,
-                  highlight_label AS highlightLabel, highlight_value AS highlightValue, highlight_note AS highlightNote,
-                  design_json AS designJson,
-                  audience_kind AS audienceKind, audience_label AS audienceLabel,
-                  departure_id AS departureId, include_held AS includeHeld,
-                  selected_recipients_json AS selectedRecipientsJson,
-                  recipient_count AS recipientCount, sent_count AS sentCount, failed_count AS failedCount,
-                  status, scheduled_for AS scheduledFor, sent_at AS sentAt,
-                  sent_by AS sentBy, created_at AS createdAt, updated_at AS updatedAt
-           FROM travel_broadcasts
+          `SELECT ${CAMPAIGN_COLUMNS} FROM travel_broadcasts
            ORDER BY
              CASE status WHEN 'scheduled' THEN 0 WHEN 'sending' THEN 1 WHEN 'draft' THEN 2 ELSE 3 END ASC,
              COALESCE(scheduled_for, created_at) DESC
@@ -395,7 +421,6 @@ export async function POST(request: Request) {
   }
 
   const db = (await travelDb()) as unknown as BroadcastDb;
-  await ensureDesignColumn(db);
 
   // Handle quick actions (cancel, delete, send_now, add_subscriber, remove_subscriber)
   if ("action" in rawBody) {
@@ -557,16 +582,7 @@ export async function POST(request: Request) {
     if (act.action === "send_now") {
       const row = await db
         .prepare(
-          `SELECT id, subject, headline, badge_text AS badgeText, message, cta_label AS ctaLabel, cta_url AS ctaUrl,
-                  highlight_label AS highlightLabel, highlight_value AS highlightValue, highlight_note AS highlightNote,
-                  design_json AS designJson,
-                  audience_kind AS audienceKind, audience_label AS audienceLabel,
-                  departure_id AS departureId, include_held AS includeHeld,
-                  selected_recipients_json AS selectedRecipientsJson,
-                  recipient_count AS recipientCount, sent_count AS sentCount, failed_count AS failedCount,
-                  status, scheduled_for AS scheduledFor, sent_at AS sentAt,
-                  sent_by AS sentBy, created_at AS createdAt, updated_at AS updatedAt
-           FROM travel_broadcasts
+          `SELECT ${CAMPAIGN_COLUMNS} FROM travel_broadcasts
            WHERE id = ? AND status IN ('scheduled', 'draft')`,
         )
         .bind(act.id)
@@ -578,26 +594,22 @@ export async function POST(request: Request) {
 
       const { apiKey, from, signingSecret } = await getResendConfig();
       if (!apiKey) {
-        return Response.json({ error: "RESEND_API_KEY is not configured." }, { status: 503 });
+        return Response.json({ error: "Email sending is not set up yet." }, { status: 503 });
       }
 
       const campaign = mapCampaignRow(row);
-      let recipients = campaign.selectedRecipients ?? [];
+      const recipients =
+        (await savedRecipients(db, campaign.audienceKind, row.selectedRecipientsJson)) ??
+        (await resolveAudienceRecipients(db, campaign.audienceKind, { departureId: campaign.departureId || undefined, includeHeld: campaign.includeHeld })).recipients;
       if (recipients.length === 0) {
-        const resolved = await resolveAudienceRecipients(db, campaign.audienceKind, {
-          departureId: campaign.departureId || undefined,
-          includeHeld: campaign.includeHeld,
-        });
-        recipients = resolved.recipients;
-      }
-      if (recipients.length === 0) {
-        return Response.json({ error: "No recipients found for this campaign." }, { status: 400 });
+        return Response.json({ error: "Nobody is selected for this email. Open it and choose people first." }, { status: 400 });
       }
 
-      await db
-        .prepare("UPDATE travel_broadcasts SET status = 'sending', updated_at = datetime('now') WHERE id = ?")
+      const claim = await db
+        .prepare("UPDATE travel_broadcasts SET status = 'sending', updated_at = datetime('now') WHERE id = ? AND status IN ('scheduled', 'draft')")
         .bind(campaign.id)
         .run();
+      if (!claim.meta?.changes) return Response.json({ error: ALREADY_SENT }, { status: 409 });
 
       const result = await dispatchBroadcastBatch(
         db,
@@ -619,15 +631,7 @@ export async function POST(request: Request) {
         },
       );
 
-      const nowIso = new Date().toISOString();
-      await db
-        .prepare(
-          `UPDATE travel_broadcasts
-           SET status = ?, recipient_count = ?, sent_count = ?, failed_count = ?, sent_at = ?, updated_at = datetime('now')
-           WHERE id = ?`,
-        )
-        .bind(result.status, recipients.length, result.sentCount, result.failedCount, nowIso, campaign.id)
-        .run();
+      await finishCampaign(db, campaign.id, recipients.length, result);
 
       return Response.json({
         ok: true,
@@ -680,7 +684,7 @@ export async function POST(request: Request) {
   if (input.mode === "preview") {
     const sampleName = finalRecipients[0]?.name || session.user?.name || "Aarav";
     const sampleUnsub =
-      input.audienceKind === "subscribers"
+      ["subscribers", "custom"].includes(input.audienceKind)
         ? `${siteUrl}/api/broadcasts/unsubscribe?email=preview@example.com&sig=preview`
         : undefined;
     const previewOrigin = new URL(request.url).origin;
@@ -716,180 +720,57 @@ export async function POST(request: Request) {
 
   const sentBy = session.user?.email || "admin";
 
-  const designJson = JSON.stringify(input.design ?? {});
+  const id = input.campaignId || `bc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const save = (status: "draft" | "scheduled" | "sending", scheduledFor: string | null) =>
+    saveCampaign(db, id, !input.campaignId, {
+      subject: input.subject || "(Untitled Draft)",
+      headline: input.headline,
+      badge_text: input.badgeText,
+      message: input.message,
+      cta_label: input.ctaLabel,
+      cta_url: input.ctaUrl,
+      highlight_label: input.highlightLabel,
+      highlight_value: input.highlightValue,
+      highlight_note: input.highlightNote,
+      design_json: JSON.stringify(input.design ?? {}),
+      audience_kind: input.audienceKind,
+      audience_label: resolved.label,
+      departure_id: input.audienceKind === "departure" ? input.departureId || null : null,
+      include_held: input.includeHeld ? 1 : 0,
+      selected_recipients_json: JSON.stringify(finalRecipients),
+      excluded_emails_json: JSON.stringify([...excludedSet]),
+      recipient_count: finalRecipients.length,
+      status,
+      scheduled_for: scheduledFor,
+      ...(input.campaignId ? {} : { sent_by: sentBy }),
+    });
 
   if (input.mode === "draft") {
-    const id = input.campaignId || `bc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-    const recipientsJson = JSON.stringify(finalRecipients);
-
-    if (input.campaignId) {
-      await db
-        .prepare(
-          `UPDATE travel_broadcasts
-           SET subject = ?, headline = ?, badge_text = ?, message = ?,
-               cta_label = ?, cta_url = ?, highlight_label = ?, highlight_value = ?, highlight_note = ?,
-               design_json = ?,
-               audience_kind = ?, audience_label = ?, departure_id = ?, include_held = ?,
-               selected_recipients_json = ?, recipient_count = ?, status = 'draft', scheduled_for = NULL,
-               updated_at = datetime('now')
-           WHERE id = ? AND status IN ('draft', 'scheduled')`,
-        )
-        .bind(
-          input.subject || "(Untitled Draft)",
-          input.headline || "",
-          input.badgeText,
-          input.message,
-          input.ctaLabel,
-          input.ctaUrl,
-          input.highlightLabel,
-          input.highlightValue,
-          input.highlightNote,
-          designJson,
-          input.audienceKind,
-          resolved.label,
-          input.audienceKind === "departure" ? input.departureId || null : null,
-          input.includeHeld ? 1 : 0,
-          recipientsJson,
-          finalRecipients.length,
-          id,
-        )
-        .run();
-    } else {
-      await db
-        .prepare(
-          `INSERT INTO travel_broadcasts
-            (id, subject, headline, badge_text, message, cta_label, cta_url,
-             highlight_label, highlight_value, highlight_note, design_json,
-             audience_kind, audience_label, departure_id, include_held,
-             selected_recipients_json, recipient_count, sent_count, failed_count,
-             status, scheduled_for, sent_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'draft', NULL, ?)`,
-        )
-        .bind(
-          id,
-          input.subject || "(Untitled Draft)",
-          input.headline || "",
-          input.badgeText,
-          input.message,
-          input.ctaLabel,
-          input.ctaUrl,
-          input.highlightLabel,
-          input.highlightValue,
-          input.highlightNote,
-          designJson,
-          input.audienceKind,
-          resolved.label,
-          input.audienceKind === "departure" ? input.departureId || null : null,
-          input.includeHeld ? 1 : 0,
-          recipientsJson,
-          finalRecipients.length,
-          sentBy,
-        )
-        .run();
-    }
-
+    if (!(await save("draft", null))) return Response.json({ error: ALREADY_SENT }, { status: 409 });
     return Response.json({ ok: true, id, status: "draft", recipientCount: finalRecipients.length });
   }
 
   if (input.mode === "schedule") {
     if (finalRecipients.length === 0) {
-      return Response.json({ error: `No recipients selected for ${resolved.label}.` }, { status: 400 });
+      return Response.json({ error: "Nobody is selected for this email." }, { status: 400 });
     }
     const schedDate = new Date(input.scheduledFor);
     if (!input.scheduledFor || Number.isNaN(schedDate.getTime())) {
-      return Response.json({ error: "Choose a valid future date & time to schedule." }, { status: 400 });
+      return Response.json({ error: "Choose a date and time to send this email." }, { status: 400 });
     }
     if (schedDate.getTime() < Date.now() + 60_000) {
-      return Response.json({ error: "Scheduled time must be at least 1 minute in the future." }, { status: 400 });
+      return Response.json({ error: "Choose a time at least 1 minute from now." }, { status: 400 });
     }
-
-    const schedIso = schedDate.toISOString();
-    const id = input.campaignId || `bc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-    const recipientsJson = JSON.stringify(finalRecipients);
-
-    if (input.campaignId) {
-      await db
-        .prepare(
-          `UPDATE travel_broadcasts
-           SET subject = ?, headline = ?, badge_text = ?, message = ?,
-               cta_label = ?, cta_url = ?, highlight_label = ?, highlight_value = ?, highlight_note = ?,
-               design_json = ?,
-               audience_kind = ?, audience_label = ?, departure_id = ?, include_held = ?,
-               selected_recipients_json = ?, recipient_count = ?, status = 'scheduled', scheduled_for = ?,
-               updated_at = datetime('now')
-           WHERE id = ? AND status IN ('draft', 'scheduled')`,
-        )
-        .bind(
-          input.subject,
-          input.headline,
-          input.badgeText,
-          input.message,
-          input.ctaLabel,
-          input.ctaUrl,
-          input.highlightLabel,
-          input.highlightValue,
-          input.highlightNote,
-          designJson,
-          input.audienceKind,
-          resolved.label,
-          input.audienceKind === "departure" ? input.departureId || null : null,
-          input.includeHeld ? 1 : 0,
-          recipientsJson,
-          finalRecipients.length,
-          schedIso,
-          id,
-        )
-        .run();
-    } else {
-      await db
-        .prepare(
-          `INSERT INTO travel_broadcasts
-            (id, subject, headline, badge_text, message, cta_label, cta_url,
-             highlight_label, highlight_value, highlight_note, design_json,
-             audience_kind, audience_label, departure_id, include_held,
-             selected_recipients_json, recipient_count, sent_count, failed_count,
-             status, scheduled_for, sent_by)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 'scheduled', ?, ?)`,
-        )
-        .bind(
-          id,
-          input.subject,
-          input.headline,
-          input.badgeText,
-          input.message,
-          input.ctaLabel,
-          input.ctaUrl,
-          input.highlightLabel,
-          input.highlightValue,
-          input.highlightNote,
-          designJson,
-          input.audienceKind,
-          resolved.label,
-          input.audienceKind === "departure" ? input.departureId || null : null,
-          input.includeHeld ? 1 : 0,
-          recipientsJson,
-          finalRecipients.length,
-          schedIso,
-          sentBy,
-        )
-        .run();
-    }
-
-    return Response.json({
-      ok: true,
-      id,
-      status: "scheduled",
-      scheduledFor: schedIso,
-      recipientCount: finalRecipients.length,
-      audienceLabel: resolved.label,
-    });
+    const scheduledFor = schedDate.toISOString();
+    if (!(await save("scheduled", scheduledFor))) return Response.json({ error: ALREADY_SENT }, { status: 409 });
+    return Response.json({ ok: true, id, status: "scheduled", scheduledFor, recipientCount: finalRecipients.length, audienceLabel: resolved.label });
   }
 
   // Test or Live Send requires Resend config
   const { apiKey, from, signingSecret } = await getResendConfig();
   if (!apiKey) {
     return Response.json(
-      { error: "RESEND_API_KEY is not configured in this environment." },
+      { error: "Email sending is not set up yet." },
       { status: 503 },
     );
   }
@@ -901,7 +782,7 @@ export async function POST(request: Request) {
     }
     const sig = await signUnsubscribeEmail(adminEmail);
     const unsubUrl =
-      input.audienceKind === "subscribers" && sig
+      ["subscribers", "custom"].includes(input.audienceKind) && sig
         ? `${siteUrl}/api/broadcasts/unsubscribe?email=${encodeURIComponent(adminEmail)}&sig=${sig}`
         : undefined;
     const adminName = session.user?.name || "Admin";
@@ -977,11 +858,10 @@ export async function POST(request: Request) {
 
   // mode === "send"
   if (finalRecipients.length === 0) {
-    return Response.json({ error: `No recipients found for ${resolved.label}.` }, { status: 400 });
+    return Response.json({ error: "Nobody is selected for this email." }, { status: 400 });
   }
-
-  const id = input.campaignId || `bc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-  const recipientsJson = JSON.stringify(finalRecipients);
+  // Saving first marks it as being sent, so a second click or the scheduler cannot send it again.
+  if (!(await save("sending", null))) return Response.json({ error: ALREADY_SENT }, { status: 409 });
 
   const result = await dispatchBroadcastBatch(
     db,
@@ -1003,83 +883,7 @@ export async function POST(request: Request) {
     },
   );
 
-  const nowIso = new Date().toISOString();
-
-  if (input.campaignId) {
-    await db
-      .prepare(
-        `UPDATE travel_broadcasts
-         SET subject = ?, headline = ?, badge_text = ?, message = ?,
-             cta_label = ?, cta_url = ?, highlight_label = ?, highlight_value = ?, highlight_note = ?,
-             design_json = ?,
-             audience_kind = ?, audience_label = ?, departure_id = ?, include_held = ?,
-             selected_recipients_json = ?, recipient_count = ?, sent_count = ?, failed_count = ?,
-             status = ?, scheduled_for = NULL, sent_at = ?, updated_at = datetime('now')
-         WHERE id = ?`,
-      )
-      .bind(
-        input.subject,
-        input.headline,
-        input.badgeText,
-        input.message,
-        input.ctaLabel,
-        input.ctaUrl,
-        input.highlightLabel,
-        input.highlightValue,
-        input.highlightNote,
-        designJson,
-        input.audienceKind,
-        resolved.label,
-        input.audienceKind === "departure" ? input.departureId || null : null,
-        input.includeHeld ? 1 : 0,
-        recipientsJson,
-        finalRecipients.length,
-        result.sentCount,
-        result.failedCount,
-        result.status,
-        nowIso,
-        id,
-      )
-      .run()
-      .catch(() => {});
-  } else {
-    await db
-      .prepare(
-        `INSERT INTO travel_broadcasts
-          (id, subject, headline, badge_text, message, cta_label, cta_url,
-           highlight_label, highlight_value, highlight_note, design_json,
-           audience_kind, audience_label, departure_id, include_held,
-           selected_recipients_json, recipient_count, sent_count, failed_count,
-           status, scheduled_for, sent_at, sent_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
-      )
-      .bind(
-        id,
-        input.subject,
-        input.headline,
-        input.badgeText,
-        input.message,
-        input.ctaLabel,
-        input.ctaUrl,
-        input.highlightLabel,
-        input.highlightValue,
-        input.highlightNote,
-        designJson,
-        input.audienceKind,
-        resolved.label,
-        input.audienceKind === "departure" ? input.departureId || null : null,
-        input.includeHeld ? 1 : 0,
-        recipientsJson,
-        finalRecipients.length,
-        result.sentCount,
-        result.failedCount,
-        result.status,
-        nowIso,
-        sentBy,
-      )
-      .run()
-      .catch(() => {});
-  }
+  await finishCampaign(db, id, finalRecipients.length, result);
 
   return Response.json({
     ok: true,

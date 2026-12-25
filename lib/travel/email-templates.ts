@@ -314,7 +314,7 @@ function renderSwissShell(options: {
                 <tr>
                   <td style="vertical-align:middle;">${renderBrandLockup()}</td>
                   <td align="right" style="vertical-align:middle;text-align:right;">
-                    <span style="display:inline-block;padding:5px 11px;border-radius:999px;background-color:${palette.bg};color:${palette.fg};font-family:${FONT_STACK};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;">${escHtml(options.badgeText)}</span>
+                    ${options.badgeText ? `<span style="display:inline-block;padding:5px 11px;border-radius:999px;background-color:${palette.bg};color:${palette.fg};font-family:${FONT_STACK};font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;">${escHtml(options.badgeText)}</span>` : ""}
                   </td>
                 </tr>
               </table>
@@ -1252,10 +1252,10 @@ export function buildBroadcastEmail(input: {
       : "";
 
   const unsubHtml = input.unsubscribeUrl
-    ? `<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #f1f5f9;font-family:${FONT_STACK};font-size:11px;color:#94a3b8;">You're receiving this exclusive update because you subscribed on Through Vacations. <a href="${escHtml(input.unsubscribeUrl)}" style="color:#64748b;text-decoration:underline;">Unsubscribe in 1 click</a>.</p>`
+    ? `<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #f1f5f9;font-family:${FONT_STACK};font-size:11px;color:#94a3b8;">You're receiving this because you are on the Through Vacations mailing list. <a href="${escHtml(input.unsubscribeUrl)}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>.</p>`
     : "";
 
-  const badgeLabel = (input.badgeText || "ANNOUNCEMENT").trim().toUpperCase().slice(0, 32);
+  const badgeLabel = (input.badgeText ?? "").trim().toUpperCase().slice(0, 32);
   const preheaderText = (design.preheader || input.headline).trim();
   const waFooterHref = whatsappLink("Hi Through Vacations! I have a question regarding my email.");
   const brandTitleColor = t.headerDark ? "#ffffff" : "#0f172a";
@@ -1329,7 +1329,7 @@ export function buildBroadcastEmail(input: {
                     </table>
                   </td>
                   <td align="right" style="vertical-align:middle;text-align:right;">
-                    <span style="display:inline-block;padding:5px 11px;border-radius:999px;background-color:${t.badgeBg};color:${t.badgeFg};font-family:${FONT_STACK};font-size:10px;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;white-space:nowrap;">${escHtml(badgeLabel)}</span>
+                    ${badgeLabel ? `<span style="display:inline-block;padding:5px 11px;border-radius:999px;background-color:${t.badgeBg};color:${t.badgeFg};font-family:${FONT_STACK};font-size:10px;font-weight:800;letter-spacing:0.09em;text-transform:uppercase;white-space:nowrap;">${escHtml(badgeLabel)}</span>` : ""}
                   </td>
                 </tr>
               </table>

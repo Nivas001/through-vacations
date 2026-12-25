@@ -45,7 +45,7 @@ const THEME_OPTIONS: {
 }[] = [
   {
     id: "royal",
-    name: "Royal Swiss",
+    name: "Blue",
     tagline: "Signature blue & sun-yellow",
     swatchTop: "#1e4be6",
     swatchAccent: "#facc15",
@@ -53,7 +53,7 @@ const THEME_OPTIONS: {
   },
   {
     id: "editorial",
-    name: "Editorial Luxury",
+    name: "Cream and gold",
     tagline: "Warm linen, gold & serif",
     swatchTop: "#b8893a",
     swatchAccent: "#d4af63",
@@ -61,7 +61,7 @@ const THEME_OPTIONS: {
   },
   {
     id: "sunset",
-    name: "Sunset Offer",
+    name: "Orange",
     tagline: "Vibrant amber & coral",
     swatchTop: "#f59e0b",
     swatchAccent: "#ea580c",
@@ -69,7 +69,7 @@ const THEME_OPTIONS: {
   },
   {
     id: "midnight",
-    name: "Midnight VIP",
+    name: "Dark blue",
     tagline: "Deep navy header & gold",
     swatchTop: "#facc15",
     swatchAccent: "#1e4be6",
@@ -295,7 +295,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
       {/* 1. Email Aesthetic Theme */}
       <div className="space-y-2">
         <label className="flex items-center gap-1.5 text-[13px] font-bold">
-          <Palette className="size-3.5 text-primary" /> Email Look &amp; Theme
+          <Palette className="size-3.5 text-primary" /> Colours
         </label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {THEME_OPTIONS.map((opt) => {
@@ -331,9 +331,9 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
       <div className="space-y-2.5 rounded-xl border bg-muted/20 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-[13px] font-bold">
-            <ImageIcon className="size-3.5 text-primary" /> Hero Banner Photo
+            <ImageIcon className="size-3.5 text-primary" /> Main photo
             <Badge variant="secondary" className="text-xs font-normal">
-              Full-bleed header
+              Full width
             </Badge>
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -361,7 +361,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
               ) : (
                 <Upload className="mr-1 size-3" />
               )}
-              Upload Photo
+              Upload
             </Button>
             <Button
               type="button"
@@ -374,7 +374,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 setPickerSearch("");
               }}
             >
-              <Images className="mr-1 size-3" /> Photo Library
+              <Images className="mr-1 size-3" /> Library
             </Button>
             {design.heroImageUrl && (
               <Button
@@ -410,7 +410,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
               <Input
                 value={design.heroLinkUrl || ""}
                 onChange={(e) => update({ heroLinkUrl: e.target.value })}
-                placeholder="Optional click URL (https://throughvacations.com/...)"
+                placeholder="Page the photo opens (optional)"
                 className="h-8 text-[13px]"
               />
             </div>
@@ -431,7 +431,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
           className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
-            <Images className="size-3.5 text-primary" /> Photo Gallery Grid
+            <Images className="size-3.5 text-primary" /> More photos
             <Badge variant="outline" className="font-mono text-xs">
               {gallery.length}/4
             </Badge>
@@ -466,7 +466,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 ) : (
                   <Upload className="mr-1 size-3" />
                 )}
-                Upload Photo
+                Upload
               </Button>
               <Button
                 type="button"
@@ -528,7 +528,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
           className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
-            <Tag className="size-3.5 text-primary" /> Trip Quick-Facts Strip
+            <Tag className="size-3.5 text-primary" /> Quick facts
             <Badge variant="outline" className="font-mono text-xs">
               {factPills.length}/4
             </Badge>
@@ -618,7 +618,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
           className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
-            <Compass className="size-3.5 text-primary" /> Featured Trip Cards
+            <Compass className="size-3.5 text-primary" /> Trip cards
             <Badge variant="outline" className="font-mono text-xs">
               {featuredTrips.length}/3
             </Badge>
@@ -777,7 +777,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                     next[idx] = { ...next[idx], href: e.target.value };
                     update({ featuredTrips: next });
                   }}
-                  placeholder="Link URL (https://throughvacations.com/packages/...)"
+                  placeholder="Page it opens, https://…"
                   className="h-7 text-xs"
                 />
               </div>
@@ -794,7 +794,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
           className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
-            <ListChecks className="size-3.5 text-primary" /> Perks &amp; Inclusions Checklist
+            <ListChecks className="size-3.5 text-primary" /> Checklist
             <Badge variant="outline" className="font-mono text-xs">
               {checklistItems.length}/8
             </Badge>
@@ -807,7 +807,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
             <Input
               value={design.checklistTitle || ""}
               onChange={(e) => update({ checklistTitle: e.target.value })}
-              placeholder="Section Heading (e.g., WHAT'S INCLUDED)"
+              placeholder="Heading (e.g., WHAT'S INCLUDED)"
               className="h-8 text-[13px] font-semibold"
             />
             {checklistItems.map((item, idx) => (
@@ -841,7 +841,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 className="h-7 text-xs"
                 onClick={() => update({ checklistItems: [...checklistItems, ""] })}
               >
-                <Plus className="mr-1 size-3" /> Add Checklist Item
+                <Plus className="mr-1 size-3" /> Add item
               </Button>
             )}
           </div>
@@ -856,7 +856,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
           className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] font-bold hover:bg-muted/30"
         >
           <span className="flex items-center gap-2">
-            <MessageCircle className="size-3.5 text-emerald-600" /> WhatsApp Button, Preheader &amp; Signature
+            <MessageCircle className="size-3.5 text-emerald-600" /> WhatsApp button, inbox text and sign-off
           </span>
           {openExtras ? <ChevronUp className="size-3.5 text-muted-foreground" /> : <ChevronDown className="size-3.5 text-muted-foreground" />}
         </button>
@@ -866,7 +866,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
             {/* Preheader */}
             <div className="space-y-1">
               <label className="text-xs font-semibold text-muted-foreground">
-                Inbox Preview Text (Preheader — shown beside subject in Gmail &amp; Apple Mail)
+                Text shown after the subject in the inbox
               </label>
               <Input
                 value={design.preheader || ""}
@@ -904,13 +904,13 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
               <Input
                 value={design.secondaryCtaLabel || ""}
                 onChange={(e) => update({ secondaryCtaLabel: e.target.value })}
-                placeholder="Secondary Button Label (optional)"
+                placeholder="Second button text (optional)"
                 className="h-8 text-[13px]"
               />
               <Input
                 value={design.secondaryCtaUrl || ""}
                 onChange={(e) => update({ secondaryCtaUrl: e.target.value })}
-                placeholder="Secondary Button URL (https://...)"
+                placeholder="Second button link, https://…"
                 className="h-8 text-[13px]"
               />
             </div>
@@ -919,7 +919,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
             <div className="space-y-2 border-t pt-2.5">
               <label className="flex cursor-pointer items-center justify-between text-[13px] font-semibold">
                 <span className="flex items-center gap-2">
-                  <PenTool className="size-3.5 text-primary" /> Personal Concierge Sign-off
+                  <PenTool className="size-3.5 text-primary" /> Sign-off
                 </span>
                 <input
                   type="checkbox"
@@ -952,7 +952,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
               )}
 
               <label className="flex cursor-pointer items-center justify-between pt-1 text-[13px] font-medium">
-                <span>Show Trust Strip (Verified Stays · Transparent Pricing · Dedicated Support)</span>
+                <span>Show the “Verified stays, transparent pricing” strip</span>
                 <input
                   type="checkbox"
                   checked={design.showTrustBar !== false}
@@ -971,7 +971,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
           <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl">
             <div className="flex items-center justify-between border-b px-5 py-3.5">
               <div>
-                <h3 className="text-sm font-bold">Choose Email Photo</h3>
+                <h3 className="text-sm font-bold">Choose a photo</h3>
                 <p className="text-xs text-muted-foreground">
                   Pick from Through Vacations destinations, your uploads, or paste any HTTPS photo link.
                 </p>
@@ -1021,7 +1021,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                   <Input
                     value={pickerSearch}
                     onChange={(e) => setPickerSearch(e.target.value)}
-                    placeholder="Filter maldives, dubai, goa…"
+                    placeholder="Search photos, such as goa"
                     className="h-7 pl-8 text-[13px]"
                   />
                 </div>
@@ -1057,7 +1057,7 @@ export function BroadcastDesignBuilder({ design, onChange }: Props) {
                 <div className="space-y-3">
                   {uploadedMedia.length === 0 ? (
                     <div className="rounded-xl border border-dashed py-10 text-center text-[13px] text-muted-foreground">
-                      No uploaded email photos yet. Click &ldquo;Upload Photo&rdquo; in the composer to upload from your device.
+                      No uploaded email photos yet. Click &ldquo;Upload&rdquo; in the composer to upload from your device.
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
