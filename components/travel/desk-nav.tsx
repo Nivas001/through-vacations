@@ -3,8 +3,9 @@
 import Link from "next/link";
 import {
   BarChart3, Calendar, Clapperboard, Compass, BedDouble, FileCheck2, FileCog, FileSpreadsheet, Inbox, LayoutDashboard, Megaphone, Package, ReceiptText,
-  Send, Settings2, Snowflake, Star, TicketCheck, Users,
+  Send, Settings2, ShieldCheck, Snowflake, Star, TicketCheck, Users,
 } from "lucide-react";
+import { canOpen, type Permission } from "@/lib/auth/permissions";
 import { adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { id: "creators", label: "Creators", icon: Clapperboard, keywords: "influencers programme token reels applications" },
       { id: "broadcasts", label: "Email campaigns", icon: Send, keywords: "broadcasts newsletter resend announcement" },
       { id: "analytics", label: "Analytics", icon: BarChart3, keywords: "posthog traffic visitors funnel heatmaps" },
+      { id: "team", label: "Team", icon: ShieldCheck, keywords: "staff roles permissions access history owner manager activity" },
     ],
   },
 ];
@@ -62,8 +64,10 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 export const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 
 /** The one admin menu: the side menu on computers and the menu panel on phones. */
-export function DeskNav({ section, counts = {}, compact = false, onPick }: {
+export function DeskNav({ section, can, counts = {}, compact = false, onPick }: {
   section: AdminSectionId;
+  /** Pages this person can't use are left out. */
+  can: readonly Permission[];
   /** Items waiting for the team, shown beside the page name. */
   counts?: Partial<Record<AdminSectionId, number>>;
   /** Icons only; names move to tooltips. */
@@ -72,7 +76,7 @@ export function DeskNav({ section, counts = {}, compact = false, onPick }: {
 }) {
   return (
     <nav aria-label="Admin pages" className={cn("grid", compact ? "gap-3" : "gap-5")}>
-      {NAV_GROUPS.map((group) => (
+      {NAV_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => canOpen(can, item.id)) })).filter((group) => group.items.length).map((group) => (
         <div key={group.label}>
           {compact ? <span className="sr-only">{group.label}</span> : <p className="mb-1.5 px-[11px] text-[13px] font-semibold text-[var(--cb-faint)]">{group.label}</p>}
           <ul className={cn("grid gap-0.5", compact && "border-t border-[var(--cb-line)] pt-3")}>

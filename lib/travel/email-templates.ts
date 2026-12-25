@@ -629,6 +629,21 @@ export function buildDocumentEmail(input: { /** The customer's private page, for
   return { subject: cleanSubject(`Your ${input.noun} from Through Vacations: ${input.title} (${input.thvId})`), html };
 }
 
+/** Tells a new member of the team how to sign in. There is no password or code in it. */
+export function buildTeamInviteEmail(input: { name: string; email: string; role: string; url: string }): { subject: string; html: string } {
+  const html = renderSwissShell({
+    preheader: "You can now sign in to the Through Vacations admin",
+    badgeText: "WELCOME TO THE TEAM",
+    badgeTone: "brand",
+    headline: `Hello ${input.name}, you're in the team`,
+    intro: "You can now open the Through Vacations admin. Sign in with this email address, using Google or the code we email you.",
+    bodyHtml: renderKeyValueTable([{ label: "Sign in with", value: input.email }, { label: "Your role", value: input.role }]),
+    buttons: [{ label: "Open the admin", href: input.url, variant: "primary" }],
+    footnote: "Weren't expecting this? You can ignore this email.",
+  });
+  return { subject: "You can now sign in to the Through Vacations admin", html };
+}
+
 /* -------------------------------------------------------------------------- */
 /*  6. Sign-In OTP Verification Code                                          */
 /* -------------------------------------------------------------------------- */

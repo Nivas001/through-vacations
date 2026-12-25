@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { notAllowed, requireTeam } from "@/lib/auth/team";
+import { logActivity } from "@/lib/travel/activity";
 import { indiaPhoneSchema, optionalIndiaPhoneSchema } from "@/lib/phone";
 import { branchForCity } from "@/lib/site";
 import { ENQUIRY_STATUSES } from "@/lib/travel/enquiries";
@@ -208,9 +209,8 @@ export async function GET(request: Request) {
       return out({ testimonials: results.map(formatTestimonial) });
     }
 
-    const session = await getServerSession();
-    if (!session?.user) return err("Sign in to continue.", 401);
-    if (!(await isTeamMember(session.user))) return err("Team access required.", 403);
+    const member = await requireTeam(kind === "subscribers" ? "website" : undefined);
+    if (member instanceof Response) return member;
 
     if (kind === "subscribers") {
       const { results } = await db.prepare("SELECT id, email, created_at AS createdAt FROM travel_subscribers ORDER BY created_at DESC LIMIT 500").all();
@@ -337,9 +337,8 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const session = await getServerSession();
-  if (!session?.user) return err("Sign in to continue.", 401);
-  if (!(await isTeamMember(session.user))) return err("Team access required.", 403);
+  const member = await requireTeam();
+  if (member instanceof Response) return member;
   if (!request.headers.get("content-type")?.startsWith("application/json")) return err("Send a JSON request.", 415);
 
   const body = await request.json().catch(() => null);
@@ -348,6 +347,7 @@ export async function PATCH(request: Request) {
   try {
     const db = await travelDb();
     const action = (body as { action?: string }).action;
+    if (action !== "update_enquiry" && !member.can.includes("website")) return notAllowed();
 
     if (action === "update_enquiry") {
       const p = updateEnquirySchema.safeParse(body);
@@ -358,7 +358,9 @@ export async function PATCH(request: Request) {
           follow_up = CASE WHEN ? THEN ? ELSE follow_up END WHERE id = ? RETURNING *`)
         .bind(status ?? null, internalNotes ?? null, Number(followUp !== undefined), followUp || null, id)
         .first<Record<string, unknown>>();
-      return row ? out({ ok: true, enquiry: readEnquiry(row) }) : err("This enquiry no longer exists. Refresh the list.", 404);
+      if (!row) return err("This enquiry no longer exists. Refresh the list.", 404);
+      await logActivity(db, member, status ? `Enquiry set to ${status}` : "Changed an enquiry", String(row.reference ?? ""));
+      return out({ ok: true, enquiry: readEnquiry(row) });
     }
 
     if (action === "create_testimonial") {
@@ -376,6 +378,7 @@ export async function PATCH(request: Request) {
             .bind(id, p.data.customerName, p.data.destination, p.data.tripDuration, p.data.travelDate, p.data.rating, p.data.quote, p.data.source || "Google Reviews", JSON.stringify(p.data.photos), p.data.featured ? 1 : 0, p.data.sortOrder, p.data.published ? 1 : 0, now)
             .run(),
         );
+      await logActivity(db, member, "Added a review");
       return out({ ok: true, id }, 201);
     }
 
@@ -402,6 +405,7 @@ export async function PATCH(request: Request) {
           await grantAchievement(db, linked.traveler_id, "trip-stories", linked.booking_reference || p.data.id, "system").catch(() => {});
         }
       }
+      await logActivity(db, member, p.data.published ? "Changed a review shown on the website" : "Changed a hidden review");
       return out({ ok: true });
     }
 
@@ -409,6 +413,7 @@ export async function PATCH(request: Request) {
       const p = deleteTestimonialSchema.safeParse(body);
       if (!p.success) return err("Invalid review ID.");
       await db.prepare("DELETE FROM travel_testimonials WHERE id = ?").bind(p.data.id).run();
+      await logActivity(db, member, "Deleted a review");
       return out({ ok: true });
     }
 

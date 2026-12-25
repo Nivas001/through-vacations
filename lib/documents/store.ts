@@ -25,6 +25,9 @@ export type SavedDocument<K extends DocumentKind = DocumentKind> = Forms[K] & {
   /** The customer's private page, and what they answered there. */
   link: CustomerLink | null;
   answers: CustomerAnswer[];
+  /** Set when the person reading may not see costs: `costs` then holds only selling prices. */
+  costsHidden?: boolean;
+  belowCost?: boolean;
 };
 export type NumberSeries = { name: "thv" | DocumentKind; prefix: string; next: number };
 export type ClientMatch = { id: string; name: string; phone: string; whatsapp: string; email: string };

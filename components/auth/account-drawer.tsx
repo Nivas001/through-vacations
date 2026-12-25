@@ -26,6 +26,8 @@ import { indiaDate, type TravelRequest, type UserAchievement, type UserProfileIn
 import { cn } from "@/lib/utils";
 
 type AccountPayload = {
+  /** Someone who can open the admin. */
+  team?: boolean;
   requests: TravelRequest[];
   profile: UserProfileInfo;
   achievements: UserAchievement[];
@@ -84,7 +86,7 @@ export function AccountDrawer({
 
   if (!user) return null;
 
-  const isAdmin = isAdminEmail(user.email);
+  const isAdmin = isAdminEmail(user.email) || (loadedForUser === user.id && Boolean(account?.team));
   const today = indiaDate();
   const items = account?.requests ?? [];
   const bookings = items.filter((i): i is Extract<TravelRequest, { kind: "booking" }> => i.kind === "booking");
@@ -280,7 +282,7 @@ export function AccountDrawer({
 
             {mode === "overview" ? (
               <div className="mt-5 space-y-3">
-                {/* Admin Desk quick card (strictly for the 2 approved admin emails) */}
+                {/* Admin Desk quick card (for the team) */}
                 {isAdmin && (
                   <button
                     type="button"

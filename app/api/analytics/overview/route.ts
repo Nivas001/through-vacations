@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { requireTeam } from "@/lib/auth/team";
 import { travelDb } from "@/lib/travel/db";
 
 type AnalyticsEnv = CloudflareEnv & {
@@ -54,13 +54,8 @@ async function runHogQL(
 }
 
 export async function GET(request: Request) {
-  const session = await getServerSession();
-  if (!session?.user) {
-    return Response.json({ error: "Sign in required." }, { status: 401 });
-  }
-  if (!(await isTeamMember(session.user))) {
-    return Response.json({ error: "Admin access required." }, { status: 403 });
-  }
+  const member = await requireTeam("reports");
+  if (member instanceof Response) return member;
 
   const url = new URL(request.url);
   const rawDays = Number(url.searchParams.get("days") || "30");

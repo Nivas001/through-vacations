@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { requireTeam } from "@/lib/auth/team";
 import {
   getCreatorApplicationDetail,
   getCreatorNotificationLog,
@@ -32,20 +32,12 @@ const notifyActionSchema = z.object({
   customMessage: z.string().trim().max(1000).optional(),
 });
 
-async function requireTeam() {
-  const session = await getServerSession();
-  if (!session?.user || !(await isTeamMember(session.user))) {
-    return null;
-  }
-  return session.user;
-}
-
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const team = await requireTeam();
-  if (!team) return json({ error: "Authorised admin access required." }, 403);
+  const team = await requireTeam("marketing");
+  if (team instanceof Response) return team;
 
   let body: unknown;
   try {

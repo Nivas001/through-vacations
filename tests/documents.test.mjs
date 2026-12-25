@@ -46,7 +46,7 @@ async function batch(commands) {
 let queue = Promise.resolve();
 mock.module("@opennextjs/cloudflare", { exports: { getCloudflareContext: () => ({ env: { TRAVEL_DB: { prepare, batch: (steps) => (queue = queue.catch(() => {}).then(() => batch(steps))) }, RESEND_API_KEY: "test-key", BETTER_AUTH_SECRET: "test-secret-at-least-16" } }) } });
 mock.module(new URL("lib/auth/server.ts", project), {
-  exports: { getServerSession: async () => session, isTeamMember: async (user) => user?.id === "staff", getAuthEnv: async () => ({}) },
+  exports: { getServerSession: async () => session, getAuthEnv: async () => ({ TRAVEL_TEAM_EMAILS: "staff@example.test" }) },
 });
 const { GET, POST, DELETE } = await import("../app/api/documents/[resource]/route.ts");
 const T = await import("../lib/documents/tour.ts");
@@ -509,7 +509,7 @@ test("only the team can make, switch off or book, and vouchers have no link", as
   assert.equal((await share(doc)).http, 403);
   assert.equal((await post("book", { id: "a", savedAt: doc.savedAt, option: 0 })).http, 403);
   assert.equal((await get("booking", "?reference=x")).http, 403);
-  session = { user: { id: "staff", email: "staff@example.test" } };
+  session = { user: { id: "staff", email: "staff@example.test", emailVerified: true } };
   const voucher = { details: { ...H.blankHotelVoucher(T.DEFAULT_SETTINGS), guest: "Asha" }, costs: H.blankHotelVoucherCosts() };
   const v = await post("hotel-vouchers", { id: "v", savedAt: null, ...voucher });
   assert.equal((await share(v)).http, 404);

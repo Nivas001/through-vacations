@@ -1,5 +1,7 @@
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
-import { deleteFile, detectFileType, listFiles, MAX_FILE_BYTES, readFile, saveFile } from "@/lib/documents/files";
+import type { TeamMember } from "@/lib/auth/permissions";
+import { notAllowed, requireTeam } from "@/lib/auth/team";
+import { isBlankAccount, keepHiddenCosts, sameAccount, shownTo } from "@/lib/documents/access";
+import { deleteFile, detectFileType, fileInfo, listFiles, MAX_FILE_BYTES, readFile, saveFile } from "@/lib/documents/files";
 import { KIND_INFO, kindOf, type DocumentKind } from "@/lib/documents/kinds";
 import type { Forms } from "@/lib/documents/rules";
 import { bookQuotation } from "@/lib/documents/booking";
@@ -8,6 +10,7 @@ import { isQuotation } from "@/lib/documents/offers";
 import { bookInput, describeIssue, emailInput, linkInput, saveInputs, sentInput, settingsInput, statusInput } from "@/lib/documents/schemas";
 import { deleteDocument, deleteHotel, documentsOfBooking, keepVersion, getSentVersion, getSeries, getDocument, getSettings, listDocuments, recordSent, saveDocument, saveSettings, searchBookings, searchClients, searchHotels, setStatus } from "@/lib/documents/store";
 import { siteUrl } from "@/lib/site";
+import { logActivity } from "@/lib/travel/activity";
 import { travelDb } from "@/lib/travel/db";
 import { dispatchDocumentEmail } from "@/lib/travel/notify";
 import { indiaDate } from "@/lib/travel/types";
@@ -18,13 +21,6 @@ const error = (message: string, status = 400) => output({ error: message }, stat
 const gone = (noun = "document") => error(`This ${noun} was deleted. Refresh the list.`, 404);
 const MAX_BODY = 11_000_000;
 
-/** Every document page is for the team. Returns who is asking, or the refusal. */
-async function teamMember(): Promise<string | Response> {
-  const user = (await getServerSession())?.user;
-  if (!user) return error("Sign in to continue.", 401);
-  return (await isTeamMember(user)) ? user.email : error("This page is for the Through Vacations team.", 403);
-}
-
 function failed(cause: unknown) {
   if (cause instanceof Error && cause.message.includes("travel_documents.number")) return error("The next number is already used. Set a higher next number in Document settings, then save again.", 409);
   console.error("Documents request failed", cause);
@@ -32,8 +28,8 @@ function failed(cause: unknown) {
 }
 
 export async function GET(request: Request, { params }: Context) {
-  const who = await teamMember();
-  if (who instanceof Response) return who;
+  const member = await requireTeam();
+  if (member instanceof Response) return member;
   const { resource } = await params;
   const query = new URL(request.url).searchParams;
   const q = query.get("q") ?? "";
@@ -47,7 +43,8 @@ export async function GET(request: Request, { params }: Context) {
         return output(await listDocuments(db, kind, { search: q, status: query.get("status") ?? "", month: query.get("month") ?? "", offset: Number.isSafeInteger(offset) && offset > 0 ? offset : 0 }, indiaDate()));
       }
       const version = query.get("version");
-      const found = version ? await getSentVersion(db, id, Number(version)) : await getDocument(db, id, kind);
+      // A sent version holds only what the customer was sent.
+      const found = version ? await getSentVersion(db, id, Number(version)) : shownTo(member, await getDocument(db, id, kind));
       return found ? output(found) : gone(KIND_INFO[kind].noun);
     }
     switch (resource) {
@@ -97,38 +94,55 @@ async function addFile(request: Request, who: string) {
   }
 }
 
-/** A save, checked against the rules for its own kind. */
-async function save<K extends DocumentKind>(kind: K, body: unknown, who: string) {
+const BANK_REFUSED = "Only an owner can change bank details. Use the company's saved account, or ask an owner.";
+
+/** A save, checked against the rules for its own kind, and against what this person may change. */
+async function save<K extends DocumentKind>(kind: K, body: unknown, member: TeamMember) {
   const input = saveInputs[kind].safeParse(body);
   if (!input.success) return error(describeIssue(input.error.issues[0]));
   const db = await travelDb();
   const { noun } = KIND_INFO[kind];
-  const result = await saveDocument(db, kind, input.data as unknown as Forms[K] & { id: string; savedAt: string | null; parentId: string | null }, who);
+  const form = input.data as unknown as Forms[K] & { id: string; savedAt: string | null; parentId: string | null };
+  const hidden = input.data.costsHidden || !member.can.includes("costs");
+  const bank = "bank" in form.details && !member.can.includes("bank") ? form.details.bank : null;
+  if (hidden || bank) {
+    const { copyOf, parentId } = input.data;
+    const current = await getDocument(db, form.id, kind);
+    const from = current || !(copyOf ?? parentId) ? null : await getDocument(db, (copyOf ?? parentId)!);
+    if (bank && !isBlankAccount(bank)) {
+      const known = [(await getSettings(db)).settings.bank, ...[current, from].flatMap((doc) => (doc && "bank" in doc.details ? [doc.details.bank] : []))];
+      if (!known.some((account) => sameAccount(account, bank))) return error(BANK_REFUSED, 403);
+    }
+    if (hidden) form.costs = keepHiddenCosts(kind, form, current, from);
+  }
+  const result = await saveDocument(db, kind, form, member.email);
   if (result === "changed") return error(`Someone else saved this ${noun} while you were editing. Open it again from the list to see their version, or save yours as a copy.`, 409);
   if (result === "missing") return error(`This ${noun} was deleted. Save yours as a copy to keep it.`, 404);
-  return output(await getDocument(db, input.data.id, kind));
+  return output(shownTo(member, await getDocument(db, input.data.id, kind)));
 }
 
 export async function POST(request: Request, { params }: Context) {
   const { resource } = await params;
   if (resource === "files") {
-    const who = await teamMember();
-    return who instanceof Response ? who : addFile(request, who);
+    const member = await requireTeam();
+    return member instanceof Response ? member : addFile(request, member.email);
   }
   if (!request.headers.get("content-type")?.startsWith("application/json")) return error("Send a JSON request.", 415);
-  const who = await teamMember();
-  if (who instanceof Response) return who;
+  const member = await requireTeam();
+  if (member instanceof Response) return member;
+  const who = member.email;
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) return error("This is too large to send. Remove some photos.", 413);
   const body: unknown = await request.json().catch(() => null);
   try {
     const kind = kindOf(resource);
-    if (kind) return await save(kind, body, who);
+    if (kind) return await save(kind, body, member);
     const db = await travelDb();
+    const shown = async (id: string) => shownTo(member, await getDocument(db, id));
     switch (resource) {
       case "status": {
         const input = statusInput.safeParse(body);
         if (!input.success) return error("Choose a status from the list.");
-        return (await setStatus(db, input.data.id, input.data.status, who)) ? output(await getDocument(db, input.data.id)) : gone();
+        return (await setStatus(db, input.data.id, input.data.status, who)) ? output(await shown(input.data.id)) : gone();
       }
       case "link": {
         const input = linkInput.safeParse(body);
@@ -141,7 +155,7 @@ export async function POST(request: Request, { params }: Context) {
           await keepVersion(db, doc);
           await switchOnLink(db, doc.id, who);
         }
-        return output(await getDocument(db, doc.id));
+        return output(await shown(doc.id));
       }
       case "book": {
         const input = bookInput.safeParse(body);
@@ -150,7 +164,7 @@ export async function POST(request: Request, { params }: Context) {
         if (!doc) return gone("quotation");
         if (doc.savedAt !== input.data.savedAt) return error("This was changed by someone else. Open it again before you book.", 409);
         const result = await bookQuotation(db, doc, input.data.option, (await getSettings(db)).settings, who);
-        return "problem" in result ? error(result.problem) : output(await getDocument(db, doc.id), result.made ? 201 : 200);
+        return "problem" in result ? error(result.problem) : output(await shown(doc.id), result.made ? 201 : 200);
       }
       case "sent": {
         const input = sentInput.safeParse(body);
@@ -159,7 +173,7 @@ export async function POST(request: Request, { params }: Context) {
         if (!doc) return gone();
         if (doc.savedAt !== input.data.savedAt) return error("This was changed by someone else. Open it again before sending.", 409);
         await recordSent(db, doc, input.data.how === "WhatsApp" ? "Sent on WhatsApp" : "PDF downloaded and marked as sent", who);
-        return output(await getDocument(db, doc.id));
+        return output(await shown(doc.id));
       }
       case "email": {
         const input = emailInput.safeParse(body);
@@ -181,13 +195,18 @@ export async function POST(request: Request, { params }: Context) {
         });
         if (!outcome.sent) return error(outcome.reason ?? "The email was not sent.", 502);
         await recordSent(db, doc, `Emailed to ${to}`, who);
-        return output(await getDocument(db, id));
+        return output(await shown(id));
       }
       case "settings": {
+        if (!member.can.includes("settings")) return notAllowed();
         const input = settingsInput.safeParse(body);
         if (!input.success) return error(describeIssue(input.error.issues[0]));
         const { savedAt, settings, series } = input.data;
+        const before = (await getSettings(db)).settings;
+        const newBank = !sameAccount(before.bank, settings.bank);
+        if (newBank && !member.can.includes("bank")) return error(BANK_REFUSED, 403);
         if (!(await saveSettings(db, savedAt, settings, series))) return error("Someone else changed these settings. Refresh the page to see them, then make your changes again.", 409);
+        await logActivity(db, member, newBank ? "Changed the bank details in Document settings" : "Changed Document settings");
         return output({ ...(await getSettings(db)), series: await getSeries(db) });
       }
       default: return error("This item could not be found.", 404);
@@ -198,15 +217,27 @@ export async function POST(request: Request, { params }: Context) {
 }
 
 export async function DELETE(request: Request, { params }: Context) {
-  const who = await teamMember();
-  if (who instanceof Response) return who;
   const { resource } = await params;
+  const member = await requireTeam(kindOf(resource) ? "delete" : resource === "hotels" ? "settings" : undefined);
+  if (member instanceof Response) return member;
   const id = new URL(request.url).searchParams.get("id") ?? "";
   try {
     const db = await travelDb();
     const kind = kindOf(resource);
-    if (kind) return (await getDocument(db, id, kind)) && (await deleteDocument(db, id)) ? output({ ok: true }) : error(`This ${KIND_INFO[kind].noun} was already deleted.`, 404);
-    if (resource === "files") return (await deleteFile(db, id)) ? output({ ok: true }) : error("This file was already removed.", 404);
+    if (kind) {
+      const doc = await getDocument(db, id, kind);
+      if (!doc || !(await deleteDocument(db, id))) return error(`This ${KIND_INFO[kind].noun} was already deleted.`, 404);
+      await logActivity(db, member, `Deleted a ${KIND_INFO[kind].name.toLowerCase()}`, doc.number);
+      return output({ ok: true });
+    }
+    if (resource === "files") {
+      const file = await fileInfo(db, id);
+      // Anyone may take back a file they added by mistake.
+      if (file && file.uploadedBy !== member.email && !member.can.includes("delete")) return notAllowed();
+      if (!file || !(await deleteFile(db, id))) return error("This file was already removed.", 404);
+      await logActivity(db, member, "Deleted a private file from a voucher");
+      return output({ ok: true });
+    }
     if (resource === "hotels") return (await deleteHotel(db, id)) ? output({ ok: true }) : error("This hotel was already removed.", 404);
     return error("This item could not be found.", 404);
   } catch (cause) {

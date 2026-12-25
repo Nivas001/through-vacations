@@ -1,4 +1,4 @@
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { requireTeam } from "@/lib/auth/team";
 import { getCreatorApplicationDetail, updateCreatorApplicationAdmin } from "@/lib/creators/db";
 import {
   creatorWhatsAppLinks,
@@ -6,25 +6,18 @@ import {
   type CreatorEmailTemplateKey,
 } from "@/lib/creators/notify";
 import { creatorAdminUpdateInput } from "@/lib/creators/schemas";
+import { logActivity } from "@/lib/travel/activity";
 import { travelDb } from "@/lib/travel/db";
 
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 
-async function requireTeam() {
-  const session = await getServerSession();
-  if (!session?.user || !(await isTeamMember(session.user))) {
-    return null;
-  }
-  return session.user;
-}
-
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const team = await requireTeam();
-  if (!team) return json({ error: "Authorised admin access required." }, 403);
+  const team = await requireTeam("marketing");
+  if (team instanceof Response) return team;
 
   const { id } = await context.params;
   try {
@@ -43,8 +36,8 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const team = await requireTeam();
-  if (!team) return json({ error: "Authorised admin access required." }, 403);
+  const team = await requireTeam("marketing");
+  if (team instanceof Response) return team;
 
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) {
@@ -70,10 +63,11 @@ export async function PATCH(
       db,
       id,
       parsed.data,
-      team.email || "admin@throughvacations.com",
+      team.email,
     );
     if (!updated) return json({ error: "Applicant not found." }, 404);
 
+    await logActivity(db, team, `Changed a creator application${parsed.data.notifyApplicant ? " and emailed them" : ""}`);
     let notificationResult: { ok: boolean; error?: string } | null = null;
     if (parsed.data.notifyApplicant) {
       let templateKey: CreatorEmailTemplateKey = "status_update";

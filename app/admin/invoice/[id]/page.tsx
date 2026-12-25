@@ -20,9 +20,9 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
 
 async function ProtectedInvoice({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { session, allowed } = await travelTeamAccess();
+  const { session, member } = await travelTeamAccess();
   if (!session.userId) redirect(`/sign-in?redirect_url=${encodeURIComponent(`/admin/invoice/${id}`)}`);
-  if (!allowed) {
+  if (!member) {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center p-8 text-center">
         <span className="grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">

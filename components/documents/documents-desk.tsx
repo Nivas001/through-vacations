@@ -11,6 +11,7 @@ import { STATUSES, type DocumentSettings } from "@/lib/documents/tour";
 import { formatDay, formatDayTime } from "@/lib/travel/dates";
 import { AskDialog, FOCUS, Notice, SELECT, type Question } from "../travel/booking/parts";
 import { Land, RiseTitle } from "../travel/corbel/primitives";
+import { useCan } from "../travel/team/access";
 import { documentsApi, reasonOf } from "./api";
 import { DocumentEditor, draftOf, hasUnsavedDraft, keptDraft, newDraft, type DocumentForm, type Draft } from "./editor";
 
@@ -65,6 +66,7 @@ export function DocumentsDesk<K extends DocumentKind>(props: DeskProps<K>) {
 
 function DocumentsList<K extends DocumentKind>({ form, title, about, placeholder, monthLabel, settings, onOpen, onOpenSettings }: DeskProps<K> & { settings: DocumentSettings; onOpen: (draft: Draft<K>) => void }) {
   const { noun, resource } = KIND_INFO[form.kind];
+  const can = useCan();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [month, setMonth] = useState("");
@@ -123,7 +125,7 @@ function DocumentsList<K extends DocumentKind>({ form, title, about, placeholder
         actions={<button type="button" onClick={() => onOpen(newDraft(form, settings))} className="cb-btn cb-btn-ink"><Plus className="size-4" /> New {noun}</button>}
       />
       <AskDialog question={question} onClose={() => setQuestion(null)} />
-      {noun === "quotation" && !settings.terms.some((t) => /cancel/i.test(t.heading + t.lines.join(" "))) && (
+      {noun === "quotation" && can("settings") && !settings.terms.some((t) => /cancel/i.test(t.heading + t.lines.join(" "))) && (
         <Notice tone="warn" className="flex flex-wrap items-center justify-between gap-2">
           <span>Add your cancellation policy, bank details and usual notes once, and every new quotation will include them.</span>
           <button type="button" onClick={onOpenSettings} className="cb-btn cb-btn-sm">Open document settings</button>
@@ -163,8 +165,8 @@ function DocumentsList<K extends DocumentKind>({ form, title, about, placeholder
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" disabled={Boolean(busy)} aria-label={`Open ${name}`} onClick={() => void run(item.id, async () => onOpen(draftOf(await read(item))))} className="cb-btn cb-btn-ink cb-btn-sm">Open</button>
-                      <button type="button" disabled={Boolean(busy)} aria-label={`Use ${name} for another customer`} onClick={() => void run(item.id, async () => { { const { details, costs } = await read(item); onOpen(newDraft(form, settings, form.reuse({ details, costs } as Forms[K], settings))); } toast.success("Copied. Add the new customer and dates."); })} className="cb-btn cb-btn-sm"><Copy className="size-3.5" /> Use for another customer</button>
-                      <button type="button" disabled={Boolean(busy)} aria-label={`Delete ${name}`} onClick={() => remove(item)} className="cb-btn cb-btn-sm"><Trash2 className="size-3.5" /></button>
+                      <button type="button" disabled={Boolean(busy)} aria-label={`Use ${name} for another customer`} onClick={() => void run(item.id, async () => { { const { details, costs, costsHidden } = await read(item); onOpen({ ...newDraft(form, settings, form.reuse({ details, costs } as Forms[K], settings)), copyOf: costsHidden ? item.id : undefined }); } toast.success("Copied. Add the new customer and dates."); })} className="cb-btn cb-btn-sm"><Copy className="size-3.5" /> Use for another customer</button>
+                      {can("delete") && <button type="button" disabled={Boolean(busy)} aria-label={`Delete ${name}`} onClick={() => remove(item)} className="cb-btn cb-btn-sm"><Trash2 className="size-3.5" /></button>}
                     </div>
                   </li>
                 );

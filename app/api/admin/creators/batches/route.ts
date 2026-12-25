@@ -1,22 +1,15 @@
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { requireTeam } from "@/lib/auth/team";
 import { listCreatorBatches, saveCreatorBatch } from "@/lib/creators/db";
 import { creatorBatchInput } from "@/lib/creators/schemas";
+import { logActivity } from "@/lib/travel/activity";
 import { travelDb } from "@/lib/travel/db";
 
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 
-async function requireTeam() {
-  const session = await getServerSession();
-  if (!session?.user || !(await isTeamMember(session.user))) {
-    return null;
-  }
-  return session.user;
-}
-
 export async function GET() {
-  const team = await requireTeam();
-  if (!team) return json({ error: "Authorised admin access required." }, 403);
+  const team = await requireTeam("marketing");
+  if (team instanceof Response) return team;
   try {
     const db = await travelDb();
     const batches = await listCreatorBatches(db, false);
@@ -28,8 +21,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const team = await requireTeam();
-  if (!team) return json({ error: "Authorised admin access required." }, 403);
+  const team = await requireTeam("marketing");
+  if (team instanceof Response) return team;
 
   let body: unknown;
   try {
@@ -46,6 +39,7 @@ export async function POST(request: Request) {
   try {
     const db = await travelDb();
     const batch = await saveCreatorBatch(db, parsed.data);
+    await logActivity(db, team, "Changed a creator batch");
     return json({ ok: true, batch }, 200);
   } catch (cause) {
     console.error("Admin creator batch save failed", cause);

@@ -107,7 +107,7 @@ export function DocumentSettingsDesk() {
 
       <Pane title="Bank details">
         <p className="mt-1 text-sm text-[var(--cb-muted)]">Check the account number and UPI ID twice. Customers pay to what is written here.</p>
-        <BankFields bank={bank} onChange={(patch) => set((s) => ({ bank: { ...s.bank, ...patch } }))} />
+        <BankFields saved={bank} bank={bank} onChange={(patch) => set((s) => ({ bank: { ...s.bank, ...patch } }))} />
       </Pane>
 
       <div className="grid gap-5 lg:grid-cols-2">

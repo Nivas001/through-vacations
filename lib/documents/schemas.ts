@@ -95,7 +95,13 @@ const hotelVoucherCosts = z.object({
   supplier: text(200), supplierContact: text(200), cost: money, price: money, paid: money, supplierPayment: oneOf(SUPPLIER_PAYMENTS), note: text(6000),
 }) satisfies z.ZodType<HotelVoucherCosts>;
 
-const base = { id, savedAt: z.string().max(40).nullable(), parentId: z.string().max(100).nullable().default(null) };
+const base = {
+  id, savedAt: z.string().max(40).nullable(), parentId: z.string().max(100).nullable().default(null),
+  /** The form was filled in without seeing the costs, so what is stored must not be replaced by its blanks. */
+  costsHidden: z.boolean().default(false),
+  /** The document this one was copied from, to carry over costs the person could not see. */
+  copyOf: z.string().max(100).nullable().default(null),
+};
 const named = (d: { guest: string; hotel: { name: string } }) => Boolean(d.guest || d.hotel.name);
 export const saveInputs = {
   tour: z.object({ ...base, details: tourDetails.refine((d) => d.guest || d.destination || d.title, "Add the customer's name or a destination first, so you can find this quotation again."), costs: tourCosts }),

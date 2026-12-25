@@ -48,6 +48,9 @@ export async function readFile(db: TravelDb, id: string): Promise<{ filename: st
   return { filename: file.filename, type: file.type, bytes };
 }
 
+/** The file's name and who added it. */
+export const fileInfo = (db: TravelDb, id: string) => db.prepare("SELECT filename, uploaded_by AS uploadedBy FROM travel_files WHERE id = ?").bind(id).first<{ filename: string; uploadedBy: string }>();
+
 export async function deleteFile(db: TravelDb, id: string): Promise<boolean> {
   const [, gone] = await db.batch([
     db.prepare("DELETE FROM travel_file_parts WHERE file_id = ?").bind(id),

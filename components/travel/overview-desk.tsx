@@ -18,6 +18,7 @@ import { formatDay } from "@/lib/travel/dates";
 import { isFollowUpDue, type ServiceEnquiry } from "@/lib/travel/enquiries";
 import { CorbelRevenueChart, KpiTile, MiniBars, MiniRing, Spark, type RevenuePoint } from "./corbel/charts";
 import { Delta, Land, RiseTitle, StatusDot } from "./corbel/primitives";
+import { useCan } from "./team/access";
 import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
 
@@ -58,6 +59,7 @@ export function OverviewDesk({
     "cms?key=floating_banner",
   );
 
+  const can = useCan();
   const [chartRange, setChartRange] = useState<"7d" | "30d" | "6m">("6m");
   const [enquiries, setEnquiries] = useState<Pick<ServiceEnquiry, "name" | "status" | "follow_up">[]>([]);
   const [reviewsWaiting, setReviewsWaiting] = useState(0);
@@ -224,6 +226,7 @@ export function OverviewDesk({
     ];
     return rows.filter((row) => row.count > 0);
   }, [requests, stats, today, enquiries, reviewsWaiting]);
+  const todosForMe = can("website") ? todos : todos.filter((row) => row.go !== "reviews");
   const activeBanner = bannerData?.data?.enabled ? bannerData.data : null;
 
   const updateLocalRequest = (next: TravelRequest) => {
@@ -264,14 +267,12 @@ export function OverviewDesk({
         subtitle={formatDay(today)}
         actions={
           <>
-            <button
-              type="button"
-              onClick={() => onNavigate("banner")}
-              className="cb-btn cb-btn-sm"
-            >
-              <Megaphone className="size-3.5" />
-              {activeBanner ? "Banner is on" : "Floating banner"}
-            </button>
+            {can("website") && (
+              <button type="button" onClick={() => onNavigate("banner")} className="cb-btn cb-btn-sm">
+                <Megaphone className="size-3.5" />
+                {activeBanner ? "Banner is on" : "Floating banner"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate("events")}
@@ -288,11 +289,11 @@ export function OverviewDesk({
       <Land delay={0.02}>
         <section aria-labelledby="todo-heading" className="cb-pane p-5 sm:p-6">
           <h2 id="todo-heading" className="font-display text-lg font-bold">To do now</h2>
-          {todos.length === 0 ? (
+          {todosForMe.length === 0 ? (
             <p className="mt-2 text-sm text-[var(--cb-muted)]">Nothing is waiting. New bookings and enquiries will show here.</p>
           ) : (
             <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {todos.map(({ id, count, label, detail, go, urgent }) => (
+              {todosForMe.map(({ id, count, label, detail, go, urgent }) => (
                 <li key={id}>
                   <button type="button" onClick={() => onNavigate(go)} className="flex min-h-[64px] w-full items-center gap-3.5 rounded-2xl bg-[var(--cb-well)] px-4 py-3 text-left transition hover:bg-[var(--cb-line)]">
                     <span className={cn("grid h-9 min-w-9 shrink-0 place-items-center rounded-full px-2 text-base font-bold tabular-nums", urgent ? "bg-[var(--cb-down-soft)] text-[var(--cb-down)]" : "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]")}>{count}</span>
@@ -310,18 +311,20 @@ export function OverviewDesk({
       </Land>
 
       {/* Key numbers */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Land delay={0.04}>
-          <KpiTile
-            tone="sky"
-            label="Money received"
-            value={stats.revenue}
-            formatValue={(n) => formatINR(Math.round(n))}
-                        sub={`${formatINR(stats.pendingBalance)} still to collect`}
-            visual={<Spark values={sixMonthSeries.map((m) => m.collected)} />}
-            onClick={() => onNavigate("invoices")}
-          />
-        </Land>
+      <div className={cn("grid gap-4 sm:grid-cols-2", can("reports") ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
+        {can("reports") && (
+          <Land delay={0.04}>
+            <KpiTile
+              tone="sky"
+              label="Money received"
+              value={stats.revenue}
+              formatValue={(n) => formatINR(Math.round(n))}
+              sub={`${formatINR(stats.pendingBalance)} still to collect`}
+              visual={<Spark values={sixMonthSeries.map((m) => m.collected)} />}
+              onClick={() => onNavigate("invoices")}
+            />
+          </Land>
+        )}
 
         <Land delay={0.09}>
           <KpiTile
@@ -450,10 +453,12 @@ export function OverviewDesk({
       </Land>
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <Land delay={0.22} className="lg:col-span-8">
-          <CorbelRevenueChart data={activeChartData} range={chartRange} onRangeChange={setChartRange} formatCurrency={formatINR} />
-        </Land>
-        <Land delay={0.26} className="lg:col-span-4">
+        {can("reports") && (
+          <Land delay={0.22} className="lg:col-span-8">
+            <CorbelRevenueChart data={activeChartData} range={chartRange} onRangeChange={setChartRange} formatCurrency={formatINR} />
+          </Land>
+        )}
+        <Land delay={0.26} className={can("reports") ? "lg:col-span-4" : "lg:col-span-12"}>
           <section aria-labelledby="trips-heading" className="cb-pane h-full p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <h2 id="trips-heading" className="font-display text-lg font-bold">Next group trips</h2>

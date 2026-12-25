@@ -148,6 +148,8 @@ export type CustomerSummary = {
   completedCount: number;
   totalPaid: number;
   achievements: string[];
+  /** Someone who works here. */
+  team?: boolean;
 };
 
 export type ChatMessage = { id: string; sender: "traveler" | "team"; body: string; createdAt: string };

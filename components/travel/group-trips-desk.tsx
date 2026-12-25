@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { FOCUS, Notice } from "./booking/parts";
 import { Land, RiseTitle, StatusDot } from "./corbel/primitives";
 import { GroupTripSheet } from "./group-trip-sheet";
+import { useCan } from "./team/access";
 import { TripManagerSheet } from "./trip-manager-sheet";
 import { useTravelFeed } from "./use-travel-feed";
 
@@ -33,6 +34,7 @@ export function tripState(trip: PublishedDeparture, pkg: TravelPackage | undefin
 export function GroupTripsDesk({ packages, onOpenBanner }: { packages: TravelPackage[]; onOpenBanner: () => void }) {
   const { data: trips, setData, error, refresh } = useTravelFeed<PublishedDeparture[]>("schedule");
   const { data: bannerData, refresh: refreshBanner } = useTravelFeed<{ data: FloatingBannerConfig | null }>("cms?key=floating_banner");
+  const can = useCan();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>("upcoming");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export function GroupTripsDesk({ packages, onOpenBanner }: { packages: TravelPac
         actions={
           <>
             <button type="button" onClick={() => setAdding({ trip: newTrip(crypto.randomUUID()), from: "" })} disabled={!trips || !packages.length} className="cb-btn cb-btn-ink cb-btn-sm disabled:opacity-50"><Plus className="size-4" /> Add group trip</button>
-            <button type="button" onClick={onOpenBanner} className="cb-btn cb-btn-sm"><Megaphone className="size-3.5" /> Floating banner</button>
+            {can("website") && <button type="button" onClick={onOpenBanner} className="cb-btn cb-btn-sm"><Megaphone className="size-3.5" /> Floating banner</button>}
             <button type="button" onClick={reload} className="cb-btn cb-btn-sm"><RefreshCw className="size-3.5" /> Refresh</button>
           </>
         }

@@ -16,3 +16,16 @@ export function readUnsavedWork<T extends object>(key: string): Partial<T> {
     return {};
   }
 }
+
+const OWNER = "tv:work-of";
+/** Unsaved work belongs to whoever typed it. On a shared computer, the next person never sees it. */
+export function keepWorkOf(email: string) {
+  try {
+    if (sessionStorage.getItem(OWNER) === email) return;
+    // Work kept before this was recorded has no owner yet, so it stays with the person who has the tab open.
+    if (sessionStorage.getItem(OWNER)) for (const key of Object.keys(sessionStorage)) if (/^tv[:-]/.test(key)) sessionStorage.removeItem(key);
+    sessionStorage.setItem(OWNER, email);
+  } catch {
+    // Nothing can be kept here either.
+  }
+}

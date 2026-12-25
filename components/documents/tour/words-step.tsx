@@ -5,12 +5,30 @@ import { toast } from "sonner";
 import { tourCover } from "@/lib/documents/tour-contents";
 import type { Bank, TermsGroup } from "@/lib/documents/tour";
 import { FOCUS, Pane, SELECT } from "../../travel/booking/parts";
+import { useCan } from "../../travel/team/access";
 import { CoverPicture } from "../cover-picture";
 import { Check, Lines, swap, TextField } from "../fields";
 import { putBack, type StepProps } from "./parts";
 
-export function BankFields({ bank, onChange }: { bank: Bank; onChange: (patch: Partial<Bank>) => void }) {
+/** Only an owner can type an account. Everyone else can choose the company's saved one, which is `saved`. */
+export function BankFields({ bank, saved, onChange }: { bank: Bank; saved: Bank; onChange: (patch: Partial<Bank>) => void }) {
+  const mayEdit = useCan()("bank");
   const fields: [Exclude<keyof Bank, "showQr">, string, number][] = [["holder", "Account holder", 160], ["bank", "Bank name", 160], ["account", "Account number", 40], ["ifsc", "IFSC code", 20], ["branch", "Branch", 160], ["upi", "UPI ID", 100]];
+  if (!mayEdit) {
+    const { holder, bank: name, account, ifsc, branch, upi } = saved;
+    const typed = fields.filter(([key]) => bank[key].trim());
+    return (
+      <div className="mt-3 text-sm">
+        {typed.length > 0 ? (
+          <dl className="grid gap-x-6 gap-y-3 rounded-2xl bg-[var(--cb-well)] p-4 sm:grid-cols-2">
+            {typed.map(([key, label]) => <div key={key}><dt className="text-[13px] text-[var(--cb-muted)]">{label}</dt><dd className="font-bold break-all">{bank[key]}</dd></div>)}
+          </dl>
+        ) : <p>No bank details have been added yet.</p>}
+        <p className="mt-2 text-[13px] text-[var(--cb-muted)]">Only an owner can change these, in Document settings.</p>
+        {fields.some(([key]) => bank[key].trim() !== saved[key].trim()) && <button type="button" onClick={() => onChange({ holder, bank: name, account, ifsc, branch, upi })} className="cb-btn cb-btn-sm mt-2">Use the company&apos;s saved account</button>}
+      </div>
+    );
+  }
   return (
     <>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -67,7 +85,7 @@ export function WordsStep({ tour, set, settings }: StepProps) {
       <Pane title="Important notes"><div className="mt-4"><Lines label="Important notes" lines={tour.notes} onChange={(notes) => set({ notes })} addLabel="Add note" /></div></Pane>
       <Pane title="Bank details">
         <div className="mt-3"><Check on={tour.bank.show} onChange={(show) => set((t) => ({ bank: { ...t.bank, show } }))}>Show bank details on this quotation</Check></div>
-        {tour.bank.show && <BankFields bank={tour.bank} onChange={(patch) => set((t) => ({ bank: { ...t.bank, ...patch } }))} />}
+        {tour.bank.show && <BankFields saved={settings.bank} bank={tour.bank} onChange={(patch) => set((t) => ({ bank: { ...t.bank, ...patch } }))} />}
       </Pane>
       <Pane title="Terms and conditions" aside={settings.destinationTerms.length > 0 && (
         <select

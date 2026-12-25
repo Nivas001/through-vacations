@@ -1,4 +1,5 @@
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { getServerSession } from "@/lib/auth/server";
+import { isTeamMember } from "@/lib/auth/team";
 import { acceptOffer, askQuestion, markViewed, openLink } from "@/lib/documents/links";
 import { offersOf, type SharedQuotation } from "@/lib/documents/offers";
 import { customerInput } from "@/lib/documents/schemas";

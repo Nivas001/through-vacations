@@ -48,6 +48,7 @@ export const tourForm: DocumentForm<"tour"> = {
   ],
   sending: {
     problems: ({ details, costs }, today) => tourProblems(details, costs, today),
+    priceStep: 4,
     makePdf: makeTourPdf,
     contact: (d) => ({ email: d.email, whatsapp: d.whatsapp || d.phone }),
     whatsapp: ({ details, costs }, { thvId, url }) => [
@@ -56,7 +57,7 @@ export const tourForm: DocumentForm<"tour"> = {
       ...(url ? ["", "See the full plan, ask a question or accept it here:", url] : []),
       "", [details.consultant.name, details.consultant.phone].filter(Boolean).join(", "),
     ].join("\n"),
-    copies: [{ label: "Internal copy", about: "Costs, profit and providers, for your team only.", make: ({ details, costs }, settings, ids) => makeInternalPdf(tourInternal(details, costs, ids), { ...settings.company, name: COMPANY.brand, legalName: COMPANY.legalName, tagline: COMPANY.tagline }) }],
+    copies: [{ needs: "costs", label: "Internal copy", about: "Costs, profit and providers, for your team only.", make: ({ details, costs }, settings, ids) => makeInternalPdf(tourInternal(details, costs, ids), { ...settings.company, name: COMPANY.brand, legalName: COMPANY.legalName, tagline: COMPANY.tagline }) }],
     next: function MakeVouchers({ form, settings, save, doc: shown }) {
       const [chosen, setChosen] = useState("");
       const [busy, setBusy] = useState(false);

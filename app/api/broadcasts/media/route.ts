@@ -1,4 +1,4 @@
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { requireTeam } from "@/lib/auth/team";
 import { travelDb } from "@/lib/travel/db";
 import type { BroadcastDb } from "@/lib/travel/broadcast-engine";
 
@@ -33,9 +33,8 @@ function bytesToBase64(bytes: Uint8Array): string {
 }
 
 export async function GET() {
-  const session = await getServerSession();
-  if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
+  const member = await requireTeam("marketing");
+  if (member instanceof Response) return member;
 
   try {
     const db = (await travelDb()) as unknown as BroadcastDb;
@@ -68,9 +67,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession();
-  if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
+  const member = await requireTeam("marketing");
+  if (member instanceof Response) return member;
 
   try {
     const contentTypeHeader = request.headers.get("content-type") || "";
@@ -116,7 +114,7 @@ export async function POST(request: Request) {
     await ensureMediaTable(db);
 
     const id = `bm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    const uploadedBy = session.user.email || "admin";
+    const uploadedBy = member.email;
 
     await db
       .prepare(
@@ -143,9 +141,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const session = await getServerSession();
-  if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
+  const member = await requireTeam("marketing");
+  if (member instanceof Response) return member;
 
   const url = new URL(request.url);
   const id = url.searchParams.get("id")?.trim() || "";

@@ -18,6 +18,7 @@ export const ADMIN_SECTION_IDS = [
   "hotel-quotations",
   "hotel-vouchers",
   "document-settings",
+  "team",
 ] as const;
 
 export type AdminSectionId = (typeof ADMIN_SECTION_IDS)[number];

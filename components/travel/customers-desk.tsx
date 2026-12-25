@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Download, MessageCircle, Phone, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { ListSkeleton } from "@/components/ui/loading-skeletons";
-import { formatIndianPhoneDisplay, isAdminEmail } from "@/lib/phone";
+import { formatIndianPhoneDisplay } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
 import { travelApi } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { FOCUS, Notice } from "./booking/parts";
 import { Land, RiseTitle, StatusDot } from "./corbel/primitives";
 import { CustomerSheet, customerWhatsApp } from "./customer-sheet";
+import { useCan } from "./team/access";
 import { TripManagerSheet } from "./trip-manager-sheet";
 
 type View = "all" | "booked" | "completed" | "achievements" | "team";
@@ -25,7 +26,7 @@ const SORTS: Record<Sort, string> = { newest: "Newest first", name: "Name, A to 
 const STEP = 50;
 
 const inView = (c: CustomerSummary, view: View) =>
-  view === "all" ? true : view === "booked" ? c.bookingsCount > 0 : view === "completed" ? c.completedCount > 0 : view === "achievements" ? c.achievements.length > 0 : isAdminEmail(c.email);
+  view === "all" ? true : view === "booked" ? c.bookingsCount > 0 : view === "completed" ? c.completedCount > 0 : view === "achievements" ? c.achievements.length > 0 : Boolean(c.team);
 
 const joined = (c: CustomerSummary) => formatDay(new Date(c.createdAt).toISOString());
 
@@ -40,6 +41,7 @@ async function loadCustomers(signal: AbortSignal): Promise<CustomerSummary[]> {
 }
 
 export function CustomersDesk({ packages }: { packages: TravelPackage[] }) {
+  const can = useCan();
   const [customers, setCustomers] = useState<CustomerSummary[] | null>(null);
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
@@ -70,7 +72,7 @@ export function CustomersDesk({ packages }: { packages: TravelPackage[] }) {
     downloadCsv(
       `through-vacations-users-${indiaDate()}.csv`,
       ["Name", "Email", "Phone", "City", "Role", "Bookings", "Completed", "Total Paid (INR)", "Badges Unlocked", "Joined"],
-      list.map((c) => [c.name, c.email, c.phone, c.city, isAdminEmail(c.email) ? "Team" : "Customer", c.bookingsCount, c.completedCount, c.totalPaid, c.achievements.length, joined(c)]),
+      list.map((c) => [c.name, c.email, c.phone, c.city, c.team ? "Team" : "Customer", c.bookingsCount, c.completedCount, c.totalPaid, c.achievements.length, joined(c)]),
     );
     toast.success(`Downloaded ${list.length} ${list.length === 1 ? "customer" : "customers"}`);
   }
@@ -82,7 +84,7 @@ export function CustomersDesk({ packages }: { packages: TravelPackage[] }) {
         subtitle="Everyone with an account on the website."
         actions={
           <>
-            <button type="button" disabled={!list.length} onClick={exportCsv} className="cb-btn cb-btn-sm disabled:opacity-50"><Download className="size-3.5" /> Download list</button>
+            {can("reports") && <button type="button" disabled={!list.length} onClick={exportCsv} className="cb-btn cb-btn-sm disabled:opacity-50"><Download className="size-3.5" /> Download list</button>}
             <button type="button" onClick={reload} className="cb-btn cb-btn-sm"><RefreshCw className="size-3.5" /> Refresh</button>
           </>
         }
@@ -121,7 +123,7 @@ export function CustomersDesk({ packages }: { packages: TravelPackage[] }) {
                     <div className="min-w-0">
                       <p className="flex items-center gap-2">
                         <button type="button" onClick={() => setOpenId(c.id)} className={cn("min-w-0 truncate rounded text-left text-base font-semibold after:absolute after:inset-0", FOCUS)}><span className="sr-only">Open </span>{customerName(c)}</button>
-                        {isAdminEmail(c.email) && <StatusDot status="info" label="Team" />}
+                        {c.team && <StatusDot status="info" label="Team" />}
                       </p>
                       <p className="truncate text-[var(--cb-muted)]">{c.email}</p>
                     </div>

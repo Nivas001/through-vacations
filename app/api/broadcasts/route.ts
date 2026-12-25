@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { z } from "zod";
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { requireTeam } from "@/lib/auth/team";
+import { logActivity } from "@/lib/travel/activity";
 import { COMPANY, siteUrl } from "@/lib/site";
 import {
   dispatchBroadcastBatch,
@@ -309,9 +310,8 @@ function mapCampaignRow(row: RawCampaignRow): BroadcastCampaign {
 }
 
 export async function GET(request: Request) {
-  const session = await getServerSession();
-  if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
+  const member = await requireTeam("marketing");
+  if (member instanceof Response) return member;
 
   try {
     const db = (await travelDb()) as unknown as BroadcastDb;
@@ -378,7 +378,7 @@ export async function GET(request: Request) {
       {
         resendConfigured: Boolean(apiKey),
         resendFrom: from,
-        adminEmail: session.user?.email ?? "",
+        adminEmail: member.email,
         quota,
         audiences: {
           users: { count: usersRes.recipients.length, recipients: usersRes.recipients },
@@ -411,9 +411,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession();
-  if (!session?.user) return Response.json({ error: "Sign in required." }, { status: 401 });
-  if (!(await isTeamMember(session.user))) return Response.json({ error: "Admin access required." }, { status: 403 });
+  const member = await requireTeam("marketing");
+  if (member instanceof Response) return member;
 
   const rawBody = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!rawBody || typeof rawBody !== "object") {
@@ -632,6 +631,7 @@ export async function POST(request: Request) {
       );
 
       await finishCampaign(db, campaign.id, recipients.length, result);
+      await logActivity(db, member, `Sent the email campaign “${campaign.subject}” to ${recipients.length} people`);
 
       return Response.json({
         ok: true,
@@ -682,7 +682,7 @@ export async function POST(request: Request) {
   const finalRecipients = resolved.recipients.filter((r) => !excludedSet.has(r.email.toLowerCase()));
 
   if (input.mode === "preview") {
-    const sampleName = finalRecipients[0]?.name || session.user?.name || "Aarav";
+    const sampleName = finalRecipients[0]?.name || member.name || "Aarav";
     const sampleUnsub =
       ["subscribers", "custom"].includes(input.audienceKind)
         ? `${siteUrl}/api/broadcasts/unsubscribe?email=preview@example.com&sig=preview`
@@ -718,7 +718,7 @@ export async function POST(request: Request) {
     });
   }
 
-  const sentBy = session.user?.email || "admin";
+  const sentBy = member.email;
 
   const id = input.campaignId || `bc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
   const save = (status: "draft" | "scheduled" | "sending", scheduledFor: string | null) =>
@@ -763,6 +763,7 @@ export async function POST(request: Request) {
     }
     const scheduledFor = schedDate.toISOString();
     if (!(await save("scheduled", scheduledFor))) return Response.json({ error: ALREADY_SENT }, { status: 409 });
+    await logActivity(db, member, `Scheduled the email campaign “${input.subject}” for ${finalRecipients.length} people`);
     return Response.json({ ok: true, id, status: "scheduled", scheduledFor, recipientCount: finalRecipients.length, audienceLabel: resolved.label });
   }
 
@@ -776,7 +777,7 @@ export async function POST(request: Request) {
   }
 
   if (input.mode === "test") {
-    const adminEmail = (session.user?.email || "").trim().toLowerCase();
+    const adminEmail = member.email;
     if (!EMAIL_RE.test(adminEmail)) {
       return Response.json({ error: "No valid admin email available on your session." }, { status: 400 });
     }
@@ -785,7 +786,7 @@ export async function POST(request: Request) {
       ["subscribers", "custom"].includes(input.audienceKind) && sig
         ? `${siteUrl}/api/broadcasts/unsubscribe?email=${encodeURIComponent(adminEmail)}&sig=${sig}`
         : undefined;
-    const adminName = session.user?.name || "Admin";
+    const adminName = member.name;
     const personalizedDesign: BroadcastDesign = {
       ...input.design,
       preheader: input.design.preheader ? personalizeText(input.design.preheader, adminName) : undefined,
@@ -884,6 +885,7 @@ export async function POST(request: Request) {
   );
 
   await finishCampaign(db, id, finalRecipients.length, result);
+  await logActivity(db, member, `Sent the email campaign “${input.subject}” to ${finalRecipients.length} people`);
 
   return Response.json({
     ok: true,

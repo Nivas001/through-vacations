@@ -1,21 +1,13 @@
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { requireTeam } from "@/lib/auth/team";
 import { listCreatorApplicationsAdmin } from "@/lib/creators/db";
 import { travelDb } from "@/lib/travel/db";
 
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 
-async function requireTeam() {
-  const session = await getServerSession();
-  if (!session?.user || !(await isTeamMember(session.user))) {
-    return null;
-  }
-  return session.user;
-}
-
 export async function GET(request: Request) {
-  const team = await requireTeam();
-  if (!team) return json({ error: "Authorised admin access required." }, 403);
+  const team = await requireTeam("marketing");
+  if (team instanceof Response) return team;
 
   try {
     const url = new URL(request.url);

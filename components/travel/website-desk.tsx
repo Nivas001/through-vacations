@@ -24,6 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { formatIndianPhoneDisplay, toWhatsAppDigits } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
+import { canOpen, ROLES, type TeamMember } from "@/lib/auth/permissions";
 import { sharedTripDetails } from "@/lib/travel/booking";
 import { travelApi, postTravel } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
@@ -49,7 +50,10 @@ import { EnquiriesDesk } from "./enquiries-desk";
 import { ReviewsAndSubscribersPanel } from "./service-desk-panels";
 import { SiteCmsDesk } from "./site-cms-desk";
 import { ThemeControlDesk } from "./theme-control-desk";
+import { AccessProvider, useCan } from "./team/access";
+import { TeamDesk } from "./team/team-desk";
 import { TripManagerSheet } from "./trip-manager-sheet";
+import { keepWorkOf } from "./unsaved";
 import { useTravelFeed } from "./use-travel-feed";
 import { CorbelThemeProvider, useCorbelTheme } from "./corbel/theme-context";
 import { CORBEL_EASE, Land, PalettePicker, RiseTitle, StatusDot } from "./corbel/primitives";
@@ -60,7 +64,8 @@ const HotelQuotesDesk = dynamic(() => import("../documents/desks").then((m) => m
 const HotelVouchersDesk = dynamic(() => import("../documents/desks").then((m) => m.HotelVouchersDesk), { ssr: false, loading: () => <ListSkeleton label="Loading vouchers…" /> });
 const DocumentSettingsDesk = dynamic(() => import("../documents/settings-desk").then((m) => m.DocumentSettingsDesk), { ssr: false, loading: () => <ListSkeleton label="Loading settings…" /> });
 
-const MOBILE_DOCK_IDS: AdminSectionId[] = ["overview", "bookings", "events", "packages"];
+/** Phones show the first four of these that the person can open. */
+const MOBILE_DOCK_IDS: AdminSectionId[] = ["overview", "bookings", "events", "packages", "quote-builder"];
 const COMPACT_KEY = "tv-admin-menu-compact";
 
 function subscribeCompact(callback: () => void) {
@@ -92,35 +97,39 @@ function toggleCompact() {
 /** Travel desk: one side menu with every page, a slim top bar, and the open page. */
 export function WebsiteDesk({
   packages,
-  adminEmail,
+  member,
   initialSection = "overview",
 }: {
   packages: TravelPackage[];
-  adminEmail?: string;
+  member: TeamMember;
   initialSection?: AdminSectionId;
 }) {
   return (
     <CorbelThemeProvider>
+      <AccessProvider value={member}>
       <WebsiteDeskShell
         packages={packages}
-        adminEmail={adminEmail}
+        member={member}
         initialSection={initialSection}
       />
+      </AccessProvider>
     </CorbelThemeProvider>
   );
 }
 
 function WebsiteDeskShell({
   packages,
-  adminEmail,
+  member,
   initialSection = "overview",
 }: {
   packages: TravelPackage[];
-  adminEmail?: string;
+  member: TeamMember;
   initialSection?: AdminSectionId;
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  // Before any page below reads its unsaved work.
+  useState(() => { if (typeof window !== "undefined") keepWorkOf(member.email); });
   const section = pathname ? adminSectionFromPathname(pathname) : initialSection;
   const setSection = (next: AdminSectionId) => {
     router.push(adminSectionHref(next));
@@ -153,9 +162,9 @@ function WebsiteDeskShell({
   }, []);
 
   const current = ALL_NAV_ITEMS.find((item) => item.id === section) ?? ALL_NAV_ITEMS[0];
-  const mobileDockItems = MOBILE_DOCK_IDS.map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!);
+  const mobileDockItems = MOBILE_DOCK_IDS.filter((id) => canOpen(member.can, id)).slice(0, 4).map((id) => ALL_NAV_ITEMS.find((i) => i.id === id)!);
   const waiting = { bookings: alertsCount };
-  const matchingCmds = ALL_NAV_ITEMS.filter((i) =>
+  const matchingCmds = ALL_NAV_ITEMS.filter((i) => canOpen(member.can, i.id) &&
     `${i.label} ${i.keywords}`.toLowerCase().includes(cmdQuery.trim().toLowerCase()),
   );
 
@@ -176,7 +185,7 @@ function WebsiteDeskShell({
             )}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-1 pb-4 [scrollbar-width:thin]">
-            <DeskNav section={section} counts={waiting} compact={compact} />
+            <DeskNav section={section} can={member.can} counts={waiting} compact={compact} />
           </div>
           <div className={cn("grid shrink-0 gap-0.5 border-t border-[var(--cb-line)] p-3")}>
             <a href="/" target="_blank" rel="noreferrer" title={compact ? "Open website" : undefined} aria-label="Open website" className={cn("cb-nav-link", compact && "justify-center px-0")}>
@@ -287,7 +296,7 @@ function WebsiteDeskShell({
                       <button type="button" onClick={toggleDark} className="cb-btn cb-btn-sm mt-3 w-full">
                         {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />} {isDark ? "Use light mode" : "Use dark mode"}
                       </button>
-                      {adminEmail && <p className="mt-3 border-t border-[var(--cb-line)] pt-2 text-xs break-all text-[var(--cb-muted)]">Signed in as {adminEmail}</p>}
+                      <p className="mt-3 border-t border-[var(--cb-line)] pt-2 text-xs break-all text-[var(--cb-muted)]">Signed in as {member.email} ({ROLES[member.role].label})</p>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 <UserMenu />
@@ -305,25 +314,30 @@ function WebsiteDeskShell({
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.24, ease: CORBEL_EASE }}
               >
-                {section === "overview" && <OverviewDesk onNavigate={setSection} packages={packages} />}
-                {section === "analytics" && <AnalyticsDesk />}
-                {section === "bookings" && <RequestQueue packages={packages} />}
-                {section === "invoices" && <InvoicesDesk />}
-                {section === "events" && <GroupTripsDesk packages={packages} onOpenBanner={() => setSection("banner")} />}
-                {section === "calendar" && <CalendarDesk />}
-                {section === "users" && <CustomersDesk packages={packages} />}
-                {section === "creators" && <CreatorsDesk />}
-                {section === "broadcasts" && <BroadcastsDesk />}
-                {section === "banner" && <FloatingBannerCms packages={packages} />}
-                {section === "themes" && <ThemeControlDesk />}
-                {section === "packages" && <PackagesDesk initial={packages} />}
-                {section === "cms" && <SiteCmsDesk packages={packages} />}
-                {section === "quote-builder" && <ToursDesk onOpenSettings={() => setSection("document-settings")} />}
-                {section === "hotel-quotations" && <HotelQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
-                {section === "hotel-vouchers" && <HotelVouchersDesk onOpenSettings={() => setSection("document-settings")} />}
-                {section === "document-settings" && <DocumentSettingsDesk />}
-                {section === "reviews" && <ReviewsAndSubscribersPanel />}
-                {section === "enquiries" && <EnquiriesDesk />}
+                {!canOpen(member.can, section) ? <NotForYou page={current.label} onBack={() => setSection("overview")} /> : (
+                  <>
+                    {section === "overview" && <OverviewDesk onNavigate={setSection} packages={packages} />}
+                    {section === "analytics" && <AnalyticsDesk />}
+                    {section === "bookings" && <RequestQueue packages={packages} />}
+                    {section === "invoices" && <InvoicesDesk />}
+                    {section === "events" && <GroupTripsDesk packages={packages} onOpenBanner={() => setSection("banner")} />}
+                    {section === "calendar" && <CalendarDesk />}
+                    {section === "users" && <CustomersDesk packages={packages} />}
+                    {section === "creators" && <CreatorsDesk />}
+                    {section === "broadcasts" && <BroadcastsDesk />}
+                    {section === "banner" && <FloatingBannerCms packages={packages} />}
+                    {section === "themes" && <ThemeControlDesk />}
+                    {section === "packages" && <PackagesDesk initial={packages} />}
+                    {section === "cms" && <SiteCmsDesk packages={packages} />}
+                    {section === "quote-builder" && <ToursDesk onOpenSettings={() => setSection("document-settings")} />}
+                    {section === "hotel-quotations" && <HotelQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
+                    {section === "hotel-vouchers" && <HotelVouchersDesk onOpenSettings={() => setSection("document-settings")} />}
+                    {section === "document-settings" && <DocumentSettingsDesk />}
+                    {section === "reviews" && <ReviewsAndSubscribersPanel />}
+                    {section === "enquiries" && <EnquiriesDesk />}
+                    {section === "team" && <TeamDesk />}
+                  </>
+                )}
               </motion.div>
             </AnimatePresence>
           </main>
@@ -340,7 +354,7 @@ function WebsiteDeskShell({
                 className="relative grid min-h-[58px] place-items-center content-center gap-1 text-xs font-medium text-[var(--cb-muted)] aria-[current=page]:font-bold aria-[current=page]:text-[var(--cb-text)]"
               >
                 <Icon className="size-5" />
-                {id === "packages" ? "Packages" : label}
+                {id === "packages" ? "Packages" : id === "quote-builder" ? "Quotations" : label}
                 {id === "bookings" && waiting.bookings > 0 && <span className="absolute top-1.5 left-1/2 ml-2 h-2.5 w-2.5 rounded-full bg-[var(--cb-down)]"><span className="sr-only">{waiting.bookings} waiting</span></span>}
               </Link>
             ))}
@@ -351,7 +365,7 @@ function WebsiteDeskShell({
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
           <SheetContent side="left" className="overflow-y-auto px-4 pt-5 pb-8 data-[side=left]:w-[86%] data-[side=left]:sm:max-w-xs">
             <SheetTitle className="px-[11px] font-display text-xl font-bold">Menu</SheetTitle>
-            <DeskNav section={section} counts={waiting} onPick={() => setMoreOpen(false)} />
+            <DeskNav section={section} can={member.can} counts={waiting} onPick={() => setMoreOpen(false)} />
             <div className="border-t border-[var(--cb-line)] pt-4">
               <p className="mb-2 px-[11px] text-[13px] font-semibold text-[var(--cb-faint)]">Admin colours</p>
               <PalettePicker compact />
@@ -410,6 +424,16 @@ function WebsiteDeskShell({
   );
 }
 
+function NotForYou({ page, onBack }: { page: string; onBack: () => void }) {
+  return (
+    <section className="cb-pane mx-auto mt-6 max-w-lg p-8 text-center">
+      <h1 className="font-display text-2xl font-bold">{page} is not part of your access</h1>
+      <p className="mt-2 text-sm text-[var(--cb-muted)]">If you need it for your work, ask an owner.</p>
+      <button type="button" onClick={onBack} className="cb-btn cb-btn-ink mt-5">Go to the dashboard</button>
+    </section>
+  );
+}
+
 const filterOptions = ["all", "overdue", "held", "new", "confirmed", "paid", "completed", "cancelled"] as const;
 
 function isHoldExpired(req: TravelRequest) {
@@ -423,6 +447,7 @@ function RequestQueue({ packages }: { packages: TravelPackage[] }) {
 
 function RequestsPage({ page, setPage, packages }: PageControls & { packages: TravelPackage[] }) {
   const { data, setData, error, refresh } = useTravelFeed<{ requests: TravelRequest[]; hasMore: boolean }>(`requests?offset=${page * 50}`);
+  const can = useCan();
   const [filter, setFilter] = useState<(typeof filterOptions)[number]>("all");
   const [search, setSearch] = useState("");
   const [managing, setManaging] = useState<TravelRequest | null>(null);
@@ -518,9 +543,11 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
         subtitle="Bookings, quote requests and blocked seats. Open one to record payments and share trip details."
         actions={
           <>
-            <button type="button" disabled={!visible.length} onClick={exportRequestsCsv} className="cb-btn cb-btn-sm disabled:opacity-50">
-              <Download className="size-3.5" /> Download list
-            </button>
+            {can("reports") && (
+              <button type="button" disabled={!visible.length} onClick={exportRequestsCsv} className="cb-btn cb-btn-sm disabled:opacity-50">
+                <Download className="size-3.5" /> Download list
+              </button>
+            )}
             <button type="button" disabled={checkingHolds} onClick={runHoldDigest} className="cb-btn cb-btn-sm disabled:opacity-50">
               <BellRing className="size-3.5" /> {checkingHolds ? "Checking…" : "Check expired holds"}
             </button>

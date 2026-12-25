@@ -115,7 +115,7 @@ export function ProfileDashboard() {
 }
 
 function SignedInProfile({
-  user, isTeam, onSessionUpdated, onSignOut,
+  user, isTeam: knownTeam, onSessionUpdated, onSignOut,
 }: {
   user: { id: string; name: string; email: string; image: string | null };
   isTeam: boolean;
@@ -130,7 +130,9 @@ function SignedInProfile({
     reviewedBookings?: Record<string, { id: string; published: boolean }>;
     creatorApplications?: UserCreatorSummary[];
     isPartneredCreator?: boolean;
+    team?: boolean;
   }>("account?offset=0");
+  const isTeam = knownTeam || Boolean(data?.team);
   const { saved, toggle } = useSaved();
   const packages = useLivePackages();
   const searchParams = useSearchParams();

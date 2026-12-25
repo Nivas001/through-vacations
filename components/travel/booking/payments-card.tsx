@@ -9,6 +9,7 @@ import { formatDay } from "@/lib/travel/dates";
 import type { RequestPayment, TravelRequest } from "@/lib/travel/types";
 import type { PaymentMethod } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useCan } from "../team/access";
 import { suggestedNote, type PaymentDraft } from "./draft";
 import { FIELD, Field, FOCUS, Notice, Pane, SELECT } from "./parts";
 
@@ -32,6 +33,7 @@ export function PaymentsCard({ trip, price, payment, confirmToo, busy, saving, a
   onDelete: (payment: RequestPayment) => void;
   onEmailInvoice: () => void;
 }) {
+  const can = useCan();
   const { paid, agreed, total, balance, paidInFull, overpaid } = paymentSummary(trip);
   const settled = paidInFull && Boolean(total);
   const estimate = trip.kind === "booking" ? trip.row.estimate : null;
@@ -134,7 +136,7 @@ export function PaymentsCard({ trip, price, payment, confirmToo, busy, saving, a
                   <p className="text-sm"><strong className="text-base font-bold">{formatINR(p.amount)}</strong> <span className="text-[var(--cb-muted)]">by</span> {PAYMENT_METHODS[p.method] ?? p.method}</p>
                   <p className="text-[13px] break-words text-[var(--cb-muted)]">{[formatDay(p.createdAt), p.note, p.recordedBy && `Recorded by ${p.recordedBy}`].filter(Boolean).join(" · ")}</p>
                 </div>
-                <button type="button" disabled={busy} onClick={() => onDelete(p)} aria-label={`Delete the payment of ${formatINR(p.amount)}`} className={cn("grid size-10 shrink-0 place-items-center rounded-full text-[var(--cb-muted)] hover:bg-[var(--cb-down-soft)] hover:text-[var(--cb-down)] disabled:opacity-50", FOCUS)}><Trash2 className="size-[18px]" /></button>
+                {can("delete") && <button type="button" disabled={busy} onClick={() => onDelete(p)} aria-label={`Delete the payment of ${formatINR(p.amount)}`} className={cn("grid size-10 shrink-0 place-items-center rounded-full text-[var(--cb-muted)] hover:bg-[var(--cb-down-soft)] hover:text-[var(--cb-down)] disabled:opacity-50", FOCUS)}><Trash2 className="size-[18px]" /></button>}
               </li>
             ))}
           </ul>

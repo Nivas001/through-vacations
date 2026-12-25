@@ -2,7 +2,6 @@ import { PageSkeleton } from "@/components/ui/loading-skeletons";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { DeskShell } from "@/components/admin/desk-shell";
 import { UserMenu } from "@/components/auth/user-menu";
 import { travelTeamAccess } from "@/lib/travel/access";
 
@@ -15,14 +14,14 @@ export default function DeskLayout({ children }: LayoutProps<"/admin">) {
 }
 
 async function ProtectedDeskLayout({ children }: { children: React.ReactNode }) {
-  const { session, allowed } = await travelTeamAccess();
+  const { session, member } = await travelTeamAccess();
   if (!session.userId) redirect("/sign-in?redirect_url=%2Fadmin");
-  if (!allowed) {
+  if (!member) {
     return (
       <main className="mx-auto max-w-xl p-8">
         <h1 className="text-3xl font-extrabold">Team access required</h1>
         <p className="mt-3 text-muted-foreground">
-          Travel Desk admin access is restricted to <strong>hello@throughvacations.com</strong> and <strong>nivassri183@gmail.com</strong>.
+          This page is for the Through Vacations team. If you work here, ask an owner to add your email address on the Team page.
         </p>
         <div className="mt-6 flex items-center gap-4">
           <UserMenu />
@@ -31,5 +30,6 @@ async function ProtectedDeskLayout({ children }: { children: React.ReactNode }) 
       </main>
     );
   }
-  return <DeskShell>{children}</DeskShell>;
+  // Every page here only leads to the new admin.
+  return children;
 }

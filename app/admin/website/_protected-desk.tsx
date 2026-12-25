@@ -9,12 +9,12 @@ import { travelTeamAccess } from "@/lib/travel/access";
 import { adminSectionHref, type AdminSectionId } from "@/lib/travel/admin-sections";
 
 export async function ProtectedWebsiteDesk({ section }: { section: AdminSectionId }) {
-  const { session, allowed } = await travelTeamAccess();
+  const { session, member } = await travelTeamAccess();
   if (!session.userId) {
     const target = encodeURIComponent(adminSectionHref(section));
     redirect(`/sign-in?redirect_url=${target}`);
   }
-  if (!allowed) {
+  if (!member) {
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center p-8 text-center">
         <span className="grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">
@@ -22,7 +22,7 @@ export async function ProtectedWebsiteDesk({ section }: { section: AdminSectionI
         </span>
         <h1 className="mt-5 font-display text-3xl font-extrabold">Admin access required</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          The Through Vacations Travel Desk is restricted to authorized administrators (<strong>hello@throughvacations.com</strong> &amp; <strong>nivassri183@gmail.com</strong>).
+          This page is for the Through Vacations team. If you work here, ask an owner to add {session.user?.email ? <strong className="break-all">{session.user.email}</strong> : "your email address"} on the Team page.
         </p>
         <div className="mt-6 flex items-center gap-4">
           <UserMenu />
@@ -36,7 +36,7 @@ export async function ProtectedWebsiteDesk({ section }: { section: AdminSectionI
   return (
     <WebsiteDesk
       packages={await getPackages()}
-      adminEmail={session.user?.email ?? undefined}
+      member={member}
       initialSection={section}
     />
   );

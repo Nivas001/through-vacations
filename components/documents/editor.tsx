@@ -11,11 +11,17 @@ import { formatDayTime } from "@/lib/travel/dates";
 import { AskDialog, Notice, type Question } from "../travel/booking/parts";
 import { Land, RiseTitle, Segmented } from "../travel/corbel/primitives";
 import { keepUnsavedWork, readUnsavedWork } from "../travel/unsaved";
+import { useCan } from "../travel/team/access";
 import { postDocuments, reasonOf } from "./api";
 import { SendStep, type Sending } from "./send-step";
 
 /** `base` is the form as last saved or started, so anything different is unsaved. */
-export type Draft<K extends DocumentKind> = { id: string; parentId: string | null; doc: SavedDocument<K> | null; base: Forms[K]; form: Forms[K] };
+export type Draft<K extends DocumentKind> = {
+  id: string; parentId: string | null;
+  /** The document this was copied from by someone who could not see its costs. The server carries them over. */
+  copyOf?: string;
+  doc: SavedDocument<K> | null; base: Forms[K]; form: Forms[K];
+};
 
 /** What every step of a form is given. */
 export type StepProps<K extends DocumentKind> = {
@@ -25,6 +31,8 @@ export type StepProps<K extends DocumentKind> = {
   set: (change: Partial<Forms[K]["details"]> | ((details: Forms[K]["details"]) => Partial<Forms[K]["details"]>)) => void;
   setCosts: (change: (costs: Forms[K]["costs"]) => Forms[K]["costs"]) => void;
   ask: (question: Question) => void;
+  /** The costs are blank because this person may not see them, not because nobody typed any. */
+  costsHidden: boolean;
   doc: SavedDocument<K> | null;
 };
 
@@ -62,7 +70,7 @@ export function keptDraft<K extends DocumentKind>(kind: K): Draft<K> | null {
   const read = (form?: Forms[K] & { tour?: object }) => (form?.costs && (form.details ?? form.tour) ? { details: form.details ?? form.tour, costs: form.costs } as Forms[K] : null);
   const base = read(kept.base);
   const form = read(kept.form);
-  return kept.id && base && form ? { id: kept.id, parentId: kept.parentId ?? null, // Kept by an earlier version of this page, it may lack what was added since.
+  return kept.id && base && form ? { id: kept.id, parentId: kept.parentId ?? null, copyOf: kept.copyOf, // Kept by an earlier version of this page, it may lack what was added since.
     doc: kept.doc ? { ...kept.doc, kind, parentId: kept.doc.parentId ?? null, related: kept.doc.related ?? [] } : null, base, form } : null;
 }
 
@@ -77,6 +85,8 @@ export function DocumentEditor<K extends DocumentKind>({ form: kindForm, start, 
   const { kind, steps, sending } = kindForm;
   const { noun, resource } = KIND_INFO[kind];
   const unsaved = !same(form, draft.base);
+  const mayPrice = useCan()("costs");
+  const costsHidden = !mayPrice || Boolean(doc?.costsHidden || draft.copyOf);
 
   // Unsaved work survives a refresh or a visit to another page in this tab.
   useEffect(() => {
@@ -95,7 +105,7 @@ export function DocumentEditor<K extends DocumentKind>({ form: kindForm, start, 
     setBusy(true);
     setProblem("");
     try {
-      const saved = await postDocuments<SavedDocument<K>>(resource, { id: sent.id, savedAt: sent.doc?.savedAt ?? null, parentId: sent.parentId, ...sent.form });
+      const saved = await postDocuments<SavedDocument<K>>(resource, { id: sent.id, savedAt: sent.doc?.savedAt ?? null, parentId: sent.parentId, copyOf: sent.copyOf ?? null, costsHidden, ...sent.form });
       const next = draftOf(saved);
       // Anything typed while it was saving stays, and still counts as unsaved.
       setDraft((now) => (same(now.form, draft.form) ? next : { ...next, form: now.form }));
@@ -127,7 +137,7 @@ export function DocumentEditor<K extends DocumentKind>({ form: kindForm, start, 
   }
 
   const labels = [...steps.map((s) => s.label), "Check & send"];
-  const props: StepProps<K> = { ...(form as { details: Forms[K]["details"]; costs: Forms[K]["costs"] }), settings, set, setCosts, ask: setQuestion, doc };
+  const props: StepProps<K> = { ...(form as { details: Forms[K]["details"]; costs: Forms[K]["costs"] }), settings, set, setCosts, ask: setQuestion, costsHidden, doc };
   return (
     <div ref={top} className="scroll-mt-24 space-y-5">
       <RiseTitle
@@ -136,7 +146,7 @@ export function DocumentEditor<K extends DocumentKind>({ form: kindForm, start, 
         actions={
           <>
             <button type="button" disabled={busy} onClick={leave} className="cb-btn cb-btn-sm"><ArrowLeft className="size-3.5" /> All {noun}s</button>
-            {doc && <button type="button" disabled={busy} onClick={() => void save({ ...draft, id: crypto.randomUUID(), doc: null })} className="cb-btn cb-btn-sm"><Copy className="size-3.5" /> Save as a copy</button>}
+            {doc && <button type="button" disabled={busy} onClick={() => void save({ ...draft, id: crypto.randomUUID(), doc: null, copyOf: doc.costsHidden ? doc.id : undefined })} className="cb-btn cb-btn-sm"><Copy className="size-3.5" /> Save as a copy</button>}
             <button type="button" disabled={busy || (Boolean(doc) && !unsaved)} onClick={() => void save()} className="cb-btn cb-btn-ink cb-btn-sm disabled:opacity-60">{busy ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} {doc && doc.status !== "draft" ? "Save" : "Save draft"}</button>
           </>
         }

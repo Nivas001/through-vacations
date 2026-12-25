@@ -34,7 +34,7 @@ function prepare(sql) {
 
 mock.module("@opennextjs/cloudflare", { exports: { getCloudflareContext: () => ({ env: { TRAVEL_DB: { prepare }, RESEND_API_KEY: "test-key", BETTER_AUTH_SECRET: "test-secret" } }) } });
 mock.module(new URL("lib/auth/server.ts", project), {
-  exports: { getServerSession: async () => ({ user: { id: "staff", name: "Staff", email: "staff@example.test", emailVerified: true } }), isTeamMember: async () => true, getAuthEnv: async () => ({}) },
+  exports: { getServerSession: async () => ({ user: { id: "staff", name: "Staff", email: "staff@example.test", emailVerified: true } }), getAuthEnv: async () => ({ TRAVEL_TEAM_EMAILS: "staff@example.test" }) },
 });
 
 const { GET, POST } = await import("../app/api/broadcasts/route.ts");

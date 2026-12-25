@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { PrintDocumentButton } from "@/components/travel/print-document-button";
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { getServerSession } from "@/lib/auth/server";
+import { getTeamMember } from "@/lib/auth/team";
 import { getCreatorApplicationDetail } from "@/lib/creators/db";
 import { COMPANY, formatINR, siteDefaults } from "@/lib/site";
 import { travelDb } from "@/lib/travel/db";
@@ -17,7 +18,7 @@ export default async function CreatorDocumentPage({
   searchParams: Promise<{ type?: string }>;
 }) {
   const session = await getServerSession();
-  if (!session?.user || !(await isTeamMember(session.user))) {
+  if (!(await getTeamMember(session?.user))?.can.includes("marketing")) {
     redirect("/admin/login");
   }
 

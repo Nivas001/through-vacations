@@ -7,7 +7,7 @@ import {
   buildOtpEmail,
   buildPaidInvoiceEmail,
   buildPasswordResetEmail,
-  buildDocumentEmail,
+  buildDocumentEmail, buildTeamInviteEmail,
   buildQuotationAnswerEmail,
   buildReviewSubmittedEmail,
   buildTripUpdateEmail,
@@ -260,6 +260,18 @@ export async function dispatchDocumentEmail(input: {
   } catch (cause) {
     console.error("Document email failed", cause);
     return { sent: false, reason: "The email was not sent. The mail service could not be reached." };
+  }
+}
+
+export async function dispatchTeamInvite(input: Parameters<typeof buildTeamInviteEmail>[0]): Promise<EmailOutcome> {
+  try {
+    const { apiKey, from } = await getResendConfig();
+    if (!apiKey) return { sent: false, reason: "Email is not set up on this server." };
+    const sent = await sendResend(apiKey, { from, to: [input.email], ...buildTeamInviteEmail(input) }, "team-invite");
+    return sent ? { sent } : { sent, reason: "The mail service did not accept the email." };
+  } catch (cause) {
+    console.error("Team invite failed", cause);
+    return { sent: false, reason: "The mail service could not be reached." };
   }
 }
 

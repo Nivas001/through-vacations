@@ -358,10 +358,8 @@ export async function recordPayment(
 }
 
 /** Deletes a payment and returns the booking it belonged to, or null when it was already gone. */
-export async function removePayment(db: TravelDb, id: string): Promise<string | null> {
-  const row = await db.prepare("DELETE FROM travel_payments WHERE id = ? RETURNING request_reference").bind(id).first<{ request_reference: string }>();
-  return row?.request_reference ?? null;
-}
+export const removePayment = (db: TravelDb, id: string) =>
+  db.prepare("DELETE FROM travel_payments WHERE id = ? RETURNING request_reference AS reference, amount").bind(id).first<{ reference: string; amount: number }>();
 
 export async function getUserProfile(db: TravelDb, userId: string): Promise<UserProfileInfo> {
   try {

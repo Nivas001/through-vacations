@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { AlertTriangle, Check as Tick, Download, FilePlus2, Loader2, Mail, MessageCircle, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import type { Permission } from "@/lib/auth/permissions";
 import { emailIn, whatsappNumberIn } from "@/lib/documents/contact";
 import type { PrivateFile } from "@/lib/documents/files";
 import { KIND_INFO, type DocumentKind } from "@/lib/documents/kinds";
@@ -14,6 +15,7 @@ import { STATUSES, type DocumentSettings, type DocumentStatus } from "@/lib/docu
 import { formatDayTime } from "@/lib/travel/dates";
 import { indiaDate } from "@/lib/travel/types";
 import { Notice, Pane } from "../travel/booking/parts";
+import { useCan, useMember } from "../travel/team/access";
 import { documentsApi, postDocuments, reasonOf } from "./api";
 import { BookingPane, CustomerLinkPane, linkUrl } from "./customer-link";
 import { AreaField, SelectField, TextField } from "./fields";
@@ -25,12 +27,14 @@ const titleOf = <K extends DocumentKind>(doc: SavedDocument<K>) => RULES[doc.kin
 /** How one kind of document is checked, made into PDFs and sent. */
 export type Sending<K extends DocumentKind> = {
   problems: (form: Forms[K], today: string) => Problem[];
+  /** Where the price is typed. */
+  priceStep?: number;
   /** The customer's PDF, from exactly what is stored when it is sent. */
   makePdf: (contents: never) => Promise<Blob>;
   whatsapp: (form: Forms[K], ids: Message) => string;
   contact: (details: Forms[K]["details"]) => { email: string; whatsapp: string };
   /** Copies for the supplier and the team. */
-  copies: { label: string; about: string; make: (form: Forms[K], settings: DocumentSettings, ids: Ids) => Promise<Blob> }[];
+  copies: { /** Left out for anyone without this. */ needs?: Permission; label: string; about: string; make: (form: Forms[K], settings: DocumentSettings, ids: Ids) => Promise<Blob> }[];
   /** Anything to do next, such as making a voucher. */
   next?: (props: { form: Forms[K]; settings: DocumentSettings; doc: SavedDocument<K> | null; save: () => Promise<SavedDocument<K> | null> }) => ReactNode;
   /** Whether private files can be kept with it. */
@@ -65,7 +69,12 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
   const [preview, setPreview] = useState<{ url: string; problem?: string } | null>(null);
   const [working, setWorking] = useState("");
   const [sending, setSending] = useState<{ way: Way; ready: Ready<K> } | null>(null);
-  const problems = how.problems(form, indiaDate());
+  const can = useCan();
+  const copies = how.copies.filter((copy) => !copy.needs || can(copy.needs));
+  const problems = [
+    ...how.problems(form, indiaDate()),
+    ...(doc?.belowCost && !unsaved ? [{ step: how.priceStep ?? 0, text: "A price is lower than what this costs the company. Check with an owner before you send it.", serious: true }] : []),
+  ];
   const { noun, resource } = KIND_INFO[kind];
   const customerPdf = (f: Forms[K], ids: Ids) => how.makePdf(RULES[kind].contents(f, settings, ids) as never);
 
@@ -181,9 +190,9 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
         {quotation && <CustomerLinkPane doc={doc} save={save} onDoc={onDoc} />}
         {quotation && <BookingPane doc={doc} save={save} onDoc={onDoc} offers={offersOf({ kind, contents: (RULES[kind] as Rules<K>).contents(form, settings, { thvId, number }) } as unknown as Quotation)} />}
 
-        <Pane title="Other copies">
+        {copies.length > 0 && <Pane title="Other copies">
           <ul className="mt-3 space-y-3">
-            {how.copies.map((copy) => (
+            {copies.map((copy) => (
               <li key={copy.label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
                 <span className="min-w-0 flex-1 basis-52"><span className="block font-medium">{copy.label}</span><span className="block text-[13px] text-[var(--cb-muted)]">{copy.about}</span></span>
                 <button
@@ -195,7 +204,7 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
               </li>
             ))}
           </ul>
-        </Pane>
+        </Pane>}
 
         {how.next && <how.next form={form} settings={settings} save={save} doc={doc} />}
         {how.files && <PrivateFiles documentId={doc?.id ?? null} />}
@@ -334,6 +343,8 @@ function PrivateFiles({ documentId }: { documentId: string | null }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
+  const can = useCan();
+  const { email } = useMember();
 
   useEffect(() => {
     if (!documentId) return;
@@ -375,7 +386,7 @@ function PrivateFiles({ documentId }: { documentId: string | null }) {
             {asking === f.id ? (
               <span className="flex gap-1.5"><button type="button" disabled={busy} onClick={() => setAsking(null)} className="cb-btn cb-btn-sm">Keep</button><button type="button" disabled={busy} onClick={() => void remove(f.id)} className="cb-btn cb-btn-ink cb-btn-sm">Delete for good</button></span>
             ) : (
-              <span className="flex gap-1.5"><a href={`/api/documents/files?id=${encodeURIComponent(f.id)}`} download className="cb-btn cb-btn-sm" aria-label={`Download ${f.filename}`}><Download className="size-3.5" /></a><button type="button" aria-label={`Delete ${f.filename}`} onClick={() => setAsking(f.id)} className="cb-btn cb-btn-sm"><Trash2 className="size-3.5" /></button></span>
+              <span className="flex gap-1.5"><a href={`/api/documents/files?id=${encodeURIComponent(f.id)}`} download className="cb-btn cb-btn-sm" aria-label={`Download ${f.filename}`}><Download className="size-3.5" /></a>{(can("delete") || f.uploadedBy === email) && <button type="button" aria-label={`Delete ${f.filename}`} onClick={() => setAsking(f.id)} className="cb-btn cb-btn-sm"><Trash2 className="size-3.5" /></button>}</span>
             )}
           </li>
         ))}

@@ -31,9 +31,8 @@ mock.module("@opennextjs/cloudflare", {
 
 mock.module(new URL("../lib/auth/server.ts", import.meta.url), {
   exports: {
-    getAuthEnv: async () => ({}),
+    getAuthEnv: async () => ({ TRAVEL_TEAM_EMAILS: "staff@example.test" }),
     getServerSession: async () => session,
-    isTeamMember: async (user) => user?.emailVerified && user.email === "staff@example.test",
   },
 });
 
@@ -190,7 +189,7 @@ test("customer directory pages are bounded and keep per-customer totals and prof
   assert.deepEqual(page.customers[0], {
     id: firstId, name: firstId, email: `${firstId}@example.test`, role: "traveler",
     createdAt: 1, phone: "9876543210", city: "Puducherry",
-    bookingsCount: 1, completedCount: 1, totalPaid: 30, achievements: ["journey-complete"],
+    bookingsCount: 1, completedCount: 1, totalPaid: 30, achievements: ["journey-complete"], team: false,
   });
   assert.ok(page.customers.every((customer) => customer.id !== lastId));
   assert.equal(next.hasMore, false);

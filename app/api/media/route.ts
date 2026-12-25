@@ -1,16 +1,10 @@
-import { getServerSession, isTeamMember } from "@/lib/auth/server";
+import { requireTeam } from "@/lib/auth/team";
+import { logActivity } from "@/lib/travel/activity";
 import { travelDb } from "@/lib/travel/db";
 import { deleteMedia, detectImageType, listMedia, MAX_MEDIA_BYTES, MEDIA_ID, saveMedia } from "@/lib/travel/media";
 
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
-
-async function teamEmail(): Promise<string | Response> {
-  const session = await getServerSession();
-  if (!session?.user) return json({ error: "Please sign in again to manage photos." }, 401);
-  if (!(await isTeamMember(session.user))) return json({ error: "Admin access required." }, 403);
-  return session.user.email;
-}
 
 function failed(cause: unknown) {
   console.error("Site media request failed", cause);
@@ -18,7 +12,7 @@ function failed(cause: unknown) {
 }
 
 export async function GET() {
-  const who = await teamEmail();
+  const who = await requireTeam();
   if (who instanceof Response) return who;
   try {
     return json({ items: await listMedia(await travelDb()) });
@@ -28,7 +22,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const who = await teamEmail();
+  const who = await requireTeam();
   if (who instanceof Response) return who;
 
   if (Number(request.headers.get("content-length") ?? 0) > MAX_MEDIA_BYTES + 10_000) {
@@ -44,14 +38,14 @@ export async function POST(request: Request) {
 
   try {
     const filename = file.name.replace(/[^a-zA-Z0-9._ -]/g, "_").slice(0, 120);
-    return json(await saveMedia(await travelDb(), bytes, contentType, filename, who), 201);
+    return json(await saveMedia(await travelDb(), bytes, contentType, filename, who.email), 201);
   } catch (cause) {
     return failed(cause);
   }
 }
 
 export async function DELETE(request: Request) {
-  const who = await teamEmail();
+  const who = await requireTeam("website");
   if (who instanceof Response) return who;
   const id = new URL(request.url).searchParams.get("id") ?? "";
   if (!MEDIA_ID.test(id)) return json({ error: "Choose a photo to remove." }, 400);
@@ -59,6 +53,7 @@ export async function DELETE(request: Request) {
     const result = await deleteMedia(await travelDb(), id);
     if (result === "in-use") return json({ error: "This photo is still used on the website or in a quotation. Replace it there first." }, 409);
     if (result === "missing") return json({ error: "That photo has already been removed." }, 404);
+    await logActivity(await travelDb(), who, "Deleted a photo from the photo library");
     return json({ ok: true });
   } catch (cause) {
     return failed(cause);

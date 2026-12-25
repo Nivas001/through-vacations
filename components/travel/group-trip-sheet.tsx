@@ -23,6 +23,7 @@ import type { Departure, TravelPackage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AskDialog, Field, FIELD, FOCUS, Notice, Pane, SELECT, type Question } from "./booking/parts";
 import { StandardDays } from "./package-editor";
+import { useCan } from "./team/access";
 import { keepUnsavedWork, readUnsavedWork } from "./unsaved";
 
 const SHOW: { id: TripShow; label: string; note: string }[] = [
@@ -78,6 +79,7 @@ export function GroupTripSheet({ hidden, onClose, ...props }: Props & {
 }
 
 function TripDetails({ ref, trip, saved, draftKey, nights, packages, banner, leave, onSaved, onDeleted, onCopy, onBannerChanged, onReload, onOpenBooking }: Props & { ref: Ref<Handle>; trip: Departure; leave: Handle["leave"] }) {
+  const can = useCan();
   const storage = `tv-group-trip-unsaved:${draftKey}`;
   const [edits, setEdits] = useState<Partial<TripDraft>>(() => readUnsavedWork<TripDraft>(storage));
   const [tried, setTried] = useState(false);
@@ -304,7 +306,7 @@ function TripDetails({ ref, trip, saved, draftKey, nights, packages, banner, lea
           )}
         </Pane>
 
-        {saved && (
+        {saved && can("website") && (
           <Pane title="Floating banner">
             <p className="mt-1 text-sm text-[var(--cb-muted)]">
               {inBanner ? "This trip is in the banner on every page of the website. Its seats update by themselves." : live ? "A small card about this trip on every page of the website." : "Put the trip on the website first. Then it can go in the banner."}
@@ -325,7 +327,7 @@ function TripDetails({ ref, trip, saved, draftKey, nights, packages, banner, lea
           </Pane>
         )}
 
-        {saved && <button type="button" disabled={busy !== ""} onClick={() => setQuestion({ title: `Delete ${title}?`, text: "It is removed for good. A trip that has bookings can't be deleted, only hidden.", confirm: "Delete trip", run: remove })} className="cb-btn text-[var(--cb-down)] disabled:opacity-60"><Trash2 className="size-4" /> Delete trip</button>}
+        {saved && can("delete") && <button type="button" disabled={busy !== ""} onClick={() => setQuestion({ title: `Delete ${title}?`, text: "It is removed for good. A trip that has bookings can't be deleted, only hidden.", confirm: "Delete trip", run: remove })} className="cb-btn text-[var(--cb-down)] disabled:opacity-60"><Trash2 className="size-4" /> Delete trip</button>}
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] bg-[var(--cb-float)] px-4 py-3 sm:px-5">

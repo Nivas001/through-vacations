@@ -47,7 +47,7 @@ async function batch(commands) {
 
 mock.module("@opennextjs/cloudflare", { exports: { getCloudflareContext: () => ({ env: { TRAVEL_DB: { prepare, batch }, RESEND_API_KEY: "test-key", BETTER_AUTH_SECRET: "test-secret-at-least-16" } }) } });
 mock.module(new URL("lib/auth/server.ts", project), {
-  exports: { getServerSession: async () => session, isTeamMember: async (user) => user?.id === "staff", getAuthEnv: async () => ({}) },
+  exports: { getServerSession: async () => session, getAuthEnv: async () => ({ TRAVEL_TEAM_EMAILS: "staff@example.test" }) },
 });
 
 const { GET, POST, DELETE } = await import("../app/api/travel/[resource]/route.ts");

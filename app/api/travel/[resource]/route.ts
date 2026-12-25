@@ -1,9 +1,12 @@
 import type { z } from "zod";
-import { getAuthEnv, getServerSession, isTeamMember } from "@/lib/auth/server";
+import type { Permission } from "@/lib/auth/permissions";
+import { getAuthEnv, getServerSession } from "@/lib/auth/server";
+import { fixedOwners, getTeamMember, isTeamMember, notAllowed, requireTeam } from "@/lib/auth/team";
 import { clearCatalogCache, getPackage, mergeWithStaticPackages, shownPrice, withoutUnchangedPackages } from "@/lib/data/packages";
 import { packages as defaultPackages } from "@/lib/mock/packages";
 import { branchForCity } from "@/lib/site";
 import type { Booking, Enquiry } from "@/lib/types";
+import { logActivity } from "@/lib/travel/activity";
 import { ACHIEVEMENT_SLUGS, evaluateAchievementsForUser, evaluateSeasonalCheckIn } from "@/lib/travel/achievements";
 import { cmsWriteInput, packagesWriteInput } from "@/lib/travel/admin-schemas";
 import { chosenPlan, describeTripIssue, holdEnded, invoiceNumberOf, paymentSummary, referenceFromInvoice, renumberDays, sharedTripDetails } from "@/lib/travel/booking";
@@ -15,6 +18,7 @@ import {
   removePayment, requests, revokeAchievement, saveCmsCollection, saveDeparture, saveStoredPackages,
   saveTripMeta, saveUserProfile, stopTripBanner, toggleUserSaved, travelDb, updateRequestStatus,
 } from "@/lib/travel/db";
+import { formatDay } from "@/lib/travel/dates";
 import { bannerForVisitors, describeGroupTripIssue, isLive, MAX_ONLINE_SEATS, seatShortage } from "@/lib/travel/group-trips";
 import { runExpiredHoldCheck, type HoldMonitorEnv } from "@/lib/travel/hold-monitor";
 import { signInvoiceCode, verifyInvoiceSig } from "@/lib/travel/invoice-sig";
@@ -33,6 +37,12 @@ const error = (message: string, status = 400) => output({ error: message }, stat
 const unavailable = () => error("The travel desk is temporarily unavailable. Please try again shortly.", 503);
 const notFound = () => error("This item could not be found.", 404);
 const staffResources = ["schedule", "requests", "request", "trip-details", "payments", "send-invoice", "customers", "customer-trips", "departure-bookings", "inbox", "reply", "hold-check"];
+/** Changes that need more than being in the team. */
+const WRITE_NEEDS: Record<string, Permission> = { cms: "website", packages: "website" };
+const CMS_NAMES: Record<CmsKey, string> = {
+  packages: "the tour packages", offers: "the offers", announcement: "the announcement", floating_banner: "the floating banner", faqs: "the questions and answers",
+  stories: "the journal", gallery: "the gallery", settings: "the website contact details", theme: "the website theme",
+};
 const CMS_KEYS: CmsKey[] = ["packages", "offers", "announcement", "floating_banner", "faqs", "stories", "gallery", "settings", "theme"];
 
 function isCmsKey(v: string | null): v is CmsKey {
@@ -159,7 +169,8 @@ export async function GET(request: Request, { params }: Context) {
     if (resource === "cms") {
       const key = url.searchParams.get("key");
       if (!isCmsKey(key)) return error("Invalid CMS collection key.");
-      const team = await isTeamMember((await getServerSession())?.user);
+      const member = await getTeamMember((await getServerSession())?.user);
+      const team = Boolean(member);
       const db = await travelDb();
       const data = await getCmsCollection(db, key);
       let visitorData = team ? null : filterPublicCms(key, data);
@@ -170,7 +181,7 @@ export async function GET(request: Request, { params }: Context) {
       return output({
         key,
         data: team ? data : visitorData,
-        ...(key === "theme" ? { isAdmin: team } : {}),
+        ...(key === "theme" ? { isAdmin: Boolean(member?.can.includes("website")) } : {}),
       });
     }
 
@@ -192,6 +203,7 @@ export async function GET(request: Request, { params }: Context) {
         const creatorInfo = await getCreatorApplicationsForUser(db, session?.user?.emailVerified ? session.user.email : null);
         return output({
           ...feed,
+          team: await isTeamMember(session?.user),
           profile,
           achievements,
           reviewedBookings,
@@ -237,7 +249,10 @@ export async function GET(request: Request, { params }: Context) {
         const invoiceVerifySig = await signInvoiceCode(invoiceNumber).catch(() => undefined);
         return output({ ...found, invoiceVerifySig });
       }
-      case "customers": return output(await getCustomersDirectory(db, offset(url)));
+      case "customers": {
+        const [page, staff] = await Promise.all([getCustomersDirectory(db, offset(url)), teamEmails(db)]);
+        return output({ ...page, customers: page.customers.map((c) => ({ ...c, team: staff.has(c.email.toLowerCase()) })) });
+      }
       case "customer-trips": {
         const id = url.searchParams.get("id");
         return id ? output(await requests(db, id, 0, true)) : notFound();
@@ -283,9 +298,9 @@ export async function POST(request: Request, { params }: Context) {
     if (!userId && resource !== "quote") return error("Please sign in to block seats or book a trip.", 401);
 
     const teamOnly = [...staffResources, "packages", "cms", "achievements"];
-    if (teamOnly.includes(resource) && (!userId || !(await isTeamMember(session?.user)))) {
-      return error("This page is for the Through Vacations team.", 403);
-    }
+    const member = teamOnly.includes(resource) ? await getTeamMember(session?.user) : null;
+    if (teamOnly.includes(resource) && !member) return error("This page is for the Through Vacations team.", 403);
+    if (member && WRITE_NEEDS[resource] && !member.can.includes(WRITE_NEEDS[resource])) return notAllowed();
     if (adminWrite) {
       body = await readAdminWrite(request);
       if (body instanceof Response) return body;
@@ -468,6 +483,7 @@ export async function POST(request: Request, { params }: Context) {
         if (!input.success) return error(describeCmsIssue(input.error.issues[0]));
         const { key, data } = input.data;
         await saveCmsCollection(db, key, data);
+        await logActivity(db, member, `Changed ${CMS_NAMES[key]}`);
         return output({ ok: true, key });
       }
       case "achievements": {
@@ -480,6 +496,7 @@ export async function POST(request: Request, { params }: Context) {
         } else {
           await grantAchievement(db, targetUserId, slug, null, session?.user?.email || "admin");
         }
+        await logActivity(db, member, `${action === "revoke" ? "Took back" : "Gave"} the customer achievement “${slug}”`);
         return output({ ok: true, achievements: await getUserAchievements(db, targetUserId) });
       }
       case "schedule": {
@@ -500,6 +517,7 @@ export async function POST(request: Request, { params }: Context) {
         if (result === "exists") return error("This trip was already saved. Close it and open it from the list.", 409);
         if (result === "missing") return error("This trip was deleted, so it can't be saved. Close it and refresh the page.", 404);
         if (result === "changed") return error("Someone else saved this trip while you were editing. Check their changes, then save again.", 409);
+        await logActivity(db, member, `${create ? "Added" : "Changed"} the ${foundPkg.title} group trip on ${formatDay(trip.startDate)}`);
         const bannerStopped = isLive(trip, indiaDate()) ? false : await stopTripBanner(db, trip.id);
         return output({ trip: await getDeparture(db, trip.id), bannerStopped });
       }
@@ -512,6 +530,7 @@ export async function POST(request: Request, { params }: Context) {
           const tid = await getRequestTravelerId(db, ref);
           if (tid) await evaluateAchievementsForUser(db, tid);
         }
+        if (updated) await logActivity(db, member, `Status set to ${requestStatusLabels[status]}`, ref);
         return updated ? output({ ok: true }) : notFound();
       }
       case "trip-details": {
@@ -533,6 +552,13 @@ export async function POST(request: Request, { params }: Context) {
             updatedAt: new Date().toISOString(),
           } : undefined,
         });
+        const { status: newStatus, confirmedTotal, tripDetails, internalNotes, followUp, notifyCustomer } = input.data;
+        const edits = [
+          newStatus && newStatus !== existing.row.status && `status to ${requestStatusLabels[newStatus]}`,
+          confirmedTotal !== undefined && confirmedTotal !== existing.confirmedTotal && `price to ${confirmedTotal === null ? "none" : formatINR(confirmedTotal)}`,
+          tripDetails && "trip details", internalNotes !== undefined && "team note", followUp !== undefined && "follow-up day",
+        ].filter(Boolean);
+        if (edits.length || notifyCustomer) await logActivity(db, member, [edits.length && `Changed ${edits.join(", ")}`, notifyCustomer && "Asked to email the customer"].filter(Boolean).join(". "), existing.row.reference);
         if (input.data.status && ["confirmed", "paid", "completed"].includes(input.data.status)) {
           const tid = await getRequestTravelerId(db, input.data.reference);
           if (tid) await evaluateAchievementsForUser(db, tid);
@@ -592,6 +618,7 @@ export async function POST(request: Request, { params }: Context) {
           },
         });
         if (!result.sent) return error(result.reason ?? "Could not send paid invoice email.", 400);
+        await logActivity(db, member, "Emailed the paid invoice", existing.row.reference);
         return output({ ok: true });
       }
       case "payments": {
@@ -640,6 +667,7 @@ export async function POST(request: Request, { params }: Context) {
             ? "The time for these blocked seats has run out, so the payment was not saved. Change the status to Confirmed first, then record the payment."
             : "The payment was not saved, because this booking changed while you had it open. Close it, open it again and check the payments.", 409);
         }
+        await logActivity(db, member, `Recorded a payment of ${formatINR(input.data.amount)}`, input.data.reference);
         if (bookingStatus) {
           const tid = await getRequestTravelerId(db, input.data.reference);
           if (tid) await evaluateAchievementsForUser(db, tid).catch((cause) => console.error("Could not update booking achievements", cause));
@@ -656,6 +684,7 @@ export async function POST(request: Request, { params }: Context) {
         }
         await saveStoredPackages(db, withoutUnchangedPackages(input.data));
         clearCatalogCache();
+        await logActivity(db, member, `Changed ${CMS_NAMES.packages}`);
         return output({ ok: true, count: input.data.length });
       }
       case "chat": {
@@ -694,19 +723,20 @@ export async function DELETE(request: Request, { params }: Context) {
   const { resource } = await params;
   if (resource !== "schedule" && resource !== "payments") return notFound();
   try {
-    const session = await getServerSession();
-    const userId = session?.user?.id ?? null;
-    if (!userId) return error("Sign in to continue.", 401);
-    if (!(await isTeamMember(session?.user))) return error("This page is for the Through Vacations team.", 403);
+    const member = await requireTeam("delete");
+    if (member instanceof Response) return member;
     const id = new URL(request.url).searchParams.get("id");
     if (!id) return notFound();
     const db = await travelDb();
     if (resource === "payments") {
-      const ref = await removePayment(db, id);
-      return ref ? output({ ok: true, request: await matchStatusToPayments(db, ref) }) : error("This payment was already deleted.", 404);
+      const gone = await removePayment(db, id);
+      if (!gone) return error("This payment was already deleted.", 404);
+      await logActivity(db, member, `Deleted a payment of ${formatINR(gone.amount)}`, gone.reference);
+      return output({ ok: true, request: await matchStatusToPayments(db, gone.reference) });
     }
-    const deleted = await db.prepare("DELETE FROM travel_departures WHERE id = ?").bind(id).run();
-    if (!deleted.meta.changes) return error("This trip was already deleted.", 404);
+    const deleted = await db.prepare("DELETE FROM travel_departures WHERE id = ? RETURNING json_extract(details, '$.startDate') AS startDate").bind(id).first<{ startDate: string | null }>();
+    if (!deleted) return error("This trip was already deleted.", 404);
+    await logActivity(db, member, `Deleted the group trip${deleted.startDate ? ` on ${formatDay(deleted.startDate)}` : ""}`);
     return output({ ok: true, bannerStopped: await stopTripBanner(db, id) });
   } catch (cause) {
     return failed(cause, staffResources.includes(resource));
@@ -763,6 +793,12 @@ async function makeBooking(input: z.infer<typeof bookingInput>, db: Awaited<Retu
     ...(holdExpiresAt ? { holdExpiresAt } : {}),
   };
   return { kind: "booking", row, departureId: departureId ?? null };
+}
+
+/** Addresses in the team, to mark them in the customer list. */
+async function teamEmails(db: Awaited<ReturnType<typeof travelDb>>): Promise<Set<string>> {
+  const { results } = await db.prepare("SELECT email FROM travel_staff").bind().all<{ email: string }>();
+  return new Set([...(await fixedOwners()), ...results.map((r) => r.email)]);
 }
 
 function reference(prefix: string, id: string) {

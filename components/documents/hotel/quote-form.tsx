@@ -13,6 +13,7 @@ import { Notice, Pane } from "../../travel/booking/parts";
 import type { DocumentForm, StepProps } from "../editor";
 import { CoverPicture } from "../cover-picture";
 import { AmountField, AreaField, Check, Lines, NumberField, TextField } from "../fields";
+import { CostsHiddenNote } from "../hidden-costs";
 import { PartyFields, PersonPane } from "../person";
 import { makeHotelQuotationPdf, makeHotelVoucherPdf, makeInternalPdf } from "../pdf/make";
 import { BankFields, TermsFields } from "../tour/words-step";
@@ -40,15 +41,16 @@ const Stay = ({ details, set }: Props) => (
 
 const LINES: [keyof Pick<HotelQuoteCosts, "extraBed" | "meals" | "guests" | "taxes" | "other">, string][] = [["extraBed", "Extra beds"], ["meals", "Meals"], ["guests", "Extra guests"], ["taxes", "Hotel taxes"], ["other", "Other"]];
 
-function Price({ details, costs, set, setCosts }: Props) {
+function Price(props: Props) {
+  const { details, costs, set, setCosts, costsHidden } = props;
   const result = priceHotel(details, costs);
   const update = (patch: Partial<HotelQuoteCosts>) => setCosts((c) => ({ ...c, ...patch }));
   const setPayment = (patch: Partial<typeof details.payment>) => set((d) => ({ payment: { ...d.payment, ...patch } }));
   const lump = costs.lump !== null;
   return (
     <div className="space-y-5">
-      <Notice tone="plain" className="flex items-start gap-2.5"><Lock className="mt-0.5 size-4 shrink-0" /> <span>Costs, profit, the supplier and the team note are never shown to the customer or the hotel.</span></Notice>
-      <Pane title="What the hotel charges you" aside={<strong className="font-display text-xl tabular-nums">{formatINR(result.supplier)}</strong>}>
+      {costsHidden ? <CostsHiddenNote belowCost={props.doc?.belowCost} /> : <Notice tone="plain" className="flex items-start gap-2.5"><Lock className="mt-0.5 size-4 shrink-0" /> <span>Costs, profit, the supplier and the private note are never shown to the customer or the hotel.</span></Notice>}
+      {!costsHidden && <Pane title="What the hotel charges you" aside={<strong className="font-display text-xl tabular-nums">{formatINR(result.supplier)}</strong>}>
         <div className="mt-3"><Check on={lump} onChange={(on) => update({ lump: on ? 0 : null })}>The supplier gave one price for everything</Check></div>
         {lump ? <NumberField money label="Supplier's price for everything" className="mt-2 sm:w-64" value={costs.lump || null} onChange={(value) => update({ lump: value ?? 0 })} /> : (
           <>
@@ -64,17 +66,17 @@ function Price({ details, costs, set, setCosts }: Props) {
             <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-5">{LINES.map(([key, label]) => <NumberField key={key} money label={`${label}, total`} value={costs[key]} onChange={(value) => update({ [key]: value })} />)}</div>
           </>
         )}
-      </Pane>
+      </Pane>}
 
       <Pane title="Selling price" aside={<strong className="font-display text-xl tabular-nums">{result.price ? formatINR(result.price) : "No price yet"}</strong>}>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {costsHidden ? <NumberField money label="Price for the customer" className="mt-3 sm:w-64" value={result.price || null} onChange={(final) => update({ final })} /> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <NumberField money label="Service charge" optional value={costs.service} onChange={(service) => update({ service })} />
           <AmountField label="Markup" value={costs.markup} onChange={(markup) => update({ markup })} />
           <AmountField label="Discount" value={costs.discount} onChange={(discount) => update({ discount })} />
           <NumberField money label="Type the final price" optional placeholder={result.worked ? result.worked.toLocaleString("en-IN") : ""} value={costs.final} onChange={(final) => update({ final })} />
-        </div>
+        </div>}
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl bg-[var(--cb-well)] p-4 text-sm sm:grid-cols-4">
-          {([["Your cost", result.supplier], ["Profit", result.profit], ["Final price", result.price], ["For one night", result.perNight], ["One room, one night", result.perRoom], ["Advance", result.advance], ["Balance", result.balance]] as const).map(([label, value]) => (
+          {([...(costsHidden ? [] : [["Your cost", result.supplier], ["Profit", result.profit]] as const), ["Final price", result.price], ["For one night", result.perNight], ["One room, one night", result.perRoom], ["Advance", result.advance], ["Balance", result.balance]] as const).map(([label, value]) => (
             <div key={label}><dt className="text-[13px] text-[var(--cb-muted)]">{label}</dt><dd className="font-bold tabular-nums">{value < 0 ? `−${formatINR(-value)}` : formatINR(value)}</dd></div>
           ))}
         </dl>
@@ -89,13 +91,13 @@ function Price({ details, costs, set, setCosts }: Props) {
           <TextField label="Balance due" optional type="date" value={details.payment.balanceDue} onChange={(balanceDue) => setPayment({ balanceDue })} />
         </div>
       </Pane>
-      <Pane title="Supplier and team note">
+      {!costsHidden && <Pane title="Supplier and private note">
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <TextField label="Supplier" optional value={costs.supplier} maxLength={200} onChange={(supplier) => update({ supplier })} />
           <TextField label="Supplier contact" optional value={costs.supplierContact} maxLength={200} onChange={(supplierContact) => update({ supplierContact })} />
-          <AreaField label="Only your team sees this" className="sm:col-span-2" maxLength={6000} value={costs.note} onChange={(note) => update({ note })} />
+          <AreaField label="Only people who can see costs can read this" className="sm:col-span-2" maxLength={6000} value={costs.note} onChange={(note) => update({ note })} />
         </div>
-      </Pane>
+      </Pane>}
     </div>
   );
 }
@@ -113,7 +115,7 @@ const Wording = ({ details, set, settings }: Props) => (
     </Pane>
     <Pane title="Bank details">
       <div className="mt-3"><Check on={details.bank.show} onChange={(show) => set((d) => ({ bank: { ...d.bank, show } }))}>Show bank details on this quotation</Check></div>
-      {details.bank.show && <BankFields bank={details.bank} onChange={(patch) => set((d) => ({ bank: { ...d.bank, ...patch } }))} />}
+      {details.bank.show && <BankFields saved={settings.bank} bank={details.bank} onChange={(patch) => set((d) => ({ bank: { ...d.bank, ...patch } }))} />}
     </Pane>
     <Pane title="Terms and conditions">
       <TermsFields terms={details.terms} onChange={(update) => set((d) => ({ terms: update(d.terms) }))} />
@@ -142,6 +144,7 @@ export const hotelQuoteForm: DocumentForm<"hotel"> = {
   ],
   sending: {
     problems: ({ details, costs }, today) => hotelQuoteProblems(details, costs, today),
+    priceStep: 3,
     makePdf: makeHotelQuotationPdf,
     contact: (d) => ({ email: d.email, whatsapp: d.whatsapp || d.phone }),
     whatsapp: ({ details, costs }, { thvId, url }) => {
@@ -150,7 +153,7 @@ export const hotelQuoteForm: DocumentForm<"hotel"> = {
     },
     copies: [
       { label: "Hotel's copy", about: "Asks the hotel for these rooms. No prices, and no customer phone number.", make: ({ details }, settings, ids) => makeHotelVoucherPdf(supplierContents({ quote: details }, settings, ids)) },
-      { label: "Internal copy", about: "Costs and profit, for your team only.", make: ({ details, costs }, settings, ids) => makeInternalPdf(hotelQuoteInternal(details, costs, ids), { ...settings.company, name: COMPANY.brand, legalName: COMPANY.legalName, tagline: COMPANY.tagline }) },
+      { needs: "costs", label: "Internal copy", about: "Costs and profit, for your team only.", make: ({ details, costs }, settings, ids) => makeInternalPdf(hotelQuoteInternal(details, costs, ids), { ...settings.company, name: COMPANY.brand, legalName: COMPANY.legalName, tagline: COMPANY.tagline }) },
     ],
     next: function MakeVoucher({ settings, save }) {
       const [busy, setBusy] = useState(false);

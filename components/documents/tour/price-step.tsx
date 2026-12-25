@@ -6,27 +6,28 @@ import { blankOptionCosts, blankStayCosts, SHARED_COSTS, type OptionCosts, type 
 import { formatINR } from "@/lib/site";
 import { Notice, Pane } from "../../travel/booking/parts";
 import { AmountField, AreaField, Check, NumberField, TextField } from "../fields";
+import { CostsHiddenNote } from "../hidden-costs";
 import type { StepProps } from "./parts";
 
 const STAY_LINES: [keyof StayCosts, string][] = [["extraBed", "Extra bed"], ["childWithoutBed", "Child without bed"], ["meals", "Meals"], ["guests", "Extra guests"], ["taxes", "Hotel taxes"], ["other", "Other"]];
 
 export function PriceStep(props: StepProps) {
-  const { tour, costs, set, setCosts } = props;
+  const { tour, costs, set, setCosts, costsHidden } = props;
   const setPayment = (patch: Partial<typeof tour.payment>) => set((t) => ({ payment: { ...t.payment, ...patch } }));
   return (
     <div className="space-y-5">
-      <Notice tone="plain" className="flex items-start gap-2.5"><Lock className="mt-0.5 size-4 shrink-0" /> <span>Costs, profit and the team note are never shown to the customer. They see only each option&apos;s final price and the payments.</span></Notice>
+      {costsHidden ? <CostsHiddenNote belowCost={props.doc?.belowCost} /> : <Notice tone="plain" className="flex items-start gap-2.5"><Lock className="mt-0.5 size-4 shrink-0" /> <span>Costs, profit and the private note are never shown to the customer. They see only each option&apos;s final price and the payments.</span></Notice>}
 
-      <Pane title="Costs for the whole trip">
+      {!costsHidden && <Pane title="Costs for the whole trip">
         <p className="mt-1 text-sm text-[var(--cb-muted)]">These are added to every hotel option.</p>
         <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {(Object.keys(SHARED_COSTS) as (keyof typeof SHARED_COSTS)[]).map((key) => (
             <NumberField key={key} money label={SHARED_COSTS[key]} value={costs.shared[key]} onChange={(value) => setCosts((c) => ({ ...c, shared: { ...c.shared, [key]: value } }))} />
           ))}
         </div>
-      </Pane>
+      </Pane>}
 
-      {tour.options.map((option) => <OptionPrice key={option.id} {...props} option={option} />)}
+      {tour.options.map((option) => (costsHidden ? <SellingPrice key={option.id} {...props} option={option} /> : <OptionPrice key={option.id} {...props} option={option} />))}
       {tour.options.length === 0 && <Notice tone="warn">Add a hotel option in the Hotels step to set a price.</Notice>}
 
       <Pane title="Payments">
@@ -40,10 +41,25 @@ export function PriceStep(props: StepProps) {
         <div className="mt-3"><Check on={tour.payment.perPerson} onChange={(perPerson) => setPayment({ perPerson })}>Also show the price per person (adults and children, not infants)</Check></div>
       </Pane>
 
-      <Pane title="Team note">
-        <AreaField label="Only your team sees this" className="mt-3" rows={4} maxLength={6000} value={costs.note} onChange={(note) => setCosts((c) => ({ ...c, note }))} />
-      </Pane>
+      {!costsHidden && <Pane title="Private note">
+        <AreaField label="Only people who can see costs can read this" className="mt-3" rows={4} maxLength={6000} value={costs.note} onChange={(note) => setCosts((c) => ({ ...c, note }))} />
+      </Pane>}
     </div>
+  );
+}
+
+/** For someone who may not see costs: just what the customer pays. */
+function SellingPrice({ tour, costs, setCosts, option }: StepProps & { option: TourOption }) {
+  const result = priceOption(tour, costs, option);
+  return (
+    <Pane title={option.name}>
+      <NumberField money label="Price for the customer" className="mt-3 sm:w-64" value={result.price || null} onChange={(final) => setCosts((c) => ({ ...c, options: { ...c.options, [option.id]: { ...blankOptionCosts(), final } } }))} />
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 rounded-2xl bg-[var(--cb-well)] p-4 text-sm sm:grid-cols-4">
+        {([["Per person", result.perPerson], ["Advance", result.advance], ...(result.second ? [["Second payment", result.second] as const] : []), ["Balance", result.balance]] as const).map(([label, value]) => (
+          <div key={label}><dt className="text-[13px] text-[var(--cb-muted)]">{label}</dt><dd className="font-bold tabular-nums">{formatINR(value)}</dd></div>
+        ))}
+      </dl>
+    </Pane>
   );
 }
 
