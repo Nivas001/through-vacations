@@ -44,8 +44,9 @@ export function MakeQuotationButton({ asked }: { asked: Asked }) {
   async function start() {
     setBusy(true);
     try {
-      const { startQuotation } = await import("../../documents/start-quotation");
-      if (await startQuotation(asked)) router.push(adminSectionHref("quote-builder"));
+      // The check keeps the quotation forms and their PDF tools out of the server's own code, which has to start quickly.
+      const forms = typeof window === "undefined" ? null : await import("../../documents/start-quotation");
+      if (await forms?.startQuotation(asked)) router.push(adminSectionHref("quote-builder"));
       else toast.error("Another tour quotation is open and not saved. Save or close it first, then try again.");
     } catch (cause) {
       toast.error(reasonOf(cause));

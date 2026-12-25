@@ -2,6 +2,10 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "through-vacations-preview",
   "main": "custom-worker.ts",
+  // Cloudflare refuses a worker that takes too long to start, and most of that time is spent reading its code.
+  "minify": true,
+  // Names are kept with a helper that the theme script, which is sent to the browser as text, does not have.
+  "keep_names": false,
   "compatibility_date": "2026-12-03",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": {

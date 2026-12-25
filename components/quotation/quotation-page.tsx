@@ -334,7 +334,9 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
   async function download() {
     setPdf("busy");
     try {
-      const make = await import("../documents/pdf/make");
+      // The check keeps the large PDF tools out of the server's own code, which has to start quickly.
+      const make = typeof window === "undefined" ? null : await import("../documents/pdf/make");
+      if (!make) return;
       const blob = await (shared.kind === "tour" ? make.makeTourPdf(shared.contents) : shared.kind === "hotel" ? make.makeHotelQuotationPdf(shared.contents) : shared.kind === "transport" ? make.makeTransportQuotationPdf(shared.contents) : make.makeActivityQuotationPdf(shared.contents));
       make.downloadBlob(blob, make.pdfName("Through Vacations", contents.thvId, title));
       setPdf("");
