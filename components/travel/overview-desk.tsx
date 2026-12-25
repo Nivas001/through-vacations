@@ -5,7 +5,6 @@ import { ArrowUpRight, CalendarDays, ChevronRight, Megaphone } from "lucide-reac
 import { UserAvatar } from "@/components/profile/avatar-picker";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/loading-skeletons";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { formatINR } from "@/lib/site";
 import type { AdminSectionId } from "@/lib/travel/admin-sections";
 import {
@@ -476,27 +475,8 @@ export function OverviewDesk({
         </Land>
       </div>
 
-      {/* Direct TripManagerSheet drawer right from Overview */}
-      <Sheet open={Boolean(managing)} onOpenChange={(o) => !o && setManaging(null)}>
-        <SheetContent
-          side="top"
-          showCloseButton={false}
-          className="h-dvh w-full gap-0 overflow-hidden bg-slate-100 p-0 dark:bg-slate-950 data-[side=top]:h-dvh"
-        >
-          {managing && (
-            <TripManagerSheet
-              key={managing.row.reference}
-              request={managing}
-              packages={packages}
-              onUpdated={(next) => {
-                updateLocalRequest(next);
-                setManaging(next);
-              }}
-              onClose={() => setManaging(null)}
-            />
-          )}
-        </SheetContent>
-      </Sheet>
+      {/* Booking details open right from the dashboard */}
+      <TripManagerSheet request={managing} packages={packages} onUpdated={(next) => { updateLocalRequest(next); setManaging(next); }} onClose={() => setManaging(null)} />
     </div>
   );
 }

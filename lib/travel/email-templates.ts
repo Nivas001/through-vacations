@@ -482,9 +482,16 @@ export function buildTripUpdateEmail(input: {
   tripTitle: string;
   statusLabel: string;
   note?: string;
+  detailsShared: boolean;
+  hasAccount?: boolean;
   invoice?: InvoiceEmailSummary;
 }): { subject: string; html: string } {
   const isPaid = Boolean(input.invoice);
+  // Someone who asked without signing in has no profile page or invoice page to open.
+  const canOpen = input.hasAccount !== false;
+  const chat = (variant: EmailButton["variant"]): EmailButton => ({
+    label: "Chat on WhatsApp", href: whatsappLink(`Hi Through Vacations! Regarding my trip ${input.reference}.`), variant,
+  });
   const facts: KeyValueRow[] = [
     { label: "Trip", value: input.tripTitle },
     { label: "Reference", value: input.reference, mono: true },
@@ -497,19 +504,14 @@ export function buildTripUpdateEmail(input: {
     input.invoice ? renderInvoiceBlock(input.invoice, { showButton: false }) : "",
   ].join("");
 
-  const buttons: EmailButton[] = input.invoice
-    ? [
-        { label: "Download Paid Invoice", href: input.invoice.invoiceUrl, variant: "success" },
-        { label: "View My Trip", href: `${siteUrl}/profile`, variant: "secondary" },
-      ]
-    : [
-        { label: "View My Trip", href: `${siteUrl}/profile`, variant: "primary" },
-        {
-          label: "Chat on WhatsApp",
-          href: whatsappLink(`Hi Through Vacations! Regarding my trip ${input.reference}.`),
-          variant: "secondary",
-        },
-      ];
+  const buttons: EmailButton[] = !canOpen
+    ? [chat("primary")]
+    : input.invoice
+      ? [
+          { label: "Download Paid Invoice", href: input.invoice.invoiceUrl, variant: "success" },
+          { label: "View My Trip", href: `${siteUrl}/profile`, variant: "secondary" },
+        ]
+      : [{ label: "View My Trip", href: `${siteUrl}/profile`, variant: "primary" }, chat("secondary")];
 
   const html = renderSwissShell({
     preheader: `${input.tripTitle} (${input.reference}) · ${input.statusLabel}`,
@@ -517,15 +519,19 @@ export function buildTripUpdateEmail(input: {
     badgeTone: isPaid ? "success" : "brand",
     headline: isPaid
       ? `You're paid in full & ready to travel, ${input.customerName}`
-      : `Your trip details are ready, ${input.customerName}`,
-    intro: "Your itinerary, hotel details, pickup schedule, and vouchers are live in your Traveller Profile.",
+      : input.detailsShared && canOpen
+        ? `Your trip details are ready, ${input.customerName}`
+        : `An update on your trip, ${input.customerName}`,
+    intro: input.detailsShared && canOpen
+      ? "Your confirmed trip details are in your Through Vacations account, under Active trips."
+      : "Here is the latest on your trip. Reply to this email or message us on WhatsApp if you have a question.",
     bodyHtml,
     buttons,
   });
 
   const subject = isPaid
     ? `Through Vacations — Paid Invoice & Trip Confirmation (${input.reference})`
-    : `Through Vacations — Trip details updated (${input.reference})`;
+    : `Through Vacations — ${input.detailsShared && canOpen ? "Trip details updated" : "Trip update"} (${input.reference})`;
 
   return { subject: cleanSubject(subject), html };
 }
@@ -538,6 +544,7 @@ export function buildPaidInvoiceEmail(input: {
   customerName: string;
   reference: string;
   tripTitle: string;
+  hasAccount?: boolean;
   invoice: InvoiceEmailSummary;
 }): { subject: string; html: string } {
   const facts: KeyValueRow[] = [
@@ -557,10 +564,12 @@ export function buildPaidInvoiceEmail(input: {
     headline: `Thank you, ${input.customerName} — your trip is paid in full!`,
     intro: "We've received your full payment. Here is your official receipt for your records.",
     bodyHtml,
-    buttons: [
-      { label: "Download Paid Invoice", href: input.invoice.invoiceUrl, variant: "success" },
-      { label: "Open My Profile", href: `${siteUrl}/profile`, variant: "secondary" },
-    ],
+    buttons: input.hasAccount === false
+      ? [{ label: "Chat on WhatsApp", href: whatsappLink(`Hi Through Vacations! Regarding my invoice for ${input.reference}.`), variant: "primary" }]
+      : [
+          { label: "Download Paid Invoice", href: input.invoice.invoiceUrl, variant: "success" },
+          { label: "Open My Profile", href: `${siteUrl}/profile`, variant: "secondary" },
+        ],
   });
 
   return {

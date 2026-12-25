@@ -21,6 +21,7 @@ import { INDIA_PHONE_ERROR, isAdminEmail, isValidIndianMobile, toCanonicalIndian
 import { ExternalButton, LinkButton } from "@/components/brand/link-button";
 import { useSaved } from "@/components/saved/saved-provider";
 import { useLivePackages } from "@/lib/data/live";
+import { paymentSummary, sharedTripDetails } from "@/lib/travel/booking";
 import { formatINR, siteDefaults, siteUrl, tel, whatsappLink } from "@/lib/site";
 import { isSafeHttpUrl } from "@/lib/url-safety";
 import { downloadTripIcs } from "@/lib/travel/calendar-ics";
@@ -38,11 +39,8 @@ import { cn } from "@/lib/utils";
 type Tab = "active" | "past" | "saved" | "achievements" | "creator" | "account";
 
 function tripPayment(trip: TravelRequest) {
-  const paid = (trip.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0);
-  const total = trip.confirmedTotal ?? (trip.kind === "booking" ? trip.row.estimate : null);
-  const balance = total === null ? null : Math.max(0, total - paid);
+  const { paid, total, balance, paidInFull } = paymentSummary(trip);
   const confirmed = trip.kind === "booking" && ["confirmed", "paid", "completed"].includes(trip.row.status);
-  const paidInFull = (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(trip.row.status);
   const paymentLabel = paidInFull ? "Paid in full" : "Advance received";
   return { paid, total, balance, confirmed, paidInFull, paymentLabel };
 }
@@ -388,7 +386,7 @@ function SignedInProfile({
                 const title = isBooking ? trip.row.packageTitle : trip.row.destinations;
                 const pkg = isBooking ? packages.find((p) => p.slug === trip.row.packageSlug) : null;
                 const { paid, total, balance, confirmed, paidInFull, paymentLabel } = tripPayment(trip);
-                const details = trip.tripDetails?.publishedToProfile ? trip.tripDetails : null;
+                const details = sharedTripDetails(trip);
                 const today = indiaDate();
                 const daysLeft =
                   isBooking && trip.row.startDate
@@ -735,7 +733,7 @@ function TripDetailView({
 
   const payments = trip.payments ?? [];
   const { paid: totalPaid, total: totalAmount, balance: due, confirmed, paidInFull, paymentLabel } = tripPayment(trip);
-  const details = trip.tripDetails?.publishedToProfile ? trip.tripDetails : null;
+  const details = sharedTripDetails(trip);
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
 
   function copyRef() {
@@ -989,7 +987,7 @@ function TripDetailView({
                   <ol className="mt-4 grid gap-4">
                     {details.finalItinerary.map((d, i) => (
                       <li key={`${d.title}-${i}`} className="flex gap-3.5">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary font-display text-xs font-extrabold text-brand">D{d.day || i + 1}</span>
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary font-display text-xs font-extrabold text-brand">D{i + 1}</span>
                         <div className="min-w-0 flex-1 border-b pb-3.5 last:border-0 last:pb-0">
                           <p className="font-bold">{d.title}</p>
                           {d.description && <p className="mt-1 text-sm text-muted-foreground">{d.description}</p>}

@@ -6,10 +6,11 @@ import { branchForCity } from "@/lib/site";
 import type { Booking, Enquiry } from "@/lib/types";
 import { ACHIEVEMENT_SLUGS, evaluateAchievementsForUser, evaluateSeasonalCheckIn } from "@/lib/travel/achievements";
 import { cmsWriteInput, packagesWriteInput } from "@/lib/travel/admin-schemas";
+import { chosenPlan, describeTripIssue, holdEnded, invoiceNumberOf, paymentSummary, referenceFromInvoice, renumberDays, sharedTripDetails } from "@/lib/travel/booking";
 import {
   chatMessages, chatThreads, createCustomerReview, departures, getActiveDepartureHold, getCmsCollection,
   getCustomersDirectory, getDeparture, getRequestByReference, getRequestTravelerId, getStoredPackages,
-  getUserAchievements, getUserProfile, getUserSaved, getUserSubmittedReviews, grantAchievement, insertRequest, markAchievementSeen,
+  getUserAchievements, getUserProfile, getUserSaved, getUserSubmittedReviews, grantAchievement, insertRequest, markAchievementSeen, matchStatusToPayments,
   mergeUserSaved, messageInsert, normalizeContact, previousSubmission, readRequest, recordPayment,
   removePayment, requests, revokeAchievement, saveCmsCollection, saveDeparture, saveStoredPackages,
   saveTripMeta, saveUserProfile, toggleUserSaved, travelDb, updateRequestStatus,
@@ -52,8 +53,10 @@ function describeCmsIssue(issue?: { path: PropertyKey[]; message: string }): str
   return where ? `${where}: ${issue!.message}` : "Some of these details can't be saved. Check each field and try again.";
 }
 
-function failed(cause: unknown) {
+function failed(cause: unknown, team = false) {
   const message = cause instanceof Error ? cause.message : "";
+  if (team && message.includes("travel_capacity")) return error("There aren't enough seats left on this trip, so nothing was changed. Free some seats or raise the number of seats first.", 409);
+  if (team && message.includes("travel_requests_one_active_per_departure")) return error("This customer already has another active booking on the same trip, so nothing was changed.", 409);
   if (message.includes("travel_capacity")) return error("There aren't enough available seats left for this request. Refresh to see the latest availability.", 409);
   if (message.includes("travel_requests_one_active_per_departure")) return error("You already have seats blocked on this upcoming trip. Check your Profile or message us on WhatsApp to adjust your seats.", 409);
   if (message.includes("travel_testimonials_booking_ref_uidx")) return error("You have already submitted a review for this trip.", 409);
@@ -101,8 +104,8 @@ export async function GET(request: Request, { params }: Context) {
       const sig = (url.searchParams.get("sig") ?? "").trim();
       const phoneLast4 = (url.searchParams.get("phoneLast4") ?? "").replace(/\D/g, "");
       if (!raw || raw.length < 4 || raw.length > 40) return output({ verified: false });
-      const normalizedRef = raw.startsWith("INV-") ? `TV-${raw.slice(4)}` : raw;
-      const invoiceNumber = `INV-${normalizedRef.replace(/^TV-/, "")}`;
+      const normalizedRef = referenceFromInvoice(raw);
+      const invoiceNumber = invoiceNumberOf(normalizedRef);
 
       const sigValid = sig ? await verifyInvoiceSig(invoiceNumber, sig) : false;
       if (!sigValid && phoneLast4.length !== 4) {
@@ -127,10 +130,7 @@ export async function GET(request: Request, { params }: Context) {
           ? `${name[0] ?? "*"}***`
           : `${name.slice(0, 2)}${"*".repeat(Math.min(5, Math.max(2, name.length - 3)))}${name.slice(-1)}`;
       const payments = found.payments ?? [];
-      const paid = payments.reduce((n, p) => n + p.amount, 0);
-      const total = found.confirmedTotal ?? (isBooking ? found.row.estimate : null);
-      const balance = total !== null ? Math.max(0, total - paid) : null;
-      const paidInFull = (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(found.row.status);
+      const { paid, total, balance, paidInFull } = paymentSummary(found);
       const lastDate = payments.length > 0 ? payments[payments.length - 1].createdAt : found.row.createdAt;
       return output({
         verified: true,
@@ -220,11 +220,8 @@ export async function GET(request: Request, { params }: Context) {
         if (!team && ownerId !== userId) return error("You do not have access to this invoice.", 403);
         const found = await getRequestByReference(db, ref, false);
         if (!found) return notFound();
-        const paid = (found.payments ?? []).reduce((n, p) => n + p.amount, 0);
-        const total = found.confirmedTotal ?? (found.kind === "booking" ? found.row.estimate : null);
-        const paidInFull = (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(found.row.status);
-        if (!team && !paidInFull) return error("Your invoice will be available once payment is completed in full.", 403);
-        const invoiceNumber = `INV-${found.row.reference.replace(/^TV-/, "")}`;
+        if (!team && !paymentSummary(found).paidInFull) return error("Your invoice will be available once payment is completed in full.", 403);
+        const invoiceNumber = invoiceNumberOf(found.row.reference);
         const invoiceVerifySig = await signInvoiceCode(invoiceNumber).catch(() => undefined);
         return output({ ...found, invoiceVerifySig });
       }
@@ -236,7 +233,7 @@ export async function GET(request: Request, { params }: Context) {
         if (!ref) return notFound();
         const found = await getRequestByReference(db, ref, true);
         if (!found) return notFound();
-        const invoiceNumber = `INV-${found.row.reference.replace(/^TV-/, "")}`;
+        const invoiceNumber = invoiceNumberOf(found.row.reference);
         const invoiceVerifySig = await signInvoiceCode(invoiceNumber).catch(() => undefined);
         return output({ ...found, invoiceVerifySig });
       }
@@ -500,7 +497,10 @@ export async function POST(request: Request, { params }: Context) {
       }
       case "trip-details": {
         const input = tripMetaUpdateInput.safeParse(body);
-        if (!input.success) return error(input.error.issues[0]?.message ?? "Check the trip details fields.");
+        if (!input.success) {
+          const issue = input.error.issues[0];
+          return error(issue?.path[0] === "tripDetails" ? describeTripIssue({ ...issue, path: issue.path.slice(1) }) : issue?.path[0] === "internalNotes" ? "Keep the team note under 4,000 characters." : "Some of these details can't be saved. Check them and try again.");
+        }
         const existing = await getRequestByReference(db, input.data.reference, true);
         if (!existing) return notFound();
         if (input.data.status && !(await updateRequestStatus(db, input.data.reference, input.data.status))) return notFound();
@@ -510,6 +510,7 @@ export async function POST(request: Request, { params }: Context) {
           followUp: input.data.followUp,
           tripDetails: input.data.tripDetails ? {
             ...input.data.tripDetails,
+            finalItinerary: renumberDays(input.data.tripDetails.finalItinerary),
             updatedAt: new Date().toISOString(),
           } : undefined,
         });
@@ -517,13 +518,14 @@ export async function POST(request: Request, { params }: Context) {
           const tid = await getRequestTravelerId(db, input.data.reference);
           if (tid) await evaluateAchievementsForUser(db, tid);
         }
-        const updated = await getRequestByReference(db, input.data.reference, true);
+        const updated = input.data.confirmedTotal !== undefined && !input.data.status
+          ? await matchStatusToPayments(db, input.data.reference)
+          : await getRequestByReference(db, input.data.reference, true);
         if (input.data.notifyCustomer && updated) {
           const contact = updated.kind === "booking" ? updated.row.lead : updated.row;
           const title = updated.kind === "booking" ? updated.row.packageTitle : updated.row.destinations;
-          const paidSum = (updated.payments ?? []).reduce((n, p) => n + p.amount, 0);
-          const effectiveTotal = updated.confirmedTotal ?? (updated.kind === "booking" ? updated.row.estimate : null);
-          const isFullyPaid = (effectiveTotal !== null && effectiveTotal > 0 && paidSum >= effectiveTotal) || ["paid", "completed"].includes(updated.row.status);
+          const { paid: paidSum, total: effectiveTotal, paidInFull: isFullyPaid } = paymentSummary(updated);
+          const shared = sharedTripDetails(updated);
           const invoiceSummary =
             input.data.includeInvoice && isFullyPaid
               ? {
@@ -533,15 +535,18 @@ export async function POST(request: Request, { params }: Context) {
                   payments: updated.payments ?? [],
                 }
               : undefined;
-          await dispatchTripUpdateEmail({
+          const email = await dispatchTripUpdateEmail({
             customerEmail: contact.email,
             customerName: contact.name,
             reference: updated.row.reference,
             tripTitle: title,
             statusLabel: updated.row.status === "paid" ? "Paid · Ready for the trip" : requestStatusLabels[updated.row.status],
-            note: updated.tripDetails?.welcomeNote || undefined,
+            note: shared?.welcomeNote || undefined,
+            detailsShared: Boolean(shared),
+            hasAccount: updated.hasAccount,
             invoice: invoiceSummary,
           });
+          return output({ ...updated, email });
         }
         return output(updated);
       }
@@ -552,15 +557,14 @@ export async function POST(request: Request, { params }: Context) {
         if (!existing) return notFound();
         const contact = existing.kind === "booking" ? existing.row.lead : existing.row;
         const title = existing.kind === "booking" ? existing.row.packageTitle : existing.row.destinations;
-        const paidSum = (existing.payments ?? []).reduce((n, p) => n + p.amount, 0);
-        const effectiveTotal = existing.confirmedTotal ?? (existing.kind === "booking" ? existing.row.estimate : null);
-        const isFullyPaid = (effectiveTotal !== null && effectiveTotal > 0 && paidSum >= effectiveTotal) || ["paid", "completed"].includes(existing.row.status);
-        if (!isFullyPaid) return error("Paid invoice emails can only be sent once the booking is paid in full.", 400);
+        const { paid: paidSum, total: effectiveTotal, paidInFull } = paymentSummary(existing);
+        if (!paidInFull) return error("A paid invoice can only be sent once every payment is recorded and nothing is left to pay.", 400);
         const result = await dispatchPaidInvoiceEmail({
           customerEmail: contact.email,
           customerName: contact.name,
           reference: existing.row.reference,
           tripTitle: title,
+          hasAccount: existing.hasAccount,
           invoice: {
             total: effectiveTotal ?? paidSum,
             paid: paidSum,
@@ -583,11 +587,11 @@ export async function POST(request: Request, { params }: Context) {
         const existingPaid = (existing.payments ?? []).reduce((n, p) => n + p.amount, 0);
         if (effectiveTotal !== null && effectiveTotal > 0) {
           if (existingPaid >= effectiveTotal) {
-            return error("This booking is already paid in full. Increase the Final Trip Total or remove a payment entry before recording another payment.", 409);
+            return error("This booking is already paid in full. Raise the price or delete a payment before recording another one.", 409);
           }
           if (existingPaid + input.data.amount > effectiveTotal) {
             const remaining = effectiveTotal - existingPaid;
-            return error(`Payment exceeds remaining balance of ${formatINR(remaining)}.`, 400);
+            return error(`Only ${formatINR(remaining)} is left to pay, so this payment is too high.`, 400);
           }
         }
         const settlesFullBalance =
@@ -610,8 +614,13 @@ export async function POST(request: Request, { params }: Context) {
           recordedBy: session?.user?.name || session?.user?.email || "Staff",
           bookingStatus,
           confirmedTotal: input.data.confirmedTotal,
+          limit: effectiveTotal || null,
         });
-        if (!payment) return error("This booking can no longer be confirmed from the payment form. Refresh and check its status and seat availability before recording the payment.", 409);
+        if (!payment) {
+          return error(holdEnded(existing)
+            ? "The time for these blocked seats has run out, so the payment was not saved. Change the status to Confirmed first, then record the payment."
+            : "The payment was not saved, because this booking changed while you had it open. Close it, open it again and check the payments.", 409);
+        }
         if (bookingStatus) {
           const tid = await getRequestTravelerId(db, input.data.reference);
           if (tid) await evaluateAchievementsForUser(db, tid).catch((cause) => console.error("Could not update booking achievements", cause));
@@ -658,7 +667,7 @@ export async function POST(request: Request, { params }: Context) {
       default: return notFound();
     }
   } catch (cause) {
-    return failed(cause);
+    return failed(cause, staffResources.includes(resource));
   }
 }
 
@@ -674,13 +683,13 @@ export async function DELETE(request: Request, { params }: Context) {
     if (!id) return notFound();
     const db = await travelDb();
     if (resource === "payments") {
-      await removePayment(db, id);
-      return output({ ok: true });
+      const ref = await removePayment(db, id);
+      return ref ? output({ ok: true, request: await matchStatusToPayments(db, ref) }) : error("This payment was already deleted.", 404);
     }
     await db.prepare("DELETE FROM travel_departures WHERE id = ?").bind(id).run();
     return output({ ok: true });
   } catch (cause) {
-    return failed(cause);
+    return failed(cause, staffResources.includes(resource));
   }
 }
 
@@ -706,20 +715,7 @@ async function makeBooking(input: z.infer<typeof bookingInput>, db: Awaited<Retu
     return error("Selected traveller type is not available for this departure.");
   }
   const priceValid = !pkg.validUntil || pkg.validUntil >= today;
-  const matchedMode =
-    !departureId && details.selectedMode && pkg.modes?.length
-      ? pkg.modes.find((m) => m.label === details.selectedMode || m.id === details.selectedMode)
-      : undefined;
-  const requestedPlan = matchedMode?.plans.find((p) => {
-    if (!details.selectedDuration) return false;
-    if (p.tabLabel) {
-      return (
-        details.selectedDuration === `${p.tabLabel} · ${p.durationLabel}` ||
-        details.selectedDuration === p.tabLabel
-      );
-    }
-    return p.durationLabel === details.selectedDuration;
-  });
+  const requestedPlan = departureId ? undefined : chosenPlan(pkg, details.selectedMode, details.selectedDuration);
   if (requestedPlan && pax < requestedPlan.minPax) {
     return error(`Selected tier requires at least ${requestedPlan.minPax} travellers.`);
   }

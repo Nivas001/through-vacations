@@ -70,6 +70,8 @@ export type TravelRequestMeta = {
   payments: RequestPayment[];
   internalNotes?: string;
   followUp?: string | null;
+  /** Team only: false when the request was sent without signing in, so the customer has no page to see it on. */
+  hasAccount?: boolean;
 };
 
 export type TravelRequest =

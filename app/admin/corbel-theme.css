@@ -375,6 +375,11 @@
   background: var(--cb-glass-3);
 }
 
+.cb-btn:focus-visible {
+  outline: 2px solid var(--cb-text);
+  outline-offset: 2px;
+}
+
 .cb-btn-ink {
   background: var(--cb-pill);
   color: var(--cb-on-pill);

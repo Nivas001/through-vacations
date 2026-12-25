@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Booking, Departure, Enquiry, PaymentMethod, TravelPackage } from "@/lib/types";
+import { paymentSummary } from "./booking";
 import { bookingStates, quoteStates } from "./types";
 import type {
   ChatMessage, ChatThread, CmsKey, ConfirmedTripDetails, CustomerSummary, PublishedDeparture,
@@ -22,7 +23,7 @@ export async function travelDb() {
 }
 
 export type TravelDb = Awaited<ReturnType<typeof travelDb>>;
-type RequestRow = { kind: TravelRequest["kind"]; departure_id: string | null; status: string; details: string; reference: string };
+type RequestRow = { kind: TravelRequest["kind"]; departure_id: string | null; status: string; details: string; reference: string; traveler_id?: string | null };
 type DepartureRow = { details: string; website_seats: number };
 type MetaRow = {
   reference: string;
@@ -160,7 +161,7 @@ export async function requests(db: TravelDb, travelerId?: string, offset = 0, in
     ? db.prepare("SELECT * FROM travel_requests WHERE traveler_id = ? ORDER BY created_at DESC, reference DESC LIMIT 51 OFFSET ?").bind(travelerId, offset)
     : db.prepare("SELECT * FROM travel_requests ORDER BY created_at DESC, reference DESC LIMIT 51 OFFSET ?").bind(offset);
   const rows = (await statement.all<RequestRow>()).results;
-  const page = rows.slice(0, 50).map(readRequest);
+  const page = rows.slice(0, 50).map((row) => (includeInternal ? { ...readRequest(row), hasAccount: Boolean(row.traveler_id) } : readRequest(row)));
   const enriched = await enrichRequests(db, page, includeInternal);
   return { requests: enriched, hasMore: rows.length > 50 };
 }
@@ -168,17 +169,40 @@ export async function requests(db: TravelDb, travelerId?: string, offset = 0, in
 export async function getRequestByReference(db: TravelDb, reference: string, includeInternal = false) {
   const row = await db.prepare("SELECT * FROM travel_requests WHERE reference = ?").bind(reference).first<RequestRow>();
   if (!row) return null;
-  const [enriched] = await enrichRequests(db, [readRequest(row)], includeInternal);
+  const [enriched] = await enrichRequests(db, [{ ...readRequest(row), ...(includeInternal ? { hasAccount: Boolean(row.traveler_id) } : {}) }], includeInternal);
   return enriched ?? null;
 }
 
 export async function updateRequestStatus(db: TravelDb, reference: string, status: TravelRequest["row"]["status"]) {
   const booking = bookingStates.some((state) => state === status);
   const quote = quoteStates.some((state) => state === status);
+  // A hold that has run out no longer keeps its seats, so it must pass the free-seats check like any other booking.
+  await expireStaleHolds(db);
+  if (status === "held") {
+    // Blocking seats again needs a new end time, or the old one would cancel the booking straight away.
+    const held = await db.prepare(`
+      UPDATE travel_requests SET status = 'held',
+        details = CASE WHEN status = 'held' THEN details ELSE json_set(details, '$.holdExpiresAt', strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '+' || COALESCE(
+          (SELECT CAST(json_extract(d.details, '$.holdHours') AS INTEGER) FROM travel_departures d WHERE d.id = travel_requests.departure_id), 48) || ' hours')) END
+      WHERE reference = ? AND kind = 'booking' AND departure_id IS NOT NULL
+    `).bind(reference).run();
+    return held.meta.changes > 0;
+  }
   const updated = await db.prepare(
     "UPDATE travel_requests SET status = ? WHERE reference = ? AND ((kind = 'booking' AND ?) OR (kind = 'quote' AND ?))",
   ).bind(status, reference, Number(booking), Number(quote)).run();
   return updated.meta.changes > 0;
+}
+
+/** Keeps Confirmed and Paid true to the recorded payments after a payment is deleted or the price changes. */
+export async function matchStatusToPayments(db: TravelDb, reference: string): Promise<TravelRequest | null> {
+  const trip = await getRequestByReference(db, reference, true);
+  if (trip?.kind !== "booking") return trip;
+  const { total, paidInFull } = paymentSummary(trip);
+  if (!total) return trip;
+  const next = trip.row.status === "paid" && !paidInFull ? "confirmed" : trip.row.status === "confirmed" && paidInFull ? "paid" : null;
+  if (!next || !(await updateRequestStatus(db, reference, next))) return trip;
+  return { ...trip, row: { ...trip.row, status: next } };
 }
 
 export async function getActiveDepartureHold(db: TravelDb, travelerId: string, departureId: string) {
@@ -255,6 +279,8 @@ export async function recordPayment(
     recordedBy: string;
     bookingStatus?: "confirmed" | "paid";
     confirmedTotal?: number | null;
+    /** The price this payment counts towards; two people recording at once must not go past it. */
+    limit?: number | null;
   },
 ): Promise<RequestPayment | null> {
   const id = crypto.randomUUID();
@@ -269,9 +295,11 @@ export async function recordPayment(
         OR (status = 'held'
           AND unixepoch(COALESCE(json_extract(details, '$.holdExpiresAt'), datetime(created_at, '+48 hours'))) >= unixepoch('now'))
       ))
+    ) AND (
+      ? IS NULL OR ? + (SELECT COALESCE(SUM(p.amount), 0) FROM travel_payments p WHERE p.request_reference = travel_requests.reference) <= ?
     )
   `).bind(id, input.amount, input.method, input.note, input.recordedBy, createdAt,
-    input.reference, input.bookingStatus ?? null)];
+    input.reference, input.bookingStatus ?? null, input.limit ?? null, input.amount, input.limit ?? null)];
 
   if (input.bookingStatus) {
     commands.push(db.prepare(`
@@ -301,8 +329,10 @@ export async function recordPayment(
   };
 }
 
-export async function removePayment(db: TravelDb, id: string) {
-  return db.prepare("DELETE FROM travel_payments WHERE id = ?").bind(id).run();
+/** Deletes a payment and returns the booking it belonged to, or null when it was already gone. */
+export async function removePayment(db: TravelDb, id: string): Promise<string | null> {
+  const row = await db.prepare("DELETE FROM travel_payments WHERE id = ? RETURNING request_reference").bind(id).first<{ request_reference: string }>();
+  return row?.request_reference ?? null;
 }
 
 export async function getUserProfile(db: TravelDb, userId: string): Promise<UserProfileInfo> {

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { BrandedInvoiceQr } from "@/components/admin/invoice-qr";
 import { COMPANY, formatINR, siteDefaults, siteUrl } from "@/lib/site";
 import { travelApi } from "@/lib/travel/client";
+import { invoiceNumberOf, paymentSummary, sharedTripDetails } from "@/lib/travel/booking";
 import { type TravelRequest } from "@/lib/travel/types";
 
 type InvoiceRequest = TravelRequest & { invoiceVerifySig?: string };
@@ -53,11 +54,10 @@ export function BookingConfirmation({ mode = "admin" }: { mode?: "admin" | "cust
   const contact = isBooking ? req.row.lead : req.row;
   const title = isBooking ? req.row.packageTitle : req.row.destinations;
   const payments = req.payments ?? [];
-  const paid = payments.reduce((n, p) => n + p.amount, 0);
-  const total = req.confirmedTotal ?? (isBooking ? req.row.estimate : null);
-  const balance = total !== null ? Math.max(0, total - paid) : null;
-  const details = req.tripDetails;
-  const invoiceNumber = `INV-${req.row.reference.replace(/^TV-/, "")}`;
+  const { paid, total, balance } = paymentSummary(req);
+  // The printed copy shows the customer only what they can already see online.
+  const details = sharedTripDetails(req);
+  const invoiceNumber = invoiceNumberOf(req.row.reference);
   const lastPaymentDate = payments.length > 0 ? payments[payments.length - 1].createdAt : req.row.createdAt;
   const issueDate = new Date(lastPaymentDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const verifyUrl = `${siteUrl}/verify-invoice?code=${encodeURIComponent(invoiceNumber)}${req.invoiceVerifySig ? `&sig=${encodeURIComponent(req.invoiceVerifySig)}` : ""}`;
@@ -180,7 +180,7 @@ export function BookingConfirmation({ mode = "admin" }: { mode?: "admin" | "cust
             <ul className="mt-2 space-y-2 text-xs">
               {details.hotels.map((h, i) => (
                 <li key={i} className="rounded-xl border p-3">
-                  <strong>{h.name}</strong> ({h.city}) — {h.roomType} · Check-in: {h.checkIn || "TBA"} · Check-out: {h.checkOut || "TBA"}
+                  <strong>{h.name}</strong>{h.city ? ` (${h.city})` : ""}{h.roomType ? ` — ${h.roomType}` : ""} · Check-in: {h.checkIn || "TBA"} · Check-out: {h.checkOut || "TBA"}
                   {h.confirmationNo ? ` · Ref: ${h.confirmationNo}` : ""}
                 </li>
               ))}
@@ -210,9 +210,9 @@ export function BookingConfirmation({ mode = "admin" }: { mode?: "admin" | "cust
               {details.finalItinerary.map((d, i) => (
                 <li key={i}>
                   <strong>
-                    Day {d.day || i + 1}: {d.title}
-                  </strong>{" "}
-                  — {d.description}
+                    Day {i + 1}: {d.title}
+                  </strong>
+                  {d.description ? ` — ${d.description}` : ""}
                   {d.overnight ? ` (Stay: ${d.overnight})` : ""}
                 </li>
               ))}

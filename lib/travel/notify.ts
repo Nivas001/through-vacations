@@ -37,7 +37,7 @@ async function sendResend(
   apiKey: string,
   payload: { from: string; to: string[]; reply_to?: string; subject: string; html: string },
   category = "transactional",
-) {
+): Promise<boolean> {
   const cleanedSubject = cleanSubject(payload.subject);
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -81,6 +81,7 @@ async function sendResend(
   } catch {
     // non-fatal telemetry
   }
+  return res.ok;
 }
 
 async function getResendConfig() {
@@ -117,7 +118,7 @@ export async function dispatchLeadNotifications(notice: LeadNotice) {
         detailsLines: notice.detailsLines,
       });
 
-      const jobs: Promise<void>[] = [
+      const jobs: Promise<boolean>[] = [
         sendResend(apiKey, {
           from,
           to: [deskTo],
@@ -157,6 +158,9 @@ export async function dispatchLeadNotifications(notice: LeadNotice) {
   }
 }
 
+/** Whether the mail service took the email, and why not, so the team is never told it went when it did not. */
+export type EmailOutcome = { sent: boolean; reason?: string };
+
 export async function dispatchTripUpdateEmail(input: {
   customerEmail: string;
   customerName: string;
@@ -164,38 +168,31 @@ export async function dispatchTripUpdateEmail(input: {
   tripTitle: string;
   statusLabel: string;
   note?: string;
+  /** False while the trip details are hidden or empty, so the email does not promise them. */
+  detailsShared: boolean;
+  /** False when the customer never signed in and has no Active trips page to open. */
+  hasAccount?: boolean;
   invoice?: InvoiceEmailSummary;
-}) {
-  if (!input.customerEmail) return;
+}): Promise<EmailOutcome> {
+  if (!input.customerEmail) return { sent: false, reason: "This customer has no email address." };
   try {
-    const { apiKey, from, ctx } = await getResendConfig();
+    const { apiKey, from } = await getResendConfig();
     if (!apiKey) {
       console.info(JSON.stringify({ event: "trip_update_email_skipped", reference: input.reference, emailConfigured: false }));
-      return;
+      return { sent: false, reason: "Email is not set up on this server." };
     }
-
-    const work = async () => {
-      const { subject, html } = buildTripUpdateEmail({
-        customerName: input.customerName,
-        reference: input.reference,
-        tripTitle: input.tripTitle,
-        statusLabel: input.statusLabel,
-        note: input.note,
-        invoice: input.invoice,
-      });
-      await sendResend(apiKey, {
-        from,
-        to: [input.customerEmail],
-        reply_to: COMPANY.emails.general,
-        subject,
-        html,
-      });
-    };
-
-    if (ctx?.waitUntil) ctx.waitUntil(work());
-    else void work();
+    const { subject, html } = buildTripUpdateEmail(input);
+    const sent = await sendResend(apiKey, {
+      from,
+      to: [input.customerEmail],
+      reply_to: COMPANY.emails.general,
+      subject,
+      html,
+    });
+    return sent ? { sent } : { sent, reason: "The mail service did not accept the email." };
   } catch (cause) {
-    console.error("Trip update email skipped", cause);
+    console.error("Trip update email failed", cause);
+    return { sent: false, reason: "The mail service could not be reached." };
   }
 }
 
@@ -204,32 +201,28 @@ export async function dispatchPaidInvoiceEmail(input: {
   customerName: string;
   reference: string;
   tripTitle: string;
+  hasAccount?: boolean;
   invoice: InvoiceEmailSummary;
-}): Promise<{ sent: boolean; reason?: string }> {
-  if (!input.customerEmail) return { sent: false, reason: "Customer has no email address on file." };
+}): Promise<EmailOutcome> {
+  if (!input.customerEmail) return { sent: false, reason: "This customer has no email address." };
   try {
     const { apiKey, from } = await getResendConfig();
     if (!apiKey) {
       console.info(JSON.stringify({ event: "paid_invoice_email_skipped", reference: input.reference, emailConfigured: false }));
-      return { sent: false, reason: "Email sending (RESEND_API_KEY) is not configured in this environment." };
+      return { sent: false, reason: "Email is not set up on this server." };
     }
-    const { subject, html } = buildPaidInvoiceEmail({
-      customerName: input.customerName,
-      reference: input.reference,
-      tripTitle: input.tripTitle,
-      invoice: input.invoice,
-    });
-    await sendResend(apiKey, {
+    const { subject, html } = buildPaidInvoiceEmail(input);
+    const sent = await sendResend(apiKey, {
       from,
       to: [input.customerEmail],
       reply_to: COMPANY.emails.general,
       subject,
       html,
     });
-    return { sent: true };
+    return sent ? { sent } : { sent, reason: "The invoice was not sent. The mail service did not accept the email." };
   } catch (cause) {
     console.error("Paid invoice email failed", cause);
-    return { sent: false, reason: "Could not send invoice email right now." };
+    return { sent: false, reason: "The invoice was not sent. The mail service could not be reached." };
   }
 }
 

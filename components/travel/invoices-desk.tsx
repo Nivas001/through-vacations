@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatINR } from "@/lib/site";
 import { postTravel, travelApi } from "@/lib/travel/client";
+import { invoiceNumberOf, paymentSummary, referenceFromInvoice } from "@/lib/travel/booking";
 import { requestStatusLabels, type TravelRequest } from "@/lib/travel/types";
 import { KpiTile, MiniBars, MiniRing, Spark } from "./corbel/charts";
 import { Delta, Land, RiseTitle, Segmented, StatusDot } from "./corbel/primitives";
@@ -16,12 +17,8 @@ function getInvoiceStats(req: TravelRequest) {
   const contact = isBooking ? req.row.lead : req.row;
   const title = isBooking ? req.row.packageTitle : req.row.destinations;
   const payments = req.payments ?? [];
-  const paid = payments.reduce((sum, p) => sum + p.amount, 0);
-  const total = req.confirmedTotal ?? (isBooking ? req.row.estimate : null);
-  const balance = total !== null ? Math.max(0, total - paid) : null;
-  const paidInFull =
-    (total !== null && total > 0 && paid >= total) || ["paid", "completed"].includes(req.row.status);
-  const invoiceNumber = `INV-${req.row.reference.replace(/^TV-/, "")}`;
+  const { paid, total, balance, paidInFull } = paymentSummary(req);
+  const invoiceNumber = invoiceNumberOf(req.row.reference);
   return { contact, title, payments, paid, total, balance, paidInFull, invoiceNumber };
 }
 
@@ -39,7 +36,7 @@ export function InvoicesDesk() {
     e.preventDefault();
     const raw = verifyInput.trim().toUpperCase();
     if (!raw) return;
-    const normalizedRef = raw.startsWith("INV-") ? `TV-${raw.slice(4)}` : raw;
+    const normalizedRef = referenceFromInvoice(raw);
     setVerifying(true);
     setVerifiedRecord(null);
     setVerifyMissing("");

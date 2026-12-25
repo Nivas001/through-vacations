@@ -26,6 +26,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { addDays } from "@/lib/data/live";
 import { formatIndianPhoneDisplay, toWhatsAppDigits } from "@/lib/phone";
 import { formatINR } from "@/lib/site";
+import { sharedTripDetails } from "@/lib/travel/booking";
 import { postTravel, travelApi } from "@/lib/travel/client";
 import { downloadCsv } from "@/lib/travel/csv-export";
 import { formatDay, formatDays } from "@/lib/travel/dates";
@@ -881,7 +882,7 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
                             <AlertTriangle className="size-3" /> Hold expired
                           </span>
                         )}
-                        {req.tripDetails?.publishedToProfile && (
+                        {sharedTripDetails(req) && (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
                             <ShieldCheck className="size-3" /> On Profile
                           </span>
@@ -965,23 +966,7 @@ function RequestsPage({ page, setPage, packages }: PageControls & { packages: Tr
 
       <Pagination page={page} setPage={setPage} hasMore={data?.hasMore} />
 
-      <Sheet open={Boolean(managing)} onOpenChange={(o) => !o && setManaging(null)}>
-        <SheetContent
-          side="top"
-          showCloseButton={false}
-          className="h-dvh w-full gap-0 overflow-hidden bg-slate-100 p-0 dark:bg-slate-950 data-[side=top]:h-dvh"
-        >
-          {managing && (
-            <TripManagerSheet
-              key={managing.row.reference}
-              request={managing}
-              packages={packages}
-              onUpdated={(next) => { update(next); setManaging(next); }}
-              onClose={() => setManaging(null)}
-            />
-          )}
-        </SheetContent>
-      </Sheet>
+      <TripManagerSheet request={managing} packages={packages} onUpdated={(next) => { update(next); setManaging(next); }} onClose={() => setManaging(null)} />
     </section>
   );
 }
