@@ -167,7 +167,7 @@ export async function saveDocument<K extends DocumentKind>(db: TravelDb, kind: K
     ...(client?.add ? [client.add] : []),
     existing
       ? db.prepare(`
-          UPDATE travel_documents SET title = ?3, guest = ?4, contact = ?5, destination = ?6, start_date = ?7, valid_until = ?8, price = ?9, details = ?10, status = CASE WHEN ?12 > version THEN ?11 ELSE status END, version = ?12, client_id = ?13, saved_at = ?14, saved_by = ?15, booking_ref = CASE WHEN kind = 'hotel-voucher' THEN ?16 ELSE booking_ref END
+          UPDATE travel_documents SET title = ?3, guest = ?4, contact = ?5, destination = ?6, start_date = ?7, valid_until = ?8, price = ?9, details = ?10, status = CASE WHEN ?12 > version THEN ?11 ELSE status END, version = ?12, client_id = ?13, saved_at = ?14, saved_by = ?15, booking_ref = CASE WHEN kind LIKE '%-voucher' THEN ?16 ELSE booking_ref END
           WHERE id = ?1 AND saved_at = ?2 AND deleted_at IS NULL
         `).bind(id, savedAt, ...columns)
       : db.prepare(`
@@ -240,7 +240,7 @@ export async function documentsOfBooking(db: TravelDb, reference: string): Promi
   if (!reference) return [];
   return (await db.prepare(`
     SELECT id, kind, number, title, status FROM travel_documents WHERE deleted_at IS NULL AND (booking_ref = ?1
-      OR (kind = 'hotel-voucher' AND booking_ref = '' AND parent_id IN (SELECT id FROM travel_documents WHERE booking_ref = ?1)))
+      OR (kind LIKE '%-voucher' AND booking_ref = '' AND parent_id IN (SELECT id FROM travel_documents WHERE booking_ref = ?1)))
     ORDER BY created_at LIMIT 50
   `).bind(reference).all<RelatedDocument>()).results;
 }

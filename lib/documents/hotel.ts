@@ -75,8 +75,8 @@ export function blankHotelVoucher(settings: DocumentSettings): HotelVoucherDetai
 export const blankHotelVoucherCosts = (): HotelVoucherCosts => ({ supplier: "", supplierContact: "", cost: null, price: null, paid: null, supplierPayment: "", note: "" });
 
 export const nightsBetween = (from: string, to: string) => (from && to > from ? Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) : 0);
-const sum = (values: (number | null | undefined)[]) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
-const amountOf = (amount: Amount, base: number) => (amount.kind === "%" ? (base * (amount.value ?? 0)) / 100 : amount.value ?? 0);
+export const sum = (values: (number | null | undefined)[]) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
+export const amountOf = (amount: Amount, base: number) => (amount.kind === "%" ? (base * (amount.value ?? 0)) / 100 : amount.value ?? 0);
 
 /** Whole rupees, rounded once at the end. */
 export function priceHotel(quote: HotelQuoteDetails, costs: HotelQuoteCosts) {
@@ -96,10 +96,10 @@ export function priceHotel(quote: HotelQuoteDetails, costs: HotelQuoteCosts) {
   };
 }
 
-const clean = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean);
-const groups = (all: TermsGroup[]) => all.map(({ heading, lines }) => ({ heading: heading.trim() || undefined, lines: clean(lines) })).filter((g) => g.lines.length);
+export const clean = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean);
+export const groups = (all: TermsGroup[]) => all.map(({ heading, lines }) => ({ heading: heading.trim() || undefined, lines: clean(lines) })).filter((g) => g.lines.length);
 const starOf = (category: HotelInfo["category"]) => (category === "Resort" ? "Resort" as const : category ? Number(category) : undefined);
-const companyOf = ({ company }: Pick<DocumentSettings, "company">) => ({ name: COMPANY.brand, legalName: COMPANY.legalName, tagline: COMPANY.tagline, phone: company.phone, email: company.email, website: company.website, address: company.address });
+export const companyOf = ({ company }: Pick<DocumentSettings, "company">) => ({ name: COMPANY.brand, legalName: COMPANY.legalName, tagline: COMPANY.tagline, phone: company.phone, email: company.email, website: company.website, address: company.address });
 const roomName = (room: HotelRoom) => [room.category, room.type].map((s) => s.trim()).filter(Boolean).join(", ") || "Room";
 const extrasOf = (room: HotelRoom) => [
   room.extraBeds && `${room.extraBeds} extra ${room.extraBeds === 1 ? "bed" : "beds"}`,
@@ -137,7 +137,7 @@ export function hotelQuoteContents(quote: HotelQuoteDetails, costs: HotelQuoteCo
   };
 }
 
-function bankOf(bank: Bank & { show: boolean }): HotelQuotation["bank"] {
+export function bankOf(bank: Bank & { show: boolean }): HotelQuotation["bank"] {
   if (!bank.show || (!bank.account.trim() && !bank.upi.trim())) return undefined;
   return {
     holder: bank.holder, bank: bank.bank, account: bank.account, ifsc: bank.ifsc, branch: bank.branch || undefined, upi: bank.upi || undefined,
@@ -187,7 +187,7 @@ export function supplierContents(source: { quote: HotelQuoteDetails } | { vouche
   };
 }
 
-const rupees = (n: number) => `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN")}`;
+export const rupees = (n: number) => `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN")}`;
 
 export function hotelQuoteInternal(quote: HotelQuoteDetails, costs: HotelQuoteCosts, ids: Ids): InternalSheet {
   const p = priceHotel(quote, costs);
@@ -252,7 +252,7 @@ export function hotelVoucherProblems(v: HotelVoucherDetails, today: string): Pro
 }
 
 /** The quotation a voucher is made from, and its booking once there is one. */
-type VoucherSource = { number: string; bookingRef: string };
+export type VoucherSource = { number: string; bookingRef: string };
 
 /** A voucher filled in from an accepted hotel quotation. */
 export function voucherFromHotelQuote(quote: HotelQuoteDetails, costs: HotelQuoteCosts, from: VoucherSource, settings: DocumentSettings): { details: HotelVoucherDetails; costs: HotelVoucherCosts } {

@@ -2,7 +2,7 @@
 
 import { whatsappNumberIn } from "@/lib/documents/contact";
 import { isCoverName, type Cover } from "@/lib/documents/cover";
-import type { BankDetails, DocumentCompany, HotelQuotation, HotelVoucher, InternalSheet, TourQuotation } from "@/lib/documents/contents";
+import type { BankDetails, DocumentCompany, HotelQuotation, HotelVoucher, InternalSheet, TourQuotation, TransportQuotation, TransportVoucher } from "@/lib/documents/contents";
 
 /** PDFs can't hold WebP, which is how photos are stored, so each one is redrawn as a JPG at the size it is printed. */
 async function asJpeg(url: string, size = 900): Promise<string | null> {
@@ -64,6 +64,16 @@ export async function makeHotelQuotationPdf(contents: HotelQuotation): Promise<B
 export async function makeHotelVoucherPdf(contents: HotelVoucher): Promise<Blob> {
   const [pdf, { HotelVoucherPdf }] = await Promise.all([tools(), import("./hotel-voucher")]);
   return pdf(<HotelVoucherPdf v={{ ...contents, hotel: { ...contents.hotel, photos: await ready(contents.hotel.photos) } }} media={media()} />).toBlob();
+}
+
+export async function makeTransportQuotationPdf(contents: TransportQuotation): Promise<Blob> {
+  const [pdf, { TransportQuotationPdf }] = await Promise.all([tools(), import("./transport-quotation")]);
+  return pdf(<TransportQuotationPdf chatQr={await chatCode(contents)} q={{ ...contents, cover: await readyCover(contents.cover), bank: await withQr(contents.bank) }} media={media()} />).toBlob();
+}
+
+export async function makeTransportVoucherPdf(contents: TransportVoucher): Promise<Blob> {
+  const [pdf, { TransportVoucherPdf }] = await Promise.all([tools(), import("./transport-voucher")]);
+  return pdf(<TransportVoucherPdf v={contents} media={media()} />).toBlob();
 }
 
 export async function makeInternalPdf(sheet: InternalSheet, company: DocumentCompany): Promise<Blob> {

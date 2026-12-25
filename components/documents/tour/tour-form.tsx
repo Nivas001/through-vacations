@@ -3,14 +3,17 @@
 import { useState } from "react";
 import { FileCheck2, Loader2 } from "lucide-react";
 import { voucherFromTour } from "@/lib/documents/hotel";
+import { transportVoucherFromTour } from "@/lib/documents/transport";
 import { priceOption } from "@/lib/documents/pricing";
 import { blankCosts, blankTour } from "@/lib/documents/tour";
 import { tourInternal, tourProblems } from "@/lib/documents/tour-contents";
 import { COMPANY, formatINR } from "@/lib/site";
 import { FOCUS, Pane, SELECT } from "../../travel/booking/parts";
 import type { DocumentForm, StepProps as AnyStepProps } from "../editor";
-import { useMakeVoucher } from "../hotel/make-voucher";
+import { hotelVoucherForm } from "../hotel/voucher-form";
+import { useMakeVoucher } from "../make-voucher";
 import { makeInternalPdf, makeTourPdf } from "../pdf/make";
+import { transportVoucherForm } from "../transport/voucher-form";
 import { CustomerStep } from "./customer-step";
 import { DaysStep } from "./days-step";
 import { ExtrasStep } from "./extras-step";
@@ -61,11 +64,11 @@ export const tourForm: DocumentForm<"tour"> = {
     next: function MakeVouchers({ form, settings, save, doc: shown }) {
       const [chosen, setChosen] = useState("");
       const [busy, setBusy] = useState(false);
-      const { open, notice } = useMakeVoucher(settings);
+      const { open, notice } = useMakeVoucher(hotelVoucherForm, "hotel-vouchers", settings);
+      const ride = useMakeVoucher(transportVoucherForm, "transport-vouchers", settings);
       const hotels = form.details.options.flatMap((option) => option.stays.filter((stay) => stay.hotel).map((stay) => ({ option, stay, id: `${option.id}/${stay.id}` })));
-      if (!hotels.length) return null;
       const accepted = shown?.answers.find((a) => a.kind === "accept" && a.version === shown.version)?.optionName;
-      const pick = hotels.some((h) => h.id === chosen) ? chosen : (hotels.find((h) => h.option.name === accepted) ?? hotels[0]).id;
+      const pick = hotels.some((h) => h.id === chosen) ? chosen : (hotels.find((h) => h.option.name === accepted) ?? hotels[0])?.id ?? "";
       async function make() {
         setBusy(true);
         const doc = await save();
@@ -75,8 +78,16 @@ export const tourForm: DocumentForm<"tour"> = {
         if (doc && option && stay) open(voucherFromTour(doc.details, option, stay, doc, settings), doc.id);
         setBusy(false);
       }
+      async function makeRide() {
+        setBusy(true);
+        const doc = await save();
+        if (doc) ride.open(transportVoucherFromTour(doc.details, doc, settings), doc.id);
+        setBusy(false);
+      }
+      const vehicle = form.details.transport.vehicle.trim();
       return (
-        <Pane title="Hotel vouchers">
+        <>
+        {hotels.length > 0 && <Pane title="Hotel vouchers">
           <p className="mt-1 text-sm text-[var(--cb-muted)]">Make a voucher for each hotel the customer chose. It keeps the same THV ID.</p>
           {notice}
           <div className="mt-3 flex flex-wrap gap-2">
@@ -85,7 +96,13 @@ export const tourForm: DocumentForm<"tour"> = {
             </select>
             <button type="button" disabled={busy} onClick={() => void make()} className="cb-btn">{busy ? <Loader2 className="size-4 animate-spin" /> : <FileCheck2 className="size-4" />} Make voucher</button>
           </div>
-        </Pane>
+        </Pane>}
+        {vehicle && <Pane title="Transport voucher">
+          <p className="mt-1 text-sm text-[var(--cb-muted)]">For the {vehicle}, with the pickup, the dates and the day plan filled in. You only add the vehicle number and driver.</p>
+          {ride.notice}
+          <button type="button" disabled={busy} onClick={() => void makeRide()} className="cb-btn mt-3">{busy ? <Loader2 className="size-4 animate-spin" /> : <FileCheck2 className="size-4" />} Make transport voucher</button>
+        </Pane>}
+        </>
       );
     },
   },

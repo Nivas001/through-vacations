@@ -1,17 +1,29 @@
-import type { HotelQuotation, TourQuotation } from "./contents";
-import type { DocumentKind } from "./kinds";
+import { coverFor, type Cover } from "./cover";
+import type { HotelQuotation, TourQuotation, TransportQuotation } from "./contents";
+import { KIND_INFO, type DocumentKind } from "./kinds";
 
-/** Quotations have a customer page. Vouchers are shown at the hotel, and have none. */
-export type QuotationKind = Exclude<DocumentKind, "hotel-voucher">;
-export type Quotation = { kind: "tour"; contents: TourQuotation } | { kind: "hotel"; contents: HotelQuotation };
-export const isQuotation = (kind: DocumentKind): kind is QuotationKind => kind !== "hotel-voucher";
+/** Quotations have a customer page. Vouchers are shown on the trip, and have none. */
+export type QuotationKind = Exclude<DocumentKind, `${string}-voucher`>;
+export type Quotation = { kind: "tour"; contents: TourQuotation } | { kind: "hotel"; contents: HotelQuotation } | { kind: "transport"; contents: TransportQuotation };
+export const isQuotation = (kind: DocumentKind): kind is QuotationKind => KIND_INFO[kind].noun === "quotation";
 
 export type Offer = { name: string; price?: number; payments: { label: string; amount: number; due?: string }[] };
 
-/** What the customer can say yes to: a tour's hotel options, or the one hotel. An offer keeps its place in the list, which is how it is named later. */
+/** What the customer can say yes to: a tour's hotel options, or the one hotel or trip. An offer keeps its place in the list, which is how it is named later. */
 export function offersOf(q: Quotation): Offer[] {
   if (q.kind === "tour") return q.contents.options.map(({ name, price, payments }) => ({ name, price, payments: payments ?? [] }));
-  return [{ name: q.contents.hotel.name, price: q.contents.price, payments: q.contents.payments }];
+  return [{ name: titleOf(q), price: q.contents.price, payments: q.contents.payments }];
+}
+
+export const titleOf = (q: Quotation): string => (q.kind === "tour" ? q.contents.title : q.kind === "hotel" ? q.contents.hotel.name : q.contents.trip.name);
+
+/** The photo on the first page. Quotations sent before covers existed have none, and get one from their places. */
+export function coverOf(q: Quotation): Cover {
+  if (q.contents.cover) return q.contents.cover;
+  if (q.kind === "tour") return coverFor(q.contents.title, q.contents.destination);
+  if (q.kind === "hotel") return coverFor(q.contents.hotel.city, q.contents.hotel.name);
+  const { name, drop, via, pickup } = q.contents.trip;
+  return coverFor(name, drop, ...via, pickup);
 }
 
 /** Where a customer's page stands. Only "open" can be accepted. */

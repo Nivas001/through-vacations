@@ -117,7 +117,7 @@ export function BookingPane<K extends DocumentKind>({ doc, save, onDoc, offers }
   if (!offers.some((o) => o.price)) return null;
   return (
     <Pane title={yes ? "Ready to book" : "Did they say yes?"}>
-      <p className="mt-1 text-sm text-[var(--cb-muted)]">Makes a booking with the customer, dates, price, hotels and day plan filled in. No message is sent and no payment is recorded. Their page then says the trip is being booked.</p>
+      <p className="mt-1 text-sm text-[var(--cb-muted)]">Makes a booking with the customer, dates, price and trip details filled in. No message is sent and no payment is recorded. Their page then says the trip is being booked.</p>
       {offers.length > 1 && (
         <SelectField
           label="What they chose" className="mt-3" value={String(option)} onChange={(value) => setPicked(Number(value))}

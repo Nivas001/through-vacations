@@ -11,7 +11,9 @@ import { HotelVoucherPdf } from "@/components/documents/pdf/hotel-voucher";
 import { InternalCopyPdf } from "@/components/documents/pdf/internal-copy";
 import { registerFonts } from "@/components/documents/pdf/kit";
 import { TourQuotationPdf } from "@/components/documents/pdf/tour-quotation";
-import type { DocumentCompany, HotelQuotation, HotelVoucher, TourDay, TourQuotation } from "@/lib/documents/contents";
+import { TransportQuotationPdf } from "@/components/documents/pdf/transport-quotation";
+import { TransportVoucherPdf } from "@/components/documents/pdf/transport-voucher";
+import type { DocumentCompany, HotelQuotation, HotelVoucher, TourDay, TourQuotation, TransportQuotation, TransportVoucher } from "@/lib/documents/contents";
 
 const out = resolve(process.argv[2] ?? "pdf-samples");
 const photoFolder = process.argv[3];
@@ -117,6 +119,28 @@ const hotelQuote: HotelQuotation = {
 };
 const longVoucher: HotelVoucher = { ...voucher, rooms: Array.from({ length: 9 }, (_, i) => ({ ...voucher.rooms[0], reference: `R${i + 1}`, guests: "Sample One, Sample Two" })), instructions: Array.from({ length: 30 }, (_, i) => `Instruction ${i + 1}. ${tour.notes![i % 4]}`), terms: tour.terms, visits: undefined };
 
+const schedule = [
+  { number: 1, date: "2027-02-05", title: "Puducherry to Ooty", plan: ["Pickup from the hotel at 5:30 am", "Breakfast stop at Villupuram", "Reach Ooty by evening"] },
+  { number: 2, date: "2027-02-06", title: "Ooty and Coonoor", plan: ["Botanical Garden and Ooty Lake", "Sim's Park, Coonoor", "Tea factory visit"] },
+  { number: 3, date: "2027-02-07", title: "Return to Puducherry", plan: ["Leave after breakfast", "Drop at the hotel by night"] },
+];
+const transportQuote: TransportQuotation = {
+  company, thvId: "THV000005", number: "TV-TRN-0001", date: "2026-12-26", validUntil: "2027-01-02", guest: "Mr. Sample Guest", consultant: tour.consultant, people: "11 passengers",
+  trip: { name: "Ooty weekend trip", type: "Round trip", pickup: "Puducherry", drop: "Ooty", via: ["Villupuram", "Salem"], startDate: "2027-02-05", startTime: "5:30 am", endDate: "2027-02-07", days: 3, km: 850, kmPerDay: 300, luggage: "8 medium bags" },
+  vehicles: [{ name: "Tempo Traveller, Force Traveller", count: 1, seats: "12 seats", ac: "AC", luggage: "Rear space for 8 bags" }], schedule, price: 34650,
+  breakdown: [{ label: "Trip price", amount: 34000 }, { label: "Discount", amount: -1000 }, { label: "Tax", amount: 1650 }], payments: [{ label: "Advance to book", amount: 17325 }, { label: "Balance", amount: 17325, due: "2027-02-04" }],
+  inclusions: ["Fuel", "Driver bata", "Toll", "Sightseeing in the schedule"], extras: [{ label: "Each extra kilometre", rate: "₹24" }, { label: "Parking", rate: "As charged on the trip" }, { label: "Night driving", rate: "₹500 a night, after 10 pm" }], exclusions: ["Entry tickets", "Meals", "Anything not shown in the schedule"],
+  policies: [{ heading: "AC on hill roads", lines: ["[The company's policy goes here.]"] }], bank: tour.bank, terms: tour.terms!, signature: tour.signature,
+};
+const transportVoucher: TransportVoucher = {
+  company, number: "TV-TV-0001", thvId: "THV000005", date: "2026-12-26", status: "Confirmed", bookingRef: "TV-SAMPLE12345", quotationRef: "TV-TRN-0001",
+  guest: { name: "Mr. Sample Guest", phone: "+91 90000 00001", people: "11 passengers" }, trip: { ...transportQuote.trip, pickup: "Sample Hotel, 12 Sample Street, White Town, Puducherry", pickupMap: map("White Town, Puducherry") },
+  back: { date: "2027-02-07", time: "9:00 am", from: "Sample Hill Hotel, Ooty", to: "Sample Hotel, Puducherry" },
+  vehicles: [{ name: "Tempo Traveller, Force Traveller", seats: "12 seats", ac: "AC", number: "PY 00 X 0000", colour: "White", driver: "Mr. Sample Driver", driverPhone: "+91 90000 00002", driverPhone2: "+91 90000 00003", reportTime: "5:15 am", reportPlace: "Hotel entrance" }],
+  schedule, reporting: "The driver waits at the hotel entrance with a Through Vacations name board.", instructions: ["Check the vehicle number before you get in.", "Call the driver first if you can't find the vehicle."], notes: ["One passenger needs help with the step."],
+  payment: "Prepaid. Parking is paid on the trip.", terms: [], emergency: { name: "Pagalavan", phone: company.phone },
+};
+
 const chatQr = await QRCode.toDataURL("https://example.com/sample-as-long-as-a-real-chat-link", { margin: 4, width: 480, color: { dark: "#0B1739" } });
 const files: [string, Parameters<typeof renderToFile>[0]][] = [
   ["tour-quotation-sample", <TourQuotationPdf chatQr={chatQr} key="t" q={tour} media={media} />],
@@ -124,6 +148,10 @@ const files: [string, Parameters<typeof renderToFile>[0]][] = [
   ["hotel-voucher-day-use-sample", <HotelVoucherPdf key="d" v={dayUse} media={media} />],
   ["hotel-quotation-sample", <HotelQuotationPdf chatQr={chatQr} key="q" q={hotelQuote} media={media} />],
   ["hotel-request-sample", <HotelVoucherPdf key="r" v={{ ...voucher, audience: "supplier", hotel: { ...voucher.hotel, photos: [], mapUrl: undefined }, guest: { ...voucher.guest, phone: undefined }, instructions: [], payment: undefined }} media={media} />],
+  ["transport-quotation-sample", <TransportQuotationPdf chatQr={chatQr} key="tq" q={transportQuote} media={media} />],
+  ["transport-voucher-sample", <TransportVoucherPdf key="tv" v={transportVoucher} media={media} />],
+  ["driver-trip-sheet-sample", <TransportVoucherPdf key="ts" v={{ ...transportVoucher, audience: "driver", bookingRef: undefined, quotationRef: undefined, instructions: [], payment: undefined }} media={media} />],
+  ["vehicle-request-sample", <TransportVoucherPdf key="vr" v={{ ...transportVoucher, audience: "operator", status: "On request", bookingRef: undefined, quotationRef: undefined, guest: { ...transportVoucher.guest, phone: undefined }, vehicles: [{ name: "Tempo Traveller, Force Traveller", seats: "12 seats", ac: "AC", reportTime: "5:15 am" }], reporting: undefined, instructions: [], notes: [], payment: undefined }} media={media} />],
   ["check-long-voucher", <HotelVoucherPdf key="lv" v={longVoucher} media={media} />],
   ["internal-sample", <InternalCopyPdf key="i" company={company} sheet={{ title: "Sample Tea Valley Hotel", thvId: "THV000004", number: "TV-HOT-0001", guest: "Mrs. Sample Guest", sections: [{ title: "Price", rows: [["Supplier cost", "₹20,000"], ["Selling price", "₹24,800"], ["Profit", "₹4,800"]] }, { title: "Team note", rows: [], note: "Sample note" }] }} />],
   ["check-long", <TourQuotationPdf chatQr={chatQr} key="l" q={long} media={media} />],

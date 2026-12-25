@@ -194,7 +194,7 @@ test("adding, changing and checking a person", async () => {
 
 /** Every request that needs more than being in the team. */
 const GUARDED = {
-  delete: { "a quotation": () => docs.remove("tours", "x"), "a hotel quotation": () => docs.remove("hotel-quotes", "x"), "a voucher": () => docs.remove("hotel-vouchers", "x"), "a payment": () => desk.remove("payments", "x"), "a group trip": () => desk.remove("schedule", "x") },
+  delete: { "a quotation": () => docs.remove("tours", "x"), "a hotel quotation": () => docs.remove("hotel-quotes", "x"), "a voucher": () => docs.remove("hotel-vouchers", "x"), "a transport quotation": () => docs.remove("transport-quotes", "x"), "a transport voucher": () => docs.remove("transport-vouchers", "x"), "a payment": () => desk.remove("payments", "x"), "a group trip": () => desk.remove("schedule", "x") },
   website: {
     content: () => desk.post("cms", { key: "offers", data: [] }), banner: () => desk.post("cms", { key: "floating_banner", data: {} }), packages: () => desk.post("packages", []), "delete a photo": async () => read(await media.DELETE(req("/api/media?id=x", "DELETE"))),
     ...Object.fromEntries(["create_testimonial", "update_testimonial", "delete_testimonial", "anything"].map((action) => [action, async () => read(await services.PATCH(req("/api/services", "PATCH", { action })))])),
@@ -391,4 +391,34 @@ test("the customer list marks the team, and the account page knows who can open 
   assert.equal((await desk.get("cms", "?key=theme")).isAdmin, false);
   signIn("asha@example.test");
   assert.equal((await desk.get("account")).team, false);
+});
+
+test("transport costs stay hidden, while the discount and tax the customer sees stay right", async () => {
+  const R = await import("../lib/documents/transport.ts");
+  const details = { ...R.blankTransportQuote(T.DEFAULT_SETTINGS), guest: "Asha", phone: "98765 43210", pickup: "Puducherry", drop: "Ooty", startDate: "2027-02-05", vehicles: [{ ...R.blankVehicle(), id: "v1", type: "Innova", count: 1 }] };
+  const costs = { ...R.blankTransportQuoteCosts(), vehicles: { v1: { by: "package", rate: 71_001, minKm: null } }, extraKm: 1, extraKmRate: 71_002, bata: 71_003, trip: Object.fromEntries(Object.keys(R.TRIP_COSTS).map((key, i) => [key, 71_010 + i])), service: 71_004, markup: { kind: "%", value: 12.5 }, discount: { kind: "₹", value: 1500 }, tax: { kind: "%", value: 5 }, supplier: "SECRET-S", supplierContact: "SECRET-C", note: "SECRET-N" };
+  const mine = await docs.post("transport-quotes", { id: "r", savedAt: null, details, costs });
+  assert.equal(mine.http, 200, mine.error);
+  const ids = { thvId: "T", number: "N" };
+  const shown = (doc) => R.transportQuoteContents(doc.details, doc.costs, T.DEFAULT_SETTINGS, ids);
+
+  await workAs("staff");
+  const doc = await docs.get("transport-quotes", "?id=r");
+  assert.doesNotMatch(JSON.stringify(doc), NO_LEAK);
+  assert.deepEqual(shown(doc), shown(mine), "staff send exactly the document an owner would");
+  assert.equal(shown(doc).breakdown.length, 3);
+  await pause();
+  const saved = await docs.post("transport-quotes", { id: "r", savedAt: doc.savedAt, details: { ...doc.details, guest: "Mrs. Asha" }, costs: doc.costs });
+  assert.equal(saved.http, 200, saved.error);
+  assert.deepEqual(storedCosts("r"), costs);
+
+  const made = R.voucherFromTransportQuote(saved.details, saved.costs, saved, T.DEFAULT_SETTINGS);
+  const voucher = await docs.post("transport-vouchers", { id: "w", savedAt: null, parentId: "r", ...made });
+  assert.equal(voucher.http, 200, voucher.error);
+  assert.doesNotMatch(JSON.stringify(voucher), NO_LEAK);
+  assert.deepEqual([storedCosts("w").supplier, storedCosts("w").cost], ["SECRET-S", R.priceTransport(details, costs).supplier]);
+
+  await pause();
+  const typed = await docs.post("transport-quotes", { id: "r", savedAt: saved.savedAt, details: saved.details, costs: { ...R.blankTransportQuoteCosts(), final: 90_000 } });
+  assert.deepEqual([shown(typed).price, shown(typed).breakdown, typed.belowCost, storedCosts("r").supplier], [90_000, [], true, "SECRET-S"]);
 });

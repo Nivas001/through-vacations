@@ -155,5 +155,61 @@ export type HotelVoucher = {
   emergency?: { name: string; phone: string };
 };
 
+export type TransportTrip = {
+  name: string; type?: string; pickup?: string; pickupMap?: string; drop?: string; via: string[]; startDate?: string; startTime?: string; luggage?: string;
+};
+export type TransportScheduleDay = { number: number; date?: string; title?: string; plan: string[] };
+
+export type TransportQuotation = {
+  company: DocumentCompany;
+  thvId: string;
+  number: string;
+  date: string;
+  validUntil?: string;
+  guest: string;
+  consultant: { name: string; phone: string };
+  trip: TransportTrip & { endDate?: string; days?: number; km?: number; kmPerDay?: number };
+  people?: string;
+  vehicles: { name: string; count: number; seats?: string; ac?: string; luggage?: string }[];
+  schedule: TransportScheduleDay[];
+  price?: number;
+  /** The price before a discount and tax, when the team shows them. Adds up to `price`. */
+  breakdown: { label: string; amount: number }[];
+  payments: { label: string; amount: number; due?: string }[];
+  inclusions: string[];
+  /** Not in the price, and charged separately. */
+  extras: { label: string; rate: string }[];
+  exclusions: string[];
+  policies: Terms;
+  bank?: BankDetails;
+  terms: Terms;
+  cover?: Cover;
+  signature?: { name: string; role?: string; image?: string };
+};
+
+export type TransportVoucher = {
+  company: DocumentCompany;
+  /** The operator's copy asks for the vehicle; the driver's is a trip sheet. Left out, it is the passenger's voucher. */
+  audience?: "operator" | "driver";
+  number: string;
+  thvId?: string;
+  date: string;
+  status: string;
+  bookingRef?: string;
+  quotationRef?: string;
+  guest: { name: string; phone?: string; people?: string };
+  trip: TransportTrip;
+  /** The journey back. */
+  back?: { date?: string; time?: string; from?: string; to?: string };
+  vehicles: { name: string; seats?: string; ac?: string; number?: string; colour?: string; driver?: string; driverPhone?: string; driverPhone2?: string; reportTime?: string; reportPlace?: string }[];
+  schedule: TransportScheduleDay[];
+  reporting?: string;
+  instructions: string[];
+  notes: string[];
+  payment?: string;
+  terms: Terms;
+  emergency?: { name: string; phone: string };
+};
+
 /** The team's own copy. The only document that may show costs. */
 export type InternalSheet = { title: string; thvId: string; number: string; guest: string; sections: { title: string; rows: [string, string][]; note?: string }[] };

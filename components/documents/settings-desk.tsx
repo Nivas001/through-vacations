@@ -15,7 +15,7 @@ import { BankFields, TermsFields } from "./tour/words-step";
 type Saved = { settings: DocumentSettings; savedAt: string | null; series: NumberSeries[] };
 type Form = Pick<Saved, "settings" | "series">;
 const KEY = "tv:document-settings";
-const SERIES_NAMES = { thv: "THV ID", tour: "Tour quotation", hotel: "Hotel quotation", "hotel-voucher": "Hotel voucher" } as const;
+const SERIES_NAMES = { thv: "THV ID", tour: "Tour quotation", hotel: "Hotel quotation", "hotel-voucher": "Hotel voucher", transport: "Transport quotation", "transport-voucher": "Transport voucher" } as const;
 
 export function DocumentSettingsDesk() {
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -33,7 +33,8 @@ export function DocumentSettingsDesk() {
         const kept = readUnsavedWork<Form & { savedAt: string | null }>(KEY);
         setSaved(next);
         // Unsaved changes come back only if nobody has saved newer settings since.
-        setForm(kept.settings && kept.series && kept.savedAt === next.savedAt ? { settings: kept.settings, series: kept.series } : formOf(next));
+        setForm(kept.settings && kept.series && kept.savedAt === next.savedAt ? // Work kept before a new setting was added has none of it yet.
+          { settings: { ...next.settings, ...kept.settings }, series: kept.series } : formOf(next));
         setProblem("");
       })
       .catch((cause: unknown) => { if (!controller.signal.aborted) setProblem(reasonOf(cause)); });
@@ -142,6 +143,11 @@ export function DocumentSettingsDesk() {
         <TermsFields terms={settings.hotelPolicies} onChange={(update) => set((s) => ({ hotelPolicies: update(s.hotelPolicies) }))} />
       </Pane>
       <Pane title="Hotel voucher instructions"><div className="mt-4"><Lines label="Hotel voucher instructions" lines={settings.hotelInstructions} onChange={(hotelInstructions) => set({ hotelInstructions })} addLabel="Add instruction" /></div></Pane>
+      <Pane title="Transport policies">
+        <p className="mt-1 text-sm text-[var(--cb-muted)]">Start every transport quotation with these. A heading with nothing under it is not printed.</p>
+        <TermsFields terms={settings.transportPolicies} onChange={(update) => set((s) => ({ transportPolicies: update(s.transportPolicies) }))} />
+      </Pane>
+      <Pane title="Transport voucher instructions"><div className="mt-4"><Lines label="Transport voucher instructions" lines={settings.transportInstructions} onChange={(transportInstructions) => set({ transportInstructions })} addLabel="Add instruction" /></div></Pane>
 
       <Pane title="Usual choices">
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

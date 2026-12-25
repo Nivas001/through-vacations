@@ -713,3 +713,141 @@ test("a quotation email opens the customer's page", async () => {
   assert.ok(mail[0].html.includes(done.link.path));
   assert.equal((await see(done.link.path)).shared.state, "open");
 });
+
+// Transport
+
+const R = await import("../lib/documents/transport.ts");
+const ids = { thvId: "T", number: "N" };
+function ride(change = {}, money = {}) {
+  const vehicle = (id, more) => ({ ...R.blankVehicle(), id, type: "Innova", ...more });
+  const details = {
+    ...R.blankTransportQuote(T.DEFAULT_SETTINGS), ...far, guest: "Mr. Ravi", phone: "98765 43210", tripName: "Ooty weekend", tripType: "Round trip", pickup: "Puducherry", drop: "Ooty", via: ["Salem", " "], startDate: "2027-02-05", startTime: "5:30 am", endDate: "2027-02-07",
+    passengers: 10, km: 600, vehicles: [vehicle("v1", { count: 2, seats: 7 }), vehicle("v2", { type: "Tempo Traveller", seats: 12 })], schedule: [{ id: "d1", title: "Drive up", plan: "- Breakfast stop\n\n• Reach Ooty" }, { id: "d2", title: "", plan: "" }, { id: "d3", title: "Home", plan: "" }], ...change,
+  };
+  const costs = { ...R.blankTransportQuoteCosts(), vehicles: { v1: { by: "km", rate: 14, minKm: 250 }, v2: { by: "day", rate: 5000, minKm: null } }, bata: 400, ...money };
+  costs.trip = { ...costs.trip, toll: 900, ...money.trip };
+  return { details, costs };
+}
+
+test("transport: by the trip, day or kilometre, with the least km a day, bata, discount and tax", () => {
+  const { details, costs } = ride({}, { markup: { kind: "%", value: 10 }, discount: { kind: "₹", value: 500 }, tax: { kind: "%", value: 5 } });
+  const p = R.priceTransport(details, costs);
+  // 250 km a day for 3 days is more than the 600 km of the trip.
+  assert.deepEqual(p.vehicles.map((v) => [v.units, v.total]), [[750, 14 * 750 * 2], [3, 15000]]);
+  assert.deepEqual([p.days, p.count, p.bata], [3, 3, 400 * 3 * 3]);
+  assert.equal(p.supplier, 21000 + 15000 + 3600 + 900);
+  assert.deepEqual([p.before, p.discount, p.tax, p.price], [44550, 500, 2203, 44550 - 500 + 2203]);
+  assert.equal(p.profit, 44550 - 500 - 40500, "tax is not profit");
+  assert.equal(p.advance + p.balance, p.price);
+  assert.deepEqual(R.priceTransport({ ...details, km: 900 }, costs).vehicles[0].units, 900);
+  assert.equal(R.priceTransport({ ...details, startDate: "", endDate: "", days: 4 }, costs).days, 4);
+  assert.equal(R.priceTransport({ ...details, endDate: "" }, costs).days, 1);
+  assert.deepEqual([R.priceTransport(details, { ...costs, lump: 30000 }).supplier, R.priceTransport(details, { ...costs, final: 100 }).belowCost], [30000, true]);
+  assert.equal(R.priceTransport(details, { ...costs, discount: { kind: "₹", value: 9999999 } }).price, 0, "never below nothing");
+});
+
+test("transport: the lines a customer sees always add up to the total", () => {
+  for (const [markup, discount, tax] of [[7.7, 3.3, 5], [0, 0, 18], [12.5, 0, 0], [33.3, 99.9, 12]]) {
+    const { details, costs } = ride({}, { markup: { kind: "%", value: markup }, discount: { kind: "%", value: discount }, tax: { kind: "%", value: tax } });
+    const doc = R.transportQuoteContents(details, costs, T.DEFAULT_SETTINGS, ids);
+    if (doc.breakdown.length) assert.equal(doc.breakdown.reduce((n, row) => n + row.amount, 0), doc.price);
+    else assert.ok(!discount && !tax);
+    assert.equal(doc.payments.reduce((n, row) => n + row.amount, 0), doc.price);
+    assert.deepEqual(R.transportQuoteContents(details, { ...costs, final: 9000 }, T.DEFAULT_SETTINGS, ids).breakdown, [], "a typed price has no lines");
+    assert.deepEqual(R.transportQuoteContents({ ...details, showBreakdown: false }, costs, T.DEFAULT_SETTINGS, ids).breakdown, []);
+  }
+});
+
+test("transport: the customer's copy says what is covered, and dates each day by its place", () => {
+  const { details, costs } = ride({ extraKm: 18 });
+  details.covers = { ...details.covers, fuel: { is: "included", rate: "left over" }, toll: { is: "extra", rate: "" }, night: { is: "extra", rate: "₹500 a night" } };
+  const doc = R.transportQuoteContents(details, costs, T.DEFAULT_SETTINGS, ids);
+  assert.deepEqual(doc.inclusions, ["Fuel"]);
+  assert.deepEqual(doc.extras, [{ label: "Each extra kilometre", rate: "₹18" }, { label: "Toll", rate: "As charged on the trip" }, { label: "Night driving", rate: "₹500 a night" }]);
+  assert.deepEqual(doc.schedule, [{ date: "2027-02-05", number: 1, title: "Drive up", plan: ["Breakfast stop", "Reach Ooty"] }, { date: "2027-02-07", number: 3, title: "Home", plan: [] }]);
+  assert.deepEqual([doc.trip.via, doc.trip.days, doc.people, doc.cover], [["Salem"], 3, "10 passengers", "hills"]);
+  const none = R.transportQuoteContents(R.blankTransportQuote(T.DEFAULT_SETTINGS), R.blankTransportQuoteCosts(), T.DEFAULT_SETTINGS, ids);
+  assert.deepEqual([none.price, none.vehicles, none.schedule, none.policies, none.trip.days], [undefined, [], [], [], undefined]);
+});
+
+test("transport: problems are pointed out before sending", () => {
+  const { details, costs } = ride({ passengers: 40, endDate: "2027-02-01" });
+  const texts = R.transportQuoteProblems(details, costs, "2027-01-01").map((p) => p.text).join("|");
+  for (const expected of [/26 seats for 40 passengers/, /return date is before/, /fuel, driver bata, toll/, /cancellation/]) assert.match(texts, expected);
+  const v = { ...R.blankTransportVoucher(T.DEFAULT_SETTINGS), guest: "R", pickup: "P", startDate: "2027-02-05", startTime: "5 am" };
+  assert.match(R.transportVoucherProblems(v, "2027-01-01").map((p) => p.text).join("|"), /they will follow/);
+  const known = { ...v, vehicles: [{ ...v.vehicles[0], number: "PY 01", driver: "D", driverPhone: "1" }], emergency: { name: "", phone: "1" } };
+  assert.deepEqual(R.transportVoucherProblems(known, "2027-01-01"), []);
+});
+
+test("transport: quotation, voucher, numbers, booking and the customer's page", async () => {
+  const quote = await share(await saveAs("transport-quotes", "r", ride({ email: "ravi@example.test" }, { final: 45000 })));
+  assert.equal(quote.http, 200, quote.error);
+  assert.deepEqual([quote.thvId, quote.number], ["THV000001", "TV-TRN-0001"]);
+  assert.deepEqual((await get("transport-quotes", "?q=ooty")).documents.map((d) => [d.title, d.destination, d.startDate, d.price]), [["Ooty weekend", "Ooty", "2027-02-05", "₹45,000"]]);
+  assert.equal((await customer(quote.link.path, yes())).accepted.optionName, "Ooty weekend");
+  assert.match(mail[0].html, /Ooty weekend/);
+  const booked = await post("book", { id: "r", savedAt: quote.savedAt, option: 0 });
+  assert.equal(booked.http, 201, booked.error);
+  const row = JSON.parse(sqlite.prepare("SELECT details FROM travel_requests").get().details);
+  assert.deepEqual([row.packageTitle, row.startDate, row.adults, row.children, row.rooms, row.estimate], ["Ooty weekend", "2027-02-05", 10, 0, 0, 45000]);
+  const trip = tripDetailsSchema.parse(JSON.parse(sqlite.prepare("SELECT trip_details_json FROM travel_request_meta").get().trip_details_json));
+  assert.deepEqual(trip.transport.map((t) => [t.mode, t.pickupPoint, t.reportingTime]), [["2 × Innova", "Puducherry", "5:30 am"], ["Tempo Traveller", "Puducherry", "5:30 am"]]);
+  assert.deepEqual(trip.finalItinerary.map((d) => d.title), ["Drive up", "Home"]);
+
+  const made = R.voucherFromTransportQuote(booked.details, booked.costs, booked, T.DEFAULT_SETTINGS);
+  assert.deepEqual([made.details.vehicles.length, made.details.returnTo, made.details.bookingRef, made.details.quotationRef, made.costs.cost, made.costs.price], [3, "Puducherry", booked.bookingRef, "TV-TRN-0001", 40500, 45000]);
+  const voucher = await saveAs("transport-vouchers", "w", made, null, "r");
+  assert.equal(voucher.http, 200, voucher.error);
+  assert.deepEqual([voucher.thvId, voucher.number], ["THV000001", "TV-TV-0001"]);
+  assert.equal((await share(voucher)).http, 404, "a voucher has no customer page");
+  assert.deepEqual((await get("booking", `?reference=${booked.bookingRef}`)).documents.map((d) => d.number), ["TV-TRN-0001", "TV-TV-0001"]);
+  assert.equal((await get("hotel-vouchers", "?id=w")).http, 404);
+  // Driver added after it was sent: the passenger gets version 2.
+  await post("sent", { id: "w", savedAt: voucher.savedAt, how: "WhatsApp" });
+  await pause();
+  const later = await saveAs("transport-vouchers", "w", { details: { ...voucher.details, vehicles: voucher.details.vehicles.map((v) => ({ ...v, number: "py 01 ab 1234", driver: "Kumar" })) }, costs: voucher.costs }, voucher.savedAt);
+  assert.deepEqual([later.version, later.status], [2, "amended"]);
+});
+
+test("transport: no cost, operator or note leaves the team, and the customer's phone is only on the driver's copy", async () => {
+  let n = 700_000;
+  const planted = [];
+  const mark = () => { n += 13; planted.push(String(n), n.toLocaleString("en-IN")); return n; };
+  const q = ride({ km: null }, { vehicles: { v1: { by: "package", rate: mark(), minKm: null }, v2: { by: "day", rate: mark(), minKm: null } }, extraKm: 3, extraKmRate: mark(), bata: mark(), trip: Object.fromEntries(Object.keys(R.TRIP_COSTS).map((k) => [k, mark()])), service: mark(), markup: { kind: "₹", value: mark() }, final: 50000, supplier: "SECRET-S", supplierContact: "SECRET-C", note: "SECRET-N" });
+  const v = R.voucherFromTransportQuote(q.details, q.costs, { number: "Q", bookingRef: "B" }, T.DEFAULT_SETTINGS);
+  v.costs = { ...v.costs, cost: mark(), price: mark(), paid: mark(), supplierPayment: "Part paid", note: "SECRET-N" };
+  const copies = {
+    quote: R.transportQuoteContents(q.details, q.costs, T.DEFAULT_SETTINGS, ids), voucher: R.transportVoucherContents(v.details, T.DEFAULT_SETTINGS, ids),
+    operator: R.transportSupplierContents({ voucher: v.details }, "operator", T.DEFAULT_SETTINGS, ids), asked: R.transportSupplierContents({ quote: q.details }, "operator", T.DEFAULT_SETTINGS, ids), driver: R.transportSupplierContents({ voucher: v.details }, "driver", T.DEFAULT_SETTINGS, ids),
+  };
+  for (const [name, doc] of Object.entries(copies)) {
+    const text = JSON.stringify(doc);
+    assert.match(text, /Ooty/);
+    assert.doesNotMatch(text, /SECRET|Part paid/, name);
+    for (const value of planted) assert.ok(!text.includes(value), `${value} is on the ${name} copy`);
+    if (name !== "quote") assert.doesNotMatch(text, /50000|50,000/, name);
+    assert.equal(/98765/.test(text), name === "voucher" || name === "driver", name);
+  }
+  assert.match(JSON.stringify(R.transportVoucherInternal(v.details, v.costs, ids)), /SECRET-S/);
+});
+
+test("transport: a tour's vehicle becomes a voucher with its days, and unsafe details are refused", async () => {
+  const { details } = sample();
+  details.transport = { ...details.transport, vehicle: "Innova Crysta", count: 2, pickup: "Kochi airport", drop: "Kochi" };
+  const v = R.transportVoucherFromTour(details, { number: "TV-QTN-0001", bookingRef: "" }, T.DEFAULT_SETTINGS);
+  assert.deepEqual([v.details.vehicles.map((x) => x.type), v.details.startDate, v.details.endDate, v.details.schedule.length, v.details.passengers], [["Innova Crysta", "Innova Crysta"], "2027-01-12", "2027-01-14", 3, 2]);
+  assert.equal((await saveAs("transport-vouchers", "x", v)).http, 200);
+  assert.match((await saveAs("transport-quotes", "y", ride({ pickupMap: "javascript:alert(1)" }))).error, /map link/i);
+  assert.match((await saveAs("transport-quotes", "y", ride({ guest: "", pickup: "", tripName: "" }))).error, /customer's name or the pickup/);
+});
+
+test("transport: settings saved before transport existed still open and save", async () => {
+  const { transportPolicies: _p, transportInstructions: _i, ...older } = T.DEFAULT_SETTINGS;
+  void _p; void _i;
+  sqlite.prepare("INSERT INTO travel_document_settings (id, value, saved_at) VALUES (1, ?, '2026-01-01')").run(JSON.stringify(older));
+  const { settings, savedAt, series } = await get("settings");
+  assert.deepEqual([settings.transportPolicies.length, settings.transportInstructions.length], [9, 1]);
+  assert.ok(series.some((s) => s.name === "transport-voucher" && s.prefix === "TV-TV-"));
+  assert.equal((await post("settings", { savedAt, settings, series })).http, 200);
+});

@@ -12,9 +12,9 @@ import type { Asked } from "../../documents/start-quotation";
 import { documentsApi, reasonOf } from "../../documents/api";
 import { Pane } from "./parts";
 
-const PAGES: Record<DocumentKind, AdminSectionId> = { tour: "quote-builder", hotel: "hotel-quotations", "hotel-voucher": "hotel-vouchers" };
+const PAGES: Record<DocumentKind, AdminSectionId> = { tour: "quote-builder", hotel: "hotel-quotations", "hotel-voucher": "hotel-vouchers", transport: "transport-quotations", "transport-voucher": "transport-vouchers" };
 
-/** The quotation this booking came from, and its hotel vouchers. Shows nothing for a booking that has none. */
+/** The quotation this booking came from, and its vouchers. Shows nothing for a booking that has none. */
 export function DocumentsCard({ reference }: { reference: string }) {
   const [documents, setDocuments] = useState<RelatedDocument[]>([]);
   useEffect(() => {

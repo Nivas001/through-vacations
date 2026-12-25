@@ -1,7 +1,7 @@
 import { getServerSession } from "@/lib/auth/server";
 import { isTeamMember } from "@/lib/auth/team";
 import { acceptOffer, askQuestion, markViewed, openLink } from "@/lib/documents/links";
-import { offersOf, type SharedQuotation } from "@/lib/documents/offers";
+import { offersOf, titleOf } from "@/lib/documents/offers";
 import { customerInput } from "@/lib/documents/schemas";
 import { formatINR } from "@/lib/site";
 import { travelDb } from "@/lib/travel/db";
@@ -62,5 +62,3 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     return error("That didn't go through. Please try again in a minute, or message us on WhatsApp.", 503);
   }
 }
-
-const titleOf = (shared: SharedQuotation) => (shared.kind === "tour" ? shared.contents.title : shared.contents.hotel.name);

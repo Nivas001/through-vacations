@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BedDouble, CalendarDays, Car, Check, CheckCircle2, Clock, Download, Hotel, Info, Loader2, MapPin, MessageCircle, Moon, Phone, Plane, Star, Ticket, UtensilsCrossed, Users, X } from "lucide-react";
-import { coverFor, isCoverName } from "@/lib/documents/cover";
+import { BedDouble, CalendarDays, Car, Check, CheckCircle2, Clock, Compass, Download, Hotel, Info, Loader2, Luggage, MapPin, MessageCircle, Moon, Phone, Plane, Star, Ticket, UtensilsCrossed, Users, Wallet, X } from "lucide-react";
+import { isCoverName } from "@/lib/documents/cover";
 import { whatsappNumberIn } from "@/lib/documents/contact";
-import type { HotelQuotation, TourQuotation, TourStay } from "@/lib/documents/contents";
-import { offersOf, type Acceptance, type Offer, type PageState, type SharedQuotation } from "@/lib/documents/offers";
+import type { HotelQuotation, TourQuotation, TourStay, TransportQuotation } from "@/lib/documents/contents";
+import { coverOf, offersOf, titleOf, type Acceptance, type Offer, type PageState, type SharedQuotation } from "@/lib/documents/offers";
 import { COMPANY, formatINR, siteDefaults } from "@/lib/site";
 import { formatDay, formatDayTime } from "@/lib/travel/dates";
 import { cn } from "@/lib/utils";
@@ -15,12 +15,12 @@ import { BTN, Bullets, CARD, FOCUS, Fact, Section } from "./parts";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** What to say at the top when the quotation can't be accepted, or already was. */
-function StateNotice({ state, accepted, consultant }: { state: PageState; accepted: Acceptance | null; consultant: string }) {
+function StateNotice({ state, accepted, consultant, checks }: { state: PageState; accepted: Acceptance | null; consultant: string; /** What is checked before they pay. */ checks: string }) {
   if (state === "open") return null;
   const who = consultant || "Your consultant";
   const good = state === "accepted" || state === "booked";
   const [title, text] = {
-    accepted: ["You accepted this quotation", accepted ? `${accepted.name} chose ${accepted.optionName} for ${formatINR(accepted.price)} on ${formatDayTime(accepted.at)}. ${who} will check the rooms and tell you how to pay the advance.` : `${who} will check the rooms and tell you how to pay the advance.`],
+    accepted: ["You accepted this quotation", accepted ? `${accepted.name} chose ${accepted.optionName} for ${formatINR(accepted.price)} on ${formatDayTime(accepted.at)}. ${who} will check the ${checks} and tell you how to pay the advance.` : `${who} will check the ${checks} and tell you how to pay the advance.`],
     booked: ["Your trip is being booked", `${who} is arranging everything and will send you the confirmation.`],
     changing: ["We are updating this quotation", `You can still read it, but the plan or price may change. ${who} will send you the new one.`],
     expired: ["This price has expired", "Rooms and prices change often. Ask us, and we will check today's price for you."],
@@ -182,6 +182,63 @@ function HotelStay({ q, offer }: { q: HotelQuotation; offer: Offer }) {
   );
 }
 
+const when = (date?: string, time?: string) => [formatDay(date), time].filter(Boolean).join(", ");
+
+function TransportTrip({ q, offer }: { q: TransportQuotation; offer: Offer }) {
+  const { trip } = q;
+  const round = trip.type === "Round trip";
+  const stops: [string, string | undefined][] = [["Pickup", trip.pickup], ...trip.via.map((stop): [string, string] => ["Via", stop]), [round ? "Going to" : "Drop", trip.drop]];
+  return (
+    <>
+      <Section icon={MapPin} title="Your route">
+        <div className={cn(CARD, "grid gap-5 sm:grid-cols-2")}>
+          <ol className="space-y-3">
+            {stops.filter(([, place]) => place).map(([label, place], i) => (
+              <li key={i} className="flex gap-3">
+                <span aria-hidden className={cn("mt-1.5 size-3 shrink-0 rounded-full border-[3px] border-[#0B1739]", label === "Via" ? "bg-white" : "bg-[#C79A3B]")} />
+                <span className="min-w-0"><span className="block text-sm text-[#5B6275]">{label}</span><span className="block font-semibold break-words">{place}</span></span>
+              </li>
+            ))}
+            {trip.pickupMap && <li><a href={trip.pickupMap} target="_blank" rel="noopener noreferrer" className={cn("inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#1E4BE6] underline underline-offset-4", FOCUS)}><MapPin className="size-4" /> Open the pickup on a map</a></li>}
+          </ol>
+          <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-3 sm:grid-cols-1">
+            <Fact icon={Compass} label="Kilometres in the price" value={trip.km ? `${trip.km.toLocaleString("en-IN")} km` : ""} />
+            <Fact icon={Clock} label="Daily limit" value={trip.kmPerDay ? `${trip.kmPerDay.toLocaleString("en-IN")} km a day` : ""} />
+            <Fact icon={Luggage} label="Luggage" value={trip.luggage} />
+          </dl>
+        </div>
+      </Section>
+      {q.schedule.length > 0 && (
+        <Section icon={CalendarDays} title="Trip schedule">
+          <ol className="space-y-3">
+            {q.schedule.map((day) => (
+              <li key={day.number} className={cn(CARD, "flex gap-4")}>
+                <div className="w-12 shrink-0 text-center">
+                  <p className="text-xs text-[#5B6275]">Day</p>
+                  <p className="font-display text-2xl leading-none font-bold text-[#8A6A1F]">{day.number}</p>
+                  {day.date && <p className="mt-1.5 text-xs font-semibold">{formatDay(day.date).split(" ").slice(0, 2).join(" ")}</p>}
+                </div>
+                <div className="min-w-0 flex-1">{day.title && <h3 className="font-display text-lg leading-snug font-bold">{day.title}</h3>}<Bullets lines={day.plan} className="mt-2" /></div>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
+      <Section id="options" icon={Car} title="Your vehicle and price">
+        <div className={cn(CARD, "space-y-4")}>
+          <ul className="space-y-3">
+            {q.vehicles.map((v, i) => <li key={i}><p className="font-display text-lg leading-snug font-bold">{v.count > 1 && `${v.count} × `}{v.name}</p><p className="text-sm text-[#5B6275]">{[v.seats, v.ac, v.luggage].filter(Boolean).join(" · ")}</p></li>)}
+          </ul>
+          <div className="rounded-xl bg-[#FAF6EC] p-4">
+            {q.breakdown.length > 0 && <ul className="mb-3 space-y-1 border-b border-[#E3E6EF] pb-3 text-[15px]">{q.breakdown.map((row) => <li key={row.label} className="flex justify-between gap-4"><span>{row.label}</span><span className="tabular-nums">{row.amount < 0 ? `−${formatINR(-row.amount)}` : formatINR(row.amount)}</span></li>)}</ul>}
+            <Price offer={offer} note={[trip.days ? `Total for ${plural(trip.days, "day")}` : "Total for the trip", q.people].filter(Boolean).join(", ")} />
+          </div>
+        </div>
+      </Section>
+    </>
+  );
+}
+
 const TermGroups = ({ title, groups }: { title: string; groups?: { heading?: string; lines: string[] }[] }) => Boolean(groups?.length) && (
   <details className={cn(CARD, "group p-0 sm:p-0")}>
     <summary className={cn("flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 font-display text-lg font-bold sm:px-5 [&::-webkit-details-marker]:hidden", FOCUS)}>{title}<span aria-hidden className="text-2xl leading-none font-normal transition-transform group-open:rotate-45">+</span></summary>
@@ -195,7 +252,7 @@ function BankCard({ bank }: { bank: NonNullable<TourQuotation["bank"]> }) {
   return (
     <div className="rounded-2xl bg-[#0B1739] p-5 text-white">
       <h3 className="font-display text-lg font-bold">Bank details</h3>
-      <p className="mt-1 text-sm text-[#C5CCE0]">Please pay only after your consultant confirms the rooms.</p>
+      <p className="mt-1 text-sm text-[#C5CCE0]">Please pay only after your consultant confirms the booking.</p>
       <dl className="mt-4 grid gap-3 sm:grid-cols-2">
         {rows.filter(([, value]) => value).map(([label, value, copy]) => (
           <div key={label} className="flex items-center justify-between gap-3">
@@ -236,7 +293,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
     setPdf("busy");
     try {
       const make = await import("../documents/pdf/make");
-      const blob = shared.kind === "tour" ? await make.makeTourPdf(shared.contents) : await make.makeHotelQuotationPdf(shared.contents);
+      const blob = await (shared.kind === "tour" ? make.makeTourPdf(shared.contents) : shared.kind === "hotel" ? make.makeHotelQuotationPdf(shared.contents) : make.makeTransportQuotationPdf(shared.contents));
       make.downloadBlob(blob, make.pdfName("Through Vacations", contents.thvId, title));
       setPdf("");
     } catch (cause) {
@@ -247,10 +304,19 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
 
   const tour = shared.kind === "tour" ? shared.contents : null;
   const hotel = shared.kind === "hotel" ? shared.contents : null;
-  const title = tour ? tour.title : hotel!.hotel.name;
-  const cover = contents.cover || (tour ? coverFor(tour.title, tour.destination) : coverFor(hotel!.hotel.city, hotel!.hotel.name));
-  const start = tour ? tour.startDate : hotel!.stay?.checkIn;
-  const end = tour ? tour.endDate : hotel!.stay?.checkOut;
+  const ride = shared.kind === "transport" ? shared.contents : null;
+  const title = titleOf(shared);
+  const cover = coverOf(shared);
+  const checks = ride ? "vehicle" : "rooms";
+  const days = (n: number, nights = 0) => [nights > 0 && plural(nights, "night"), plural(n, "day")].filter(Boolean).join(", ");
+  const facts = tour ? {
+    welcome: "Here is the plan for your trip.", startLabel: "Trip starts", start: formatDay(tour.startDate), endLabel: "Trip ends", end: formatDay(tour.endDate), length: days(tour.days, tour.nights),
+    people: [tour.adults && plural(tour.adults, "adult"), tour.children && plural(tour.children, "child", "children"), tour.infants && plural(tour.infants, "infant")].filter(Boolean).join(", "),
+  } : hotel ? {
+    welcome: "Here is your hotel quotation.", startLabel: "Check-in", start: formatDay(hotel.stay?.checkIn), endLabel: "Check-out", end: formatDay(hotel.stay?.checkOut), length: hotel.stay?.nights ? plural(hotel.stay.nights, "night") : "", people: hotel.people,
+  } : {
+    welcome: "Here is your transport quotation.", startLabel: "Pickup", start: when(ride!.trip.startDate, ride!.trip.startTime), endLabel: "Return", end: formatDay(ride!.trip.endDate), length: ride!.trip.days ? days(ride!.trip.days) : "", people: ride!.people,
+  };
   const { consultant, company } = contents;
   const chat = whatsappNumberIn(consultant.phone) || whatsappNumberIn(company.phone);
   const chatUrl = chat && `https://wa.me/${chat}?text=${encodeURIComponent(`Hello, about my quotation ${contents.thvId}`)}`;
@@ -267,7 +333,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/media/logo-full-white.png" alt={COMPANY.brand} className="h-11 w-auto" />
           <h1 className="mt-10 font-display text-4xl leading-tight font-bold break-words sm:text-5xl">Hello, {contents.guest}!</h1>
-          <p className="mt-2 text-lg">{tour ? "Here is the plan for your trip." : "Here is your hotel quotation."}</p>
+          <p className="mt-2 text-lg">{facts.welcome}</p>
         </div>
       </header>
 
@@ -276,14 +342,14 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
           <div className={cn(CARD, "shadow-[0_18px_40px_-24px_rgb(11_23_57/.45)]")}>
             <h2 className="font-display text-2xl leading-tight font-bold break-words">{title}</h2>
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
-              <Fact icon={CalendarDays} label={tour ? "Trip starts" : "Check-in"} value={formatDay(start)} />
-              <Fact icon={CalendarDays} label={tour ? "Trip ends" : "Check-out"} value={formatDay(end)} />
-              <Fact icon={Moon} label="Length" value={tour ? [tour.nights > 0 && plural(tour.nights, "night"), plural(tour.days, "day")].filter(Boolean).join(", ") : hotel!.stay?.nights ? plural(hotel!.stay.nights, "night") : ""} />
-              <Fact icon={Users} label="Travellers" value={tour ? [tour.adults && plural(tour.adults, "adult"), tour.children && plural(tour.children, "child", "children"), tour.infants && plural(tour.infants, "infant")].filter(Boolean).join(", ") : hotel!.people} />
+              <Fact icon={CalendarDays} label={facts.startLabel} value={facts.start} />
+              <Fact icon={CalendarDays} label={facts.endLabel} value={facts.end} />
+              <Fact icon={ride ? Clock : Moon} label="Length" value={facts.length} />
+              <Fact icon={Users} label="Travellers" value={facts.people} />
               <Fact icon={Ticket} label="THV ID" value={contents.thvId} />
               {state === "open" && <Fact icon={Clock} label="Price valid until" value={formatDay(contents.validUntil)} />}
             </dl>
-            <StateNotice state={state} accepted={accepted} consultant={consultant.name} />
+            <StateNotice state={state} accepted={accepted} consultant={consultant.name} checks={checks} />
             <div className="mt-5 flex flex-wrap gap-2">
               <button type="button" disabled={pdf === "busy"} onClick={() => void download()} className={cn(BTN, "border border-[#0B1739] bg-white")}>{pdf === "busy" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} {pdf === "busy" ? "Making the PDF…" : "Download PDF"}</button>
               {chatUrl && <a href={chatUrl} target="_blank" rel="noopener noreferrer" className={cn(BTN, "border border-[#0B1739] bg-white")}><MessageCircle className="size-4" /> WhatsApp</a>}
@@ -293,7 +359,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
         </div>
 
         {tour && <TourPlan q={tour} />}
-        {tour ? <TourOptions q={tour} offers={offers} chosen={chosen} onChoose={setChosen} fixed={!canAccept} /> : <HotelStay q={hotel!} offer={offers[0]} />}
+        {tour ? <TourOptions q={tour} offers={offers} chosen={chosen} onChoose={setChosen} fixed={!canAccept} /> : hotel ? <HotelStay q={hotel} offer={offers[0]} /> : <TransportTrip q={ride!} offer={offers[0]} />}
         {tour && <TourExtras q={tour} />}
 
         {(Boolean(contents.inclusions?.length) || Boolean(contents.exclusions?.length)) && (
@@ -304,10 +370,16 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
             </div>
           </Section>
         )}
+        {Boolean(ride?.extras.length) && (
+          <Section icon={Wallet} title="Charged separately">
+            <dl className={cn(CARD, "divide-y divide-[#E3E6EF] py-1 sm:py-2")}>{ride!.extras.map((row) => <div key={row.label} className="flex justify-between gap-4 py-2.5 text-[15px]"><dt>{row.label}</dt><dd className="text-right font-semibold">{row.rate}</dd></div>)}</dl>
+          </Section>
+        )}
         {Boolean(tour?.notes?.length) && <Section icon={Info} title="Important notes"><div className={CARD}><Bullets lines={tour!.notes!} /></div></Section>}
 
         <div className="space-y-3">
           <TermGroups title="Hotel policies" groups={hotel?.policies} />
+          <TermGroups title="Transport policies" groups={ride?.policies} />
           <TermGroups title="Terms and conditions" groups={contents.terms} />
           {contents.bank && <BankCard bank={contents.bank} />}
         </div>
@@ -315,7 +387,7 @@ export function QuotationPage({ token, shared }: { token: string; shared: Shared
         <div ref={answer} id="answer" className="scroll-mt-6 space-y-5">
           {canAccept && (
             <AcceptForm
-              token={token} version={shared.version} offers={offers} chosen={chosen} consultant={consultant.name} hasTerms={Boolean(contents.terms?.length || hotel?.policies.length)}
+              token={token} version={shared.version} offers={offers} chosen={chosen} consultant={consultant.name} checks={checks} hasTerms={Boolean(contents.terms?.length || hotel?.policies.length || ride?.policies.length)}
               onDone={(yes) => { setAccepted(yes); setState("accepted"); top.current?.scrollIntoView({ block: "start" }); }}
             />
           )}

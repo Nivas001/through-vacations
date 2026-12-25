@@ -11,13 +11,13 @@ import { plusDays } from "@/lib/travel/group-trips";
 import { COMPANY } from "@/lib/site";
 import { Notice, Pane } from "../../travel/booking/parts";
 import type { DocumentForm, StepProps } from "../editor";
-import { CoverPicture } from "../cover-picture";
-import { AmountField, AreaField, Check, Lines, NumberField, TextField } from "../fields";
+import { AmountField, AreaField, Check, NumberField, TextField } from "../fields";
 import { CostsHiddenNote } from "../hidden-costs";
 import { PartyFields, PersonPane } from "../person";
 import { makeHotelQuotationPdf, makeHotelVoucherPdf, makeInternalPdf } from "../pdf/make";
-import { BankFields, TermsFields } from "../tour/words-step";
-import { useMakeVoucher } from "./make-voucher";
+import { QuoteWording } from "../quote-wording";
+import { useMakeVoucher } from "../make-voucher";
+import { hotelVoucherForm } from "./voucher-form";
 import { HotelPane, RoomsPane, TimesFields } from "./steps";
 
 type Props = StepProps<"hotel">;
@@ -102,28 +102,6 @@ function Price(props: Props) {
   );
 }
 
-const Wording = ({ details, set, settings }: Props) => (
-  <div className="space-y-5">
-    <CoverPicture value={details.cover} found={hotelCover(details.hotel)} onChange={(cover) => set({ cover })} />
-    <div className="grid gap-5 lg:grid-cols-2">
-      <Pane title="Included"><div className="mt-4"><Lines label="Included" lines={details.inclusions} onChange={(inclusions) => set({ inclusions })} addLabel="Add more" /></div></Pane>
-      <Pane title="Not included"><div className="mt-4"><Lines label="Not included" lines={details.exclusions} onChange={(exclusions) => set({ exclusions })} addLabel="Add more" /></div></Pane>
-    </div>
-    <Pane title="Hotel policies">
-      <p className="mt-1 text-sm text-[var(--cb-muted)]">A heading with nothing under it is not printed.</p>
-      <TermsFields terms={details.policies} onChange={(update) => set((d) => ({ policies: update(d.policies) }))} />
-    </Pane>
-    <Pane title="Bank details">
-      <div className="mt-3"><Check on={details.bank.show} onChange={(show) => set((d) => ({ bank: { ...d.bank, show } }))}>Show bank details on this quotation</Check></div>
-      {details.bank.show && <BankFields saved={settings.bank} bank={details.bank} onChange={(patch) => set((d) => ({ bank: { ...d.bank, ...patch } }))} />}
-    </Pane>
-    <Pane title="Terms and conditions">
-      <TermsFields terms={details.terms} onChange={(update) => set((d) => ({ terms: update(d.terms) }))} />
-      {settings.signature.name && <div className="mt-4"><Check on={details.signature} onChange={(signature) => set({ signature })}>End with a signature line for {settings.signature.name}</Check></div>}
-    </Pane>
-  </div>
-);
-
 export const hotelQuoteForm: DocumentForm<"hotel"> = {
   kind: "hotel",
   blank: (settings) => ({ details: blankHotelQuote(settings), costs: blankHotelQuoteCosts() }),
@@ -140,7 +118,7 @@ export const hotelQuoteForm: DocumentForm<"hotel"> = {
     { label: "Hotel", render: (props) => <Hotel {...props} /> },
     { label: "Stay", render: (props) => <Stay {...props} /> },
     { label: "Price", render: (props) => <Price {...props} /> },
-    { label: "Wording", render: (props) => <Wording {...props} /> },
+    { label: "Wording", render: (props) => <QuoteWording {...props} found={hotelCover(props.details.hotel)} policies="Hotel policies" /> },
   ],
   sending: {
     problems: ({ details, costs }, today) => hotelQuoteProblems(details, costs, today),
@@ -157,7 +135,7 @@ export const hotelQuoteForm: DocumentForm<"hotel"> = {
     ],
     next: function MakeVoucher({ settings, save }) {
       const [busy, setBusy] = useState(false);
-      const { open, notice } = useMakeVoucher(settings);
+      const { open, notice } = useMakeVoucher(hotelVoucherForm, "hotel-vouchers", settings);
       return (
         <Pane title="Hotel voucher">
           <p className="mt-1 text-sm text-[var(--cb-muted)]">Make the guest&apos;s voucher from this quotation. You only add the hotel&apos;s confirmation.</p>

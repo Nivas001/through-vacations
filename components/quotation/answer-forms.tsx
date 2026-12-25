@@ -37,8 +37,8 @@ function useSending() {
 }
 const Problem = ({ text }: { text: string }) => text ? <p role="alert" className="mt-3 text-[15px] font-medium text-[#A02B2B]">{text}</p> : null;
 
-export function AcceptForm({ token, version, offers, chosen, consultant, hasTerms, onDone }: {
-  token: string; version: number; offers: Offer[]; chosen: number | null; consultant: string; hasTerms: boolean; onDone: (accepted: Acceptance | null) => void;
+export function AcceptForm({ token, version, offers, chosen, consultant, checks, hasTerms, onDone }: {
+  token: string; version: number; offers: Offer[]; chosen: number | null; consultant: string; /** What is checked before they pay. */ checks: string; hasTerms: boolean; onDone: (accepted: Acceptance | null) => void;
 }) {
   const [name, setName] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -57,7 +57,7 @@ export function AcceptForm({ token, version, offers, chosen, consultant, hasTerm
   return (
     <form onSubmit={submit} noValidate className={cn(CARD, "border-[#C79A3B] bg-[#FFFCF4]")}>
       <h2 className="font-display text-2xl font-bold">Happy with this trip?</h2>
-      <p className="mt-1 text-[15px] leading-relaxed text-[#5B6275]">Accepting tells us to go ahead. No money is taken here. {consultant || "Your consultant"} will check the rooms first, then tell you how to pay the advance.</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-[#5B6275]">Accepting tells us to go ahead. No money is taken here. {consultant || "Your consultant"} will check the {checks} first, then tell you how to pay the advance.</p>
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 rounded-xl border border-[#E3E6EF] bg-white px-4 py-3">
         {offer ? <><span className="font-semibold">{offer.name}</span><span className="font-display text-2xl font-bold tabular-nums">{offer.price ? formatINR(offer.price) : "No price yet"}</span></>
           : <a href="#options" className={cn("inline-flex min-h-11 items-center font-semibold text-[#1E4BE6] underline underline-offset-4", FOCUS)}>Choose a hotel option first</a>}

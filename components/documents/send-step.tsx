@@ -37,8 +37,8 @@ export type Sending<K extends DocumentKind> = {
   copies: { /** Left out for anyone without this. */ needs?: Permission; label: string; about: string; make: (form: Forms[K], settings: DocumentSettings, ids: Ids) => Promise<Blob> }[];
   /** Anything to do next, such as making a voucher. */
   next?: (props: { form: Forms[K]; settings: DocumentSettings; doc: SavedDocument<K> | null; save: () => Promise<SavedDocument<K> | null> }) => ReactNode;
-  /** Whether private files can be kept with it. */
-  files?: boolean;
+  /** The heading for private files kept with it, when it can have any. */
+  files?: string;
 };
 type Ids = { thvId: string; number: string };
 /** A quotation's message also carries the customer's private page. */
@@ -207,7 +207,7 @@ export function SendStep<K extends DocumentKind>({ kind, form, settings, sending
         </Pane>}
 
         {how.next && <how.next form={form} settings={settings} save={save} doc={doc} />}
-        {how.files && <PrivateFiles documentId={doc?.id ?? null} />}
+        {how.files && <PrivateFiles title={how.files} documentId={doc?.id ?? null} />}
 
         {doc && (
           <Pane title="Status and history">
@@ -338,7 +338,7 @@ function SendDialog<K extends DocumentKind>({ way, ready, noun, message: words, 
 }
 
 /** A supplier's confirmation and other papers. Only the team can open them, and they are never sent with anything. */
-function PrivateFiles({ documentId }: { documentId: string | null }) {
+function PrivateFiles({ documentId, title }: { documentId: string | null; title: string }) {
   const [files, setFiles] = useState<PrivateFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -377,7 +377,7 @@ function PrivateFiles({ documentId }: { documentId: string | null }) {
   });
 
   return (
-    <Pane title="Hotel's confirmation">
+    <Pane title={title}>
       <p className="mt-1 text-sm text-[var(--cb-muted)]">Only your team can open these. PDF or photo, up to 5 MB each.</p>
       <ul className="mt-3 divide-y divide-[var(--cb-line)]">
         {files.map((f) => (

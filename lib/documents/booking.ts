@@ -4,7 +4,7 @@ import { normalizeContact, type TravelDb } from "@/lib/travel/db";
 import { formatDay } from "@/lib/travel/dates";
 import { emptyTripDetails, type ConfirmedTripDetails } from "@/lib/travel/types";
 import type { Booking } from "@/lib/types";
-import { offersOf, type Quotation } from "./offers";
+import { isQuotation, offersOf, titleOf, type Quotation } from "./offers";
 import { RULES, type Rules } from "./rules";
 import type { SavedDocument } from "./store";
 import type { DocumentSettings } from "./tour";
@@ -21,6 +21,15 @@ export function tripFrom(q: Quotation, option: number): ConfirmedTripDetails {
   if (q.kind === "hotel") {
     const { hotel, stay, rooms } = q.contents;
     trip.hotels = [{ name: cut(hotel.name, 200), city: cut(hotel.city, 120), checkIn: stay?.checkIn ?? "", checkOut: stay?.checkOut ?? "", roomType: cut(rooms.map((r) => `${r.rooms} × ${r.name}`).join(", "), 120), mapUrl: cut(hotel.mapUrl, 500) }];
+    return trip;
+  }
+  if (q.kind === "transport") {
+    const { trip: journey, vehicles, schedule } = q.contents;
+    trip.finalItinerary = schedule.slice(0, 40).map((day, i) => ({ day: i + 1, title: cut(day.title, 200) || `Day ${day.number}`, description: cut(day.plan.join("\n"), 2000) }));
+    trip.transport = vehicles.slice(0, 20).map((v) => ({
+      mode: cut(`${v.count > 1 ? `${v.count} × ` : ""}${v.name}`, 80), pickupPoint: cut(journey.pickup, 240), reportingTime: cut(journey.startTime, 100),
+      details: cut([journey.via.length && `Via: ${journey.via.join(", ")}`, journey.drop && `Drop: ${journey.drop}`, v.seats, v.ac].filter(Boolean).join("\n"), 1000),
+    }));
     return trip;
   }
   const { plan, options, transport, notes } = q.contents;
@@ -49,25 +58,25 @@ export type BookingResult = { reference: string; made: boolean } | { problem: st
  * pressing twice, or two people pressing at once, still makes one.
  */
 export async function bookQuotation(db: TravelDb, doc: SavedDocument, option: number, settings: DocumentSettings, who: string): Promise<BookingResult> {
-  if (doc.kind === "hotel-voucher") return { problem: "Only a quotation can become a booking." };
-  const { details } = doc as SavedDocument<"tour"> | SavedDocument<"hotel">;
+  if (!isQuotation(doc.kind)) return { problem: "Only a quotation can become a booking." };
+  const { details } = doc as SavedDocument<"tour"> | SavedDocument<"hotel"> | SavedDocument<"transport">;
   const q = { kind: doc.kind, contents: (RULES[doc.kind] as Rules).contents(doc, settings, { thvId: doc.thvId, number: doc.number }) } as Quotation;
   const offer = offersOf(q)[option];
   const startDate = "startDate" in details ? details.startDate : details.checkIn;
   if (!offer?.price) return { problem: "Add a price for this option first. The booking needs it to follow the payments." };
   if (!details.guest.trim()) return { problem: "Add the customer's name first." };
-  if (!startDate) return { problem: q.kind === "tour" ? "Choose the day the trip starts first." : "Choose the check-in day first." };
+  if (!startDate) return { problem: q.kind === "hotel" ? "Choose the check-in day first." : "Choose the day the trip starts first." };
   if (!details.phone.trim() && !details.email.trim()) return { problem: "Add the customer's phone number or email first." };
 
   const id = crypto.randomUUID();
   const reference = `TV-${id.replaceAll("-", "").slice(0, 12).toUpperCase()}`;
   const now = new Date().toISOString();
-  const adults = Math.max(1, details.adults ?? 1);
-  const children = (details.children ?? 0) + (details.infants ?? 0);
+  const adults = Math.max(1, ("passengers" in details ? details.passengers : details.adults) ?? 1);
+  const children = "passengers" in details ? 0 : (details.children ?? 0) + (details.infants ?? 0);
   const phone = isValidIndianMobile(details.phone) ? toCanonicalIndianPhone(details.phone) : details.phone.trim();
-  const rooms = q.kind === "tour" ? Math.max(1, ...q.contents.options[option].stays.map((s) => s.rooms ?? 1)) : Math.max(1, q.contents.rooms.reduce((n, r) => n + r.rooms, 0));
+  const rooms = q.kind === "tour" ? Math.max(1, ...q.contents.options[option].stays.map((s) => s.rooms ?? 1)) : q.kind === "hotel" ? Math.max(1, q.contents.rooms.reduce((n, r) => n + r.rooms, 0)) : 0;
   const several = offersOf(q).length > 1;
-  const title = q.kind === "tour" ? q.contents.title : q.contents.hotel.name;
+  const title = titleOf(q);
   const row: Booking = {
     id, reference, packageSlug: "", packageTitle: title, startDate, adults, children, rooms, addOns: [], lead: { name: details.guest.trim(), email: details.email.trim(), phone, city: "", country: "India" },
     notes: "", estimate: offer.price, status: "contacted", internalNotes: "", createdAt: now, branch: branchForCity(""), ...(several ? { selectedOption: offer.name } : {}),

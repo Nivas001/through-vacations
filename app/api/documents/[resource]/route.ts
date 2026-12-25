@@ -3,7 +3,7 @@ import { notAllowed, requireTeam } from "@/lib/auth/team";
 import { isBlankAccount, keepHiddenCosts, sameAccount, shownTo } from "@/lib/documents/access";
 import { deleteFile, detectFileType, fileInfo, listFiles, MAX_FILE_BYTES, readFile, saveFile } from "@/lib/documents/files";
 import { KIND_INFO, kindOf, type DocumentKind } from "@/lib/documents/kinds";
-import type { Forms } from "@/lib/documents/rules";
+import { RULES, type Forms, type Rules } from "@/lib/documents/rules";
 import { bookQuotation } from "@/lib/documents/booking";
 import { switchOffLink, switchOnLink } from "@/lib/documents/links";
 import { isQuotation } from "@/lib/documents/offers";
@@ -189,9 +189,10 @@ export async function POST(request: Request, { params }: Context) {
           await keepVersion(db, doc);
           url = siteUrl + (await switchOnLink(db, doc.id, who)).path;
         }
+        const listed = (RULES[doc.kind] as Rules).columns(doc);
         const outcome = await dispatchDocumentEmail({
           url, to, message, pdf, noun: KIND_INFO[doc.kind].noun, thvId: doc.thvId, number: doc.number, guest: doc.details.guest,
-          title: "hotel" in doc.details ? doc.details.hotel.name : doc.details.title || doc.details.destination, consultant: doc.details.consultant, replyTo: settings.company.email,
+          title: listed.title || listed.destination, consultant: doc.details.consultant, replyTo: settings.company.email,
         });
         if (!outcome.sent) return error(outcome.reason ?? "The email was not sent.", 502);
         await recordSent(db, doc, `Emailed to ${to}`, who);
