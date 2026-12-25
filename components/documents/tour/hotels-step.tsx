@@ -1,18 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { Copy, ImagePlus, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { uploadImage } from "@/lib/data/media";
 import type { SavedHotel } from "@/lib/documents/store";
 import {
   blankOption, blankStay, dayDate, dayNumber, HOTEL_CATEGORIES, MEAL_PLANS, mealsFromHotels, newId, nextOptionName, SHARING, stayDates,
   type TourOption, type TourStay,
 } from "@/lib/documents/tour";
 import { formatDay } from "@/lib/travel/dates";
-import { FOCUS, Notice, SELECT } from "../../travel/booking/parts";
-import { documentsApi, reasonOf } from "../api";
+import { FOCUS, SELECT } from "../../travel/booking/parts";
+import { documentsApi } from "../api";
 import { AreaField, NumberField, SelectField, SuggestField, TextField } from "../fields";
+import { HotelPhotos, isBadMapLink, mapHelp } from "../photos";
 import { change, putBack, type StepProps } from "./parts";
 
 const findHotels = (search: string, signal: AbortSignal) => documentsApi<{ hotels: SavedHotel[] }>(`hotels?q=${encodeURIComponent(search)}`, { signal }).then((r) => r.hotels.slice(0, 8));
@@ -131,7 +130,7 @@ function StayFields({ stay, when, heading, alone, onChange, onAddPhoto, onRemove
   stay: TourStay; when: ReturnType<typeof stayDates>; heading: string; alone: boolean;
   onChange: (patch: Partial<TourStay>) => void; onAddPhoto: (url: string) => void; onRemove: () => void; onAllNights: () => void;
 }) {
-  const badLink = Boolean(stay.mapUrl) && !/^https:\/\/\S+\.\S+/.test(stay.mapUrl.trim());
+  const badLink = isBadMapLink(stay.mapUrl);
   return (
     <div role="group" aria-label={stay.hotel || heading} className="rounded-2xl border border-[var(--cb-line)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,8 +143,8 @@ function StayFields({ stay, when, heading, alone, onChange, onAddPhoto, onRemove
       <div className="mt-3 grid gap-4 sm:grid-cols-6">
         <SuggestField
           label="Hotel name" className="sm:col-span-3" value={stay.hotel} maxLength={200} onChange={(hotel) => onChange({ hotel })} find={findHotels}
-          show={(h) => ({ title: h.hotel, detail: [h.location, h.category && categoryName(h.category)].filter(Boolean).join(" · ") })}
-          onPick={({ hotel, location, category, description, mapUrl, photos }) => onChange({ hotel, location, category, description, mapUrl, photos })}
+          show={(h) => ({ title: h.name, detail: [h.city, h.category && categoryName(h.category)].filter(Boolean).join(" · ") })}
+          onPick={({ name, city, category, description, mapUrl, photos }) => onChange({ hotel: name, location: city, category, description, mapUrl, photos })}
         />
         <TextField label="Location" className="sm:col-span-3" value={stay.location} maxLength={200} placeholder="Munnar" onChange={(location) => onChange({ location })} />
         <SelectField label="Category" className="sm:col-span-2" value={stay.category} blank="Not shown" choices={HOTEL_CATEGORIES.map((c) => [c, categoryName(c)] as const)} onChange={(category) => onChange({ category: category as TourStay["category"] })} />
@@ -167,9 +166,9 @@ function StayFields({ stay, when, heading, alone, onChange, onAddPhoto, onRemove
         )}
         <div className="sm:col-span-6">
           <TextField label="Google Maps link" optional type="url" value={stay.mapUrl} maxLength={1000} placeholder="https://maps.app.goo.gl/…" aria-invalid={badLink} onChange={(mapUrl) => onChange({ mapUrl })} />
-          <p className={`mt-1 text-[13px] ${badLink ? "font-medium text-[var(--cb-down)]" : "text-[var(--cb-muted)]"}`}>{badLink ? "Paste the full link, starting with https://" : "In Google Maps, open the hotel, press Share, and copy the link. Without a link, nothing is shown."}</p>
+          {mapHelp(badLink)}
         </div>
-        <StayPhotos stay={stay} onAdd={onAddPhoto} onChange={onChange} />
+        <div className="sm:col-span-6"><HotelPhotos photos={stay.photos} hotel={stay.hotel} onAdd={onAddPhoto} onRemove={(url) => onChange({ photos: stay.photos.filter((p) => p !== url) })} /></div>
         <AreaField label="About the hotel" optional className="sm:col-span-3" value={stay.description} maxLength={1200} onChange={(description) => onChange({ description })} />
         <AreaField label="Remarks" optional className="sm:col-span-3" value={stay.remarks} maxLength={600} placeholder="Early check-in depends on availability" onChange={(remarks) => onChange({ remarks })} />
       </div>
@@ -178,43 +177,3 @@ function StayFields({ stay, when, heading, alone, onChange, onAddPhoto, onRemove
 }
 
 const nightsFrom = (checkIn: string, checkOut: string) => (checkIn && checkOut > checkIn ? { nights: Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000) } : {});
-
-function StayPhotos({ stay, onAdd, onChange }: { stay: TourStay; onAdd: (url: string) => void; onChange: (patch: Partial<TourStay>) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
-
-  async function add(files: File[]) {
-    setBusy(true);
-    setProblem("");
-    for (const file of files.slice(0, 3 - stay.photos.length)) {
-      try {
-        onAdd(await uploadImage(file));
-      } catch (cause) {
-        setProblem(reasonOf(cause));
-      }
-    }
-    setBusy(false);
-  }
-
-  return (
-    <div className="sm:col-span-6">
-      <p className="text-sm font-medium">Photos <span className="font-normal text-[var(--cb-muted)]">(optional, up to 3)</span></p>
-      <div className="mt-1.5 flex flex-wrap gap-2">
-        {stay.photos.map((url, i) => (
-          <div key={url} className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt={`Photo ${i + 1} of ${stay.hotel || "the hotel"}`} className="h-20 w-28 rounded-xl object-cover" />
-            <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange({ photos: stay.photos.filter((p) => p !== url) })} className={`absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full bg-[var(--cb-text)] text-[var(--cb-bg)] ${FOCUS}`}><X className="size-3.5" /></button>
-          </div>
-        ))}
-        {stay.photos.length < 3 && (
-          <label className="grid h-20 w-28 cursor-pointer place-items-center content-center gap-1 rounded-xl border border-dashed border-[var(--cb-line-2)] text-[13px] text-[var(--cb-muted)] focus-within:outline-2 focus-within:outline-solid focus-within:outline-[var(--cb-text)] hover:bg-[var(--cb-well)]">
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />} {busy ? "Adding…" : "Add photo"}
-            <input type="file" accept="image/*" multiple disabled={busy} className="sr-only" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; if (files.length) void add(files); }} />
-          </label>
-        )}
-      </div>
-      {problem && <Notice tone="bad" className="mt-2"><span role="alert">{problem}</span></Notice>}
-    </div>
-  );
-}

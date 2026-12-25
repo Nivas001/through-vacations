@@ -1,11 +1,9 @@
-import { Document, Image, Link, Page, Text, View } from "@react-pdf/renderer";
-import type { BankDetails, TourDay, TourOption, TourQuotation, TourStay } from "@/lib/documents/contents";
+import { Document, Page, Text, View } from "@react-pdf/renderer";
+import type { TourDay, TourOption, TourQuotation, TourStay } from "@/lib/documents/contents";
 import { formatDay } from "@/lib/travel/dates";
-import { Bullets, Category, Facts, GOLD, Heading, INK, LINE, linePieces, MapLink, MARGIN, MUTED, NAVY, PageFooter, PageHeader, Photos, plural, rupees, Section, SECTION_GAP, styles, TINT, type Piece } from "./kit";
+import { Bullets, Category, Facts, GOLD, Heading, LINE, linePieces, MapLink, MARGIN, MUTED, NAVY, PageFooter, PageHeader, Photos, plural, rupees, Section, SECTION_GAP, styles, TINT, type Piece } from "./kit";
+import { BandTop, Bank, ConsultantBox, PriceFigure, Signature, termPieces, weekday } from "./shared";
 
-/* eslint-disable jsx-a11y/alt-text */
-
-const weekday = (date?: string) => (date ? new Date(`${date}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" }) : "");
 
 function Route({ stops }: { stops: NonNullable<TourQuotation["route"]> }) {
   return (
@@ -33,30 +31,13 @@ function FirstPage({ q, media }: { q: TourQuotation; media: string }) {
     <Page size="A4" style={{ ...styles.page, paddingTop: 0 }}>
       <View style={styles.body}>
       <View style={{ backgroundColor: NAVY, marginHorizontal: -MARGIN, paddingHorizontal: MARGIN, paddingTop: tight ? 28 : 36, paddingBottom: tight ? 58 : 82 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <Image src={`${media}/logo-full-white.png`} style={{ width: 128 }} />
-          <View style={{ alignItems: "flex-end" }}>
-            <Text style={{ color: "#fff", fontWeight: 700, fontSize: 11, letterSpacing: 0.6 }}>{q.company.name.toUpperCase()}</Text>
-            <Text style={{ color: "#C5CCE0", fontSize: 9 }}>{q.company.tagline}</Text>
-          </View>
-        </View>
+        <BandTop company={q.company} media={media} />
         <Text style={{ fontFamily: "Bricolage", color: "#fff", fontSize: q.guest.length > 22 ? 27 : 36, lineHeight: 1.1, marginTop: tight ? 34 : 72 }}>Hello, {q.guest}!</Text>
         <Text style={{ color: "#fff", fontSize: 12, marginTop: 8 }}>Welcome to your travel journey with {q.company.name}.</Text>
         {route && <Route stops={route} />}
       </View>
 
-      <View style={{ marginTop: -36, backgroundColor: "#fff", border: `1 solid ${LINE}`, borderTop: `3 solid ${GOLD}`, borderRadius: 6, padding: 18, flexDirection: "row", justifyContent: "space-between" }}>
-        <View>
-          <Text style={styles.label}>Your travel consultant</Text>
-          <Text style={{ ...styles.display, fontSize: 17, marginTop: 2 }}>{q.consultant.name}</Text>
-          <Link src={`tel:${q.consultant.phone.replace(/\s/g, "")}`} style={{ color: NAVY, fontSize: 11, fontWeight: 500, textDecoration: "none", marginTop: 3 }}>{q.consultant.phone}</Link>
-        </View>
-        <View style={{ alignItems: "flex-end" }}>
-          <Text style={styles.label}>THV ID</Text>
-          <Text style={{ ...styles.display, fontSize: 17, marginTop: 2 }}>{q.thvId}</Text>
-          <Text style={{ ...styles.label, marginTop: 5 }}>Please mention this when you call</Text>
-        </View>
-      </View>
+      <ConsultantBox consultant={q.consultant} thvId={q.thvId} />
 
       <View style={{ marginTop: tight ? 16 : 24, backgroundColor: TINT, borderRadius: 6, padding: tight ? 18 : 24 }}>
         <Text style={{ ...styles.display, fontSize: tight ? 16 : 20 }}>{q.title}</Text>
@@ -174,13 +155,7 @@ function PriceCard({ option }: { option: TourOption }) {
       <View style={{ marginTop: 5, rowGap: 1.5 }}>
         {option.stays.map((stay, i) => <Text key={i} style={{ fontSize: 9, color: MUTED }}>{[stay.nights && plural(stay.nights, "night"), stay.hotel].filter(Boolean).join(", ")}</Text>)}
       </View>
-      <Text style={{ ...styles.display, fontSize: 25, marginTop: 13 }}>{option.price ? rupees(option.price) : "On request"}</Text>
-      {option.price && <Text style={{ fontSize: 9, color: INK, marginTop: 2 }}>{["Total", option.priceFor].filter(Boolean).join(" ")}{option.perPerson ? `, ${rupees(option.perPerson)} per person` : ""}</Text>}
-      {option.payments?.length ? (
-        <View style={{ borderTop: `1 solid ${LINE}`, marginTop: 12, paddingTop: 10 }}>
-          <Facts columns={2} items={option.payments.map((p) => [p.due ? `${p.label}, by ${formatDay(p.due)}` : p.label, rupees(p.amount)])} />
-        </View>
-      ) : null}
+      <PriceFigure price={option.price} note={option.price ? `${["Total", option.priceFor].filter(Boolean).join(" ")}${option.perPerson ? `, ${rupees(option.perPerson)} per person` : ""}` : undefined} payments={option.payments} />
     </View>
   );
 }
@@ -197,33 +172,6 @@ const ActivityRow = ({ a }: { a: Activity }) => (
   </View>
 );
 
-const termPieces = ({ heading, lines }: { heading?: string; lines: string[] }): Piece[] => lines.map((line, i) => ({
-  node: <>{i === 0 && heading && <Text style={{ fontWeight: 700, color: NAVY, marginBottom: 3 }}>{heading}</Text>}<Bullets lines={[line]} /></>,
-  gap: i === lines.length - 1 ? 11 : 3.5,
-}));
-
-const Bank = ({ bank }: { bank: BankDetails }) => (
-  <View style={{ backgroundColor: TINT, borderRadius: 6, padding: 16, flexDirection: "row", gap: 16, alignItems: "center" }}>
-    <View style={{ flex: 1 }}>
-      <Facts columns={2} items={[["Account holder", bank.holder], ["Bank", bank.bank], ["Account number", bank.account], ["IFSC code", bank.ifsc], ["Branch", bank.branch], ["UPI ID", bank.upi]]} />
-    </View>
-    {bank.qr && <View style={{ alignItems: "center" }}><Image src={bank.qr} style={{ width: 84, height: 84 }} /><Text style={{ ...styles.label, marginTop: 3 }}>Scan to pay</Text></View>}
-  </View>
-);
-
-const Signature = ({ q }: { q: TourQuotation }) => q.signature && (
-  <View style={{ alignItems: "flex-end", marginTop: 14 }}>
-    <View style={{ width: 190 }}>
-      {q.signature.image ? <Image src={q.signature.image} style={{ height: 38, objectFit: "contain" }} /> : <View style={{ height: 30 }} />}
-      <View style={{ borderTop: `1 solid ${NAVY}`, paddingTop: 5 }}>
-        <Text style={{ fontWeight: 700, color: NAVY }}>{q.signature.name}</Text>
-        <Text style={styles.label}>{q.signature.role}</Text>
-        <Text style={styles.label}>For {q.company.legalName}</Text>
-      </View>
-    </View>
-  </View>
-);
-
 export function TourQuotationPdf({ q, media = "/media" }: { q: TourQuotation; media?: string }) {
   const included = q.inclusions ?? [];
   const excluded = q.exclusions ?? [];
@@ -232,7 +180,7 @@ export function TourQuotationPdf({ q, media = "/media" }: { q: TourQuotation; me
   // Signed below the last line of the terms, so the signature is never on a page by itself.
   const terms = (q.terms ?? []).flatMap(termPieces);
   const lastTerm = terms.at(-1);
-  if (lastTerm && q.signature) lastTerm.node = <>{lastTerm.node}<Signature q={q} /></>;
+  if (lastTerm && q.signature) lastTerm.node = <>{lastTerm.node}<Signature signature={q.signature} company={q.company} /></>;
   return (
     <Document title={`${q.thvId} ${q.title} for ${q.guest}`} author={q.company.legalName} subject="Tour quotation" language="en-IN">
       <FirstPage q={q} media={media} />
@@ -260,7 +208,7 @@ export function TourQuotationPdf({ q, media = "/media" }: { q: TourQuotation; me
         <Section title="Important notes" pieces={linePieces(q.notes ?? [], "number")} />
         <Section title="Bank details" pieces={q.bank ? [{ node: <Bank bank={q.bank} /> }] : []} />
         <Section title="Terms and conditions" pieces={terms} />
-        {!lastTerm && q.signature && <View wrap={false} style={{ ...styles.body, flexShrink: 0 }}><Signature q={q} /></View>}
+        {!lastTerm && q.signature && <View wrap={false} style={{ ...styles.body, flexShrink: 0 }}><Signature signature={q.signature} company={q.company} /></View>}
         <PageFooter company={q.company} />
       </Page>
     </Document>

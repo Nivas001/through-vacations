@@ -55,7 +55,9 @@ import { CorbelThemeProvider, useCorbelTheme } from "./corbel/theme-context";
 import { CORBEL_EASE, Land, PalettePicker, RiseTitle, StatusDot } from "./corbel/primitives";
 
 // Unsaved work is kept in the browser tab, so these are only drawn there.
-const ToursDesk = dynamic(() => import("../documents/tours-desk").then((m) => m.ToursDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
+const ToursDesk = dynamic(() => import("../documents/desks").then((m) => m.ToursDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
+const HotelQuotesDesk = dynamic(() => import("../documents/desks").then((m) => m.HotelQuotesDesk), { ssr: false, loading: () => <ListSkeleton label="Loading quotations…" /> });
+const HotelVouchersDesk = dynamic(() => import("../documents/desks").then((m) => m.HotelVouchersDesk), { ssr: false, loading: () => <ListSkeleton label="Loading vouchers…" /> });
 const DocumentSettingsDesk = dynamic(() => import("../documents/settings-desk").then((m) => m.DocumentSettingsDesk), { ssr: false, loading: () => <ListSkeleton label="Loading settings…" /> });
 
 const MOBILE_DOCK_IDS: AdminSectionId[] = ["overview", "bookings", "events", "packages"];
@@ -317,6 +319,8 @@ function WebsiteDeskShell({
                 {section === "packages" && <PackagesDesk initial={packages} />}
                 {section === "cms" && <SiteCmsDesk packages={packages} />}
                 {section === "quote-builder" && <ToursDesk onOpenSettings={() => setSection("document-settings")} />}
+                {section === "hotel-quotations" && <HotelQuotesDesk onOpenSettings={() => setSection("document-settings")} />}
+                {section === "hotel-vouchers" && <HotelVouchersDesk onOpenSettings={() => setSection("document-settings")} />}
                 {section === "document-settings" && <DocumentSettingsDesk />}
                 {section === "reviews" && <ReviewsAndSubscribersPanel />}
                 {section === "enquiries" && <EnquiriesDesk />}

@@ -1,0 +1,89 @@
+"use client";
+
+import { useState } from "react";
+import { FileCheck2, Loader2 } from "lucide-react";
+import { voucherFromTour } from "@/lib/documents/hotel";
+import { priceOption } from "@/lib/documents/pricing";
+import { blankCosts, blankTour } from "@/lib/documents/tour";
+import { tourInternal, tourProblems } from "@/lib/documents/tour-contents";
+import { COMPANY, formatINR } from "@/lib/site";
+import { FOCUS, Pane, SELECT } from "../../travel/booking/parts";
+import type { DocumentForm, StepProps as AnyStepProps } from "../editor";
+import { useMakeVoucher } from "../hotel/make-voucher";
+import { makeInternalPdf, makeTourPdf } from "../pdf/make";
+import { CustomerStep } from "./customer-step";
+import { DaysStep } from "./days-step";
+import { ExtrasStep } from "./extras-step";
+import { HotelsStep } from "./hotels-step";
+import type { StepProps } from "./parts";
+import { PriceStep } from "./price-step";
+import { WordsStep } from "./words-step";
+
+/** The tour steps call their details "tour". */
+const forTour = ({ details, ...rest }: AnyStepProps<"tour">): StepProps => ({ ...rest, tour: details });
+
+export const tourForm: DocumentForm<"tour"> = {
+  kind: "tour",
+  blank: (settings) => ({ details: blankTour(settings), costs: blankCosts() }),
+  reuse: ({ details, costs }, settings) => {
+    const fresh = blankTour(settings);
+    return {
+      details: {
+        ...details, clientId: "", guest: "", phone: "", whatsapp: "", email: "", startDate: "", date: fresh.date, validUntil: fresh.validUntil,
+        payment: { ...details.payment, advanceDue: "", secondDue: "", balanceDue: "" },
+        options: details.options.map((o) => ({ ...o, stays: o.stays.map((s) => ({ ...s, checkIn: "", checkOut: "" })) })),
+        activities: details.activities.map((a) => ({ ...a, date: "" })),
+      },
+      costs: { ...costs, note: "" },
+    };
+  },
+  title: (details) => details.guest || details.title || details.destination,
+  steps: [
+    { label: "Customer", render: (props) => <CustomerStep {...forTour(props)} /> },
+    { label: "Day plan", render: (props) => <DaysStep {...forTour(props)} /> },
+    { label: "Hotels", render: (props) => <HotelsStep {...forTour(props)} /> },
+    { label: "Transport & activities", render: (props) => <ExtrasStep {...forTour(props)} /> },
+    { label: "Price", render: (props) => <PriceStep {...forTour(props)} /> },
+    { label: "Wording", render: (props) => <WordsStep {...forTour(props)} /> },
+  ],
+  sending: {
+    problems: ({ details, costs }, today) => tourProblems(details, costs, today),
+    makePdf: makeTourPdf,
+    contact: (d) => ({ email: d.email, whatsapp: d.whatsapp || d.phone }),
+    whatsapp: ({ details, costs }, { thvId }) => [
+      `Hello ${details.guest},`, "", `Here is your quotation for ${details.title || `${details.destination} tour`} from Through Vacations.`, `THV ID: ${thvId}`,
+      ...details.options.flatMap((option) => { const { price } = priceOption(details, costs, option); return price ? [`${option.name}: ${formatINR(price)}`] : []; }),
+      "", [details.consultant.name, details.consultant.phone].filter(Boolean).join(", "),
+    ].join("\n"),
+    copies: [{ label: "Internal copy", about: "Costs, profit and providers, for your team only.", make: ({ details, costs }, settings, ids) => makeInternalPdf(tourInternal(details, costs, ids), { ...settings.company, name: COMPANY.brand, legalName: COMPANY.legalName, tagline: COMPANY.tagline }) }],
+    next: function MakeVouchers({ form, settings, save }) {
+      const [chosen, setChosen] = useState("");
+      const [busy, setBusy] = useState(false);
+      const { open, notice } = useMakeVoucher(settings);
+      const hotels = form.details.options.flatMap((option) => option.stays.filter((stay) => stay.hotel).map((stay) => ({ option, stay, id: `${option.id}/${stay.id}` })));
+      if (!hotels.length) return null;
+      const pick = hotels.some((h) => h.id === chosen) ? chosen : hotels[0].id;
+      async function make() {
+        setBusy(true);
+        const doc = await save();
+        const [optionId, stayId] = pick.split("/");
+        const option = doc?.details.options.find((o) => o.id === optionId);
+        const stay = option?.stays.find((s) => s.id === stayId);
+        if (doc && option && stay) open(voucherFromTour(doc.details, option, stay, doc.number, settings), doc.id);
+        setBusy(false);
+      }
+      return (
+        <Pane title="Booked it?">
+          <p className="mt-1 text-sm text-[var(--cb-muted)]">Make a voucher for each hotel the customer chose. It keeps the same THV ID.</p>
+          {notice}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <select aria-label="Hotel" className={`${SELECT} ${FOCUS} !mt-0 min-w-0 flex-1 basis-52`} value={pick} onChange={(e) => setChosen(e.target.value)}>
+              {hotels.map((h) => <option key={h.id} value={h.id}>{h.stay.hotel} ({h.option.name})</option>)}
+            </select>
+            <button type="button" disabled={busy} onClick={() => void make()} className="cb-btn">{busy ? <Loader2 className="size-4 animate-spin" /> : <FileCheck2 className="size-4" />} Make voucher</button>
+          </div>
+        </Pane>
+      );
+    },
+  },
+};

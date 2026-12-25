@@ -52,6 +52,7 @@ const { GET, POST, DELETE } = await import("../app/api/documents/[resource]/rout
 const T = await import("../lib/documents/tour.ts");
 const { priceOption } = await import("../lib/documents/pricing.ts");
 const { customerContents, tourProblems } = await import("../lib/documents/tour-contents.ts");
+const H = await import("../lib/documents/hotel.ts");
 const { deleteMedia } = await import("../lib/travel/media.ts");
 
 const dir = new URL("migrations/", project);
@@ -305,7 +306,7 @@ test("itineraries from the old quote builder open in the new form, with nothing 
   migrate(files.filter((f) => f < "0017"));
   const old = { id: "qt-1", title: "Munnar family", destination: "Munnar", travelDates: "15–18 Jan", passengers: "10 Adults + 2 Children", hotelDetails: "Hill House", roomConfig: "3 rooms", transportation: "AC Sedan", mealPlan: "CP (Daily Breakfast)", sightseeing: "Day 1: Arrive\nRest\nDay 2: Tour", inclusions: "One\nTwo", exclusions: "", totalPrice: "₹49,990 total", paymentTerms: "Half now", cancellationPolicy: "Ask us", updatedAt: "2026-12-01T00:00:00.000Z" };
   sqlite.prepare("INSERT INTO travel_site_store (key, value, updated_at) VALUES ('quote_itineraries', ?, '')").run(JSON.stringify([old]));
-  migrate(["0017_documents.sql"]);
+  migrate(files.filter((f) => f >= "0017"));
   assert.equal((await get("tours")).documents[0].title, "Munnar family");
   const { details, costs, savedAt, thvId } = await get("tours", "?id=qt-1");
   assert.equal(thvId, "");
@@ -323,8 +324,120 @@ test("only the team can use any of it", async () => {
   await save("a");
   for (const [who, status] of [[null, 401], [{ user: { id: "asha", email: "asha@example.test", emailVerified: true } }, 403]]) {
     session = who;
-    for (const resource of ["tours", "settings", "clients", "hotels"]) assert.equal((await get(resource, "?q=asha")).http, status);
-    for (const resource of ["tours", "status", "sent", "email", "settings"]) assert.equal((await post(resource, {})).http, status);
-    for (const resource of ["tours", "hotels"]) assert.equal((await remove(resource, "a")).http, status);
+    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "settings", "clients", "hotels", "bookings", "files"]) assert.equal((await get(resource, "?q=asha")).http, status);
+    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "status", "sent", "email", "settings", "files"]) assert.equal((await post(resource, {})).http, status);
+    for (const resource of ["tours", "hotel-quotes", "hotel-vouchers", "hotels", "files"]) assert.equal((await remove(resource, "a")).http, status);
   }
+});
+
+/** A quotation for 2 rooms and 1 room over two nights. */
+function hotelQuote(change = {}, money = {}) {
+  const room = (id, more) => ({ ...H.blankRoom(), id, category: `Cat ${id}`, ...more });
+  const details = {
+    ...H.blankHotelQuote(T.DEFAULT_SETTINGS), guest: "Mrs. Asha", phone: "98765 43210", checkIn: "2027-01-12", checkOut: "2027-01-14",
+    hotel: { ...H.blankHotel(), name: "Hill House", city: "Munnar", phone: "HOTEL-PHONE", email: "desk@hotel.test", website: "HOTEL-SITE", mapUrl: "https://maps.app.goo.gl/x" },
+    rooms: [room("r1", { rooms: 2, mealPlan: "MAP" }), room("r2")], ...change,
+  };
+  const costs = { ...H.blankHotelQuoteCosts(), rates: { r1: 3000, r2: 5000 }, meals: 1000, markup: { kind: "%", value: 10 }, ...money };
+  return { details, costs };
+}
+const saveAs = (resource, id, form, savedAt = null, parentId = null) => post(resource, { id, savedAt, parentId, ...form });
+
+test("hotel prices add up, and the price per room shows only for one kind of room", () => {
+  const { details, costs } = hotelQuote();
+  const p = H.priceHotel(details, costs);
+  assert.deepEqual([p.nights, p.count, p.supplier, p.price, p.profit], [2, 3, 3000 * 2 * 2 + 5000 * 2 + 1000, 25300, 2300]);
+  assert.equal(p.advance + p.balance, p.price);
+  assert.deepEqual(H.hotelQuoteContents(details, costs, T.DEFAULT_SETTINGS, { thvId: "T", number: "N" }).rates, [{ label: "For one night", amount: 12650 }]);
+  const one = hotelQuote({ rooms: [{ ...details.rooms[0] }] });
+  assert.equal(H.hotelQuoteContents(one.details, one.costs, T.DEFAULT_SETTINGS, { thvId: "T", number: "N" }).rates.length, 2);
+  assert.equal(H.priceHotel(details, { ...costs, lump: 9000, final: 8000 }).belowCost, true);
+  assert.equal(H.nightsBetween("2027-01-14", "2027-01-12"), 0);
+});
+
+test("no cost, supplier or note reaches the guest or the hotel, and the right contacts stay off each copy", async () => {
+  let n = 8000000;
+  const planted = [];
+  const mark = () => { n += 17; planted.push(String(n), n.toLocaleString("en-IN")); return n; };
+  const q = hotelQuote({}, { rates: { r1: mark(), r2: mark() }, lump: mark(), extraBed: mark(), meals: mark(), guests: mark(), taxes: mark(), other: mark(), service: mark(), final: 50000, markup: { kind: "₹", value: mark() }, discount: { kind: "₹", value: mark() }, supplier: "SECRET-S", supplierContact: "SECRET-C", note: "SECRET-N" });
+  const quote = await saveAs("hotel-quotes", "q", q);
+  assert.equal(quote.http, 200, quote.error);
+  await post("sent", { id: "q", savedAt: quote.savedAt, how: "WhatsApp" });
+  const v = H.voucherFromHotelQuote(q.details, q.costs, quote.number, T.DEFAULT_SETTINGS);
+  v.costs = { ...v.costs, cost: mark(), price: mark(), paid: mark(), supplierPayment: "Part paid", note: "SECRET-N" };
+  const voucher = await saveAs("hotel-vouchers", "v", v, null, "q");
+  assert.equal(voucher.http, 200, voucher.error);
+  await post("sent", { id: "v", savedAt: voucher.savedAt, how: "WhatsApp" });
+  const ids = { thvId: "T", number: "N" };
+  const guestQuote = JSON.stringify(await get("hotel-quotes", "?id=q&version=1"));
+  const guestVoucher = JSON.stringify(await get("hotel-vouchers", "?id=v&version=1"));
+  const hotelCopies = [JSON.stringify(H.supplierContents({ quote: q.details }, T.DEFAULT_SETTINGS, ids)), JSON.stringify(H.supplierContents({ voucher: v.details }, T.DEFAULT_SETTINGS, ids))];
+  for (const text of [guestQuote, guestVoucher, ...hotelCopies]) {
+    assert.match(text, /Hill House/);
+    assert.doesNotMatch(text, /SECRET|Part paid/);
+    for (const value of planted) assert.ok(!text.includes(value), `${value} leaked`);
+  }
+  assert.doesNotMatch(guestQuote, /HOTEL-PHONE|desk@hotel|HOTEL-SITE/, "the hotel's contacts are not on a quotation");
+  assert.match(guestVoucher, /HOTEL-PHONE/);
+  for (const text of hotelCopies) assert.doesNotMatch(text, /98765|50000|50,000/, "the hotel sees no guest phone and no price");
+  const internal = JSON.stringify(H.hotelVoucherInternal(v.details, v.costs, ids));
+  assert.match(internal, /SECRET-S/);
+});
+
+test("a voucher keeps the quotation's THV ID and gets its own number", async () => {
+  const quote = await saveAs("hotel-quotes", "q", hotelQuote());
+  assert.deepEqual([quote.thvId, quote.number], ["THV000001", "TV-HOT-0001"]);
+  const v = H.voucherFromHotelQuote(quote.details, quote.costs, quote.number, T.DEFAULT_SETTINGS);
+  assert.deepEqual([v.details.bookingState, v.details.quotationRef, v.costs.cost, v.costs.price], ["On request", "TV-HOT-0001", 23000, 25300]);
+  const voucher = await saveAs("hotel-vouchers", "v", v, null, "q");
+  assert.deepEqual([voucher.thvId, voucher.number, voucher.parentId], ["THV000001", "TV-HV-0001", "q"]);
+  assert.deepEqual((await get("hotel-quotes", "?id=q")).related.map((d) => d.number), ["TV-HV-0001"]);
+  assert.equal((await saveAs("hotel-vouchers", "alone", { details: { ...H.blankHotelVoucher(T.DEFAULT_SETTINGS), guest: "Bala" }, costs: H.blankHotelVoucherCosts() })).thvId, "THV000002");
+  assert.equal((await get("tours", "?id=v")).http, 404, "a voucher is not a tour");
+  assert.equal((await remove("tours", "v")).http, 404);
+  assert.equal((await saveAs("tours", "v", sample(), voucher.savedAt)).http, 404, "one kind can't be saved over another");
+  const lists = await Promise.all(["tours", "hotel-quotes", "hotel-vouchers"].map((r) => get(r)));
+  assert.deepEqual(lists.map((l) => l.documents.length), [0, 1, 2]);
+});
+
+test("a voucher from a tour takes that hotel's nights and no money", () => {
+  const { details } = sample();
+  const v = H.voucherFromTour(details, details.options[0], details.options[0].stays[1], "TV-QTN-0001", T.DEFAULT_SETTINGS);
+  assert.deepEqual([v.details.hotel.name, v.details.hotel.city, v.details.checkIn, v.details.checkOut, v.details.guest], ["Lake Inn", "Thekkady", "2027-01-13", "2027-01-14", "Mrs. Asha"]);
+  assert.deepEqual(v.costs, H.blankHotelVoucherCosts());
+});
+
+test("day-use visits print instead of nights, and a voucher that says Confirmed without proof is pointed out", () => {
+  const v = { ...H.blankHotelVoucher(T.DEFAULT_SETTINGS), guest: "Ms. N", use: "day", checkIn: "2027-01-12", checkOut: "2027-01-14", earlyCheckIn: true, visits: [{ id: "1", date: "2027-01-12", time: "5:30 am", duration: "2.5 hours" }, { id: "2", date: "", time: "", duration: "" }] };
+  const doc = H.hotelVoucherContents(v, T.DEFAULT_SETTINGS, { thvId: "T", number: "N" });
+  assert.deepEqual([doc.stay, doc.confirmed, doc.visits.length], [undefined, [], 1]);
+  assert.ok(H.hotelVoucherProblems(v, "2027-01-01").some((p) => p.serious && /no confirmation number/.test(p.text)));
+  assert.ok(!H.hotelVoucherProblems({ ...v, confirmedBy: "Mr. C" }, "2027-01-01").some((p) => /no confirmation number/.test(p.text)));
+});
+
+test("private files keep every byte, are checked, and go when the document goes", async () => {
+  await saveAs("hotel-quotes", "q", hotelQuote());
+  const upload = (bytes, document = "q", name = "ok.pdf") => { const f = new FormData(); f.append("file", new File([bytes], name)); f.append("document", document); return POST(new Request(url("files"), { method: "POST", body: f }), at("files")).then(read); };
+  const big = new Uint8Array(2_900_001).map((_, i) => (i * 31) % 251);
+  big.set(new TextEncoder().encode("%PDF-1.7"));
+  const saved = await upload(big, "q", "Confirmation <1>.pdf");
+  assert.equal(saved.http, 201, saved.error);
+  assert.equal(saved.files[0].filename, "Confirmation _1_.pdf");
+  const res = await GET(new Request(url("files", `?id=${saved.files[0].id}`)), at("files"));
+  assert.deepEqual([res.headers.get("content-type"), res.headers.get("content-disposition").startsWith("attachment"), res.headers.get("cache-control")], ["application/pdf", true, "private, no-store"]);
+  assert.ok(Buffer.from(await res.arrayBuffer()).equals(Buffer.from(big)));
+  assert.equal((await upload(new TextEncoder().encode("<html><script>"))).http, 415);
+  assert.equal((await upload(big, "nope")).http, 404);
+  assert.equal((await upload(new Uint8Array(5_000_001))).http, 413);
+  await remove("hotel-quotes", "q");
+  assert.equal(sqlite.prepare("SELECT (SELECT COUNT(*) FROM travel_files) + (SELECT COUNT(*) FROM travel_file_parts) AS n").get().n, 0);
+});
+
+test("bookings can be found to link a voucher, and the hotel's contacts are remembered", async () => {
+  sqlite.prepare("INSERT INTO travel_requests (reference, request_key, kind, party_size, status, email, phone, created_at, details) VALUES ('TV-ABC12', 'k', 'booking', 2, 'confirmed', 'asha@example.test', '9876543210', '2027', ?)").run(JSON.stringify({ lead: { name: "Asha K" }, packageTitle: "Munnar", startDate: "2027-01-12" }));
+  for (const q of ["ABC12", "asha k", "98765"]) assert.deepEqual((await get("bookings", `?q=${encodeURIComponent(q)}`)).bookings.map((b) => [b.reference, b.name, b.title]), [["TV-ABC12", "Asha K", "Munnar"]]);
+  await saveAs("hotel-vouchers", "v", { details: { ...H.blankHotelVoucher(T.DEFAULT_SETTINGS), guest: "Asha", bookingRef: "TV-ABC12", hotel: { ...H.blankHotel(), name: "Hill House", city: "Munnar", address: "12 Road", phone: "0486" } }, costs: H.blankHotelVoucherCosts() });
+  assert.deepEqual((await get("hotel-vouchers", "?q=ABC12")).documents.map((d) => d.id), ["v"]);
+  const [hotel] = (await get("hotels", "?q=hill")).hotels;
+  assert.deepEqual([hotel.name, hotel.city, hotel.address, hotel.phone], ["Hill House", "Munnar", "12 Road", "0486"]);
 });

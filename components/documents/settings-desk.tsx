@@ -15,7 +15,7 @@ import { BankFields, TermsFields } from "./tour/words-step";
 type Saved = { settings: DocumentSettings; savedAt: string | null; series: NumberSeries[] };
 type Form = Pick<Saved, "settings" | "series">;
 const KEY = "tv:document-settings";
-const SERIES_NAMES = { thv: "THV ID", tour: "Tour quotation number" } as const;
+const SERIES_NAMES = { thv: "THV ID", tour: "Tour quotation", hotel: "Hotel quotation", "hotel-voucher": "Hotel voucher" } as const;
 
 export function DocumentSettingsDesk() {
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -137,6 +137,12 @@ export function DocumentSettingsDesk() {
         <button type="button" onClick={() => set((s) => ({ destinationTerms: [...s.destinationTerms, { name: "", lines: [""] }] }))} className="cb-btn cb-btn-sm mt-3"><Plus className="size-3.5" /> Add destination</button>
       </Pane>
 
+      <Pane title="Hotel policies">
+        <p className="mt-1 text-sm text-[var(--cb-muted)]">Start every hotel quotation with these. A heading with nothing under it is not printed.</p>
+        <TermsFields terms={settings.hotelPolicies} onChange={(update) => set((s) => ({ hotelPolicies: update(s.hotelPolicies) }))} />
+      </Pane>
+      <Pane title="Hotel voucher instructions"><div className="mt-4"><Lines label="Hotel voucher instructions" lines={settings.hotelInstructions} onChange={(hotelInstructions) => set({ hotelInstructions })} addLabel="Add instruction" /></div></Pane>
+
       <Pane title="Usual choices">
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <NumberField label="Advance, %" value={settings.advancePercent} onChange={(value) => set({ advancePercent: Math.min(100, value ?? 0) })} />
@@ -176,7 +182,7 @@ function SavedHotels() {
   }, []);
   if (!hotels?.length) return null;
   const remove = (hotel: SavedHotel) => setQuestion({
-    title: `Forget ${hotel.hotel}?`, text: "It won't be suggested any more. Quotations that use it stay as they are.", confirm: "Forget",
+    title: `Forget ${hotel.name}?`, text: "It won't be suggested any more. Quotations that use it stay as they are.", confirm: "Forget",
     run: async () => {
       try {
         await documentsApi(`hotels?id=${encodeURIComponent(hotel.id)}`, { method: "DELETE" });
@@ -193,8 +199,8 @@ function SavedHotels() {
       <ul className="mt-3 divide-y divide-[var(--cb-line)]">
         {hotels.map((h) => (
           <li key={h.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <span className="min-w-0 break-words"><span className="font-medium">{h.hotel}</span> <span className="text-[var(--cb-muted)]">{[h.location, h.mapUrl && "map link", h.photos.length > 0 && `${h.photos.length} ${h.photos.length === 1 ? "photo" : "photos"}`].filter(Boolean).join(" · ")}</span></span>
-            <button type="button" aria-label={`Forget ${h.hotel}`} onClick={() => remove(h)} className="cb-btn cb-btn-sm"><Trash2 className="size-3.5" /></button>
+            <span className="min-w-0 break-words"><span className="font-medium">{h.name}</span> <span className="text-[var(--cb-muted)]">{[h.city, h.mapUrl && "map link", h.photos.length > 0 && `${h.photos.length} ${h.photos.length === 1 ? "photo" : "photos"}`].filter(Boolean).join(" · ")}</span></span>
+            <button type="button" aria-label={`Forget ${h.name}`} onClick={() => remove(h)} className="cb-btn cb-btn-sm"><Trash2 className="size-3.5" /></button>
           </li>
         ))}
       </ul>

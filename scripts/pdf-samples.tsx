@@ -6,10 +6,12 @@ import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { renderToFile } from "@react-pdf/renderer";
 import QRCode from "qrcode";
+import { HotelQuotationPdf } from "@/components/documents/pdf/hotel-quotation";
 import { HotelVoucherPdf } from "@/components/documents/pdf/hotel-voucher";
+import { InternalCopyPdf } from "@/components/documents/pdf/internal-copy";
 import { registerFonts } from "@/components/documents/pdf/kit";
 import { TourQuotationPdf } from "@/components/documents/pdf/tour-quotation";
-import type { DocumentCompany, HotelVoucher, TourDay, TourQuotation } from "@/lib/documents/contents";
+import type { DocumentCompany, HotelQuotation, HotelVoucher, TourDay, TourQuotation } from "@/lib/documents/contents";
 
 const out = resolve(process.argv[2] ?? "pdf-samples");
 const photoFolder = process.argv[3];
@@ -90,9 +92,9 @@ const short: TourQuotation = {
 const voucher: HotelVoucher = {
   company, number: "TV-HV-0001", thvId: "THV000001", date: "2026-12-26", status: "Confirmed", place: "Munnar",
   hotel: { name: "Sample Tea Valley Hotel", category: 4, address: "12 Sample Road, near the Tea Museum, Munnar, Kerala 685 612", phone: "+91 90000 00000", mapUrl: map("Munnar, Kerala"), confirmationNumber: "SAMPLE-4471", confirmedBy: "Mr. Sample Manager", photos: photo("munnar-2", "munnar-alleppey-2", "munnar-alleppey-4") },
-  guest: { name: "Mrs. Sample Guest", phone: "+91 90000 00001", others: ["Mr. Sample Guest", "Sample Child"], adults: 2, children: 1, childAges: "8 years" },
+  guest: { name: "Mrs. Sample Guest", phone: "+91 90000 00001", others: ["Mr. Sample Guest", "Sample Child"], people: "2 adults and 1 child", childAges: "8 years" },
   stay: { checkIn: "2027-01-12", checkInTime: "2:00 pm", checkOut: "2027-01-14", checkOutTime: "11:00 am", nights: 2 },
-  rooms: [{ type: "Deluxe valley view", rooms: 1, occupancy: "Double, child without bed", mealPlan: "MAP, breakfast and dinner" }],
+  rooms: [{ type: "Deluxe valley view", rooms: 1, occupancy: "Double", extras: ["1 child without bed"], mealPlan: "MAP, breakfast and dinner" }],
   inclusions: ["Breakfast and dinner", "Welcome drink", "Wi-Fi in the room"], requests: ["Room on a lower floor", "Vegetarian meals"],
   instructions: ["Show this voucher and an original photo ID for every guest at reception.", "Breakfast is served from 7:30 am to 10:00 am.", "Anything not listed above is paid directly to the hotel."],
   payment: "Prepaid. Nothing to pay for the room.", emergency: { name: "Pagalavan", phone: company.phone },
@@ -100,15 +102,29 @@ const voucher: HotelVoucher = {
 const dayUse: HotelVoucher = {
   company, number: "TV-HV-0002", date: "2026-12-26", status: "Confirmed", place: "Pondicherry",
   hotel: { name: "Sample Guest House", address: "24 Sample Street, near the bus stand, Puducherry 605 013", phone: "+91 90000 00000", confirmedBy: "Mr. Sample" },
-  guest: { name: "Ms. Sample Guest", adults: 2 },
+  guest: { name: "Ms. Sample Guest", people: "2 adults" },
   visits: [{ date: "2027-01-12", time: "5:30 am", duration: "2.5 hours" }, { date: "2027-01-14", time: "8:00 am", duration: "2.5 hours" }],
   rooms: [{ type: "Two sharing", rooms: 1 }], inclusions: ["Refreshment only, 2.5 hours each visit"], payment: "Prepaid", emergency: { name: "Pagalavan", phone: company.phone },
 };
+
+const hotelQuote: HotelQuotation = {
+  company, thvId: "THV000004", number: "TV-HOT-0001", date: "2026-12-26", validUntil: "2027-01-02", guest: "Mrs. Sample Guest", consultant: tour.consultant,
+  hotel: { name: "Sample Tea Valley Hotel", category: 4, city: "Munnar", address: "12 Sample Road, near the Tea Museum, Munnar, Kerala 685 612", mapUrl: map("Munnar, Kerala"), photos: photo("munnar-2", "munnar-alleppey-2", "munnar-alleppey-4"), description: "A quiet hillside hotel with tea garden views." },
+  stay: { checkIn: "2027-01-12", checkInTime: "2:00 pm", checkOut: "2027-01-14", checkOutTime: "11:00 am", nights: 2 }, people: "4 adults and 1 child", childAges: "8 years",
+  rooms: [{ name: "Deluxe, valley view", rooms: 2, occupancy: "Double", extras: ["1 child without bed"], mealPlan: "MAP, breakfast and dinner" }], price: 24800, rates: [{ label: "For one night", amount: 12400 }, { label: "One room, one night", amount: 6200 }],
+  payments: [{ label: "Advance to book", amount: 12400 }, { label: "Balance", amount: 12400, due: "2027-01-05" }], inclusions: ["Breakfast and dinner", "Wi-Fi"], exclusions: ["Lunch", "Laundry"],
+  policies: [{ heading: "Children", lines: ["[The hotel's policy goes here.]"] }], bank: tour.bank, terms: tour.terms!, signature: tour.signature,
+};
+const longVoucher: HotelVoucher = { ...voucher, rooms: Array.from({ length: 9 }, (_, i) => ({ ...voucher.rooms[0], reference: `R${i + 1}`, guests: "Sample One, Sample Two" })), instructions: Array.from({ length: 30 }, (_, i) => `Instruction ${i + 1}. ${tour.notes![i % 4]}`), terms: tour.terms, visits: undefined };
 
 const files: [string, Parameters<typeof renderToFile>[0]][] = [
   ["tour-quotation-sample", <TourQuotationPdf key="t" q={tour} media={media} />],
   ["hotel-voucher-sample", <HotelVoucherPdf key="v" v={voucher} media={media} />],
   ["hotel-voucher-day-use-sample", <HotelVoucherPdf key="d" v={dayUse} media={media} />],
+  ["hotel-quotation-sample", <HotelQuotationPdf key="q" q={hotelQuote} media={media} />],
+  ["hotel-request-sample", <HotelVoucherPdf key="r" v={{ ...voucher, audience: "supplier", hotel: { ...voucher.hotel, photos: [], mapUrl: undefined }, guest: { ...voucher.guest, phone: undefined }, instructions: [], payment: undefined }} media={media} />],
+  ["check-long-voucher", <HotelVoucherPdf key="lv" v={longVoucher} media={media} />],
+  ["internal-sample", <InternalCopyPdf key="i" company={company} sheet={{ title: "Sample Tea Valley Hotel", thvId: "THV000004", number: "TV-HOT-0001", guest: "Mrs. Sample Guest", sections: [{ title: "Price", rows: [["Supplier cost", "₹20,000"], ["Selling price", "₹24,800"], ["Profit", "₹4,800"]] }, { title: "Team note", rows: [], note: "Sample note" }] }} />],
   ["check-long", <TourQuotationPdf key="l" q={long} media={media} />],
   ["check-short", <TourQuotationPdf key="s" q={short} media={media} />],
 ];

@@ -1,7 +1,7 @@
-import type { TourQuotation } from "./contents";
+import type { InternalSheet, TourQuotation } from "./contents";
 import { COMPANY } from "@/lib/site";
 import { priceOption } from "./pricing";
-import { dayDate, dayNumber, MEAL_PLANS, stayDates, tourEnd, tourNights, type DocumentSettings, type TourCosts, type TourDetails } from "./tour";
+import { dayDate, dayNumber, MEAL_PLANS, SHARED_COSTS, stayDates, tourEnd, tourNights, type DocumentSettings, type TourCosts, type TourDetails } from "./tour";
 
 const clean = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean);
 const count = (n: number | null, one: string, many = `${one}s`) => (n ? `${n} ${n === 1 ? one : many}` : "");
@@ -125,6 +125,25 @@ export function customerContents(tour: TourDetails, costs: TourCosts, settings: 
     } : undefined,
     terms: tour.terms.map(({ heading, lines }) => ({ heading: heading.trim() || undefined, lines: clean(lines) })).filter((group) => group.lines.length),
     signature: tour.signature && settings.signature.name ? { name: settings.signature.name, role: settings.signature.role || undefined } : undefined,
+  };
+}
+
+/** The team's own copy of a tour: every option's cost and profit. */
+export function tourInternal(tour: TourDetails, costs: TourCosts, ids: { thvId: string; number: string }): InternalSheet {
+  const rupees = (n: number) => `${n < 0 ? "−" : ""}₹${Math.abs(n).toLocaleString("en-IN")}`;
+  return {
+    title: tour.title || tour.destination || "Tour quotation", thvId: ids.thvId, number: ids.number, guest: tour.guest,
+    sections: [
+      ...tour.options.map((option) => {
+        const p = priceOption(tour, costs, option);
+        const rows: [string, string][] = costs.options[option.id]?.lump != null ? [["One price from the supplier", rupees(costs.options[option.id].lump!)]]
+          : [...option.stays.map((stay, i): [string, string] => [`${stay.hotel || `Hotel ${i + 1}`}, ${p.stays[i].nights} nights`, rupees(p.stays[i].total)]), ["Costs for the whole trip", rupees(p.shared)]];
+        return { title: option.name, rows: [...rows, ["Supplier cost", rupees(p.supplier)], ["Selling price", rupees(p.price)], ["Profit", rupees(p.profit)], ["Advance", rupees(p.advance)], ["Balance", rupees(p.balance + p.second)]] as [string, string][] };
+      }),
+      { title: "Costs for the whole trip", rows: (Object.keys(SHARED_COSTS) as (keyof typeof SHARED_COSTS)[]).flatMap((key): [string, string][] => (costs.shared[key] ? [[SHARED_COSTS[key], rupees(costs.shared[key]!)]] : [])) },
+      { title: "Activity providers", rows: tour.activities.filter((a) => a.provider).map((a): [string, string] => [a.name, a.provider]) },
+      { title: "Team note", rows: [], note: costs.note },
+    ],
   };
 }
 

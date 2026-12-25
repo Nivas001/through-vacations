@@ -15,6 +15,8 @@ export const ADMIN_SECTION_IDS = [
   "packages",
   "cms",
   "quote-builder",
+  "hotel-quotations",
+  "hotel-vouchers",
   "document-settings",
 ] as const;
 

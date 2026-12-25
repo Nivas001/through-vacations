@@ -120,6 +120,8 @@ export type DocumentSettings = {
   exclusions: string[];
   terms: TermsGroup[];
   destinationTerms: { name: string; lines: string[] }[];
+  hotelPolicies: TermsGroup[];
+  hotelInstructions: string[];
   advancePercent: number;
   validDays: number;
   signature: { name: string; role: string };
@@ -134,6 +136,9 @@ export const DEFAULT_SETTINGS: DocumentSettings = {
   exclusions: ["Flight and train tickets unless stated", "Personal expenses, tips and laundry", "Entry tickets and camera fees not mentioned", "Anything not listed as included"],
   terms: [{ heading: "Payment", lines: [COMPANY.bookingPolicy.advance, COMPANY.bookingPolicy.balance] }],
   destinationTerms: [],
+  // Headings only: the policies themselves must come from the company.
+  hotelPolicies: ["Check-in and check-out", "Children", "Extra bed", "Cancellation", "Refunds", "Payment", "Special instructions"].map((heading) => ({ heading, lines: [""] })),
+  hotelInstructions: ["Show this voucher and a valid photo ID for every guest at reception."],
   advancePercent: COMPANY.bookingPolicy.advancePercent,
   validDays: 7,
   signature: { name: "", role: "" },

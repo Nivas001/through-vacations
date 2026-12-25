@@ -1,0 +1,51 @@
+import { formatINR } from "@/lib/site";
+import { hotelQuoteContents, hotelVoucherContents, priceHotel, type HotelInfo, type HotelQuoteCosts, type HotelQuoteDetails, type HotelVoucherCosts, type HotelVoucherDetails } from "./hotel";
+import type { DocumentKind } from "./kinds";
+import { priceOption } from "./pricing";
+import { customerContents } from "./tour-contents";
+import type { DocumentSettings, TourCosts, TourDetails } from "./tour";
+
+export type Forms = {
+  tour: { details: TourDetails; costs: TourCosts };
+  hotel: { details: HotelQuoteDetails; costs: HotelQuoteCosts };
+  "hotel-voucher": { details: HotelVoucherDetails; costs: HotelVoucherCosts };
+};
+type Ids = { thvId: string; number: string };
+type ListColumns = { title: string; destination: string; startDate: string; validUntil: string; price: string; bookingRef: string };
+type Rules<K extends DocumentKind> = {
+  /** What the list shows and searches. `price` is what the customer pays, never a cost. */
+  columns: (form: Forms[K]) => ListColumns;
+  /** What the customer is sent. */
+  contents: (form: Forms[K], settings: Pick<DocumentSettings, "company" | "signature">, ids: Ids) => object;
+  /** Hotels to remember for next time. */
+  hotels: (details: Forms[K]["details"]) => Partial<HotelInfo>[];
+};
+
+const range = (prices: number[]) => {
+  const real = prices.filter(Boolean);
+  if (!real.length) return "";
+  return real.length === 1 ? formatINR(real[0]) : `${formatINR(Math.min(...real))} to ${formatINR(Math.max(...real))}`;
+};
+
+export const RULES: { [K in DocumentKind]: Rules<K> } = {
+  tour: {
+    columns: ({ details, costs }) => ({
+      title: details.title, destination: details.destination, startDate: details.startDate, validUntil: details.validUntil, bookingRef: "",
+      price: range(details.options.map((option) => priceOption(details, costs, option).price)),
+    }),
+    contents: ({ details, costs }, settings, ids) => customerContents(details, costs, settings, ids),
+    hotels: (details) => details.options.flatMap((o) => o.stays).map(({ hotel, location, category, description, mapUrl, photos }) => ({ name: hotel, city: location, category, description, mapUrl, photos })),
+  },
+  hotel: {
+    columns: ({ details, costs }) => ({ title: details.hotel.name, destination: details.hotel.city, startDate: details.checkIn, validUntil: details.validUntil, bookingRef: "", price: range([priceHotel(details, costs).price]) }),
+    contents: ({ details, costs }, settings, ids) => hotelQuoteContents(details, costs, settings, ids),
+    hotels: (details) => [details.hotel],
+  },
+  "hotel-voucher": {
+    columns: ({ details }) => ({
+      title: details.hotel.name, destination: details.hotel.city, startDate: details.use === "stay" ? details.checkIn : details.visits.find((v) => v.date)?.date ?? "", validUntil: "", bookingRef: details.bookingRef, price: "",
+    }),
+    contents: ({ details }, settings, ids) => hotelVoucherContents(details, settings, ids),
+    hotels: (details) => [details.hotel],
+  },
+};

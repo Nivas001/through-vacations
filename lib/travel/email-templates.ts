@@ -578,25 +578,28 @@ export function buildPaidInvoiceEmail(input: {
   };
 }
 
-/** A quotation, with its PDF attached. */
-export function buildQuotationEmail(input: { thvId: string; guest: string; title: string; message: string; consultant: { name: string; phone: string } }): { subject: string; html: string } {
+/** A quotation or voucher, with its PDF attached. */
+export function buildDocumentEmail(input: { noun: "quotation" | "voucher"; thvId: string; guest: string; title: string; message: string; consultant: { name: string; phone: string } }): { subject: string; html: string } {
+  const voucher = input.noun === "voucher";
   const html = renderSwissShell({
-    preheader: `Your quotation for ${input.title} is attached`,
-    badgeText: "YOUR QUOTATION",
+    preheader: `Your ${input.noun} for ${input.title} is attached`,
+    badgeText: `YOUR ${input.noun.toUpperCase()}`,
     badgeTone: "brand",
-    headline: `Your travel quotation is ready, ${input.guest}`,
-    intro: "The full plan is in the attached PDF. Reply to this email or message us on WhatsApp if you would like anything changed.",
+    headline: `Your ${voucher ? "voucher" : "travel quotation"} is ready, ${input.guest}`,
+    intro: voucher
+      ? "Please keep the attached PDF and show it when you arrive. Reply to this email or message us on WhatsApp if anything looks wrong."
+      : "The full plan is in the attached PDF. Reply to this email or message us on WhatsApp if you would like anything changed.",
     bodyHtml: [
       input.message ? renderCallout(`From ${input.consultant.name || "Through Vacations"}`, input.message, "#1e4be6") : "",
       renderKeyValueTable([
-        { label: "Trip", value: input.title },
+        { label: voucher ? "For" : "Trip", value: input.title },
         { label: "THV ID", value: input.thvId, mono: true },
         { label: "Your consultant", value: [input.consultant.name, input.consultant.phone].filter(Boolean).join(", ") },
       ]),
     ].join(""),
-    buttons: [{ label: "Chat on WhatsApp", href: whatsappLink(`Hi Through Vacations! Regarding my quotation ${input.thvId}.`), variant: "primary" }],
+    buttons: [{ label: "Chat on WhatsApp", href: whatsappLink(`Hi Through Vacations! Regarding my ${input.noun} ${input.thvId}.`), variant: "primary" }],
   });
-  return { subject: cleanSubject(`Your quotation from Through Vacations: ${input.title} (${input.thvId})`), html };
+  return { subject: cleanSubject(`Your ${input.noun} from Through Vacations: ${input.title} (${input.thvId})`), html };
 }
 
 /* -------------------------------------------------------------------------- */

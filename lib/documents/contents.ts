@@ -92,22 +92,63 @@ export type TourQuotation = {
   signature?: { name: string; role?: string; image?: string };
 };
 
+type Stay = { checkIn: string; checkInTime?: string; checkOut: string; checkOutTime?: string; nights?: number };
+type Terms = { heading?: string; lines: string[] }[];
+
+export type HotelQuotation = {
+  company: DocumentCompany;
+  thvId: string;
+  number: string;
+  date: string;
+  validUntil?: string;
+  guest: string;
+  consultant: { name: string; phone: string };
+  hotel: { name: string; category?: number | "Resort"; address?: string; city?: string; mapUrl?: string; photos?: DocumentPhoto[]; description?: string };
+  stay?: Stay;
+  people?: string;
+  childAges?: string;
+  rooms: { name: string; rooms: number; occupancy?: string; extras: string[]; mealPlan?: string }[];
+  mealRequests?: string;
+  price?: number;
+  rates: { label: string; amount: number }[];
+  payments: { label: string; amount: number; due?: string }[];
+  inclusions: string[];
+  exclusions: string[];
+  policies: Terms;
+  bank?: BankDetails;
+  terms: Terms;
+  signature?: { name: string; role?: string; image?: string };
+};
+
 export type HotelVoucher = {
   company: DocumentCompany;
+  /** The hotel's copy says what to prepare. Left out, it is the guest's voucher. */
+  audience?: "supplier";
   number: string;
   thvId?: string;
   date: string;
   status: string;
+  bookingRef?: string;
+  quotationRef?: string;
   place?: string;
-  hotel: { name: string; category?: number | "Resort"; address?: string; phone?: string; mapUrl?: string; confirmationNumber?: string; confirmedBy?: string; photos?: DocumentPhoto[] };
-  guest: { name: string; phone?: string; others?: string[]; adults: number; children?: number; childAges?: string };
+  hotel: {
+    name: string; category?: number | "Resort"; address?: string; phone?: string; reception?: string; email?: string; mapUrl?: string;
+    confirmationNumber?: string; confirmedBy?: string; photos?: DocumentPhoto[];
+  };
+  guest: { name: string; phone?: string; nationality?: string; others?: string[]; people?: string; childAges?: string };
   /** A stay has a check-in and check-out. Day use has one or more short visits, such as refreshment stops. */
-  stay?: { checkIn: string; checkInTime?: string; checkOut: string; checkOutTime?: string; nights?: number };
+  stay?: Stay;
+  /** What the hotel has agreed to, such as early check-in. */
+  confirmed?: string[];
   visits?: { date: string; time: string; duration: string }[];
-  rooms: { type: string; rooms: number; occupancy?: string; extraBed?: string; mealPlan?: string; guests?: string }[];
+  rooms: { type: string; rooms: number; reference?: string; occupancy?: string; extras?: string[]; mealPlan?: string; guests?: string }[];
   inclusions?: string[];
   requests?: string[];
   instructions?: string[];
+  terms?: Terms;
   payment?: string;
   emergency?: { name: string; phone: string };
 };
+
+/** The team's own copy. The only document that may show costs. */
+export type InternalSheet = { title: string; thvId: string; number: string; guest: string; sections: { title: string; rows: [string, string][]; note?: string }[] };

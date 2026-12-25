@@ -7,7 +7,7 @@ import {
   buildOtpEmail,
   buildPaidInvoiceEmail,
   buildPasswordResetEmail,
-  buildQuotationEmail,
+  buildDocumentEmail,
   buildReviewSubmittedEmail,
   buildTripUpdateEmail,
   cleanSubject,
@@ -229,21 +229,21 @@ export async function dispatchPaidInvoiceEmail(input: {
   }
 }
 
-/** Sends a quotation PDF. `message` is what the team typed, shown as plain text. */
-export async function dispatchQuotationEmail(input: {
-  to: string; message: string; pdf: string; thvId: string; guest: string; title: string; consultant: { name: string; phone: string }; replyTo: string;
+/** Sends a quotation or voucher PDF. `message` is what the team typed, shown as plain text. */
+export async function dispatchDocumentEmail(input: {
+  to: string; message: string; pdf: string; noun: "quotation" | "voucher"; thvId: string; number: string; guest: string; title: string; consultant: { name: string; phone: string }; replyTo: string;
 }): Promise<EmailOutcome> {
   try {
     const { apiKey, from } = await getResendConfig();
     if (!apiKey) return { sent: false, reason: "Email is not set up on this server, so nothing was sent." };
-    const { subject, html } = buildQuotationEmail(input);
+    const { subject, html } = buildDocumentEmail(input);
     const sent = await sendResend(apiKey, {
       from, to: [input.to], reply_to: input.replyTo, subject, html,
-      attachments: [{ filename: `Through Vacations ${input.thvId}.pdf`, content: input.pdf }],
-    }, "quotation");
+      attachments: [{ filename: `Through Vacations ${input.noun === "voucher" ? input.number : input.thvId}.pdf`, content: input.pdf }],
+    }, input.noun);
     return sent ? { sent } : { sent, reason: "The email was not sent. The mail service did not accept it." };
   } catch (cause) {
-    console.error("Quotation email failed", cause);
+    console.error("Document email failed", cause);
     return { sent: false, reason: "The email was not sent. The mail service could not be reached." };
   }
 }
